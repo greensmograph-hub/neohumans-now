@@ -7,6 +7,8 @@ The newest version comes first. The game and the Windows download take their num
 - Added an Options menu (Options button in the menu bar or F10 in battle) with General settings (quality, fullscreen,
   FPS overlay, volume, mute, game speed), Mouse & Camera settings (button swap, edge scrolling, scroll/pan/zoom speeds,
   invert pan/zoom), and rebindable keyboard controls, all saved automatically (from Antigravity)
+- Single-clicking a hero card on the HUD adds/focuses that hero in your current squad; double-clicking a hero card
+  deselects everyone else so only that hero is selected (from Antigravity)
 - New footstep sounds for mechs: a 3-clip `mech_step` set for standard ones and a 2-clip `heavy_mech_step` set for
   massive ones like Scrapjack (from Antigravity)
 - The help panel and on-screen hints show your own keys after you change them, and Enter and F2 cannot be taken, so you

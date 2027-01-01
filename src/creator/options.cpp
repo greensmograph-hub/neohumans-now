@@ -65,7 +65,7 @@ void Options::generalRows(Rows& rows) {
     const bool m = client_.audio().muted();
     if (ui_.hover(r)) ui_.tip("Mute all game audio (U in battle).");
     ui_.textIn({r.x + 2, r.y, r.w - 48, r.h}, "Mute sound");
-    if (ui_.button({r.x + r.w - 42, r.y + 2, 40, 12}, m ? "Muted" : "On", m)) client_.setMuted(!m);
+    if (ui_.button({r.x + r.w - 42, r.y + 2, 40, 12}, m ? "Yes" : "No", m)) client_.setMuted(!m);
   }});
 
   heading(rows, "Gameplay");
