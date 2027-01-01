@@ -4,6 +4,13 @@ This log covers work on `codex/work` from its creation. Dates follow Git commit 
 
 ## 2027-01-01
 
+### Hero costume starter pack
+
+- Added nine cosmetic parts for human heroes. The pack includes sport goggles, a half helm, shoulder caps, cuffs, bracers, clasp and utility belts, knee pads and greaves.
+- In Quick Battle, click a costume row or press **1–5** on the Heroes tab before adding the preview to a team. Hold Shift to cycle backward. Random hero and squad rolls can equip the new parts. Existing picks keep their outfits.
+- Added mirrored wrist and shin attachments and a fitted belt slot for preview and battle. Colors follow the hero's costume. These parts do not change stats or powers. Choices stay in the session without a separate costume save.
+- Verified the Windows Release build and all five Quick Battle tests. Previewed two different builds, adjusted belt fit and shoulder sizing, and launched equipped heroes in combat.
+
 ### Project history
 
 - Added this changelog and a branch-specific maintenance instruction in [AGENTS.md](AGENTS.md). Backfilled the branch history through `9676266`.

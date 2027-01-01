@@ -116,3 +116,26 @@ TEST(quick_heights_are_per_slot_and_drive_simulation) {
   g->tick();
   CHECK(std::isfinite(length(a.pos)) && std::isfinite(length(b.pos)));
 }
+
+TEST(quick_costume_parts_are_independent_and_cosmetic) {
+  TestRoster r;
+  QuickMenu menu(r.defs,r.book,5);
+  for (Key k : {Key::Num1,Key::Num2,Key::Num3,Key::Num4,Key::Num5,Key::A}) menu.key(k);
+  const auto& first=menu.squad().at(1);
+  CHECK(first.look.str("headgear")=="sport goggles");
+  CHECK(first.look.str("shoulders_part")=="sport caps");
+  CHECK(first.look.str("wrist_part")=="cuffs");
+  CHECK(first.look.str("waist_part")=="clasp belt");
+  CHECK(first.look.str("shin_part")=="knee pads");
+  CHECK(first.powers==menu.squad().front().powers);
+  CHECK(!menu.squad().front().look.find("wrist_part"));
+  for (Key k : {Key::Num1,Key::Num3,Key::Num4,Key::Num5,Key::E}) menu.key(k);
+  const auto& second=menu.foes().back();
+  CHECK(second.look.str("headgear")=="half helm");
+  CHECK(second.look.str("wrist_part")=="bracers");
+  CHECK(second.look.str("waist_part")=="utility belt");
+  CHECK(second.look.str("shin_part")=="greaves");
+  menu.key(Key::Num4);
+  menu.key(Key::A);
+  CHECK(menu.squad().back().look.str("waist_part")=="none");
+}

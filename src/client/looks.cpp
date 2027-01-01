@@ -94,10 +94,13 @@ Look Looks::make(Renderer& r, const std::string& body, const DataBlock& k, bool 
   const Fit& f = l.rig->fit;
   const int m = c.maskStyle;
   const bool covered = m == 2 || m == 3 || m == 6 || m == 7 || m == 10 || m == 11;
-  if (!covered || k.flag("hair_out") || hair == "fire") parts_.add(r, "hair_style", hair, fine, f, hair == "fire" ? k.color("hair", rgb(0xff7020)) : c.hair, c.accent, l.extras);
+  if (k.str("headgear") != "half helm" && (!covered || k.flag("hair_out") || hair == "fire")) parts_.add(r, "hair_style", hair, fine, f, hair == "fire" ? k.color("hair", rgb(0xff7020)) : c.hair, c.accent, l.extras);
   parts_.add(r, "headgear", k.str("headgear"), fine, f, k.color("headgear_color", c.mask), c.accent, l.extras);
   parts_.add(r, "ears", k.str("ears"), fine, f, k.color("ears_color", covered ? c.mask : k.str("ears") == "elf" ? c.skin : c.hair), c.accent, l.extras);
   parts_.add(r, "shoulders_part", k.str("shoulders_part"), fine, f, k.color("shoulders_color", d.second), c.accent, l.extras);
+  parts_.add(r, "wrist_part", k.str("wrist_part"), fine, f, k.color("wrist_color", c.gloves), c.accent, l.extras);
+  parts_.add(r, "waist_part", k.str("waist_part"), fine, f, k.color("waist_color", c.legs), c.accent, l.extras);
+  parts_.add(r, "shin_part", k.str("shin_part"), fine, f, k.color("shin_color", c.boots), c.accent, l.extras);
   parts_.add(r, "back_part", k.str("back_part"), fine, f, k.color("back_color", d.second), c.accent, l.extras);
   parts_.add(r, "weapon", k.str("weapon"), fine, f, k.color("weapon_color", d.second), c.accent, l.extras);
   parts_.add(r, "offhand", k.str("offhand"), fine, f, k.color("offhand_color", c.torso), c.accent, l.extras);

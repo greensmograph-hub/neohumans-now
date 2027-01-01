@@ -40,13 +40,60 @@ Vec3 mirror(Vec3 p) { p.x = std::fabs(p.x); return p; }
 float wave(float v) { return std::sin(v); }
 
 using Fn = std::function<uint8_t(Vec3)>;
-enum Place { OnHead, OnShoulder, OnBack, InHand, OffHand, OnTail };
+enum Place { OnHead, OnShoulder, OnWrist, OnWaist, OnShin, OnBack, InHand, OffHand, OnTail };
 struct Part { const char *slot, *name; Place place; Vec3 lo, hi; Fn at; float flap = 0, emissive = 0; };
 
 const Vec3 kHairLo{-.20f, -.20f, -.22f}, kHairHi{.20f, .26f, .20f}, kLongLo{-.22f, -.52f, -.30f};
 
 const std::vector<Part>& table() {
   static const std::vector<Part> t = {
+      // Starter costume parts. Local +Z faces forward and +X points out on the left limb.
+      {"headgear", "sport goggles", OnHead, {-.12f,-.055f,-.12f}, {.12f,.065f,.15f}, [](Vec3 p) {
+        const H h(p);
+        Vec3 q=mirror(p);
+        if (box(q,{.04f,.009f,.105f},{.044f,.033f,.022f}))
+          return uint8_t(box(q,{.04f,.009f,.105f},{.031f,.019f,.03f}) ? Glass : TintB);
+        return uint8_t(std::fabs(p.y-.009f)<.018f && h.d<.018f && h.d>-.023f ? TintA : Air);
+      }},
+      {"headgear", "half helm", OnHead, {-.13f,-.09f,-.15f}, {.13f,.16f,.15f}, [](Vec3 p) {
+        H h(p);
+        if (h.up < (h.turn<.35f ? .69f : .29f) || h.d>.031f || h.d<-.016f) return uint8_t(Air);
+        return uint8_t(std::fabs(p.x)<.023f || (h.turn<.35f && h.up<.76f) ? TintB : TintA);
+      }},
+      {"shoulders_part", "sport caps", OnShoulder, {-.09f,-.11f,-.13f}, {.15f,.12f,.13f}, [](Vec3 p) {
+        if (p.y<-.052f || !ball(p,{.025f,0,0},{.108f,.092f,.108f})) return uint8_t(Air);
+        return uint8_t(p.y<-.02f || std::fabs(p.x-.05f)<.014f ? TintB : TintA);
+      }},
+      {"wrist_part", "cuffs", OnWrist, {-.08f,-.02f,-.08f}, {.08f,.11f,.08f}, [](Vec3 p) {
+        return uint8_t(std::hypot(p.x,p.z)<.061f && p.y>=0 && p.y<.088f ?
+                       (p.y<.022f || p.y>.065f ? TintB : TintA) : Air);
+      }},
+      {"wrist_part", "bracers", OnWrist, {-.09f,-.02f,-.09f}, {.10f,.21f,.09f}, [](Vec3 p) {
+        if (p.y<0 || p.y>.155f+p.x*.5f) return uint8_t(Air);
+        if (box(p,{.065f,.09f,0},{.018f,.075f,.032f})) return uint8_t(TintB);
+        return uint8_t(std::hypot(p.x,p.z)<.055f+.12f*p.y ? (p.y<.026f ? TintB : TintA) : Air);
+      }},
+      {"waist_part", "clasp belt", OnWaist, {-.21f,-.05f,-.16f}, {.21f,.05f,.18f}, [](Vec3 p) {
+        if (box(p,{0,0,.135f},{.05f,.041f,.024f})) return uint8_t(TintB);
+        return uint8_t(std::fabs(p.y)<.032f && std::hypot(p.x/.18f,p.z/.132f)<1 ? TintA : Air);
+      }},
+      {"waist_part", "utility belt", OnWaist, {-.23f,-.09f,-.17f}, {.23f,.07f,.18f}, [](Vec3 p) {
+        Vec3 q=mirror(p);
+        if (box(q,{.103f,-.012f,.107f},{.043f,.054f,.042f}) ||
+            box(q,{.165f,-.012f,.008f},{.04f,.056f,.05f})) return uint8_t(p.y>.011f ? TintB : TintA);
+        if (box(q,{0,0,.133f},{.042f,.038f,.022f})) return uint8_t(TintB);
+        return uint8_t(std::fabs(p.y)<.032f && std::hypot(p.x/.18f,p.z/.132f)<1 ? TintA : Air);
+      }},
+      {"shin_part", "knee pads", OnShin, {-.10f,-.094f,-.10f}, {.10f,.084f,.13f}, [](Vec3 p) {
+        if (ball(p,{0,-.014f,.051f},{.079f,.076f,.056f})) return uint8_t(p.z>.085f ? TintB : TintA);
+        return uint8_t(std::fabs(p.y+.021f)<.037f && std::hypot(p.x,p.z)<.078f ? TintA : Air);
+      }},
+      {"shin_part", "greaves", OnShin, {-.10f,-.35f,-.10f}, {.10f,.06f,.13f}, [](Vec3 p) {
+        if (p.y<-.315f || p.y>.028f-std::fabs(p.x)*.8f) return uint8_t(Air);
+        if (p.z<0 && std::fabs(p.y+.16f)<.092f) return uint8_t(Air);
+        return uint8_t(std::hypot(p.x,p.z-.016f)<.09f+p.y*.095f ?
+                       (p.y>-.026f || p.y<-.28f || (p.z>.06f && std::fabs(p.x)<.016f) ? TintB : TintA) : Air);
+      }},
       // ---- hair ----
       {"hair_style", "short", OnHead, kHairLo, kHairHi, [](Vec3 p) { H h(p); return A(h.scalp(.012f + .012f * h.grain)); }},
       {"hair_style", "crew cut", OnHead, kHairLo, kHairHi, [](Vec3 p) { H h(p); return A(h.scalp(h.up > .9f ? .022f : .006f)); }},
@@ -191,6 +238,18 @@ void Parts::reference(const BodyMesh& m) {
 Fit Parts::fit(const BodyMesh& m) const {
   const HeadBox b = headBox(m);
   Fit f;
+  f.wrist = length(m.joints[HandL]-m.joints[ForearmL]);
+  f.shin = length(m.joints[FootL]-m.joints[ShinL]);
+  const auto pelvis = m.joints[Pelvis];
+  const float y = pelvis.y + m.height*.055f;
+  float width=.08f, front=pelvis.z, back=pelvis.z;
+  for (auto& v : m.vertices) if (v.part==0 && std::fabs(v.y-y)<.035f) {
+    width=std::max(width,std::fabs(v.x));
+    front=std::max(front,v.z);
+    back=std::min(back,v.z);
+  }
+  f.waist={0,y-pelvis.y,(front+back)*.5f-pelvis.z};
+  f.waistScale={std::max(.9f,(width+.024f)/.18f),m.height/1.75f,std::max(.95f,((front-back)*.5f+.025f)/.132f)};
   f.head = b.centre - m.joints[Head];
   f.headScale = {b.half.x / box_.half.x, b.half.y / box_.half.y, b.half.z / box_.half.z};
   f.shoulder = std::clamp(armGirth(m) / armGirth_, .7f, 1.9f);
@@ -220,7 +279,23 @@ void Parts::add(Renderer& r, const std::string& slot, const std::string& name, b
     q.tintA = a; q.tintB = b; q.ownTints = true; q.emissive = p.emissive;
     switch (p.place) {
       case OnHead: q.bone = Head; q.model = model(false); q.at = f.head; q.scale = f.headScale; out.push_back(q); break;
-      case OnShoulder: for (bool right : {false, true}) { q.bone = right ? ArmR : ArmL; q.model = model(right); q.scale = Vec3{1, 1, 1} * f.shoulder; out.push_back(q); } break;
+      case OnShoulder: for (bool right : {false, true}) { q.bone = right ? ArmR : ArmL; q.model = model(right); q.scale = Vec3{1, 1, 1} * (name=="sport caps" ? std::min(f.shoulder,1.36f) : f.shoulder); out.push_back(q); } break;
+      case OnWaist:
+        q.bone=Pelvis; q.model=model(false); q.at=f.waist; q.scale=f.waistScale;
+        out.push_back(q);
+        break;
+      case OnWrist: case OnShin: {
+        bool wrist=p.place==OnWrist;
+        float girth=std::clamp((f.hand+f.shoulder)*.5f,.85f,1.42f);
+        q.scale={girth,wrist ? f.wrist/.25f : f.shin/.41f,girth};
+        if (wrist) q.at.y=-f.wrist;
+        for (bool right : {false,true}) {
+          q.bone=wrist ? (right?ForearmR:ForearmL) : (right?ShinR:ShinL);
+          q.model=model(right);
+          out.push_back(q);
+        }
+        break;
+      }
       case OnBack:
         q.bone = Chest; q.at = {0, .17f * f.hand, f.backAt + .02f}; q.scale = Vec3{1, 1, 1} * f.back;
         if (p.flap > 0) for (bool right : {false, true}) { q.model = model(right); q.at.x = right ? -.05f : .05f; q.flap = right ? p.flap : -p.flap; out.push_back(q); }
