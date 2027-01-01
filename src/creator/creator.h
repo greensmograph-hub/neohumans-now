@@ -50,6 +50,7 @@ class Creator {
   void colorDetail(Rect r);
   void listDetail(Rect r);
   void rosterDetail(Rect r);
+  void customDetail(Rect r);
   void summary(Rect r);
 
   // Rows that several pages use.

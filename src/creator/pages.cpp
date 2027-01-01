@@ -155,6 +155,22 @@ void Creator::heroesPage(Rows& rows) {
   }});
   rows.push_back({17, [this](Rect r) {
     const float w = (r.w - 4) / 2;
+    const Rect story{r.x, r.y + 1, w, 14}, custom{r.x + w + 4, r.y + 1, w, 14};
+    if (ui_.hover(story)) ui_.tip("The default staged mission (bank job, bay fleet, or wilds ambush).");
+    if (ui_.hover(custom)) ui_.tip("Sandbox test mode: generate any map type and pick your own enemy spawns on the right.");
+    if (ui_.button(story, "Story", !client_.customBattle)) client_.customBattle = false;
+    if (ui_.button(custom, "Custom test", client_.customBattle)) { client_.customBattle = true; sideScroll_ = 0; }
+  }});
+  if (client_.customBattle) rows.push_back({16, [this](Rect r) {
+    const float nw = 34;
+    const Rect step{r.x, r.y + 1, r.w - nw - 3, 13}, rnd{r.x + r.w - nw, r.y + 1, nw, 13};
+    const int hit = ui_.stepper(step, "Map seed", std::to_string(client_.customSeed), client_.customSeed > 1, client_.customSeed < 9999);
+    if (hit) client_.customSeed = uint32_t(int(client_.customSeed) + hit);
+    if (ui_.hover(rnd)) ui_.tip("Pick a random map seed.");
+    if (ui_.button(rnd, "New")) client_.customSeed = uint32_t((++dice_ * 2654435761u) % 9998u + 1u);
+  }});
+  rows.push_back({17, [this](Rect r) {
+    const float w = (r.w - 4) / 2;
     const Rect mine{r.x, r.y + 1, w, 14}, show{r.x + w + 4, r.y + 1, w, 14};
     if (ui_.hover(mine)) ui_.tip("The heroes ticked below.");
     if (ui_.hover(show)) ui_.tip("Six ready heroes, each with a different way of crossing the map: swinging, free running, ice, jets and leaps.");
@@ -619,6 +635,7 @@ void Creator::statsPage(Rows& rows) {
 void Creator::sidePanel(Rect r) {
   if (!colorKey_.empty()) colorDetail(r);
   else if (!listKey_.empty()) listDetail(r);
+  else if (page_ == Heroes && client_.customBattle) customDetail(r);
   else if (page_ == Heroes) rosterDetail(r);
   else if (page_ == Powers) powerDetail(r);
   else summary(r);
@@ -694,6 +711,64 @@ void Creator::rosterDetail(Rect r) {
     }
   }
   if (!e || erase_ != e->id) erase_.clear();
+}
+
+void Creator::customDetail(Rect r) {
+  int total = 0;
+  for (const auto& s : client_.customSpawns) total += s.count;
+  ui_.textIn({r.x, r.y, r.w - 48, 10}, "Test enemies", ink::Gold);
+  ui_.textIn({r.x + r.w - 48, r.y, 48, 10}, total ? std::to_string(total) + " total" : "Empty", total ? ink::Good : ink::Dim, 1);
+
+  const float bw = (r.w - 4) / 2;
+  const Rect clr{r.x, r.y + 13, bw, 13}, mix{r.x + bw + 4, r.y + 13, bw, 13};
+  if (ui_.hover(clr)) ui_.tip("Remove all enemies for an empty sandbox map.");
+  if (ui_.hover(mix)) ui_.tip("Load a quick mixed squad (3 thugs, 2 gunners, 1 enforcer).");
+  if (ui_.button(clr, "Clear", false, total > 0)) client_.customSpawns.clear();
+  if (ui_.button(mix, "Quick squad")) {
+    client_.customSpawns.clear();
+    client_.setCustomSpawn("thug", 3);
+    client_.setCustomSpawn("gunner", 2);
+    client_.setCustomSpawn("enforcer", 1);
+  }
+
+  Rows rows;
+  auto groupHead = [&](const char* title) {
+    rows.push_back({14, [this, title](Rect q) {
+      ui_.text(q.x, q.y + 4, title, ink::Gold);
+      const float tw = float(std::string(title).size()) * 6 + 4;
+      if (q.w > tw) ui_.rect({q.x + tw, q.y + 8, q.w - tw, .5f}, ink::Edge);
+    }});
+  };
+  auto unitRow = [&](const std::string& id) {
+    const UnitDef* d = client_.unitDefs().find(id);
+    if (!d) return;
+    const std::string label = d->name.empty() ? titled(id) : d->name;
+    const std::string role = d->role;
+    rows.push_back({14, [this, id, label, role](Rect q) {
+      const int n = client_.customSpawnCount(id);
+      if (n > 0) ui_.rect(q, rgb(0x283228));
+      if (!role.empty() && ui_.hover({q.x, q.y, q.w - 50, q.h})) ui_.tip(role);
+      const int hit = ui_.stepper(q, label, std::to_string(n), n > 0, n < 50);
+      if (hit) client_.setCustomSpawn(id, std::clamp(n + hit, 0, 50));
+    }});
+  };
+
+  groupHead("Syndicate");
+  for (const char* id : {"thug", "gunner", "rocketeer", "grenadier", "hornet", "enforcer"}) unitRow(id);
+  groupHead("Bosses");
+  for (const char* id : {"scrapjack", "old_brine", "nobody_home", "iron_commuter"}) unitRow(id);
+  groupHead("Water");
+  for (const char* id : {"gunboat", "brass_pike", "mother_eel"}) unitRow(id);
+
+  bool anyBeast = false;
+  for (const auto& [id, d] : client_.unitDefs().units) {
+    if (id.rfind("beast:", 0) == 0) {
+      if (!anyBeast) { groupHead("Creatures"); anyBeast = true; }
+      unitRow(id);
+    }
+  }
+
+  ui_.column({r.x, r.y + 30, r.w, r.h - 30}, sideScroll_, rows);
 }
 
 void Creator::powerDetail(Rect r) {
