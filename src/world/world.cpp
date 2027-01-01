@@ -31,6 +31,8 @@ void World::generate(uint32_t s) {
   const int c = int(kWorldSize / kChunkMetres);
   voxels.init(c, 8, c);
   nav.init(int(kWorldSize / kNavCell), int(kWorldSize / kNavCell));
+  navWater.init(nav.width(), nav.height());
+  water.init(int(kWorldSize / kWaterCell), kWaterLevel);
   generateTerrain(*this);
   generateCity(*this);
   for (auto& b : buildings) {
@@ -39,6 +41,7 @@ void World::generate(uint32_t s) {
     for (int n : b.support) b.voxels += n;
   }
   refreshNav({0, 0, 0}, {kWorldSize, 0, kWorldSize});
+  water.fill();
   heightDirty_ = groundDirty_ = {};
 }
 
@@ -214,6 +217,15 @@ void World::refreshNav(Vec3 lo, Vec3 hi) {
           }
       }
       nav.setCost({x, z}, cost);
+      // Water lies on the ground and on whatever is built or piled there.
+      static_assert(kNavCell == kWaterCell);
+      int y = int(std::floor(g / kVoxel));
+      const int top = y + int(4 / kVoxel), vx = x * kPer + kPer / 2, vz = z * kPer + kPer / 2;
+      while (y < top && (voxels.get(vx, y + 1, vz) || voxels.get(vx, y, vz))) y++;
+      const float bed = std::max(g, float(y) * kVoxel);
+      water.setBed(x, z, bed);
+      const bool rim = x < 6 || z < 6 || x >= nav.width() - 6 || z >= nav.height() - 6;
+      navWater.setCost({x, z}, uint8_t(!rim && kWaterLevel - bed > 1.3f));
     }
   for (auto& p : props) {
     const PropDef& d = propDef(p.type);
@@ -229,6 +241,7 @@ void World::refreshNav(Vec3 lo, Vec3 hi) {
       }
   }
   nav.refresh({x0, z0}, {x1, z1});
+  navWater.refresh({x0, z0}, {x1, z1});
 }
 
 }  // namespace neo
