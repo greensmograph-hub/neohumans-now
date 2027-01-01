@@ -41,7 +41,10 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   powers.insert(powers.end(), beastLooks_.begin(), beastLooks_.end());
   game_ = std::make_unique<Game>(defs_, makeRules(combatData_, powers, seed, errors), seed, harbour ? MapSpec{} : map);
   tour_ = false;
-  if (harbour) game_->startHarbour(heroes_); else if (map.biome != Biome::City) game_->startWilds(heroes_); else game_->startMission(heroes_);
+  if (customBattle) game_->startCustom(heroes_, customSpawns, harbour);
+  else if (harbour) game_->startHarbour(heroes_);
+  else if (map.biome != Biome::City) game_->startWilds(heroes_);
+  else game_->startMission(heroes_);
   World& w = game_->world;
   r_->setTerrain(w.heights(), kTerrainN, kTerrainStep, w.groundTypes(), kGroundN, kWaterLevel);
   r_->syncVoxels(w.voxels, 1 << 30);

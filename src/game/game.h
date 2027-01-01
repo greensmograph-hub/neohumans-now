@@ -206,6 +206,11 @@ struct Fx {
 
 enum class Outcome { Playing, Won, Lost };
 
+struct SpawnEntry {
+  std::string unit;
+  int count = 1;
+};
+
 class Game {
  public:
   Game(const Defs& defs, std::unique_ptr<CombatRules> rules, uint32_t seed, MapSpec map = {});
@@ -241,6 +246,7 @@ class Game {
   void startMission(const std::vector<std::string>& heroes = {});  // unit ids; empty for the usual four
   void startHarbour(const std::vector<std::string>& heroes = {});   // harbour.cpp: a fight on and under the water
   void startWilds(const std::vector<std::string>& heroes = {});   // wilds.cpp: a camp and a monster in open country
+  void startCustom(const std::vector<std::string>& heroes, const std::vector<SpawnEntry>& enemies, bool harbour = false);
   Outcome outcome = Outcome::Playing;
   std::string objective;
   int stage = 0;
@@ -375,7 +381,8 @@ class Game {
   void tickMission();
   void tickHarbour();
   void tickWilds();
-  bool harbour_ = false, wilds_ = false;
+  void tickCustom();
+  bool harbour_ = false, wilds_ = false, custom_ = false, customHadEnemies_ = false;
 
   std::map<std::string, UnitDef> summoned_;   // creatures the rules call up that units.txt does not describe
   std::vector<Fx> fx_;

@@ -61,6 +61,19 @@ class Client {
   bool wantFullscreen = false, wantHeroes = false;   // for main.cpp to act on
   bool harbour = false;      // which battle newBattle() sets up: the bank job, or the one in the bay
   MapSpec map;               // where newBattle() fights if it is not in the bay
+  bool customBattle = false; // test mode: generate the chosen map with customSpawns instead of story stages
+  uint32_t customSeed = 7;   // seed used when customBattle is active
+  std::vector<SpawnEntry> customSpawns;
+  int customSpawnCount(const std::string& id) const {
+    for (auto& s : customSpawns) if (s.unit == id) return s.count;
+    return 0;
+  }
+  void setCustomSpawn(const std::string& id, int count) {
+    for (auto it = customSpawns.begin(); it != customSpawns.end(); ++it) {
+      if (it->unit == id) { if (count <= 0) customSpawns.erase(it); else it->count = count; return; }
+    }
+    if (count > 0) customSpawns.push_back({id, count});
+  }
   float tickMs = 0, drawMs = 0, frameMs = 0;
   // How much to spend on the picture: a level from gfx/quality.h, and whether it may change by itself.
   void setQuality(int level, bool automatic);
