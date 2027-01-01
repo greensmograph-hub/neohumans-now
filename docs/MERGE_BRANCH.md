@@ -13,7 +13,7 @@ An agent may also merge its own work straight into this branch. Then:
 |---|---|---|---|
 | `claude/project-thread-68oy9e` | 82c07af | Everything | Nothing |
 | `codex/work` | bd13cd5 | The body shader text split in two, for Visual Studio versions that refuse very long strings | The Creature Lab program, `creatures.txt` and launcher: a second creature system beside `src/beast` and `src/lair` |
-| `antigravity/work` | d18c283 | Nothing new: the engine branch already contains it | Nothing |
+| `antigravity/work` | 4536a65 | Procedural SFX engine (`src/audio`), cross-platform OS audio backends (`src/platform`), 3D spatial acoustics (zoom-altitude listener, ITD/head-shadow, propagation delay, thickness-aware voxel occlusion, city reverb bus), 4-layer dynamic ambient soundscape, `assets/data/sounds.txt`, audio tests, and `CHANGELOG.md` | Nothing |
 
 The Creature Lab's nine monsters, step-through choices and one-page randomize are being rebuilt in our own creature
 creator and arrive here from there.

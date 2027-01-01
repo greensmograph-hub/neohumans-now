@@ -1,3 +1,4 @@
+#include <cstdio>
 #include "client/client.h"
 #include "world/terrain.h"
 
@@ -9,6 +10,7 @@ bool Client::init(Renderer& r, const std::string& assets, std::string& error) {
   powerData_ = loadData(assets + "/data/powers.txt", errors);
   defs_ = loadDefs(assets + "/data", errors);
   fx_.load(Effects::read(assets + "/data", errors), errors);
+  audio_.load(loadData(assets + "/data/sounds.txt", errors), assets, errors);
   std::string probe;
   const std::string rules = readFile(assets + "/combat/00_rules.def", probe) ? assets + "/combat" : assets + "/../combat/data";
   combatData_.addFolder(rules);
@@ -33,6 +35,8 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   popups_.clear();
   fx_.clear();
   fieldFx_.clear();
+  audio_.stopAll();
+  battleHeat_ = 0;
   std::vector<DataBlock> powers = powerData_;
   powers.insert(powers.end(), beastLooks_.begin(), beastLooks_.end());
   game_ = std::make_unique<Game>(defs_, makeRules(combatData_, powers, seed, errors), seed, harbour ? MapSpec{} : map);
@@ -52,12 +56,89 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   paused = false;
 }
 
+void Client::startAudio() {
+  std::string err;
+  if (!audio_.start(err)) std::fprintf(stderr, "Audio disabled: %s\n", err.c_str());
+}
+
+SpatialParams Client::spatialFor(Vec3 pos, Vec3 vel) const {
+  SpatialParams sp;
+  sp.vel = vel;
+  if (!game_) return sp;
+  const VoxelWorld& vox = game_->world.voxels;
+
+  // 1. Voxel line-of-sight occlusion toward the zoom-elevated camera listening point,
+  //    scaled by estimated obstacle thickness (thin wall vs. concrete skyscraper).
+  const float camAlt = AudioEngine::listenerAltitude(zoom_);
+  const Vec3 src = pos + Vec3{0, 1.5f, 0};
+  const Vec3 ear = cam_.focus + cam_.back * (camAlt * 1.15f) + Vec3{0, camAlt * 0.35f, 0};
+  const Vec3 toEar = ear - src;
+  const float dist = length(toEar);
+  if (dist > 3.f) {
+    const Vec3 dir = toEar * (1.f / dist);
+    const RayHit h1 = vox.raycast(src, dir, dist - 2.f);
+    if (h1.hit) {
+      const RayHit h2 = vox.raycast(ear, dir * -1.f, dist - 2.f);
+      const float thickness = h2.hit ? std::max(0.5f, dist - h1.dist - h2.dist) : 4.f;
+      sp.occlusion = std::clamp(0.35f + thickness * 0.07f, 0.35f, 0.92f);
+    }
+  }
+
+  // 2. Urban canyon enclosure: 4 short horizontal probes around the source.
+  static const Vec3 dirs[4] = {{1, 0, 0}, {-1, 0, 0}, {0, 0, 1}, {0, 0, -1}};
+  const Vec3 probe = pos + Vec3{0, 3.f, 0};
+  float enc = 0.f;
+  for (const Vec3& d : dirs) {
+    const RayHit h = vox.raycast(probe, d, 18.f);
+    if (h.hit) enc += 0.25f * (1.f - h.dist / 18.f);
+  }
+  sp.enclosure = clamp01(enc * 1.25f);
+  return sp;
+}
+
+void Client::updateAmbient(float dt) {
+  if (!game_) return;
+  const World& w = game_->world;
+  AmbientState st;
+  st.altitude = clamp01((10.f - zoom_) / 7.5f);
+  st.paused = paused ? 1.f : 0.f;
+
+  // 5-point sample around camera focus for river water & downtown building density.
+  static const float ox[5] = {0.f, 14.f, -14.f, 0.f, 0.f};
+  static const float oz[5] = {0.f, 0.f, 0.f, 14.f, -14.f};
+  float water = 0.f, urban = 0.f;
+  for (int i = 0; i < 5; i++) {
+    const float sx = cam_.focus.x + ox[i], sz = cam_.focus.z + oz[i];
+    const float gh = w.groundHeight(sx, sz);
+    if (gh < kWaterLevel + 0.8f) water += 0.2f;
+    else if (w.voxels.topBelow(sx, 60.f, sz) > gh + 2.5f) urban += 0.2f;
+  }
+  st.water = water;
+  st.urban = urban;
+
+  // Live battle tension from nearby fighting units, kaiju presence, and recent blasts.
+  battleHeat_ = std::max(0.f, battleHeat_ - dt * 0.18f);
+  float combat = 0.f;
+  for (const auto& u : game_->units) {
+    if (!u.active || u.down) continue;
+    const float d = distXZ(u.pos, cam_.focus);
+    if (d > 85.f) continue;
+    const float prox = 1.f - d / 85.f;
+    if (u.def->boss) combat += 0.45f * prox;
+    else if (u.alert == Alert::Fighting) combat += 0.06f * prox;
+  }
+  st.battle = clamp01(std::max(battleHeat_, combat));
+  audio_.setAmbient(st);
+}
+
 void Client::frame(float dt, int fbW, int fbH) {
   dt = std::min(dt, .1f);
   w_ = fbW; h_ = fbH;
   const double t0 = timeSeconds();
+  audio_.setListener(cam_.focus, cam_.right, zoom_);
   if (!paused) step(dt);
   takeFx();
+  updateAmbient(dt);
   const double t1 = timeSeconds();
   drawWorld(paused ? 1.f : clamp01(accumulator_ / kTick), paused ? 0 : dt);
   if (showHud) drawHud();
@@ -131,39 +212,77 @@ void Client::takeFx() {
   for (auto& f : game_->takeFx()) {
     const float near = clamp01(1.4f - distXZ(f.pos, cam_.focus) / 60);
     switch (f.type) {
-      case Fx::Explosion:
+      case Fx::Explosion: {
         if (f.text.empty() || f.text == "fire") fx_.play(f.size > 4 ? "fire_big" : "fire", f.pos, f.size);
         else fx_.power(f.text, Moment::Area, f.pos, f.size, {0, 1, 0}, f.color);
+        const std::string& kind = f.text.empty() || f.text == "bullet" ? "fire" : f.text;
+        const std::string& sfx = audio_.hasSound(kind) ? kind : "fire";
+        audio_.play(sfx, f.pos, std::clamp(0.55f + f.size * 0.16f, 0.5f, 1.5f), std::clamp(1.18f - f.size * 0.055f, 0.58f, 1.15f), spatialFor(f.pos));
+        battleHeat_ = std::min(1.f, battleHeat_ + 0.18f * near);
         if (f.size > 4 && near > .3f) hitStop_ = .05f;
         break;
+      }
       case Fx::Impact: {
         const Vec3 dir = length(f.to) > .1f ? f.to : Vec3{0, 1, 0};
         if (!f.text.empty()) fx_.power(f.text, Moment::Hit, f.pos, f.size, dir, f.color);
         else fx_.play(f.size > 1.4f ? "impact_heavy" : "impact", f.pos, f.size, dir, f.color);
+        audio_.play(f.size > 1.4f ? "thud" : "impact", f.pos, std::clamp(0.5f + f.size * 0.28f, 0.45f, 1.4f), std::clamp(1.15f - f.size * 0.12f, 0.6f, 1.15f), spatialFor(f.pos));
         if (f.size > 1.4f) { shake_ = std::max(shake_, .25f * near); hitStop_ = std::max(hitStop_, .03f * near); }
         break;
       }
-      case Fx::WallBreak: fx_.debris(f.voxels, f.pos, f.to); shake_ = std::max(shake_, std::min(.05f * f.size, .4f) * near); break;
-      case Fx::Collapse: fx_.play("collapse", f.pos, std::min(f.size, 5.f)); shake_ = std::max(shake_, .5f * near); break;
+      case Fx::WallBreak:
+        fx_.debris(f.voxels, f.pos, f.to);
+        audio_.play("wall_break", f.pos, std::clamp(0.45f + f.size * 0.08f, 0.4f, 1.3f), std::clamp(1.12f - f.size * 0.03f, 0.7f, 1.15f), spatialFor(f.pos));
+        battleHeat_ = std::min(1.f, battleHeat_ + 0.08f * near);
+        shake_ = std::max(shake_, std::min(.05f * f.size, .4f) * near);
+        break;
+      case Fx::Collapse:
+        fx_.play("collapse", f.pos, std::min(f.size, 5.f));
+        audio_.play("collapse", f.pos, std::clamp(0.75f + f.size * 0.12f, 0.7f, 1.5f), std::clamp(1.08f - f.size * 0.05f, 0.62f, 1.08f), spatialFor(f.pos));
+        battleHeat_ = std::min(1.f, battleHeat_ + 0.35f * near);
+        shake_ = std::max(shake_, .5f * near);
+        break;
       case Fx::CollapseDust: {
         for (int i = 0; i < 3; i++) { const float a = float(i) * 2.1f + time_ * 5; fx_.play("collapse", {f.pos.x + std::sin(a) * f.to.x * .5f, f.pos.y + .5f, f.pos.z + std::cos(a) * f.to.z * .5f}, 1.2f); }
         fx_.debris(f.voxels, f.pos, {0, 2, 0});
+        audio_.play("collapse", f.pos, std::clamp(0.55f + f.size * 0.04f, 0.5f, 1.35f), 0.9f, spatialFor(f.pos));
         shake_ = std::max(shake_, std::min(f.size * .03f, .6f) * near);
         break;
       }
-      case Fx::Muzzle: fx_.power(f.text, Moment::Cast, f.pos, f.size, f.to, f.color); break;
-      case Fx::BeamLine: fx_.powerBeam(f.text, f.pos, f.to, f.size * .8f, f.color); shake_ = std::max(shake_, .35f * near); hitStop_ = .04f; break;
-      case Fx::Lightning:
+      case Fx::Muzzle: {
+        fx_.power(f.text, Moment::Cast, f.pos, f.size, f.to, f.color);
+        const char* sfx = f.text == "bullet" ? "muzzle_bullet" : f.text == "rocket" ? "muzzle_rocket" : f.text == "lightning" ? "muzzle_lightning" : "muzzle_energy";
+        audio_.play(sfx, f.pos, std::clamp(0.75f + f.size * 0.1f, 0.6f, 1.25f), 1.f, spatialFor(f.pos));
+        break;
+      }
+      case Fx::BeamLine: {
+        fx_.powerBeam(f.text, f.pos, f.to, f.size * .8f, f.color);
+        const Vec3 mid = lerp(f.pos, f.to, 0.35f);
+        audio_.play("beam", mid, std::clamp(0.8f + f.size * 0.25f, 0.7f, 1.5f), std::clamp(1.15f - f.size * 0.12f, 0.55f, 1.15f), spatialFor(mid));
+        battleHeat_ = std::min(1.f, battleHeat_ + 0.22f * near);
+        shake_ = std::max(shake_, .35f * near);
+        hitStop_ = .04f;
+        break;
+      }
+      case Fx::Lightning: {
         // One link of a chain, or one strike of a storm coming down. A storm's own look brings its own sky.
+        const Vec3 mid = lerp(f.pos, f.to, 0.5f);
+        audio_.play("lightning", mid, 0.95f, 1.f, spatialFor(mid));
+        battleHeat_ = std::min(1.f, battleHeat_ + 0.10f * near);
         if (!f.text.empty() && f.pos.y - f.to.y < 15) { fx_.powerBeam(f.text, f.pos, f.to, .5f, f.color); break; }
         if (!f.text.empty() && fx_.beamOf(f.text) != "lightning") break;
         fx_.beam("lightning", f.pos, f.to, .16f, f.color);
         if (near > .2f) flash_ = {.8f, .88f, 1, .07f * near};
         break;
-      case Fx::Slash: fx_.power(f.text, Moment::Slash, f.pos, f.size, f.to, f.color); break;
+      }
+      case Fx::Slash:
+        fx_.power(f.text, Moment::Slash, f.pos, f.size, f.to, f.color);
+        audio_.play("slash", f.pos, std::clamp(0.65f + f.size * 0.15f, 0.5f, 1.2f), std::clamp(1.15f - f.size * 0.08f, 0.65f, 1.2f), spatialFor(f.pos));
+        break;
       case Fx::Wave:
         if (f.text.empty()) { fx_.ring(f.pos + Vec3{0, .2f, 0}, f.size, f.color, .38f, f.to); fx_.play("wind", f.pos, f.size, f.to, f.color); }
         else fx_.power(f.text, Moment::Wave, f.pos, f.size, f.to, f.color);
+        audio_.play(f.text == "lightning" ? "lightning" : "wind", f.pos, std::clamp(0.75f + f.size * 0.04f, 0.65f, 1.35f), std::clamp(1.1f - f.size * 0.02f, 0.65f, 1.1f), spatialFor(f.pos));
         shake_ = std::max(shake_, .4f * near);
         break;
       case Fx::Ring:
@@ -171,10 +290,21 @@ void Client::takeFx() {
         else fx_.ring(f.pos + Vec3{0, .15f, 0}, f.size, f.color, .5f);
         break;
       case Fx::Show: fx_.play(f.text, f.pos, f.size, {0, 1, 0}, f.color); break;
-      case Fx::Footfall: fx_.play("footfall", f.pos, f.size * .5f); shake_ = std::max(shake_, std::min(.04f * f.size, .55f) * near); break;
-      case Fx::Splash: fx_.play("sea_splash", f.pos, f.size * 1.3f); if (f.size > 5) shake_ = std::max(shake_, .3f * near); break;
+      case Fx::Footfall:
+        fx_.play("footfall", f.pos, f.size * .5f);
+        audio_.play("footfall", f.pos, std::clamp(0.35f + f.size * 0.1f, 0.3f, 1.4f), std::clamp(1.25f - f.size * 0.06f, 0.45f, 1.2f), spatialFor(f.pos));
+        shake_ = std::max(shake_, std::min(.04f * f.size, .55f) * near);
+        break;
+      case Fx::Splash:
+        fx_.play("sea_splash", f.pos, f.size * 1.3f);
+        audio_.play("splash", f.pos, std::clamp(0.6f + f.size * 0.18f, 0.5f, 1.35f), std::clamp(1.12f - f.size * 0.06f, 0.6f, 1.15f), spatialFor(f.pos));
+        if (f.size > 5) shake_ = std::max(shake_, .3f * near);
+        break;
       case Fx::Spray: fx_.play("bow_spray", f.pos, f.size, normalize(f.to) + Vec3{0, .8f, 0}); break;
-      case Fx::Gust: fx_.play("gust", f.pos, std::min(f.size * .4f, 5.f), f.to); break;
+      case Fx::Gust:
+        fx_.play("gust", f.pos, std::min(f.size * .4f, 5.f), f.to);
+        audio_.play("wind", f.pos, std::clamp(0.35f + f.size * 0.06f, 0.3f, 0.9f), 1.15f, spatialFor(f.pos));
+        break;
       case Fx::Shout: if (popups_.size() < 24) { Popup p{f.pos, f.text, f.color, f.size}; p.comic = true; p.life = .85f; p.tilt = (hash2f(int(f.pos.x * 9), int(time_ * 60)) - .3f) * .9f; popups_.push_back(p); } break;
       case Fx::Damage: if (f.size >= 3 && popups_.size() < 40) { Popup p{f.pos, std::to_string(int(f.size + .5f)), f.color, f.size > 30 ? 1.5f : 1.f}; p.life = .6f; p.drift = {(hash2f(int(f.size * 17), int(time_ * 90)) - .5f) * 40, -46}; popups_.push_back(p); } break;
       case Fx::Miss: case Fx::Status: case Fx::Note: {
@@ -187,16 +317,35 @@ void Client::takeFx() {
         popups_.push_back(p);
         break;
       }
-      case Fx::Heal: fx_.play("heal", f.pos, 2, {0, 1, 0}, f.color); break;
-      case Fx::Down: fx_.play("down", f.pos, f.size); if (const Unit* u = game_->unit(f.unit); u && u->team == Team::Heroes) message(f.text + " IS DOWN"); break;
-      case Fx::Dashed: if (f.text.empty()) fx_.play("dash", f.pos, f.size * 1.4f, {0, 1, 0}, f.color); else fx_.power(f.text, Moment::Dash, f.pos, f.size * 1.4f, {0, 1, 0}, f.color); break;
-      case Fx::Launch: if (f.size > 14) hitStop_ = std::max(hitStop_, .035f * near); break;
-      case Fx::Shield: if (!f.text.empty()) fx_.power(f.text, Moment::Hit, f.pos + Vec3{0, 1, 0}, 1.4f, {0, 1, 0}, f.color); break;
+      case Fx::Heal:
+        fx_.play("heal", f.pos, 2, {0, 1, 0}, f.color);
+        audio_.play("heal", f.pos, 0.9f, 1.f, spatialFor(f.pos));
+        break;
+      case Fx::Down:
+        fx_.play("down", f.pos, f.size);
+        if (const Unit* u = game_->unit(f.unit); u && u->team == Team::Heroes) { message(f.text + " IS DOWN"); audio_.playUi("down", 1.0f); }
+        else audio_.play("thud", f.pos, 0.85f, 0.8f, spatialFor(f.pos));
+        break;
+      case Fx::Dashed: {
+        if (f.text.empty()) fx_.play("dash", f.pos, f.size * 1.4f, {0, 1, 0}, f.color); else fx_.power(f.text, Moment::Dash, f.pos, f.size * 1.4f, {0, 1, 0}, f.color);
+        const Unit* u = game_->unit(f.unit);
+        audio_.play("whoosh", f.pos, std::clamp(0.75f + f.size * 0.15f, 0.65f, 1.25f), 1.f, spatialFor(f.pos, u ? u->vel : Vec3{}));
+        break;
+      }
+      case Fx::Launch:
+        if (f.size > 10) audio_.play("launch", f.pos, std::clamp(f.size * 0.045f, 0.5f, 1.25f), 1.f, spatialFor(f.pos, f.to * f.size));
+        if (f.size > 14) hitStop_ = std::max(hitStop_, .035f * near);
+        break;
+      case Fx::Shield:
+        if (!f.text.empty()) fx_.power(f.text, Moment::Hit, f.pos + Vec3{0, 1, 0}, 1.4f, {0, 1, 0}, f.color);
+        audio_.play("shield", f.pos, 0.85f, 1.f, spatialFor(f.pos));
+        break;
       case Fx::Cue: if (fx_.has(f.text)) fx_.play(f.text, f.pos, std::clamp(f.size, .7f, 8.f)); break;
       case Fx::Reaction: if (fx_.has("react_" + f.text)) fx_.play("react_" + f.text, f.pos, std::clamp(f.size, 1.f, 8.f)); break;
       case Fx::Spark:
         if (!f.text.empty()) fx_.power(f.text, Moment::Hit, f.pos, 1, f.to, f.color);
         else fx_.play("spark", f.pos, 1, length(f.to) > .1f ? f.to : Vec3{0, 1, 0}, f.color);
+        audio_.play("spark", f.pos, 0.75f, 1.f, spatialFor(f.pos));
         break;
       case Fx::PropGone: {
         const PropType t = PropType(f.unit);
@@ -208,11 +357,30 @@ void Client::takeFx() {
         fx_.debris(bits, f.pos, f.to * .3f);
         const char* broke = green ? "break_tree" : t == PropType::Hydrant ? "break_hydrant" : t == PropType::Lamp ? "break_power" : t == PropType::Bench ? "break_wood" : rock ? "crater" : propDef(t).mass > 500 ? "break_car" : "break_metal";
         fx_.play(broke, f.pos + Vec3{0, green ? f.size * .5f : .8f, 0}, green ? std::min(f.size * .4f, 3.f) : t == PropType::Hydrant ? 1.f : 2.2f);
+        if (!green && !rock && propDef(t).mass > 500) {
+          audio_.play("prop_car_boom", f.pos, 1.1f, 1.f, spatialFor(f.pos));
+          battleHeat_ = std::min(1.f, battleHeat_ + 0.15f * near);
+        } else {
+          audio_.play(green ? "prop_wood" : rock ? "wall_break" : "prop_metal", f.pos, 0.9f, 1.f, spatialFor(f.pos));
+        }
         break;
       }
-      case Fx::Roar: shake_ = std::max(shake_, std::min(.1f * f.size, .9f)); fx_.play("roar", f.pos, f.size); fx_.ring(f.pos, f.size * 1.6f, rgb(0xffffff), .6f); break;
-      case Fx::Message: message(f.text); break;
-      case Fx::Alerted: views_[f.unit].alertMark = f.text; views_[f.unit].alertAge = 0; break;
+      case Fx::Roar:
+        shake_ = std::max(shake_, std::min(.1f * f.size, .9f));
+        fx_.play("roar", f.pos, f.size);
+        fx_.ring(f.pos, f.size * 1.6f, rgb(0xffffff), .6f);
+        audio_.play("roar", f.pos, std::clamp(0.95f + f.size * 0.05f, 0.9f, 1.5f), std::clamp(1.1f - f.size * 0.025f, 0.65f, 1.05f), spatialFor(f.pos));
+        battleHeat_ = std::min(1.f, battleHeat_ + 0.45f * near);
+        break;
+      case Fx::Message:
+        message(f.text);
+        audio_.playUi("ui_banner", 0.9f);
+        break;
+      case Fx::Alerted:
+        views_[f.unit].alertMark = f.text;
+        views_[f.unit].alertAge = 0;
+        audio_.play(f.text == "!" ? "alert_spotted" : "alert_curious", f.pos, 0.9f, 1.f, spatialFor(f.pos));
+        break;
     }
   }
   shake_ = std::max(shake_, fx_.takeShake() * .8f);

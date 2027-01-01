@@ -5,6 +5,7 @@
 #include <map>
 #include <memory>
 #include <set>
+#include "audio/audio.h"
 #include "beast/nature.h"
 #include "combat/data.h"
 #include "client/beasts.h"
@@ -47,6 +48,9 @@ class Client {
   void setDemo(bool on) { demo_ = on; }
   // No enemies: the heroes cross the city back and forth and the camera stays with one of them.
   void tour(uint32_t seed, const std::vector<std::string>& heroes, int follow);
+  void startAudio();
+  void setMuted(bool on) { audio_.setMuted(on); }
+  AudioEngine& audio() { return audio_; }
 
   Game& game() { return *game_; }
   bool hasBattle() const { return game_ != nullptr; }
@@ -76,6 +80,8 @@ class Client {
   void step(float dt);
   void drawConditions(float dt);   // fields on the ground and what hangs over the whole battlefield
   void takeFx();
+  SpatialParams spatialFor(Vec3 pos, Vec3 vel = {}) const;
+  void updateAmbient(float dt);
   void drawWorld(float alpha, float dt);
   void drawUnit(const Unit& u, UnitView& v, float alpha, float dt);
   void drawObject(const Object& o, const Mat4& at);
@@ -131,6 +137,7 @@ class Client {
   std::map<std::string, BeastNature> natures_;
   std::vector<DataBlock> beastLooks_;
   Effects fx_;
+  AudioEngine audio_;
   std::map<UnitId, UnitView> views_;
   std::map<int, ModelId> pieceModels_, chunkModels_;   // falling masonry; lumps of map being carried or thrown
   std::vector<Popup> popups_;
@@ -139,7 +146,7 @@ class Client {
   Vec3 wantFocus_;
   int propsStanding_ = -1;
   float zoom_ = 10, wantZoom_ = 10, wantYaw_ = kPi * .25f;
-  float shake_ = 0, time_ = 0, accumulator_ = 0, hitStop_ = 0;
+  float shake_ = 0, time_ = 0, accumulator_ = 0, hitStop_ = 0, battleHeat_ = 0;
   Vec4 flash_;
   int w_ = 1280, h_ = 720;
   float ui_ = 2;             // pixels per interface unit

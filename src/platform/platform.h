@@ -59,6 +59,18 @@ std::string executableDir();
 std::filesystem::path userDataDir();
 void showError(const std::string& message);   // a box on Windows, where a game has no console
 
+// Pull-based stereo float32 audio stream. Callback fills frames * 2 interleaved samples in [-1, 1].
+using AudioCallback = void (*)(float* out, int frames, int sampleRate, void* user);
+
+class AudioStream {
+ public:
+  virtual ~AudioStream() = default;
+  virtual int sampleRate() const = 0;
+};
+
+// Opens the default audio output device. Returns null and sets error if unavailable (e.g. headless).
+AudioStream* createAudioStream(int sampleRate, AudioCallback cb, void* user, std::string& error);
+
 // Shared by the backends.
 void pushKey(InputState& in, Key k, bool down);
 void pushMouse(InputState& in, InputEvent::Type t, MouseButton b, float x, float y, int clicks = 1);
