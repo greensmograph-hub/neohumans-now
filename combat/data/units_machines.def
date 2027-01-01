@@ -114,7 +114,8 @@ size = 6
 height = 3.5
 radius = 3
 crew = 2
-weapons = autocannon, rocket_launcher
+flares = 4
+weapons = autocannon, rocket_pods, hammerhead_missile
 traits = volatile
 value = 130
 [unit fighter_jet : base_vehicle]
@@ -133,6 +134,7 @@ height = 4
 radius = 4
 crew = 1
 sight = 260
+flares = 5
 weapons = air_missile, strafing_cannon
 traits = volatile
 value = 170

@@ -106,223 +106,6 @@ element = slash
 reach = 4
 rate = 0.9
 effect = status webbed for=1 chance=20 save=evade
-[weapon pistol]
-name = Pistol
-damage = 11
-element = pierce
-range = 35
-rate = 0.8
-[weapon smg]
-name = Submachine gun
-damage = 9
-element = pierce
-range = 30
-shots = 3
-aim = -1
-rate = 1
-[weapon rifle]
-name = Assault rifle
-damage = 13
-element = pierce
-range = 60
-shots = 2
-aim = 1
-hands = 2
-rate = 1
-[weapon shotgun]
-name = Shotgun
-damage = 16
-element = pierce
-range = 18
-aim = 4
-hands = 2
-rate = 1.2
-knock = 8
-[weapon sniper_rifle]
-name = Anti-cape rifle
-damage = 34
-element = pierce
-armour = half
-range = 120
-aim = 7
-hands = 2
-rate = 3
-[weapon tranq_gun]
-name = Tranquilliser rifle
-damage = 6
-element = pierce
-range = 45
-aim = 3
-rate = 2
-effect = status asleep for=6 save=might
-[weapon net_gun]
-name = Net launcher
-damage = 1
-range = 25
-speed = 35
-aim = 3
-rate = 3
-effect = status webbed for=3 save=evade
-[weapon laser_rifle]
-name = Laser rifle
-damage = 15
-element = fire
-range = 60
-aim = 3
-hands = 2
-rate = 0.9
-[weapon freeze_gun]
-name = Cryo projector
-damage = 9
-element = cold
-range = 22
-aim = 4
-rate = 0.8
-effect = status chilled for=4
-[weapon flamethrower]
-name = Flamethrower
-damage = 10
-element = fire
-range = 14
-aim = 5
-blast = 2
-hands = 2
-rate = 0.7
-effect = status burning chance=60
-[weapon sonic_cannon]
-name = Sonic cannon
-damage = 14
-element = sonic
-range = 30
-aim = 3
-blast = 1.5
-hands = 2
-rate = 1.4
-knock = 10
-structure = 30
-[weapon grenade]
-name = Grenades
-damage = 20
-range = 25
-speed = 18
-blast = 4
-rate = 4
-knock = 14
-structure = 25
-element = blunt
-anti_air = no
-[weapon rocket_launcher]
-name = Rocket launcher
-damage = 42
-element = blunt
-armour = half
-range = 90
-speed = 60
-blast = 4
-aim = 2
-hands = 2
-rate = 4
-knock = 24
-structure = 80
-effect = field flames for=3 radius=1.5 chance=30
-[weapon heavy_mg]
-name = Heavy machine gun
-damage = 18
-element = pierce
-range = 80
-shots = 4
-aim = 0
-rate = 1
-structure = 4
-hands = 0
-[weapon autocannon]
-name = Autocannon
-damage = 26
-element = pierce
-armour = half
-range = 110
-shots = 3
-aim = 2
-rate = 1.2
-blast = 1.2
-structure = 15
-hands = 0
-[weapon tank_cannon]
-name = 120 mm cannon
-damage = 70
-element = pierce
-armour = half
-range = 150
-speed = 200
-blast = 3
-aim = 4
-rate = 3.5
-knock = 30
-structure = 120
-anti_air = no
-hands = 0
-[weapon strafing_cannon]
-name = Nose cannon
-damage = 18
-element = pierce
-armour = half
-range = 120
-shots = 5
-aim = 3
-rate = 1
-structure = 12
-hands = 0
-[weapon air_missile]
-name = Homing missiles
-damage = 36
-element = blunt
-armour = half
-range = 200
-speed = 140
-blast = 4
-aim = 8
-rate = 4
-knock = 24
-structure = 70
-hands = 0
-[weapon bombs]
-name = Bomb bay
-damage = 80
-element = blunt
-range = 30
-speed = 30
-blast = 9
-aim = 4
-rate = 5
-knock = 30
-structure = 200
-anti_air = no
-hands = 0
-[weapon torpedo]
-name = Torpedoes
-damage = 65
-element = blunt
-armour = half
-range = 150
-speed = 30
-blast = 5
-aim = 4
-rate = 5
-knock = 24
-structure = 150
-underwater = yes
-anti_air = no
-hands = 0
-[weapon harpoon]
-name = Harpoon gun
-damage = 20
-element = pierce
-range = 40
-speed = 50
-aim = 3
-rate = 1.6
-underwater = yes
-effect = pull 12
 [weapon mecha_fist]
 name = Piledriver fist
 damage = 14
@@ -352,6 +135,11 @@ aim = 4
 rate = 1.2
 structure = 20
 hands = 0
+look = laser
+spread = 0.6
+burst_gap = 0.1
+magazine = 12
+reload = 2.5
 [weapon drone_laser]
 name = Stinger laser
 damage = 10
@@ -360,6 +148,8 @@ range = 28
 aim = 2
 rate = 0.8
 hands = 0
+look = laser
+spread = 1.5
 [weapon kaiju_claws]
 name = Building-rending claws
 damage = 16
@@ -406,6 +196,8 @@ rate = 1.6
 hands = 0
 effect = status corroded
 effect = field acid_pool radius=1.5 for=4 chance=30
+look = bolt
+gravity = 0.6
 [weapon eye_beam]
 name = Eye beams
 damage = 22
@@ -415,6 +207,7 @@ aim = 5
 rate = 1.4
 hands = 0
 structure = 30
+look = laser
 [weapon ghost_touch]
 name = Grave touch
 damage = 8

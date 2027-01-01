@@ -1,6 +1,6 @@
 // combat_arena: check data, read tooltips, stage battles and time them.
 //   combat_arena check
-//   combat_arena show <unit|power> <id>
+//   combat_arena show <unit|power|weapon> <id>
 //   combat_arena fight <idxN[,idxN...]> <idxN[,...]> [seed] [runs]
 //   combat_arena random <seed> [budget] [villain]
 //   combat_arena bench [units per side]
@@ -65,6 +65,10 @@ int main(int argc, char** argv) {
             DefId p = db.powers.find(argv[3]);
             if (p == kNone) return 1;
             std::printf("%s\n%s\n", db.powers[p].name.c_str(), describe(db, db.powers[p], 0).c_str());
+        } else if (!std::strcmp(argv[2], "weapon")) {
+            DefId w = db.weapons.find(argv[3]);
+            if (w == kNone) return 1;
+            std::printf("%s\n%s\n", db.weapons[w].name.c_str(), describe(db, db.weapons[w]).c_str());
         } else {
             DefId d = db.units.find(argv[3]);
             if (d == kNone) return 1;
@@ -122,10 +126,10 @@ int main(int argc, char** argv) {
         int n = argc > 2 ? std::atoi(argv[2]) : 1000;
         World::Config c;
         World w(db, c);
-        const char* kinds[] = {"thug", "thug_gunner", "soldier", "shambler", "contractor", "city_wolf"};
+        const char* kinds[] = {"thug", "thug_gunner", "soldier", "shambler", "contractor", "city_wolf", "machine_gunner", "soldier_rocket"};
         for (int t = 0; t < 2; ++t) {
             for (int i = 0; i * 25 < n; ++i) {
-                int s = w.spawnSquad(db.units.find(kinds[(i + t) % 6]), 25, t, {t ? 45.0f + float(i % 4) * 14 : -45.0f - float(i % 4) * 14, float(i / 4) * 12 - float(n) / 16, 0});
+                int s = w.spawnSquad(db.units.find(kinds[(i + t) % 8]), 25, t, {t ? 45.0f + float(i % 4) * 14 : -45.0f - float(i % 4) * 14, float(i / 4) * 12 - float(n) / 16, 0});
                 (void)s;
             }
             for (const char* h : {"halcyon", "long_haul", "paper_saint"}) w.spawn(db.units.find(h), t, {t ? 35.0f : -35.0f, 0, 0});

@@ -704,3 +704,248 @@ cost = 10
 effect = damage 16 fire
 effect = refresh 60 self
 effect = field steam radius=8
+
+# ---------------------------------------------------------------- GUNS AND GADGETS
+[power trick_shot]
+name = Trick Shot
+text = Off the lamp post, off the sign, off the villain.
+delivery = chain
+range = 45
+radius = 10
+count = 4+1L
+exertion = 8
+cast = 0
+cooldown = 6
+cost = 6
+effect = damage 18+2L pierce
+[power fan_the_hammer]
+name = Empty the Cylinder
+delivery = cone
+range = 22
+arc = 50
+exertion = 10
+cast = 0
+cooldown = 7
+cost = 6
+effect = damage 20+2L pierce
+effect = status suppressed for=3
+[power called_shot]
+name = Called Shot
+text = The gun hand, please.
+delivery = beam
+range = 90
+aim = 6
+exertion = 9
+cast = 0.3
+cooldown = 8
+cost = 6
+effect = damage 26+3L pierce ap
+effect = injure weak_arm chance=50
+effect = interrupt
+[power covering_fire]
+name = Covering Fire
+delivery = cone
+range = 50
+arc = 45
+ai = control
+exertion = 8
+cast = 0
+cooldown = 9
+cost = 5
+effect = damage 8 pierce
+effect = status suppressed for=5
+effect = status pinned_down for=3 only=minion save=resolve
+[power rocket_jump]
+name = Rocket Jump
+text = Technically a landing.
+delivery = nova
+range = 45
+radius = 4
+ai = escape
+exertion = 9
+cast = 0
+cooldown = 7
+cost = 5
+effect = blink
+effect = damage 22 fire
+effect = knock 20
+effect = structure 50
+[power call_airstrike]
+name = Call It In
+text = Somebody, somewhere, owes you a favour and a bomber.
+delivery = rain
+range = 140
+radius = 12
+count = 6
+exertion = 18
+cast = 0.3
+cooldown = 35
+charges = 1
+cost = 11
+effect = damage 44 blunt ap
+effect = knock 26
+effect = structure 120
+effect = field flames for=4 chance=40
+[power pop_flares]
+name = Pop Flares
+text = Blinds the front row and burns hotter than an engine.
+delivery = nova
+target = enemy
+radius = 8
+ai = never
+exertion = 4
+cast = 0
+cooldown = 12
+cost = 3
+effect = status blinded for=1.5 save=evade
+
+# ---------------------------------------------------------------- RETURNING, RICOCHETING, ROPED
+[power boomerang_sweep]
+name = Long Way Round
+text = It visits everyone before it comes home.
+delivery = cone
+range = 30
+arc = 110
+exertion = 9
+cast = 0
+cooldown = 6
+cost = 6
+effect = damage 18+2L blunt
+effect = knock 10
+[power pinball]
+name = Pinball
+text = One throw. Count the bounces.
+delivery = chain
+range = 38
+radius = 12
+count = 7+1L
+exertion = 11
+cast = 0
+cooldown = 8
+cost = 8
+effect = damage 20+2L blunt
+effect = status staggered for=1
+[power lasso_yank]
+name = Come Along Quietly
+delivery = bolt
+range = 24
+speed = 60
+aim = 4
+ai = control
+exertion = 6
+cast = 0
+cooldown = 5
+cost = 4
+effect = pull 26
+effect = status tethered for=2 save=evade
+[power tripwire]
+name = Clothesline
+text = A rope at ankle height and a little patience.
+delivery = burst
+range = 20
+radius = 4
+ai = control
+exertion = 7
+cast = 0
+cooldown = 9
+cost = 5
+effect = status knocked_down for=1.2 save=evade not=flyer
+effect = status legs_bound for=3 save=evade not=flyer
+[power gift_wrap]
+name = Gift Wrap
+text = Leaves them swinging from a street light for the police.
+delivery = strike
+range = 2.5
+aim = 2
+ai = control
+exertion = 8
+cast = 0
+cooldown = 10
+cost = 6
+effect = status hogtied for=6 save=might not=vehicle
+[power rope_around_the_world]
+name = Around the World
+text = Swings whoever is on the line into everybody else.
+delivery = nova
+radius = 9
+exertion = 14
+cast = 0.15
+cooldown = 12
+cost = 8
+effect = damage 22+2L blunt
+effect = throw 24
+
+# ---------------------------------------------------------------- OUT OF A MOVE
+[power swing_kick]
+name = Swing Kick
+text = Both heels, full arc.
+delivery = charge
+range = 35
+aim = 2
+exertion = 9
+cast = 0
+cooldown = 5
+cost = 5
+effect = damage 24+3L blunt
+effect = knock 24
+[power tumble_strike]
+name = Tumbling Strike
+delivery = charge
+range = 10
+aim = 3
+exertion = 7
+cast = 0
+cooldown = 4
+cost = 4
+effect = damage 20+2L blunt
+effect = status staggered for=1.5
+effect = status poised self
+[power carve]
+name = Carve
+text = Leans into the turn and takes the crowd with it.
+delivery = charge
+range = 30
+exertion = 9
+cast = 0
+cooldown = 6
+cost = 5
+effect = damage 18+2L blunt
+effect = status knocked_down for=1 save=evade
+[power blindside]
+name = Blindside
+text = Gone, then behind them, then gone.
+delivery = charge
+range = 35
+aim = 5
+exertion = 11
+cast = 0
+cooldown = 5
+cost = 7
+effect = damage 28+3L blunt ap
+effect = status dazed for=1.5
+[power afterburner_blast]
+name = Afterburner
+text = Turn round, lean back, full throttle.
+delivery = cone
+range = 9
+arc = 60
+exertion = 8
+cast = 0
+cooldown = 6
+cost = 5
+effect = damage 20+2L fire
+effect = knock 22
+effect = status burning chance=50
+[power comet_ram]
+name = Comet Ram
+text = All the thrust there is, in one direction.
+needs = thruster
+delivery = charge
+range = 45
+exertion = 14
+cast = 0
+cooldown = 8
+cost = 7
+effect = damage 34+3L blunt
+effect = knock 32
+effect = structure 75

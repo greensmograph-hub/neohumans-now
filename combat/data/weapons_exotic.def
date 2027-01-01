@@ -1,0 +1,182 @@
+# Thrown things that come back, bounce, or tie people up.
+
+# ---------------------------------------------------------------- boomerangs
+[weapon boomerang]
+name = Boomerang
+damage = 15
+might_scale = 0.3
+element = blunt
+range = 28
+aim = 4
+rate = 0.5
+speed = 32
+curve = 70
+returns = yes
+quiet = yes
+structure = 5
+knock = 5
+look = blade
+[weapon razor_boomerang : boomerang]
+name = Razor Boomerang
+element = slash
+damage = 16
+effect = status bleeding chance=40
+[weapon thunder_boomerang : boomerang]
+name = Thunderclap Boomerang
+element = sonic
+damage = 14
+knock = 14
+effect = status staggered for=1
+[weapon great_boomerang : boomerang]
+name = Great Boomerang
+damage = 26
+might_scale = 0.6
+hands = 2
+range = 40
+speed = 38
+pierce = 3
+knock = 16
+structure = 45
+
+# ---------------------------------------------------------------- discs
+[weapon throwing_disc]
+name = Ricochet Disc
+damage = 14
+might_scale = 0.3
+element = blunt
+range = 32
+aim = 5
+rate = 0.5
+speed = 45
+bounces = 3
+returns = yes
+structure = 12
+knock = 8
+look = disc
+[weapon buzz_disc : throwing_disc]
+name = Saw Disc
+element = slash
+armour = half
+returns = no
+shots = 1
+rate = 0.8
+magazine = 6
+reload = 2
+structure = 30
+effect = status bleeding chance=50
+[weapon shock_disc : throwing_disc]
+name = Coil Disc
+element = shock
+effect = status charged
+effect = status stunned for=0.6 chance=35 save=might
+[weapon blast_disc : throwing_disc]
+name = Blast Disc
+returns = no
+bounces = 0
+blast = 3
+damage = 24
+rate = 1.4
+magazine = 4
+reload = 2.5
+knock = 18
+structure = 45
+[weapon star_steel_disc : throwing_disc]
+name = Star-Steel Disc
+damage = 18
+might_scale = 0.6
+bounces = 5
+knock = 16
+structure = 45
+[weapon throwing_cards]
+name = Edged Cards
+damage = 9
+element = slash
+range = 24
+aim = 4
+shots = 4
+rate = 0.9
+burst_gap = 0.06
+spread = 4
+speed = 40
+quiet = yes
+structure = 3
+look = blade
+
+# ---------------------------------------------------------------- ropes, lines and chains
+[weapon lasso]
+name = Lasso
+damage = 1
+element = blunt
+range = 16
+aim = 5
+rate = 1.6
+speed = 30
+quiet = yes
+look = rope
+effect = status tethered for=4 save=evade
+effect = pull 14
+[weapon bolas]
+name = Bolas
+damage = 4
+element = blunt
+range = 24
+aim = 4
+rate = 1.8
+speed = 28
+gravity = 0.5
+quiet = yes
+look = rope
+effect = status knocked_down for=1 save=evade
+effect = status legs_bound for=5 save=evade
+[weapon rope_dart]
+name = Rope Dart
+damage = 12
+element = pierce
+might_scale = 0.3
+range = 12
+aim = 4
+rate = 0.8
+speed = 40
+returns = yes
+quiet = yes
+look = rope
+effect = pull 10
+[weapon hook_line]
+name = Hook Line
+damage = 8
+element = pierce
+range = 30
+aim = 5
+rate = 2
+speed = 70
+quiet = yes
+look = rope
+effect = pull 24
+[weapon chain_flail]
+name = Chain and Weight
+damage = 9
+reach = 5
+rate = 1
+knock = 12
+structure = 20
+effect = status legs_bound for=2 chance=30 save=might
+[weapon fire_whip : chain_flail]
+name = Burning Lash
+damage = 6
+element = fire
+might_scale = 0.5
+knock = 0
+effect = status burning
+[weapon tow_cable]
+name = Tow Cable
+damage = 6
+element = pierce
+range = 60
+aim = 6
+rate = 5
+speed = 60
+hands = 0
+structure = 30
+look = rope
+effect = status tethered for=6 save=might
+effect = status legs_bound for=6 save=might only=kaiju

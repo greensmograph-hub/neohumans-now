@@ -469,6 +469,8 @@ bool Database::link() {
         DECLARE("field", fields, FieldDef)
         DECLARE("reaction", reactions, ReactionDef)
         DECLARE("scene", scenes, SceneDef)
+        DECLARE("travel", travels, TravelDef)
+        DECLARE("material", materials, MaterialDef)
         DECLARE("unit", units, UnitDef)
         else fail(s.file, s.line, "no kind of section called '" + s.kind + "'");
     }
@@ -586,7 +588,62 @@ bool Database::link() {
         else if (l.key == "anti_air") d.antiAir = k.yes(l);
         else if (l.key == "anti_ground") d.antiGround = k.yes(l);
         else if (l.key == "underwater") d.underwater = k.yes(l);
+        else if (l.key == "magazine") d.magazine = int(k.num(l));
+        else if (l.key == "reload") d.reload = k.num(l);
+        else if (l.key == "recoil") d.recoil = k.num(l);
+        else if (l.key == "jam") d.jam = k.num(l);
+        else if (l.key == "suppress") d.suppress = k.num(l);
+        else if (l.key == "falloff") d.falloff = k.num(l);
+        else if (l.key == "min_range") d.minRange = k.num(l);
+        else if (l.key == "lock") d.lock = k.num(l);
+        else if (l.key == "quiet") d.quiet = k.yes(l);
+        else if (l.key == "precise") d.precise = k.yes(l);
+        else if (l.key == "top_attack") d.topAttack = k.yes(l);
+        else if (l.key == "indirect") d.indirect = k.yes(l);
+        else if (l.key == "heavy") d.heavy = k.yes(l);
+        else if (l.key == "intercepts") d.intercepts = k.yes(l);
+        else if (l.key == "spread") d.spread = k.num(l);
+        else if (l.key == "burst_gap") d.burstGap = k.num(l);
+        else if (l.key == "gravity") d.gravity = k.num(l);
+        else if (l.key == "homing") d.homing = k.num(l);
+        else if (l.key == "curve") d.curve = k.num(l);
+        else if (l.key == "fuse") d.fuse = k.num(l);
+        else if (l.key == "pierce") d.pierce = int(k.num(l));
+        else if (l.key == "bounces") d.bounces = int(k.num(l));
+        else if (l.key == "returns") d.returns = k.yes(l);
+        else if (l.key == "look") {
+            static const char* looks[] = {"bullet", "pellets", "shell", "rocket", "missile", "grenade", "bomb", "torpedo", "laser", "flame", "bolt", "dart", "net", "blade", "disc", "rope"};
+            d.look = l.value;
+            if (std::find(std::begin(looks), std::end(looks), l.value) == std::end(looks)) k.bad(l, "no look called '" + l.value + "'");
+        }
         else if (l.key == "effect") k.effect(l, l.value, d.effects);
+        else return false;
+        return true;
+    });
+    k.each("material", materials, [&](MaterialDef& d, const RawLine& l) {
+        if (l.key == "name") d.name = l.value;
+        else if (l.key == "element") d.element = k.element(l);
+        else if (l.key == "damage") d.damage = int(k.num(l));
+        else if (l.key == "toughness") d.toughness = k.num(l);
+        else if (l.key == "effect") k.effect(l, l.value, d.effects);
+        else if (l.key == "burst") k.effect(l, l.value, d.burst);
+        else return false;
+        return true;
+    });
+    k.each("travel", travels, [&](TravelDef& d, const RawLine& l) {
+        if (k.kitLine(l, d)) return true;
+        if (l.key == "needs") d.needs |= k.flags(l, l.value);
+        else if (l.key == "exertion") d.exertion = k.num(l);
+        else if (l.key == "upkeep") d.upkeep = k.num(l);
+        else if (l.key == "range") d.range = k.num(l);
+        else if (l.key == "jump") d.jump = k.yes(l);
+        else if (l.key == "fuel") d.fuel = k.num(l);
+        else if (l.key == "refuel") d.refuel = k.num(l);
+        else if (l.key == "dry") d.dry = k.ref(l, statuses, l.value, "status");
+        else if (l.key == "trail") k.effect(l, l.value, d.trail);
+        else if (l.key == "trail_radius") d.trailRadius = k.num(l);
+        else if (l.key == "start") k.effect(l, l.value, d.start);
+        else if (l.key == "finish") k.effect(l, l.value, d.finish);
         else return false;
         return true;
     });
@@ -690,7 +747,7 @@ bool Database::link() {
     for (auto& b : bodies.items)
         if (b.zones.empty()) errors_.push_back("body '" + b.id + "' has no zones");
     if (!bodies.size()) errors_.push_back("no bodies defined");
-    for (const char* need : {"stunned", "knocked_down", "hiding", "spent", "berserk", "drowning", "staggered"})
+    for (const char* need : {"stunned", "knocked_down", "hiding", "spent", "berserk", "drowning", "staggered", "suppressed", "pinned_down"})
         if (statuses.find(need) == kNone) errors_.push_back(std::string("the rules need a status called '") + need + "'");
     for (auto& u : units.items) {
         if (u.body == kNone) u.body = 0;
@@ -724,14 +781,18 @@ void Database::bake(UnitDef& u) const {
         DefId w = gear[g].weapon;
         if (w != kNone && std::find(u.weapons.begin(), u.weapons.end(), w) == u.weapons.end()) u.weapons.insert(u.weapons.begin(), w);
     }
-    u.ranged = false;
+    u.ranged = u.antiArmour = false;
+    u.guns = u.punch = 0;
+    u.interceptor = kNone;
     u.meleeReach = 0;
     u.bestRange = 0;
     for (DefId w : u.weapons) {
         auto& wd = weapons[w];
         u.stats.add(Stat::Evade, wd.evade);
         u.stats.add(Stat::Parry, wd.parry);
-        if (wd.range > 0) { u.ranged = true; u.bestRange = std::max(u.bestRange, wd.range); }
+        u.punch = std::max(u.punch, wd.damage * (wd.armour == Armour::Full ? 1 : 2) + int(float(u.stats[Stat::Might]) * wd.mightScale));
+        if (wd.intercepts) u.interceptor = w;
+        if (wd.range > 0) { ++u.guns; u.antiArmour |= wd.damage >= 36 && wd.armour != Armour::Full; u.ranged = true; u.bestRange = std::max(u.bestRange, wd.range); }
         else u.meleeReach = std::max(u.meleeReach, wd.reach);
     }
     for (auto& t : u.triggers) u.triggerMask |= 1u << int(t.when);

@@ -162,3 +162,13 @@ tags = injury, tech
 mods = strain +5
 on_down = damage 24 fire ap radius=6
 on_down = knock 20 radius=6
+[injury thruster_hit]
+name = Thruster hit
+zones = torso, legs, hull, drive
+weight = 20
+only = thruster
+seconds = 20
+tags = injury, tech
+removes = thruster
+mods = fly_speed -80
+on_hurt = damage 3 fire an self chance=30
