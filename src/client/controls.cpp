@@ -196,6 +196,8 @@ void Client::keyDown(const InputEvent& e) {
       message(next < 0 ? "PICTURE: AUTOMATIC" : std::string("PICTURE: ") + kQuality[next].name);
       break;
     }
+    case Key::Comma: changeSpeed(-.1f); break;
+    case Key::Period: changeSpeed(.1f); break;
     case Key::F2: wantHeroes = true; break;
     case Key::F11: wantFullscreen = true; break;
     case Key::Enter: if (game_->outcome != Outcome::Playing) newBattle(game_->world.seed + 1); break;

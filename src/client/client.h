@@ -1,6 +1,8 @@
 // Everything between the player and the simulation: camera, mouse and keys, drawing, interface.
 // Reads Game freely; changes it only through Game::command().
 #pragma once
+#include <cmath>
+#include <algorithm>
 #include <functional>
 #include <map>
 #include <memory>
@@ -70,6 +72,9 @@ class Client {
   void setYaw(float y) { cam_.yaw = wantYaw_ = y; }
   void undercutTallest();
   void stageLifting();
+  // How fast the battle runs: 1 is as designed. The player's own pace, kept between .3 and 1.5 in tenths.
+  void setSpeed(float s) { speed_ = std::clamp(std::round(s * 10) / 10, .3f, 1.5f); }
+  float speed() const { return speed_; }
   void skip(float seconds);  // plays on without drawing
   void setZoom(float z) { zoom_ = wantZoom_ = z; }
   void give(const std::vector<UnitId>& who, const Order& o) { Command c; c.units = who; c.order = o; game_->command(c); }
@@ -83,6 +88,7 @@ class Client {
   // client.cpp
   void enlistAll();                                  // creatures.cpp
   void step(float dt);
+  void changeSpeed(float by);
   void holdBreath(float seconds);
   void drawConditions(float dt);   // fields on the ground and what hangs over the whole battlefield
   void takeFx();
@@ -153,6 +159,7 @@ class Client {
   int propsStanding_ = -1;
   float zoom_ = 10, wantZoom_ = 10, wantYaw_ = kPi * .25f;
   float shake_ = 0, time_ = 0, accumulator_ = 0, hitStop_ = 0, breath_ = .12f, battleHeat_ = 0;
+  float speed_ = 1;
   AutoQuality quality_;
   bool autoQuality_ = true;
   Vec4 flash_;

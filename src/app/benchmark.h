@@ -40,6 +40,7 @@ class Benchmark {
   SpeedResult result_;
   MapSpec map_;                       // what the client was set to before
   bool harbour_ = false, hud_ = true;
+  float gameSpeed_ = 1;
 };
 
 }  // namespace neo
