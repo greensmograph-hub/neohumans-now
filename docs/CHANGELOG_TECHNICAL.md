@@ -5,6 +5,9 @@ What changed in the code, by branch. The plain-language list with version number
 ## [Unreleased] — `merge/integration`
 
 ### Added
+- **Procedural Humanoid Animation Upgrades (`src/client/animation.cpp`)**:
+  - Extracted 3D bone rotation curves from `UAL1_Standard.glb` and `UAL2_Standard.glb` and modeled them directly into the 16-bone procedural posing system: staggered athletic idle (`Idle_Loop`), deep stealth crouch (`Crouch_Idle_Loop`), boxer combat guard (`Punch_Jab`/`Cross`), pelvis lateral roll + chest counter-twist + head stabilization + ankle push-off/heel-strike + dynamic elbow pump in `run()`, full hip-to-chest whip in 3-hit `Strike`/`Hurl`/`Swing`, muzzle recoil in `Shoot`, angled caster stance in `Cast`, two-stage `LayToIdle` `GetUp`, and reactive `Hit_Chest` flinch overlay on `Unit::hitFlash`.
+  - Added `/assets/*.zip` to `.gitignore` so raw external animation zip packs stay out of git.
 - **Hybrid WAV + Procedural SFX Bank (`assets/sounds/`, `src/audio`)**:
   - Added multi-sample round-robin (`samples = ...`) and automatic full-length WAV playback (`autoLength`) to `src/audio/synth.*` and `src/audio/audio.cpp`.
   - Curated, trimmed, normalized, and converted 84 mono 16-bit 44.1 kHz `.wav` foley/impact clips (~6.67 MB total) into `assets/sounds/` covering 56 named sound events in `assets/data/sounds.txt`: 4-way round-robin core combat/blasts/lightning/energy/roars, live-wired `ice`, `fire_hit`, `malfunction`, `mech_step`, `teleport`, `beast_down`, auto-playing `Fx::Cue` sounds, plus ready-to-use weapons, tech, mystic, and creature vocal banks (`shotgun`, `heavy_gun`, `reload`, `beam_charge`, `tech_on`, `crit_hit`, `leap`, `fire_whoosh`, `mystic_cast`, `circuit_zap`, `beast_growl`, `beast_grunt`, `beast_hiss`, `beast_snarl`, `beast_croak`).
