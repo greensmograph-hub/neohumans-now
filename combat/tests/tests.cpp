@@ -634,6 +634,9 @@ static void strengthAndSizeDecideWhatYouLift() {
     int parry = r.w.stats(r.a)[Stat::Parry];
     CHECK(r.w.hold(r.a, car));
     CHECK(r.w.stats(r.a)[Stat::Parry] > parry);
+    float speed = r.w.get(r.a)->speed;
+    CHECK(r.w.hold(r.a, {3, 4, M("rock")}, false));  // the engine does the blocking
+    CHECK(r.w.stats(r.a)[Stat::Parry] == parry && r.w.get(r.a)->speed < speed);
     CHECK(r.w.hurl(r.a, car, t, {}));
     CHECK(r.w.stats(r.a)[Stat::Parry] == parry);  // thrown, not held
     CHECK(r.w.projectiles().size() == 1);

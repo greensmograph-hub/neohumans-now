@@ -336,19 +336,21 @@ Grip World::grip(UnitId id, const Prop& p) const {
     if (!u || p.tonnes <= 0) return g;
     const StatBlock& s = stats(id);
     float m = float(std::max(1, s[Stat::Might])) * 0.1f, k = std::max(1.0f, bodyScale(s[Stat::Size]));
+    k = std::pow(k, 0.6f);
     g.load = p.tonnes / (m * m * m * db_.rules.lift_scale * k);
     g.can = g.load <= 1 && !(u->flags & (bit(Flag::Disarmed) | bit(Flag::NoAct)));
     if (!g.can) return g;
     g.oneHanded = g.load < 0.3f && p.metres < u->height * 1.5f;
     g.speedPct = -60 * g.load;
-    g.throwSpeed = (16 + 26 * (1 - g.load)) * std::pow(k, 0.3f);
+    g.throwSpeed = (16 + 26 * (1 - g.load)) * std::sqrt(k);
     g.exertion = 3 + 14 * g.load;
     return g;
 }
-bool World::hold(UnitId id, const Prop& p) {
+bool World::hold(UnitId id, const Prop& p, bool covers) {
     Unit* u = find(id);
     if (!u || !canAct(*u) || p.material >= db_.materials.size() || !grip(id, p).can) return false;
     u->held = p;
+    u->heldCovers = covers;
     u->dirty = true;
     return true;
 }
