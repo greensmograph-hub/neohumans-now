@@ -123,6 +123,7 @@ class Rules final : public CombatRules {
     const Link& l = link(p);
     const Body& b = bodies_[size_t(id)];
     if (l.power != nh::kNone) return world_.cooldownLeft(b.unit, l.power);
+    if (shoots(l)) return world_.gun(b.unit, l.weapon).readyIn;
     auto i = b.weaponReady.find(l.weapon);
     return i == b.weaponReady.end() || i->second <= world_.tick() ? 0 : float(i->second - world_.tick()) / kTicks;
   }
@@ -130,18 +131,42 @@ class Rules final : public CombatRules {
     const Link& l = link(p);
     const nh::UnitId u = bodies_[size_t(id)].unit;
     if (l.power != nh::kNone) return world_.canUsePower(u, l.power);
+    if (shoots(l)) return world_.canFire(u, l.weapon);
     const nh::Unit* x = world_.get(u);
     return x && x->life == nh::Life::Active && !(x->flags & nh::bit(Flag::NoAct)) && cooldownLeft(id, p) <= 0;
   }
-  bool spend(CombatId id, const PowerDef& p) override {
-    if (!canUse(id, p)) return false;
+  int spend(CombatId id, const PowerDef& p) override {
+    if (!canUse(id, p)) return 0;
     const Link& l = link(p);
     Body& b = bodies_[size_t(id)];
-    if (l.power != nh::kNone) { const float level = world_.payForPower(b.unit, l.power); collect(); return level != -1; }  // -2: switched itself off
+    if (l.power != nh::kNone) { const float level = world_.payForPower(b.unit, l.power); collect(); return level != -1 ? p.count : 0; }  // -2: switched itself off
+    if (shoots(l)) { const int rounds = world_.fired(b.unit, l.weapon); collect(); return rounds; }
     const float haste = float(std::max(20, 100 + world_.stats(b.unit)[Stat::Haste])) * .01f;
     b.weaponReady[l.weapon] = world_.tick() + uint32_t(std::max(1.f, p.cooldown / haste * kTicks));
-    return true;
+    return p.count;
   }
+  float scatter(CombatId id, const PowerDef& p, int round) const override {
+    const Link& l = link(p);
+    return shoots(l) ? world_.scatter(unitOf(id), l.weapon, round) * kPi / 180 : p.spread;
+  }
+  bool locked(CombatId id, const PowerDef& p, CombatId target) override {
+    const Link& l = link(p);
+    if (!shoots(l) || db_.weapons[l.weapon].lock <= 0) return true;
+    const float k = world_.aimAt(unitOf(id), l.weapon, unitOf(target));
+    collect();
+    return k >= 1;
+  }
+  void nearMiss(CombatId target, CombatId src, const PowerDef& p) override { if (const Link& l = link(p); shoots(l)) { world_.nearMiss(unitOf(target), l.weapon, unitOf(src)); collect(); } }
+  bool decoyed(CombatId target) override { const bool yes = world_.decoyed(unitOf(target)); collect(); return yes; }
+  bool shotDown(const PowerDef& p, int team, Vec3 at) override {
+    const Link& l = link(p);
+    if (!shoots(l)) return false;
+    const bool yes = world_.tryIntercept(out(at), team, l.weapon);
+    collect();
+    return yes;
+  }
+  void caught(CombatId id, const PowerDef& p, bool lost) override { if (const Link& l = link(p); shoots(l)) { world_.caught(unitOf(id), l.weapon, lost); collect(); } }
+  void rush(CombatId src, CombatId dst, Vec3 v) override { world_.rushHits(unitOf(src), unitOf(dst), {v.x, v.z, v.y}); collect(); }
 
   void hit(CombatId src, CombatId dst, const PowerDef& p, Vec3 from, float strength, bool surprise) override {
     const Link& l = link(p);
@@ -198,6 +223,7 @@ class Rules final : public CombatRules {
   nh::UnitId unitOf(CombatId id) const { return id < 0 ? 0 : bodies_[size_t(id)].unit; }
   CombatId bodyOf(nh::UnitId u) const { auto i = ids_.find(u); return i == ids_.end() ? -1 : i->second; }
   const Link& link(const PowerDef& p) const { return looks_.at(p.id); }
+  bool shoots(const Link& l) const { return l.weapon != nh::kNone && db_.weapons[l.weapon].range > 0; }
 
   CombatId adopt(nh::UnitId u) {
     const CombatId id = CombatId(bodies_.size());
@@ -243,6 +269,8 @@ class Rules final : public CombatRules {
     }
     p.range = b.num("range", p.range); p.radius = b.num("radius", p.radius); p.push = b.num("push", p.push); p.force = b.num("force", p.force);
     p.speed = b.num("speed", p.speed); p.windup = b.num("windup", p.windup); p.spread = b.num("spread", p.spread); p.count = b.integer("count", p.count); p.arc = b.num("arc", p.arc);
+    p.burstGap = b.num("burst_gap", p.burstGap); p.homing = b.num("homing", p.homing * 180 / kPi) * kPi / 180; p.curve = b.num("curve", p.curve * 180 / kPi) * kPi / 180; p.fuse = b.num("fuse", p.fuse);
+    p.pierce = b.integer("pierce", p.pierce); p.bounces = b.integer("bounces", p.bounces); p.returns = b.flag("returns", p.returns); p.look = b.str("look", p.look);
     p.heavy = b.flag("heavy", p.heavy); p.torpedo = b.flag("torpedo", p.torpedo); p.color = b.color("color", p.color); p.fx = b.str("fx", p.fx); p.shout = b.str("shout");
     looks_[p.id] = l;
   }
@@ -285,7 +313,12 @@ class Rules final : public CombatRules {
     p.color = elementColor(w.element); p.fx = elementLook(w.element);
     p.torpedo = w.underwater;
     p.windup = std::min(.25f * w.rate, .3f) * std::min(std::sqrt(height / 1.8f), 1.6f);
-    if (w.range > 0) { p.shape = PowerShape::Bolt; p.range = w.range * .5f; p.radius = w.blast; p.count = w.shots; p.speed = w.speed > 0 ? w.speed : 95; p.spread = .04f; if (p.fx.empty()) p.fx = w.blast > 1 ? "rocket" : "bullet"; }
+    if (w.range > 0) {
+      // Real rounds are too quick to see. These are as fast as a comic can draw them.
+      p.burstGap = w.burstGap; p.homing = w.homing * kPi / 180; p.curve = w.curve * kPi / 180; p.fuse = w.fuse; p.pierce = w.pierce; p.bounces = w.bounces;
+      p.returns = w.returns; p.indirect = w.indirect; p.topAttack = w.topAttack; p.arc = w.gravity * 20; p.minRange = w.minRange * .5f; p.look = w.look;
+    }
+    if (w.range > 0) { p.shape = PowerShape::Bolt; p.range = w.range * .5f; p.radius = w.blast; p.count = w.shots; p.speed = w.speed > 0 && w.speed < 180 ? w.speed : 180; p.spread = .04f; if (p.fx.empty()) p.fx = w.blast > 1 ? "rocket" : "bullet"; }
     else { p.shape = PowerShape::Strike; p.range = w.reach; p.radius = std::max(1.f, height * .15f); }
     return p;
   }

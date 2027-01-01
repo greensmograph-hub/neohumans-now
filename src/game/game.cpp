@@ -115,6 +115,7 @@ void Game::tick() {
   world.water.tick();
   separate();
   tickStorms();
+  tickVolleys();
   tickProjectiles();
   while (!propQueue_.empty()) { auto q = std::exchange(propQueue_, {}); for (auto& [i, by] : q) damageProp(i, 1e9f, by); }
   for (auto& p : world.updateStructures()) startFall(std::move(p));
