@@ -83,7 +83,7 @@ int main(int argc, char** argv) {
     if (first) {
       // Keep roster rolls separate from city generation and scripted replays.
       uint32_t rollSeed = explicitSeed || frames ? seed : uint32_t(uint64_t(timeSeconds()*1000000));
-      menu = std::make_unique<QuickMenu>(client.unitDefs(), client.looks().bestiary(), rollSeed);
+      menu = std::make_unique<QuickMenu>(client.unitDefs(), client.looks().bestiary(), rollSeed, client.looks().catalog());
     }
     menu->refresh(client.looks().bestiary(), editor ? &editor->design() : nullptr);
     if (first && editor) { menu->key(Key::C); menu->key(Key::A); }

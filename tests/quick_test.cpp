@@ -135,7 +135,30 @@ TEST(quick_costume_parts_are_independent_and_cosmetic) {
   CHECK(second.look.str("wrist_part")=="bracers");
   CHECK(second.look.str("waist_part")=="utility belt");
   CHECK(second.look.str("shin_part")=="greaves");
-  menu.key(Key::Num4);
+  for(int i=0;i<5;i++) menu.key(Key::Num4);
   menu.key(Key::A);
   CHECK(menu.squad().back().look.str("waist_part")=="none");
+}
+
+TEST(quick_skyline_outfits) {
+  TestRoster r;
+  Catalog catalog;
+  std::string error;
+  CHECK(catalog.load(data+"creator.txt",error));
+  QuickMenu menu(r.defs,r.book,7,catalog);
+  menu.key(Key::X);
+  for (auto name : {"sun diadem","bubble helm","comms mask","petal mask"}) {
+    menu.key(Key::O);
+    menu.key(Key::E);
+    auto& hero=menu.foes().back();
+    CHECK(hero.look.str("headgear")==name);
+    CHECK(hero.powers==menu.squad().front().powers);
+    for(auto key : {"headgear","shoulders_part","wrist_part","waist_part","shin_part","back_part"}) {
+      auto& names=Parts::names(key);
+      CHECK(std::find(names.begin(),names.end(),hero.look.str(key))!=names.end());
+    }
+  }
+  menu.key(Key::O);
+  menu.key(Key::A);
+  CHECK(menu.squad().back().look.values==menu.squad().front().look.values);
 }

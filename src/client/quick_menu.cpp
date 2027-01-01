@@ -5,10 +5,10 @@
 
 namespace neo {
 namespace {
-struct CostumeSlot { const char* label; const char* key; int starterCount=2; };
+struct CostumeSlot { const char* label; const char* key; int packCount=6; };
 constexpr CostumeSlot slots[] = {
-  {"Head","headgear"}, {"Shoulders","shoulders_part",1}, {"Wrists","wrist_part"},
-  {"Waist","waist_part"}, {"Shins","shin_part"}
+  {"Head","headgear"}, {"Shoulders","shoulders_part",5}, {"Wrists","wrist_part"},
+  {"Waist","waist_part"}, {"Shins","shin_part"}, {"Back","back_part",4}
 };
 std::string metres(float height) {
   char buf[24];
@@ -17,7 +17,9 @@ std::string metres(float height) {
 }
 }
 
-QuickMenu::QuickMenu(const Defs& defs, const Bestiary& book, uint32_t seed) : rng_(seed) {
+QuickMenu::QuickMenu(const Defs& defs, const Bestiary& book, uint32_t seed, const Catalog& catalog) : rng_(seed) {
+  for (auto& outfit : catalog.outfits)
+    if (outfit.str("collection")=="skyline") suits_.push_back(outfit);
   for (auto& [id,d] : defs.units) {
     if (d.civilian || id.starts_with("#")) continue;
     lists_[d.hero ? 0 : 1].push_back(d);
@@ -68,6 +70,8 @@ void QuickMenu::choose(int tab,int row) {
     pick_.look=selected.look;
     pick_.name=selected.name;
   }
+  suit_=0;
+  baseLook_=pick_.look;
 }
 
 UnitDef QuickMenu::randomHero() {
@@ -85,8 +89,7 @@ UnitDef QuickMenu::randomHero() {
   }
   for (auto slot : slots) if (rng_.chance(.58f)) {
     const auto& names=Parts::names(slot.key);
-    // The first options in each slot are the standard costume pack.
-    setValue(d.look,slot.key,names[rng_.range(1,slot.starterCount)]);
+    setValue(d.look,slot.key,names[rng_.range(1,slot.packCount)]);
   }
   return d;
 }
@@ -115,7 +118,7 @@ void QuickMenu::resize(UnitDef& unit, int steps) {
 }
 
 QuickMenu::Result QuickMenu::key(Key k, bool coarse) {
-  if (tab_==0 && k>=Key::Num1 && k<=Key::Num5) {
+  if (tab_==0 && k>=Key::Num1 && k<=Key::Num6) {
     auto slot=slots[int(k)-int(Key::Num1)];
     const auto& names=Parts::names(slot.key);
     auto current=pick_.look.str(slot.key,"none");
@@ -131,6 +134,15 @@ QuickMenu::Result QuickMenu::key(Key k, bool coarse) {
       break;
     case Key::Tab: choose((tab_+1)%(lists_[3].empty()?3:4),0); break;
     case Key::Up: case Key::Down: choose(tab_,std::max(row_,k==Key::Up?0:-1)+(k==Key::Up?-1:1)); break;
+    case Key::B: rear_=!rear_; break;
+    case Key::O:
+      if (tab_==0) {
+        int count=int(suits_.size())+1;
+        suit_=(suit_+count+(coarse?-1:1))%count;
+        pick_.look=baseLook_;
+        if (suit_) mergeValues(pick_.look,suits_[suit_-1]);
+      }
+      break;
     case Key::Minus: resize(pick_,coarse?-10:-1); break;
     case Key::Equals: resize(pick_,coarse?10:1); break;
     case Key::Num0: resize(pick_,0); break;
@@ -143,7 +155,7 @@ QuickMenu::Result QuickMenu::key(Key k, bool coarse) {
         if (customized) pick_.height=height;
       }
       break;
-    case Key::R: pick_=randomHero(); tab_=0; row_=-1; notice_.clear(); break;
+    case Key::R: pick_=randomHero(); baseLook_=pick_.look; suit_=0; tab_=0; row_=-1; notice_.clear(); break;
     case Key::A: add(false); break;
     case Key::E: add(true); break;
     case Key::C: players_.clear(); notice_.clear(); break;
@@ -176,7 +188,7 @@ void QuickMenu::preview(Renderer& r, Looks& looks, int w, int h, float scale) {
                  makeTransform({0,100,0},{},{size,size,size}),bones);
   Camera cam;
   cam.pitch=.14f;
-  cam.yaw=.42f+.38f*std::sin(time_*.62f);
+  cam.yaw=(rear_?kPi:0.f)+.42f+.38f*std::sin(time_*.62f);
   cam.focus={0,100.54f,0};
   cam.pixelsPerMetre=scale*158/std::max(1.f,std::round(h/360.f));
   r.begin(cam,w,h,time_);
@@ -238,15 +250,16 @@ QuickMenu::Result QuickMenu::frame(Renderer& r, Looks& looks, const InputState& 
     text(42+std::max(0.f,328-Renderer::textWidth(d.role,1.5f)),y+14,1.5f,d.role,dim);
   }
   if (tab_==0) {
-    text(28,340,1.5f,"COSTUME   /   1-5   SHIFT REVERSES",dim);
-    for (int i=0;i<5;i++) {
+    button(28,328,246,34,"O  "+(suit_?suits_[suit_-1].id:std::string("Base suit"))+" >",line,yellow,bind(Key::O));
+    button(280,328,104,34,rear_?"B Front":"B Rear",line,mint,bind(Key::B));
+    for (int i=0;i<6;i++) {
       auto slot=slots[i];
-      float y=364+i*43.f;
-      button(28,y,356,38,"",panel,white,bind(Key(int(Key::Num1)+i)));
-      text(42,y+12,1.7f,std::to_string(i+1)+"  "+slot.label,dim);
+      float y=368+i*36.f;
+      button(28,y,356,32,"",panel,white,bind(Key(int(Key::Num1)+i)));
+      text(42,y+10,1.7f,std::to_string(i+1)+"  "+slot.label,dim);
       auto name=pick_.look.str(slot.key,"none");
-      text(351-Renderer::textWidth(name,1.7f),y+12,1.7f,name,name=="none"?dim:mint);
-      text(363,y+12,1.7f,">",mint);
+      text(351-Renderer::textWidth(name,1.7f),y+10,1.7f,name,name=="none"?dim:mint);
+      text(363,y+10,1.7f,">",mint);
     }
   }
   button(28,592,356,46,"R   Roll a hero",line,yellow,bind(Key::R));

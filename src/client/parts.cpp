@@ -94,6 +94,143 @@ const std::vector<Part>& table() {
         return uint8_t(std::hypot(p.x,p.z-.016f)<.09f+p.y*.095f ?
                        (p.y>-.026f || p.y<-.28f || (p.z>.06f && std::fabs(p.x)<.016f) ? TintB : TintA) : Air);
       }},
+      // Daybreak
+      {"headgear", "sun diadem", OnHead, {-.17f,-.16f,-.17f}, {.17f,.20f,.17f}, [](Vec3 p) -> uint8_t {
+        Vec3 q=mirror(p);
+        if (seg(q,{0,.042f,.103f},{.092f,.065f,.018f})<.016f) return TintB;
+        if (ball(p,{0,.065f,.104f},{.028f,.037f,.018f})) return TintA;
+        return cone(q,{.071f,.052f,.053f},{.134f,.143f,-.018f},.022f,.003f)?TintB:Air;
+      }},
+      {"shoulders_part", "ray mantle", OnShoulder, {-.11f,-.11f,-.14f}, {.20f,.18f,.14f}, [](Vec3 p) -> uint8_t {
+        for (int i=0;i<3;i++) if (cone(p,{0,0,0},{.164f-i*.034f,.052f+i*.041f,0},.071f,.014f))
+          return p.x+.66f*p.y>.132f ? TintB:TintA;
+        return Air;
+      }},
+      {"wrist_part", "sun discs", OnWrist, {-.11f,-.04f,-.11f}, {.11f,.22f,.11f}, [](Vec3 p) -> uint8_t {
+        if (std::hypot(p.x,p.z)<.057f && p.y>0 && p.y<.137f) return TintA;
+        float r=std::hypot(p.y-.075f,p.z);
+        return p.x>.031f && p.x<.09f && r<.082f ? (r>.056f || r<.027f ? TintB:TintA):Air;
+      }},
+      {"waist_part", "sun clasp", OnWaist, {-.235f,-.26f,-.16f}, {.235f,.11f,.19f}, [](Vec3 p) -> uint8_t {
+        bool band=std::hypot(p.x/.18f,p.z/.132f)<1;
+        float r=std::hypot(p.x,p.y);
+        if (p.z>.10f && p.z<.165f && r<.069f) return r>.047f || r<.023f ? TintB:TintA;
+        return band && std::fabs(p.y)<.025f ? TintB:Air;
+      }},
+      {"shin_part", "ray guards", OnShin, {-.13f,-.36f,-.15f}, {.13f,.10f,.13f}, [](Vec3 p) -> uint8_t {
+        Vec3 q=mirror(p);
+        if (cone(q,{.047f,-.21f,.044f},{.085f,.075f,.056f},.03f,.012f)) return TintB;
+        return p.y>-.30f && p.y<.035f-q.x && std::hypot(p.x,p.z-.022f)<.078f+p.y*.08f ? TintA:Air;
+      }},
+      {"back_part", "sun wheel", OnBack, {-.7f,-.43f,-.25f}, {.7f,.61f,.012f}, [](Vec3 p) -> uint8_t {
+        float r=std::hypot(p.x,p.y-.095f);
+        if (std::fabs(p.z+.115f)<.026f && r>.355f && r<.404f) return TintB;
+        if (std::fabs(p.z+.11f)<.024f && r>.384f && r<.5f && std::cos(12*std::atan2(p.x,p.y-.095f))>.83f) return TintA;
+        return box(p,{0,-.08f,-.06f},{.061f,.173f,.064f})?TintA:Air;
+      }},
+      // Deep Orbit
+      {"headgear", "bubble helm", OnHead, {-.17f,-.16f,-.17f}, {.17f,.20f,.17f}, [](Vec3 p) -> uint8_t {
+        Vec3 q=mirror(p);
+        float r=length(p-Vec3{0,.015f,0});
+        if (ball(q,{.12f,0,0},{.038f,.058f,.058f})) return TintB;
+        if (r>.153f || r<.123f) return Air;
+        if (p.z>.062f && std::fabs(p.y-.019f)<.071f) return Glass;
+        return std::fabs(p.y+.067f)<.019f?TintB:TintA;
+      }},
+      {"shoulders_part", "orbit shells", OnShoulder, {-.11f,-.11f,-.14f}, {.20f,.18f,.14f}, [](Vec3 p) -> uint8_t {
+        if (!ball(p,{.025f,.003f,0},{.111f,.107f,.108f})) return Air;
+        return std::fabs(p.y)<.018f?TintB:p.x>.106f?MetalDark:TintA;
+      }},
+      {"wrist_part", "gravity rings", OnWrist, {-.11f,-.04f,-.11f}, {.11f,.22f,.11f}, [](Vec3 p) -> uint8_t {
+        if (p.y<0 || p.y>.169f) return Air;
+        bool ring=std::fmod(p.y,.071f)<.031f;
+        return std::hypot(p.x,p.z)<(ring?.083f:.058f)?(ring?TintB:TintA):Air;
+      }},
+      {"waist_part", "orbit belt", OnWaist, {-.235f,-.26f,-.16f}, {.235f,.11f,.19f}, [](Vec3 p) -> uint8_t {
+        Vec3 q=mirror(p);
+        bool band=std::hypot(p.x/.18f,p.z/.132f)<1;
+        if (ball(q,{.155f,0,.035f},{.061f,.064f,.083f})) return p.y>0?TintB:TintA;
+        return band && std::fabs(p.y)<.046f ? (std::fabs(p.y)<.016f?TintB:TintA):Air;
+      }},
+      {"shin_part", "thruster boots", OnShin, {-.13f,-.36f,-.15f}, {.13f,.10f,.13f}, [](Vec3 p) -> uint8_t {
+        if (std::hypot(p.x,p.z+.084f)<.053f && p.y<-.085f && p.y>-.352f) return p.y<-.3f?TintB:MetalDark;
+        return p.y<-.052f && p.y>-.317f && std::hypot(p.x,p.z)<.083f ? (p.y<-.26f?TintB:TintA):Air;
+      }},
+      {"back_part", "twin tanks", OnBack, {-.7f,-.43f,-.25f}, {.7f,.61f,.012f}, [](Vec3 p) -> uint8_t {
+        Vec3 q=mirror(p);
+        if (seg(q,{.112f,-.21f,-.109f},{.112f,.177f,-.109f})<.091f)
+          return std::fabs(p.y)<.037f?TintB:std::fabs(p.y)>.19f?MetalDark:TintA;
+        return box(p,{0,0,-.05f},{.125f,.122f,.054f})?MetalDark:Air;
+      }},
+      // Switchyard
+      {"headgear", "comms mask", OnHead, {-.17f,-.16f,-.17f}, {.17f,.20f,.17f}, [](Vec3 p) -> uint8_t {
+        Vec3 q=mirror(p);
+        if (box(q,{.099f,.01f,0},{.032f,.055f,.051f})) return q.x>.113f?TintB:TintA;
+        if (p.x>0 && seg(p,{.108f,.03f,0},{.125f,.178f,-.034f})<.015f) return TintB;
+        if (box(p,{0,-.055f,.102f},{.068f,.039f,.036f})) return q.x<.025f?MetalDark:TintA;
+        return box(q,{.059f,-.042f,.114f},{.019f,.033f,.031f})?TintB:Air;
+      }},
+      {"shoulders_part", "rail plates", OnShoulder, {-.11f,-.11f,-.14f}, {.20f,.18f,.14f}, [](Vec3 p) -> uint8_t {
+        for (int i=0;i<3;i++) if (box(p,{.02f+i*.031f,.062f-i*.04f,0},{.072f,.027f,.092f}))
+          return p.x>.068f+i*.031f ? TintB:TintA;
+        return Air;
+      }},
+      {"wrist_part", "line launchers", OnWrist, {-.11f,-.04f,-.11f}, {.11f,.22f,.11f}, [](Vec3 p) -> uint8_t {
+        if (box(p,{.058f,.089f,0},{.038f,.113f,.052f})) return p.y<.012f?MetalDark:std::fabs(p.z)<.016f?TintB:TintA;
+        return p.y>.012f && p.y<.15f && std::hypot(p.x,p.z)<.06f?MetalDark:Air;
+      }},
+      {"waist_part", "tool rig", OnWaist, {-.235f,-.26f,-.16f}, {.235f,.11f,.19f}, [](Vec3 p) -> uint8_t {
+        Vec3 q=mirror(p);
+        bool band=std::hypot(p.x/.18f,p.z/.132f)<1;
+        if (box(q,{.142f,-.052f,.084f},{.052f,.096f,.061f})) return std::fabs(p.y+.038f)<.02f?TintB:TintA;
+        if (box(p,{0,0,.129f},{.047f,.045f,.023f})) return Chrome;
+        return band && std::fabs(p.y)<.04f?MetalDark:Air;
+      }},
+      {"shin_part", "track guards", OnShin, {-.13f,-.36f,-.15f}, {.13f,.10f,.13f}, [](Vec3 p) -> uint8_t {
+        if (box(p,{0,-.133f,.061f},{.055f,.153f,.035f})) return std::fabs(p.x)<.017f?TintB:TintA;
+        return std::hypot(p.x,p.z)<.083f && (std::fabs(p.y+.068f)<.026f || std::fabs(p.y+.24f)<.026f)?MetalDark:Air;
+      }},
+      {"back_part", "cable reels", OnBack, {-.7f,-.43f,-.25f}, {.7f,.61f,.012f}, [](Vec3 p) -> uint8_t {
+        Vec3 q=mirror(p);
+        float r=std::hypot(q.x-.139f,p.y);
+        if (p.z<-.074f && p.z>-.205f && r<.135f) return r<.04f || r>.109f?TintB:MetalDark;
+        return box(p,{0,0,-.05f},{.193f,.094f,.055f})?TintA:Air;
+      }},
+      // Night Garden
+      {"headgear", "petal mask", OnHead, {-.17f,-.16f,-.17f}, {.17f,.20f,.17f}, [](Vec3 p) -> uint8_t {
+        Vec3 q=mirror(p);
+        if (cone(q,{.039f,.04f,.095f},{.146f,.147f,-.024f},.037f,.003f)) return q.x>.092f?TintB:TintA;
+        return seg(q,{0,.022f,.113f},{.092f,-.047f,.063f})<.016f?TintB:Air;
+      }},
+      {"shoulders_part", "thorn petals", OnShoulder, {-.11f,-.11f,-.14f}, {.20f,.18f,.14f}, [](Vec3 p) -> uint8_t {
+        for (int i=-1;i<=1;i++) if (cone(p,{.022f,0,0},{.124f,.145f-.04f*std::abs(i),i*.108f},.067f,.004f))
+          return p.y>.079f ? TintB:TintA;
+        return Air;
+      }},
+      {"wrist_part", "vine wraps", OnWrist, {-.11f,-.04f,-.11f}, {.11f,.22f,.11f}, [](Vec3 p) -> uint8_t {
+        if (p.y<0 || p.y>.192f) return Air;
+        float twist=std::cos(p.y*64+std::atan2(p.x,p.z));
+        return std::hypot(p.x,p.z)<(twist>0?.073f:.055f)?(twist>0?TintB:TintA):Air;
+      }},
+      {"waist_part", "leaf sash", OnWaist, {-.235f,-.26f,-.16f}, {.235f,.11f,.19f}, [](Vec3 p) -> uint8_t {
+        Vec3 q=mirror(p);
+        bool band=std::hypot(p.x/.18f,p.z/.132f)<1;
+        if (cone(p,{.118f,.025f,.103f},{.191f,-.232f,.125f},.058f,.01f)) return p.y<-.14f?TintB:TintA;
+        return band && std::fabs(p.y+.02f-.29f*q.x)<.034f?TintB:Air;
+      }},
+      {"shin_part", "thorn boots", OnShin, {-.13f,-.36f,-.15f}, {.13f,.10f,.13f}, [](Vec3 p) -> uint8_t {
+        Vec3 q=mirror(p);
+        if (cone(p,{.049f,-.118f,0},{.117f,.071f,-.036f},.04f,.004f)) return TintB;
+        return std::hypot(p.x,p.z)<.074f && p.y>-.307f && p.y<.039f-1.25f*q.x ? TintA:Air;
+      }},
+      {"back_part", "petal fan", OnBack, {-.7f,-.43f,-.25f}, {.7f,.61f,.012f}, [](Vec3 p) -> uint8_t {
+        Vec3 q=mirror(p);
+        for(int i=0;i<4;i++) {
+          Vec3 tip{.255f+i*.132f,.49f-i*.219f,-.185f};
+          if (cone(q,{.052f,0,-.06f},tip,.088f,.009f)) return q.x>tip.x*.71f?TintB:TintA;
+        }
+        return Air;
+      }},
       // ---- hair ----
       {"hair_style", "short", OnHead, kHairLo, kHairHi, [](Vec3 p) { H h(p); return A(h.scalp(.012f + .012f * h.grain)); }},
       {"hair_style", "crew cut", OnHead, kHairLo, kHairHi, [](Vec3 p) { H h(p); return A(h.scalp(h.up > .9f ? .022f : .006f)); }},
@@ -279,7 +416,7 @@ void Parts::add(Renderer& r, const std::string& slot, const std::string& name, b
     q.tintA = a; q.tintB = b; q.ownTints = true; q.emissive = p.emissive;
     switch (p.place) {
       case OnHead: q.bone = Head; q.model = model(false); q.at = f.head; q.scale = f.headScale; out.push_back(q); break;
-      case OnShoulder: for (bool right : {false, true}) { q.bone = right ? ArmR : ArmL; q.model = model(right); q.scale = Vec3{1, 1, 1} * (name=="sport caps" ? std::min(f.shoulder,1.36f) : f.shoulder); out.push_back(q); } break;
+      case OnShoulder: for (bool right : {false, true}) { q.bone = right ? ArmR : ArmL; q.model = model(right); q.scale = Vec3{1, 1, 1} * ((name=="sport caps" || name=="ray mantle" || name=="orbit shells" || name=="rail plates" || name=="thorn petals") ? std::min(f.shoulder,1.36f) : f.shoulder); out.push_back(q); } break;
       case OnWaist:
         q.bone=Pelvis; q.model=model(false); q.at=f.waist; q.scale=f.waistScale;
         out.push_back(q);

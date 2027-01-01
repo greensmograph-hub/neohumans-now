@@ -4,6 +4,13 @@ This log covers work on `codex/work` from its creation. Dates follow Git commit 
 
 ## 2027-01-01
 
+### Skyline costume collection
+
+- Added 24 original interchangeable parts across four coordinated outfits in the creator catalog. Daybreak uses solar motifs, Deep Orbit uses pressure gear, Switchyard uses cable equipment and Night Garden uses thorn and petal shapes.
+- In Quick Battle's Heroes tab, **O** cycles outfits and restores the original suit after the fourth. **1–6** cycle head, shoulders, wrists, waist, shins and back. Hold Shift to reverse. **B** toggles the rear view. Add the preview to either side after editing.
+- Random heroes can roll the new parts. Equipment is cosmetic, stays in the session and does not change powers or stats. Switching outfits replaces individual edits in the preview.
+- Built Windows Release, passed all six Quick Battle tests, checked front and rear previews and launched a four-hero squad wearing the collection.
+
 ### Hero costume starter pack
 
 - Added nine cosmetic parts for human heroes. The pack includes sport goggles, a half helm, shoulder caps, cuffs, bracers, clasp and utility belts, knee pads and greaves.

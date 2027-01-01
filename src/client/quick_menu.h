@@ -8,7 +8,7 @@ namespace neo {
 class QuickMenu {
  public:
   enum Result { Editing, Start, Back };
-  QuickMenu(const Defs& defs, const Bestiary& book, uint32_t seed);
+  QuickMenu(const Defs& defs, const Bestiary& book, uint32_t seed, const Catalog& catalog = {});
   void refresh(const Bestiary& book, const DataBlock* lab);
   Result frame(Renderer& r, Looks& looks, const InputState& in, float dt, int w, int h);
   Result key(Key k, bool coarse=false);
@@ -18,7 +18,10 @@ class QuickMenu {
   Rng rng_;
   std::vector<UnitDef> lists_[4], players_, enemies_;
   UnitDef pick_;
-  DataBlock labDesign_;
+  DataBlock labDesign_, baseLook_;
+  std::vector<DataBlock> suits_;
+  int suit_=0;
+  bool rear_=false;
   int tab_=0, row_=0, kit_=0;
   float time_=0;
   std::string notice_;
