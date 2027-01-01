@@ -105,7 +105,7 @@ void Game::moveWater(Unit& u, Vec3 wish) {
   const float sunk = clamp01((surface - u.pos.y) / h), grip = std::min(sunk / draught, 1.f);
 
   // Along: thrust, and drag against the water, which may itself be moving.
-  const float top = d.swimSpeed * (vitals(u).slowed ? .5f : 1) * (u.diving && d.hull ? .75f : 1);
+  const float top = d.swimSpeed * vitals(u).speed * (u.diving && d.hull ? .75f : 1);
   Vec3 rel{u.vel.x - current.x, 0, u.vel.z - current.y};
   const float l = length(wish), want = std::min(l, top);
   float turned = 0;

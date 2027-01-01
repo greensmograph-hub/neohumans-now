@@ -244,6 +244,9 @@ layers = step_dust, step_dust
 [effect footfall]
 layers = step_dust
 
+[effect gust]
+layers = step_dust
+
 [effect splash]
 layers = spray, spray
 

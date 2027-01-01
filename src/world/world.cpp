@@ -127,7 +127,9 @@ BlastResult World::blast(Vec3 c, float radius, float force) {
           float d = length(Vec2{float(ix) * kTerrainStep - c.x, float(iz) * kTerrainStep - c.z}) / cr;
           if (d >= 1.4f) continue;
           float delta = d < 1 ? -depth * (1 - d * d) : depth * .22f * (1 - (d - 1) / .4f) * (.5f + hash2f(ix, iz, seed));
-          setHeight(ix, iz, std::max(h(ix, iz) + delta, kCityLevel - 4));
+          // Dry land stays above the water line, or a crater would turn into a pond nobody can climb out of.
+          const float was = h(ix, iz), deepest = was > kWaterLevel ? kWaterLevel + .3f : kCityLevel - 7;
+          setHeight(ix, iz, std::max(was + delta, deepest));
         }
       refreshNav(c - Vec3{cr * 1.5f, 0, cr * 1.5f}, c + Vec3{cr * 1.5f, 0, cr * 1.5f});
     }
@@ -136,6 +138,11 @@ BlastResult World::blast(Vec3 c, float radius, float force) {
   return r;
 }
 
+BlastResult World::gust(Vec3 c, float radius, float force) {
+  BlastResult r = voxels.blast(c, radius, force, hash32(seed + ++blastCount_), false);
+  afterVoxelChange(r);
+  return r;
+}
 BlastResult World::carve(Vec3 feet, float radius, float height, float maxStrength) {
   BlastResult r = voxels.carve(feet, radius, height, maxStrength);
   afterVoxelChange(r);
@@ -172,7 +179,7 @@ void World::depositRubble(const LoosePiece& piece, Vec3 landed) {
       const float fx = (float(wx) + .5f) * kVoxel, fz = (float(wz) + .5f) * kVoxel;
       const int y0 = int(std::floor(groundHeight(fx, fz) / kVoxel));
       const Pattern pat = material(top).pattern;
-      const uint8_t rub = pat == Pattern::Brick || pat == Pattern::Tiles ? mat::RubbleBrick : hash2f(wx, wz, 3) < .25f ? top : mat::Rubble;
+      const uint8_t rub = pat == Pattern::Brick || pat == Pattern::Tiles ? uint8_t(mat::RubbleBrick) : hash2f(wx, wz, 3) < .25f ? top : uint8_t(mat::Rubble);
       for (int k = 0; k < height; k++) {
         // Ends up under anything still standing rather than replacing it.
         if (voxels.get(wx, y0 + k, wz)) continue;

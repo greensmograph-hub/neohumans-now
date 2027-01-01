@@ -1,6 +1,7 @@
 #include "check.h"
 #include <chrono>
 #include <cstdlib>
+#include "combat/data.h"
 #include "game/game.h"
 #include "world/terrain.h"
 using namespace neo;
@@ -9,7 +10,9 @@ static const std::string kData = std::string(NEO_SOURCE_DIR) + "/assets/data/";
 static std::unique_ptr<Game> newGame(uint32_t seed = 7) {
   std::vector<std::string> e;
   static Defs defs = loadDefs(loadData(kData + "units.txt", e), e);
-  auto g = std::make_unique<Game>(defs, makePlaceholderRules(loadData(kData + "powers.txt", e), seed, e), seed);
+  static nh::combat::Database db;
+  if (!db.units.size()) { db.addFolder(std::string(NEO_SOURCE_DIR) + "/combat/data"); db.addFile(kData + "battle.def"); CHECK(db.link()); }
+  auto g = std::make_unique<Game>(defs, makeRules(db, loadData(kData + "powers.txt", e), seed, e), seed);
   CHECK(e.empty());
   return g;
 }

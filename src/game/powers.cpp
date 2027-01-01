@@ -3,11 +3,13 @@
 
 namespace neo {
 
-void Game::hitUnit(Unit* src, Unit& t, const PowerDef& p, Vec3 dir, float strength) {
-  const bool ambush = src && t.alert == Alert::Calm && t.team != Team::Heroes && !t.def->boss;
+void Game::hitUnit(Unit* src, Unit& t, const PowerDef& p, Vec3 from, float strength) {
+  const bool friendly = src && !hostile(src->team, t.team);
+  const bool ambush = src && !friendly && t.alert == Alert::Calm && t.team != Team::Heroes && !t.def->boss;
   if (src) t.lastHitBy = src->id;
   if (ambush) shout(t.chest() + Vec3{0, 1.6f, 0}, "AMBUSH!", rgb(0xfff070), 1);
-  rules->hit(src ? src->combat : -1, t.combat, p, dir, strength, ambush);
+  rules->hit(src ? src->combat : -1, t.combat, p, from, strength, ambush);
+  if (friendly) return;
   t.hitFlash = 1;
   t.sinceHit = 0;
   if (t.alert != Alert::Fighting && src) { t.alert = Alert::Fighting; t.lastSeen = src->pos; t.target = src->id; }
@@ -24,16 +26,16 @@ void Game::releasePower(Unit& u) {
   switch (p.shape) {
     case PowerShape::Strike: {
       const bool finisher = u.combo % 3 == 0;
-      Vec3 push = normalize(Vec3{dir.x, 0, dir.z}) + Vec3{0, finisher ? .55f : .3f, 0};
       emit({Fx::Slash, from + dir * (p.range * .5f), dir, u.scale.ratio, p.color, p.fx, u.id});
       if (t && !t->down && distXZ(u.pos, t->pos) < reach(u, p, t) * 1.5f) {
+        // Two quick blows that hold them in place, then one that sends them flying.
         PowerDef q = p;
-        q.knockback *= finisher ? 1.f : .25f;
-        hitUnit(&u, *t, q, normalize(push), finisher ? 1.35f : .9f);
+        q.push *= finisher ? 1.f : .25f;
+        hitUnit(&u, *t, q, u.pos, finisher ? 1.35f : .9f);
         emit({Fx::Impact, lerp(t->chest(), from, .25f), dir, u.scale.ratio * (finisher ? 1.6f : .9f), p.color, p.fx});
         if (finisher) shout(t->chest() + Vec3{0, 1, 0}, p.shout, p.color, 1 + .15f * u.scale.ratio);
       }
-      if (p.force > 0 && (u.scale.ratio > 1.9f || !t)) explode(at, std::max(p.radius, .8f), p.force, {nullptr, u.id, u.team, false, t ? 0 : p.damage});
+      if (p.force > 0 && (u.scale.ratio > 1.9f || !t)) explode(at, std::max(p.radius, .8f), p.force, {nullptr, u.id, u.team, false, t ? 0 : p.force * .25f});
       break;
     }
     case PowerShape::Bolt:
@@ -65,7 +67,7 @@ void Game::releasePower(Unit& u) {
       for (int guard = 0; guard < 24; guard++) {
         RayHit h = world.raycast(from, dir, left);
         if (!h.hit) break;
-        if (h.mat == 0 || force < material(h.mat).strength) { end = h.pos; explode(h.pos, p.radius * 1.2f, force, {nullptr, u.id, u.team, false, p.damage * .3f}); break; }
+        if (h.mat == 0 || force < material(h.mat).strength) { end = h.pos; explode(h.pos, p.radius * 1.2f, force, {nullptr, u.id, u.team, false, 12}); break; }
         BlastResult r = world.blast(h.pos + dir * .3f, p.radius, force * 1.6f);
         Fx f{Fx::WallBreak, h.pos, dir * 10, 1};
         f.voxels = std::move(r.sample); f.count = r.removed;
@@ -77,9 +79,10 @@ void Game::releasePower(Unit& u) {
       for (auto& o : units) {
         if (!o.active || o.down || !hostile(u.team, o.team)) continue;
         const float along = std::clamp(dot(o.chest() - from, dir), 0.f, len);
-        if (length(o.chest() - (from + dir * along)) < p.radius * .7f + o.height * .35f) hitUnit(&u, o, p, normalize(dir + Vec3{0, .35f, 0}), 1);
+        if (length(o.chest() - (from + dir * along)) < p.radius * .7f + o.height * .35f) hitUnit(&u, o, p, o.chest() - dir, 1);
       }
       emit({Fx::BeamLine, from, end, p.radius, p.color, p.fx, u.id});
+      rules->landed(u.combat, p, end);
       shout(end + Vec3{0, 1.5f, 0}, p.shout, p.color, 1.2f);
       break;
     }
@@ -90,7 +93,7 @@ void Game::releasePower(Unit& u) {
         Vec3 d{o.pos.x - u.pos.x, 0, o.pos.z - u.pos.z};
         const float l = length(d);
         if (l > p.range + o.radius() || dot(normalize(d), f) < .55f) continue;
-        hitUnit(&u, o, p, normalize(normalize(d) + Vec3{0, .45f, 0}), 1 - .5f * l / p.range);
+        hitUnit(&u, o, p, u.pos, 1 - .5f * l / p.range);
       }
       for (size_t i = 0; i < world.props.size(); i++) {  // cars go tumbling
         Prop& q = world.props[i];
@@ -101,13 +104,14 @@ void Game::releasePower(Unit& u) {
         Projectile b;
         b.owner = u.id; b.team = u.team; b.power = &p; b.prop = int(i); b.propType = q.type; b.tint = q.tint; b.mass = propDef(q.type).mass;
         b.pos = b.prev = q.pos + Vec3{0, .8f, 0};
-        b.vel = normalize(d) * (p.knockback * 1.1f) + Vec3{0, 6, 0};
+        b.vel = normalize(d) * (30 * p.push) + Vec3{0, 6, 0};
         b.gravity = kGravity; b.spin = 5;
         world.killProp(i);
         projectiles.push_back(b);
       }
       for (float r = 2; r < p.range * .8f; r += 2.5f) { Vec3 c = u.pos + f * r + Vec3{0, 1, 0}; if (world.voxels.solid(c)) { explode(c, 2, p.force, {nullptr, u.id, u.team}); break; } }
       emit({Fx::Wave, u.pos + f * 1.f, f, p.range, p.color, p.fx, u.id});
+      rules->landed(u.combat, p, u.pos + f * (p.range * .5f));
       shout(u.pos + f * 3.f + Vec3{0, 2.5f, 0}, p.shout, p.color, 1.4f);
       break;
     }
@@ -115,8 +119,28 @@ void Game::releasePower(Unit& u) {
       emit({Fx::Wave, u.pos, {}, p.radius, p.color, p.fx, u.id});
       shout(u.pos + Vec3{0, 2.5f, 0}, p.shout, p.color, 1.3f);
       explode(u.pos + Vec3{0, .5f, 0}, p.radius, p.force, {&p, u.id, u.team});
+      rules->landed(u.combat, p, u.pos);
       break;
-    case PowerShape::Storm: storms.push_back({&p, at, u.id, p.count, 0}); break;
+    case PowerShape::Chain: {
+      std::vector<UnitId> done;
+      Vec3 at2 = from;
+      for (int i = 0; i < p.count && t; i++) {
+        done.push_back(t->id);
+        const Vec3 to = t->chest();
+        emit({Fx::Lightning, at2, to, 1, p.color, p.fx, u.id});
+        hitUnit(&u, *t, p, at2, 1);
+        at2 = to;
+        t = nullptr;
+        float near = std::max(p.radius, 4.f);
+        for (auto& o : units) {
+          if (!o.active || o.down || !hostile(u.team, o.team) || std::find(done.begin(), done.end(), o.id) != done.end()) continue;
+          if (const float d = length(o.chest() - at2); d < near) { near = d; t = &o; }
+        }
+      }
+      rules->landed(u.combat, p, at2);
+      break;
+    }
+    case PowerShape::Storm: rules->landed(u.combat, p, at); storms.push_back({&p, at, u.id, p.count, 0}); break;
     case PowerShape::Dash: {
       const float d = distXZ(u.pos, at);
       Vec3 flat = normalize(Vec3{at.x - u.pos.x, 0, at.z - u.pos.z});
@@ -160,11 +184,20 @@ void Game::releasePower(Unit& u) {
       projectiles.push_back(b);
       break;
     }
-    case PowerShape::Ward:
-      for (auto& o : units) if (o.active && !o.down && o.team == u.team && distXZ(o.pos, u.pos) < p.radius) { rules->ward(u.combat, o.combat, p); emit({Fx::Shield, o.pos, {}, p.statusTime, p.color, {}, o.id}); }
-      emit({Fx::Ring, u.pos, {}, p.radius, p.color});
+    case PowerShape::Ward: {
+      auto help = [&](Unit& o) { hitUnit(&u, o, p, u.pos, 1); emit({Fx::Shield, o.pos, {}, 6, p.color, p.fx, o.id}); };
+      if (p.radius > 0) { for (size_t i = 0; i < units.size(); i++) if (Unit& o = units[i]; o.active && o.down == p.fallen && o.team == u.team && distXZ(o.pos, u.pos) < p.radius) help(o); }
+      else {  // whichever friend is nearest to where it was aimed
+        Unit* best = p.fallen ? nullptr : &u;
+        float near = 4;
+        for (auto& o : units) if (o.active && o.down == p.fallen && o.team == u.team) if (const float d = distXZ(o.pos, at); d < near) { near = d; best = &o; }
+        if (best) help(*best);
+      }
+      rules->landed(u.combat, p, u.pos);
+      emit({Fx::Ring, u.pos, {}, std::max(p.radius, 2.f), p.color, p.fx, u.id});
       shout(u.pos + Vec3{0, 2.5f, 0}, p.shout, p.color, 1);
       break;
+    }
   }
 }
 
@@ -188,35 +221,60 @@ void Game::tickStorms() {
   }
 }
 
+Unit* Game::fighter(CombatId id) {
+  for (auto& u : units) if (u.combat == id && u.active) return &u;
+  return nullptr;
+}
+
 void Game::applyCombatEvents() {
   // Acting on an event can cause more, so go round a few times.
   for (int pass = 0; pass < 3; pass++) {
     auto events = rules->takeEvents();
     if (events.empty()) return;
     for (auto& e : events) {
-      Unit* t = nullptr;
-      for (auto& u : units) if (u.combat == e.target) { t = &u; break; }
-      if (!t || !t->active) continue;
+      if (e.type == CombatEvent::Summoned) {
+        const UnitDef* known = nullptr;
+        for (auto& [id, d] : defs.units) if (d.rules == e.text && !d.hero) { known = &d; break; }
+        if (!known && !summoned_.count(e.text)) {
+          UnitDef d;
+          d.id = d.rules = e.text; d.name = rules->nameOf(e.text); d.height = rules->heightOf(e.text);
+          d.body = d.height > 12 ? "kaiju" : d.height > 4 ? "mecha" : "average_m";
+          summoned_[e.text] = d;
+        }
+        const UnitId id = spawn(known ? known->id : e.text, Team(rules->vitals(e.target).team), e.vec, 0, e.target);
+        if (Unit* u = unit(id)) { u->alert = Alert::Fighting; emit({Fx::Ring, u->pos, {}, u->height, rgb(0xd0c0ff), {}, id}); }
+        continue;
+      }
+      Unit* t = fighter(e.target);
+      if (!t) continue;
+      const Vec3 over = t->chest() + Vec3{0, t->height * .5f, 0};
       switch (e.type) {
-        case CombatEvent::Damage: emit({Fx::Damage, t->chest() + Vec3{0, t->height * .5f, 0}, {}, e.amount, t->team == Team::Heroes ? rgb(0xff6050) : rgb(0xffffff), {}, t->id}); break;
+        case CombatEvent::Damage: emit({Fx::Damage, over, {}, e.amount, t->team == Team::Heroes ? rgb(0xff6050) : rgb(0xffffff), {}, t->id}); break;
         case CombatEvent::Heal: emit({Fx::Heal, t->chest(), {}, e.amount, rgb(0x80ff90), {}, t->id}); break;
-        case CombatEvent::Status: if (e.status == "stun") { t->pending = nullptr; emit({Fx::Spark, t->chest(), {}, 1, rgb(0xa0e0ff), {}, t->id}); } break;
+        case CombatEvent::Miss: emit({Fx::Miss, over, {}, 1, rgb(0xb8c0c8), e.text, t->id}); break;
+        case CombatEvent::Status: emit({Fx::Status, over, {}, 1, e.bad ? rgb(0xff9060) : rgb(0x90e0ff), e.text, t->id}); break;
+        case CombatEvent::Message: emit({Fx::Note, over, {}, 1, rgb(0xffe080), e.text, t->id}); break;
         case CombatEvent::Knockback: {
-          const float v = e.amount * t->scale.knockScale;
-          if (v < 2.5f || t->down) { if (!t->down) t->vel += e.dir * (v * .5f); break; }
-          launch(*t, e.dir * v + Vec3{0, std::min(v * .15f, 3.f), 0});
+          const float v = length(e.vec);
+          if (v < 2.5f || t->down) { if (!t->down) t->vel += e.vec * .5f; break; }
+          launch(*t, e.vec + Vec3{0, std::min(v * .15f, 3.f), 0});
           emit({Fx::Launch, t->chest(), t->vel, v, {}, {}, t->id});
           break;
         }
+        case CombatEvent::Fall: if (!t->down && t->move == Move::Air) { launch(*t, t->vel); emit({Fx::Launch, t->chest(), t->vel, 8, {}, {}, t->id}); } break;
+        case CombatEvent::Revived: t->down = false; t->dazed = .3f; break;
         case CombatEvent::Down:
+          if (t->down) break;
           t->down = true;
           t->orders.clear();
           t->pending = nullptr;
           t->act = Act::None;
           emit({Fx::Down, t->pos, {}, t->scale.ratio, {}, t->def->name, t->id});
+          if (!e.text.empty()) { emit({Fx::Note, over, {}, 1, rgb(0xffe080), e.text, t->id}); break; }
           if (t->def->boss) explode(t->chest(), t->height * .8f, 70, {nullptr, -1, Team::Civilians, true, 30});
           else if (t->move != Move::Thrown) launch(*t, Vec3{t->vel.x * .5f, 5, t->vel.z * .5f} + yawDir(t->yaw) * -3.f);
           break;
+        default: break;
       }
     }
   }
