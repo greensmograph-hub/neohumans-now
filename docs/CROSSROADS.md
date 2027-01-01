@@ -17,6 +17,8 @@ Launch **Quick Battle.cmd**, select a hero and press **J** to cycle Crossroads o
 
 ## Reference review
 
+The [follow-up inventory](ARCHIVE_REVIEW.md) supersedes the coverage counts below. The original sample is preserved for comparison.
+
 [Freedom Force Fansites Backup](https://archive.org/details/FF-Fansites) contains fan sites, downloads and screenshots. The review covered the outer directories of all 60 ZIPs and a sample of their contents. Across those listings and 432 readable nested ZIP directories, 17,884 file entries were indexed. Counts include container files, variants and duplicates. There were 191 sampled preview images. Some sites had no suitable outer preview. Thirteen attempted nested archives were skipped or unreadable, and many more nested packages were not inspected.
 
 Skin and portrait collections suggested separate dye channels and small readable chest symbols. Mesh and gear collections suggested independent shoulder, head and hand attachments. Equipment silhouettes include expedition tools, industrial equipment, festival props and heraldic armor. The game uses newly drawn bitmap symbols, mathematical material patterns and procedural voxel geometry. No archived art, characters, meshes, animations, sounds, scripts or binaries are included. Map, vehicle, mission, audio and utility files were outside this costume implementation. No archived program was run.

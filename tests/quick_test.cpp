@@ -135,7 +135,7 @@ TEST(quick_costume_parts_are_independent_and_cosmetic) {
   CHECK(second.look.str("wrist_part")=="bracers");
   CHECK(second.look.str("waist_part")=="utility belt");
   CHECK(second.look.str("shin_part")=="greaves");
-  for(int i=0;i<5;i++) menu.key(Key::Num4);
+  for(size_t i=2;i<Parts::names("waist_part").size();i++) menu.key(Key::Num4);
   menu.key(Key::A);
   CHECK(menu.squad().back().look.str("waist_part")=="none");
 }
@@ -189,4 +189,57 @@ TEST(crossroads_complete_sets_and_mix) {
   for(auto key : {Key::Num7,Key::Num8,Key::Num9,Key::A}) menu.key(key);
   CHECK(menu.squad().back().look.str("pattern")=="tide lines");
   CHECK(menu.squad().back().look.str("offhand")!=menu.foes().front().look.str("offhand"));
+}
+
+TEST(mantle_mix_and_reverse) {
+  TestRoster r;
+  Catalog catalog;
+  std::string error;
+  CHECK(catalog.load(data+"creator.txt",error));
+  QuickMenu menu(r.defs,r.book,12,catalog);
+  menu.key(Key::J);
+  menu.key(Key::A);
+  auto original=menu.squad().back().look.values;
+  for (int i=1;i<=16;i++) {
+    menu.key(Key::L);
+    menu.key(Key::P);
+    menu.key(Key::X);
+    menu.key(Key::E);
+    auto& look=menu.foes().front().look;
+    CHECK(catalog.style("cape_style",look,"cape_style")==i%16);
+    CHECK(catalog.style("cape_weave",look,"cape_weave")==i%11);
+    CHECK(look.str("back_part")=="sonar mast");
+  }
+  menu.key(Key::L,true);
+  menu.key(Key::P,true);
+  menu.key(Key::A);
+  CHECK(menu.squad().back().look.str("cape_style")=="comet");
+  CHECK(menu.squad().back().look.str("cape_weave")=="sunrise");
+  CHECK(menu.squad()[1].look.values==original);
+}
+
+TEST(mantle_sets) {
+  TestRoster r;
+  Catalog catalog;
+  std::string error;
+  CHECK(catalog.load(data+"creator.txt",error));
+  QuickMenu menu(r.defs,r.book,12,catalog);
+  for(int i=0;i<10;i++) {
+    menu.key(Key::M);
+    menu.key(Key::X);
+    menu.key(Key::E);
+    auto& look=menu.foes().front().look;
+    CHECK(catalog.style("cape_style",look,"cape_style")==Pennant+i);
+    CHECK(catalog.style("cape_weave",look,"cape_weave")==1+i);
+    for(auto slot : {"weapon","offhand"})
+      CHECK(Parts::names(slot).at(11+i)==look.str(slot));
+    for(auto slot : {"headgear","shoulders_part","wrist_part","waist_part","shin_part"}) {
+      if (i<8 && !look.find(slot)) continue;
+      const auto& names=Parts::names(slot);
+      CHECK(std::count(names.begin(),names.end(),look.str(slot))==1);
+    }
+  }
+  menu.key(Key::J);
+  menu.key(Key::A);
+  CHECK(menu.squad().back().look.str("cape_style")=="none");
 }

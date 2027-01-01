@@ -88,7 +88,8 @@ Look Looks::make(Renderer& r, const std::string& body, const DataBlock& k, bool 
   l.partA = person ? c.hair : c.torso;
   l.partB = c.accent;
   l.cape = k.find("cape_style") ? cat.style("cape_style", k, "cape_style") : k.find("cape") ? LongCape : NoCape;
-  l.capeColor = k.color("cape", rgb(0xa02020));
+  l.capeWeave = cat.style("cape_weave", k, "cape_weave");
+  l.capeColor = k.color("cape", l.cape >= Pennant ? c.torso : rgb(0xa02020));
   l.capeLining = k.color("cape_lining", mix(l.capeColor, rgb(0), .35f));
   if (!person) return l;
   const Fit& f = l.rig->fit;

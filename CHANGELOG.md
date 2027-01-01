@@ -4,6 +4,13 @@ This log covers work on `codex/work` from its creation. Dates follow Git commit 
 
 ## 2027-01-01
 
+### Mantles and the archive inventory
+
+- Added ten original Mantles outfits, ten animated cape cuts, ten procedural weaves, ten weapons, ten offhand props and ten armor pieces. Random hero rolls can draw from the collection. Existing numeric cape indices remain valid. The optional `cape_weave` look field defaults to plain.
+- In Quick Battle, M cycles Mantles, T shows gear controls, L cycles cuts and P cycles weaves. Shift reverses. B turns the preview around. The preview now draws animated cloth using the battle renderer. Back attachments can intersect fabric, so the outfits leave that slot clear.
+- Extended the reference inventory to nested ZIP directories and inspected 233 Meshworks previews. See [coverage and exceptions](docs/ARCHIVE_REVIEW.md) and the [equipment guide](docs/MANTLES.md). No source assets imported.
+- Verified the Release build, 37 tests, front and rear previews for all ten outfits and a four-hero battle launch. Updated the waist cycling test to follow the catalog length. Adjusted grip lengths and prop clearance after reviewing the render.
+
 ### Crossroads gear and fabric collection
 
 - Added ten original outfits, 30 wearable pieces, 20 hand and offhand props, ten procedural fabrics and ten pixel badges. Random hero generation can select these pieces or a complete outfit. All equipment is cosmetic.

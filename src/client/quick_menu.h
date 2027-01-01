@@ -19,9 +19,16 @@ class QuickMenu {
   std::vector<UnitDef> lists_[4], players_, enemies_;
   UnitDef pick_;
   DataBlock labDesign_, baseLook_;
-  std::vector<DataBlock> suits_, crossroads_;
-  std::vector<std::string> fabrics_;
-  bool gearPage_=false, crossSuit_=false;
+  std::vector<DataBlock> suits_, crossroads_, mantles_;
+  std::vector<std::string> fabrics_, capes_, weaves_;
+  Vec3 capeChain_[6]{};
+  int lastCape_=-1;
+  float lastScale_=0;
+  bool gearPage_=false;
+  Key collectionKey_=Key::O;
+  const std::vector<DataBlock>& collection() const {
+    return collectionKey_==Key::M ? mantles_ : collectionKey_==Key::J ? crossroads_ : suits_;
+  }
   int suit_=0;
   bool rear_=false;
   int tab_=0, row_=0, kit_=0;
@@ -32,6 +39,6 @@ class QuickMenu {
   void add(bool enemy);
   float nativeHeight(const UnitDef& unit) const;
   void resize(UnitDef& unit, int steps);
-  void preview(Renderer& r, Looks& looks, int w, int h, float scale);
+  void preview(Renderer& r, Looks& looks, int w, int h, float scale, float dt);
 };
 }

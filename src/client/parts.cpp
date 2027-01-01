@@ -440,6 +440,213 @@ const std::vector<Part>& table() {
         Vec3 q=mirror(p);
         float r=q.x+std::fabs(p.y)*.74f+std::fabs(p.z-.068f); return r<.241f?(r>.193f?TintA:TintB):Air;
       }},
+      // ---- Mantles ----
+      // Night Orchard
+      {"headgear", "bud crown", OnHead, {-.19f,-.16f,-.17f}, {.19f,.29f,.17f}, [](Vec3 p) -> uint8_t {
+        Vec3 q=mirror(p);
+        if (ball(p,{0,.046f,.11f},{.039f,.074f,.03f})) return TintB;
+        if (cone(q,{.084f,.006f,.045f},{.165f,.24f,-.098f},.055f,.006f)) return p.y>.172f?TintB:TintA;
+        return ball(p,{0,.047f,0},{.113f,.059f,.123f})?TintA:Air;
+      }},
+      {"shoulders_part", "seed pods", OnShoulder, {-.12f,-.14f,-.17f}, {.21f,.21f,.17f}, [](Vec3 p) -> uint8_t {
+        if (ball(p,{.042f,.02f,0},{.112f,.082f,.115f})) return p.y<0?TintB:TintA;
+        for (int i=-1;i<=1;i++)
+          if (ball(p,{.112f,.087f-.024f*std::abs(i),.072f*i},{.055f,.082f,.046f})) return p.y>.12f?TintB:TintA;
+        return Air;
+      }, 0, 0, 1.22f},
+      {"wrist_part", "vine cuffs", OnWrist, {-.13f,-.04f,-.11f}, {.13f,.22f,.11f}, [](Vec3 p) -> uint8_t {
+        if (cone(p,{.048f,.044f,0},{.116f,.20f,-.032f},.041f,.004f)) return TintB;
+        return std::hypot(p.x,p.z)<.074f && std::fabs(p.y-.073f)<.062f ? (p.y<.037f?TintB:TintA):Air;
+      }},
+      {"waist_part", "berry band", OnWaist, {-.235f,-.26f,-.16f}, {.235f,.11f,.19f}, [](Vec3 p) -> uint8_t {
+        Vec3 q=mirror(p);
+        if (ball(q,{.064f,-.018f,.133f},{.042f,.049f,.045f}) || ball(q,{.157f,-.034f,.08f},{.036f,.046f,.038f})) return TintB;
+        return std::hypot(p.x/.19f,p.z/.14f)<1 && std::fabs(p.y)<.038f?TintA:Air;
+      }},
+      {"shin_part", "leaf greaves", OnShin, {-.14f,-.36f,-.15f}, {.14f,.10f,.16f}, [](Vec3 p) -> uint8_t {
+        if (ball(p,{0,-.14f,.063f},{.083f,.173f,.049f})) return std::fabs(p.x)<.017f?TintB:TintA;
+        return cone(p,{.046f,-.21f,0},{.13f,.067f,-.074f},.049f,.008f)?TintA:Air;
+      }},
+      // Jet Kiln
+      {"headgear", "furnace helm", OnHead, {-.17f,-.16f,-.17f}, {.17f,.24f,.17f}, [](Vec3 p) -> uint8_t {
+        if (box(p,{0,.01f,.116f},{.105f,.023f,.026f})) return TintB;
+        if (box(p,{0,-.05f,.113f},{.08f,.04f,.021f})) return std::cos(p.x*112)>.2f?MetalDark:TintA;
+        if (box(p,{0,.13f,0},{.024f,.088f,.087f})) return p.y>.18f?TintB:MetalDark;
+        return box(p,{0,.021f,0},{.113f,.115f,.113f})?TintA:Air;
+      }},
+      {"shoulders_part", "fan housings", OnShoulder, {-.12f,-.14f,-.17f}, {.22f,.2f,.17f}, [](Vec3 p) -> uint8_t {
+        float r=std::hypot(p.x-.065f,p.y-.02f);
+        if (r<.087f && p.z>.084f && p.z<.128f) return r>.06f || r<.023f?TintB:MetalDark;
+        return box(p,{.063f,.018f,0},{.129f,.103f,.102f})?TintA:Air;
+      }, 0, 0, 1.22f},
+      {"wrist_part", "vent cuffs", OnWrist, {-.13f,-.04f,-.11f}, {.13f,.22f,.11f}, [](Vec3 p) -> uint8_t {
+        if (box(p,{.075f,.087f,0},{.038f,.103f,.064f})) return std::cos(p.y*100)>.3f?TintB:MetalDark;
+        return box(p,{0,.084f,0},{.064f,.073f,.069f})?TintA:Air;
+      }},
+      {"waist_part", "flywheel", OnWaist, {-.235f,-.26f,-.16f}, {.235f,.11f,.19f}, [](Vec3 p) -> uint8_t {
+        float r=std::hypot(p.x,p.y);
+        if (p.z>.105f && p.z<.18f && r<.078f) return r>.047f?TintB:MetalDark;
+        return box(p,{0,0,0},{.181f,.037f,.134f})?TintA:Air;
+      }},
+      {"shin_part", "ram boots", OnShin, {-.13f,-.36f,-.15f}, {.13f,.10f,.15f}, [](Vec3 p) -> uint8_t {
+        if (box(p,{0,-.135f,.06f},{.078f,.16f,.052f})) return p.y>-.06f || p.y<-.26f?TintB:TintA;
+        return seg(p,{.083f,-.296f,0},{.083f,-.024f,0})<.031f?Steel:Air;
+      }},
+      {"weapon", "reed sabre", InHand, {-.22f,-.89f,-.16f}, {.22f,.14f,.16f}, [](Vec3 p) -> uint8_t {
+        if (p.y>-.29f && p.y<.12f && std::hypot(p.x,p.z)<.029f) return MetalDark;
+        if (p.y>-.094f) return Air;
+        const float x=std::fabs(p.x);
+        const float z=std::fabs(p.z);
+        if (box(p,{0,-.105f,0},{.14f,.023f,.035f})) return TintB;
+        return z<.021f && x<.056f*clamp01((p.y+.766f)*6) ? (x<.019f?TintA:Chrome):Air;
+      }},
+      {"offhand", "spire shield", OffHand, {-.31f,-.38f,-.04f}, {.31f,.38f,.15f}, [](Vec3 p) -> uint8_t {
+        if (p.z<-.01f || p.z>.112f) return Air;
+        const float x=std::fabs(p.x);
+        const float y=std::fabs(p.y);
+        if (x+.6f*y>.29f || y>.36f) return Air;
+        return x+.6f*y>.24f || x<.029f ? TintB : TintA;
+      }},
+      {"weapon", "signal paddle", InHand, {-.22f,-.89f,-.16f}, {.22f,.14f,.16f}, [](Vec3 p) -> uint8_t {
+        if (p.y>-.29f && p.y<.12f && std::hypot(p.x,p.z)<.029f) return MetalDark;
+        if (p.y>-.094f) return Air;
+        const float x=std::fabs(p.x);
+        const float y=std::fabs(p.y);
+        if (box(p,{0,-.39f,0},{.15f,.156f,.034f})) return x<.032f || y<.28f ? TintB:TintA;
+        return Air;
+      }},
+      {"offhand", "lap clock", OffHand, {-.31f,-.38f,-.04f}, {.31f,.38f,.15f}, [](Vec3 p) -> uint8_t {
+        if (p.z<-.01f || p.z>.112f) return Air;
+        const float x=std::fabs(p.x);
+        const float r=std::hypot(p.x,p.y);
+        if (r>.239f) return Air;
+        return r>.20f || seg(p,{0,0,p.z},{.09f,-.13f,p.z})<.02f || (x<.018f && p.y>0)?TintB:TintA;
+      }},
+      {"weapon", "split lance", InHand, {-.22f,-.89f,-.16f}, {.22f,.14f,.16f}, [](Vec3 p) -> uint8_t {
+        if (p.y>-.29f && p.y<.12f && std::hypot(p.x,p.z)<.029f) return MetalDark;
+        if (p.y>-.094f) return Air;
+        const float x=std::fabs(p.x);
+        const float y=std::fabs(p.y);
+        const float z=std::fabs(p.z);
+        if (seg(mirror(p),{0,-.32f,0},{.11f,-.728f,0})<.029f) return TintB;
+        return y<.45f && x<.04f && z<.04f ? Steel:Air;
+      }},
+      {"offhand", "vent plate", OffHand, {-.31f,-.38f,-.04f}, {.31f,.38f,.15f}, [](Vec3 p) -> uint8_t {
+        if (p.z<-.01f || p.z>.112f) return Air;
+        const float x=std::fabs(p.x);
+        const float y=std::fabs(p.y);
+        if (x>.23f || y>.285f) return Air;
+        if (x>.19f || y>.25f) return TintB;
+        return x<.045f || std::cos(p.y*62)>.1f ? TintA:Air;
+      }},
+      {"weapon", "beacon staff", InHand, {-.22f,-.89f,-.16f}, {.22f,.14f,.16f}, [](Vec3 p) -> uint8_t {
+        if (p.y>-.29f && p.y<.12f && std::hypot(p.x,p.z)<.029f) return MetalDark;
+        if (p.y>-.094f) return Air;
+        const float x=std::fabs(p.x);
+        const float y=std::fabs(p.y);
+        if (ball(p,{0,-.62f,0},{.093f,.128f,.093f})) return TintB;
+        if (y>.46f && y<.78f && std::hypot(p.x,p.z)<.132f && (y>.72f || y<.51f || x<.018f)) return TintA;
+        return y<.49f && std::hypot(p.x,p.z)<.032f ? MetalDark:Air;
+      }},
+      {"offhand", "cage lamp", OffHand, {-.31f,-.38f,-.04f}, {.31f,.38f,.15f}, [](Vec3 p) -> uint8_t {
+        if (p.z<-.01f || p.z>.112f) return Air;
+        const float x=std::fabs(p.x);
+        const float y=std::fabs(p.y);
+        if (x+.5f*y>.21f || y>.224f) return Air;
+        return x<.026f || x+.5f*y>.17f || y>.17f ? MetalDark:TintB;
+      }},
+      {"weapon", "bud wand", InHand, {-.22f,-.89f,-.16f}, {.22f,.14f,.16f}, [](Vec3 p) -> uint8_t {
+        if (p.y>-.29f && p.y<.12f && std::hypot(p.x,p.z)<.029f) return MetalDark;
+        if (p.y>-.094f) return Air;
+        if (ball(p,{0,-.44f,0},{.073f,.165f,.073f})) return TintB;
+        return seg(mirror(p),{0,-.29f,0},{.139f,-.47f,0})<.046f ? TintA:Air;
+      }},
+      {"offhand", "petal guard", OffHand, {-.31f,-.38f,-.04f}, {.31f,.38f,.15f}, [](Vec3 p) -> uint8_t {
+        if (p.z<-.01f || p.z>.112f) return Air;
+        const float r=std::hypot(p.x,p.y);
+        if (r<.072f) return TintB;
+        return r<.212f+.058f*std::cos(6*std::atan2(p.y,p.x)) ? (r>.17f?TintA:TintB):Air;
+      }},
+      {"weapon", "weather vane", InHand, {-.22f,-.89f,-.16f}, {.22f,.14f,.16f}, [](Vec3 p) -> uint8_t {
+        if (p.y>-.29f && p.y<.12f && std::hypot(p.x,p.z)<.029f) return MetalDark;
+        if (p.y>-.094f) return Air;
+        const float x=std::fabs(p.x);
+        const float y=std::fabs(p.y);
+        const float z=std::fabs(p.z);
+        if (y<.71f && std::hypot(p.x,p.z)<.024f) return MetalDark;
+        if (y>.465f && y<.62f && z<.027f) return p.x>0 ? (x<.19f-std::fabs(y-.54f)?TintB:Air) : (x<.18f?TintA:Air);
+        return Air;
+      }},
+      {"offhand", "wind rose", OffHand, {-.31f,-.38f,-.04f}, {.31f,.38f,.15f}, [](Vec3 p) -> uint8_t {
+        if (p.z<-.01f || p.z>.112f) return Air;
+        const float x=std::fabs(p.x);
+        const float y=std::fabs(p.y);
+        const float r=std::hypot(p.x,p.y);
+        if (r>.22f && r<.253f) return TintA;
+        return std::max(x,y)+3*std::min(x,y)<.25f ? TintB:Air;
+      }},
+      {"weapon", "vault key", InHand, {-.22f,-.89f,-.16f}, {.22f,.14f,.16f}, [](Vec3 p) -> uint8_t {
+        if (p.y>-.29f && p.y<.12f && std::hypot(p.x,p.z)<.029f) return MetalDark;
+        if (p.y>-.094f) return Air;
+        const float x=std::fabs(p.x);
+        const float y=std::fabs(p.y);
+        const float z=std::fabs(p.z);
+        if (z>.037f) return Air;
+        if (std::fabs(std::hypot(p.x,p.y+.23f)-.105f)<.03f) return TintA;
+        return (x<.032f && y>.32f && y<.68f) || (p.x>0 && x<.132f && (std::fabs(y-.61f)<.033f || std::fabs(y-.48f)<.03f))?TintB:Air;
+      }},
+      {"offhand", "ledger", OffHand, {-.31f,-.38f,-.04f}, {.31f,.38f,.15f}, [](Vec3 p) -> uint8_t {
+        if (p.z<-.01f || p.z>.112f) return Air;
+        const float x=std::fabs(p.x);
+        const float y=std::fabs(p.y);
+        if (x>.168f || y>.232f) return Air;
+        return p.x<-.113f || y>.18f || x+y<.086f ? TintB:TintA;
+      }},
+      {"weapon", "prism pike", InHand, {-.22f,-.89f,-.16f}, {.22f,.14f,.16f}, [](Vec3 p) -> uint8_t {
+        if (p.y>-.29f && p.y<.12f && std::hypot(p.x,p.z)<.029f) return MetalDark;
+        if (p.y>-.094f) return Air;
+        const float x=std::fabs(p.x);
+        const float y=std::fabs(p.y);
+        const float z=std::fabs(p.z);
+        if (x+z<.123f-.62f*std::fabs(y-.58f)) return x>.054f?TintA:TintB;
+        return y<.45f && std::hypot(p.x,p.z)<.029f?Chrome:Air;
+      }},
+      {"offhand", "shard bank", OffHand, {-.31f,-.38f,-.04f}, {.31f,.38f,.15f}, [](Vec3 p) -> uint8_t {
+        if (p.z<-.01f || p.z>.112f) return Air;
+        const float x=std::fabs(p.x);
+        const float y=std::fabs(p.y);
+        if (x>.20f) return Air;
+        return y<.32f-.6f*x-2*std::fabs(std::remainder(p.x,.112f)) ? (y>.107f?TintB:TintA):Air;
+      }},
+      {"weapon", "crescent crook", InHand, {-.22f,-.89f,-.16f}, {.22f,.14f,.16f}, [](Vec3 p) -> uint8_t {
+        if (p.y>-.29f && p.y<.12f && std::hypot(p.x,p.z)<.029f) return MetalDark;
+        if (p.y>-.094f) return Air;
+        const float y=std::fabs(p.y);
+        const float z=std::fabs(p.z);
+        if (y<.54f && std::hypot(p.x,p.z)<.023f) return TintA;
+        return z<.033f && std::hypot(p.x,p.y+.65f)<.16f && std::hypot(p.x-.074f,p.y+.70f)>.135f ? TintB:Air;
+      }},
+      {"offhand", "orbit ring", OffHand, {-.31f,-.38f,-.04f}, {.31f,.38f,.15f}, [](Vec3 p) -> uint8_t {
+        if (p.z<-.01f || p.z>.112f) return Air;
+        const float r=std::hypot(p.x,p.y);
+        if (r<.081f || std::fabs(r-.241f)<.019f) return TintB;
+        return std::fabs(p.x+p.y)<.04f && r<.25f ? TintA:Air;
+      }},
+      {"weapon", "flare torch", InHand, {-.22f,-.89f,-.16f}, {.22f,.14f,.16f}, [](Vec3 p) -> uint8_t {
+        if (p.y>-.29f && p.y<.12f && std::hypot(p.x,p.z)<.029f) return MetalDark;
+        if (p.y>-.094f) return Air;
+        const float x=std::fabs(p.x);
+        const float y=std::fabs(p.y);
+        const float z=std::fabs(p.z);
+        if (y>.36f && y<.74f && x+z<.19f-.39f*(y-.36f)) return TintB;
+        return y<.4f && std::hypot(p.x,p.z)<.028f+.21f*y?TintA:Air;
+      }},
+      {"offhand", "exhaust coil", OffHand, {-.31f,-.38f,-.04f}, {.31f,.38f,.15f}, [](Vec3 p) -> uint8_t {
+        if (p.z<-.01f || p.z>.112f) return Air;
+        const float r=std::hypot(p.x,p.y);
+        if (r>.208f) return Air;
+        return std::cos(r*72)>.1f ? TintB:MetalDark;
+      }},
       // ---- hair ----
       {"hair_style", "short", OnHead, kHairLo, kHairHi, [](Vec3 p) { H h(p); return A(h.scalp(.012f + .012f * h.grain)); }},
       {"hair_style", "crew cut", OnHead, kHairLo, kHairHi, [](Vec3 p) { H h(p); return A(h.scalp(h.up > .9f ? .022f : .006f)); }},
