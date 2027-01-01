@@ -5,7 +5,7 @@ namespace neo {
 namespace {
 constexpr float kDt = 1 / 30.f;
 constexpr float kG = 14;           // brisker than real, to go with the rest of the game
-constexpr float kDeepest = 7.5f;   // deeper water carries waves no faster, which keeps the step stable
+constexpr float kDeepest = 5.5f;   // deeper water carries waves no faster, which keeps the step stable
 constexpr float kDrag = .992f;    // open water forgets its waves in some ten seconds
 constexpr int kEdge = 8;           // cells at the map's edge that soak waves up and keep the river full
 }
@@ -105,6 +105,7 @@ void WaterSim::tick() {
   for (int t : list_) {
     const int x0 = t % t_ * kTile, z0 = t / t_ * kTile;
     float busy = 0, foamy = 0;
+    bool puddle = false;
     for (int z = z0; z < z0 + kTile; z++) {
       const size_t row = at(0, z);
       const float* above = z ? &qz_[row - size_t(n_)] : nullptr;
@@ -112,9 +113,13 @@ void WaterSim::tick() {
         const size_t i = row + size_t(x);
         const float change = (x ? qx_[i - 1] : 0) - qx_[i] + (above ? above[x] : 0) - qz_[i];
         depth_[i] = std::max(depth_[i] + change, 0.f);
+        if (depth_[i] > 0 && bed_[i] > rest_ + .2f) {  // floodwater soaks away and finds the drains
+          depth_[i] = std::max(depth_[i] - .0005f, 0.f);
+          puddle = true;
+        }
         const float stir = std::fabs(change);
         // Breaking water goes white, and stays so for a while.
-        foam_[i] = std::min(std::max(foam_[i] * .982f - .0015f, 0.f) + std::max(stir - .035f, 0.f) * 2.2f, 1.f);
+        foam_[i] = std::min(std::max(foam_[i] * .962f - .002f, 0.f) + std::min(std::max(stir - .13f, 0.f) * .8f, .12f), 1.f);
         busy = std::max(busy, std::max(stir * 30, std::max(std::fabs(qx_[i]), std::fabs(qz_[i])) * 2));
         foamy = std::max(foamy, foam_[i]);
       }
@@ -130,7 +135,7 @@ void WaterSim::tick() {
           depth_[i] += (want - depth_[i]) * soak;
           vx_[i] *= 1 - soak; vz_[i] *= 1 - soak;
         }
-    const bool stays = busy > .025f || foamy > .02f;
+    const bool stays = busy > .025f || foamy > .02f || puddle;
     if (!stays && awake_[size_t(t)])
       for (int z = z0; z < z0 + kTile; z++) for (int x = x0; x < x0 + kTile; x++) { const size_t i = at(x, z); vx_[i] = vz_[i] = qx_[i] = qz_[i] = foam_[i] = 0; }
     awake_[size_t(t)] = stays;

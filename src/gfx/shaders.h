@@ -206,39 +206,6 @@ void main() {
 }
 )";
 
-inline const char* kWaterVS = R"(
-uniform vec4 uGrid;
-out vec3 vPos;
-void main() {
-  vec2 c = vec2(gl_VertexID == 1 || gl_VertexID == 2 || gl_VertexID == 4, gl_VertexID == 2 || gl_VertexID == 4 || gl_VertexID == 5);
-  float s = (uGrid.x - 1.) * uGrid.y;
-  vPos = vec3(c.x * s, uRight.w, c.y * s);
-  gl_Position = uViewProj * vec4(vPos, 1);
-}
-)";
-inline const char* kWaterFS = R"(
-in vec3 vPos;
-out vec4 oCol;
-uniform sampler2D uHeight;
-uniform vec4 uGrid;
-void main() {
-  float d = uRight.w - texture(uHeight, (vPos.xz / uGrid.y + .5) / uGrid.x).r;
-  if (d <= 0.) discard;
-  vec2 q = floor(vPos.xz * 8.) / 8.;
-  float t = uSun.w;
-  float a = noise(q * .9 + vec2(t * .5, t * .12)), b = noise(q * 1.7 - vec2(t * .33, -t * .2));
-  vec2 slope = vec2(a - .5, b - .5);
-  vec3 n = normalize(vec3(slope.x, 2.2, slope.y));
-  vec3 c = mix(vec3(.20, .56, .58), vec3(.05, .25, .36), smoothstep(0., 2., d));
-  c = lit(c, n, vPos, 1.);
-  float w = a * b;
-  if (w > .46) c += .22;
-  float foam = smoothstep(.5, .0, d + (a - .5) * .5);
-  c = mix(c, vec3(.86, .92, .90), foam * .8);
-  oCol = vec4(c, clamp(.62 + d * .3, 0., .94));
-}
-)";
-
 // ---- people ----
 inline const char* kBodyVS = R"(
 layout(location = 0) in vec3 aPos;

@@ -228,7 +228,7 @@ void Game::disturbWater(Unit& u) {
   if (speed > .6f && under < 2.5f) {
     const float fade = clamp01(1 - under / 2.5f);
     const Vec3 f = normalize(Vec3{u.vel.x, 0, u.vel.z});
-    world.water.push(u.pos + f * (length_ * .25f), std::max(r, .7f), now, u.vel * (.8f * fade));
+    world.water.push(u.pos + f * (length_ * .25f), std::max(r, .7f), now, u.vel * ((u.move == Move::Ground ? .5f : .8f) * fade));
     if (length_ > 5) world.water.push(u.pos - f * (length_ * .2f), r, now, u.vel * (.7f * fade));
     if (under < .4f && speed > 3) {
       world.water.addFoam(u.pos - f * (length_ * .45f), std::max(r * .9f, .6f), std::min(speed * .035f, .5f));   // churned up astern
@@ -285,7 +285,7 @@ void Game::blastWater(Vec3 c, float radius, float force) {
   if (c.y > surface + radius * .6f) return;
   const float k = clamp01(1 - (c.y - surface) / radius) * std::min(force / 60, 1.6f);
   if (k < .1f) return;
-  world.water.displace({c.x, surface, c.z}, radius * .8f, radius * radius * 2.2f * k);
+  world.water.displace({c.x, surface, c.z}, radius * .8f, radius * radius * 1.3f * k);
   emit({Fx::Splash, {c.x, surface, c.z}, {}, radius * .9f * k});
 }
 

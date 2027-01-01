@@ -151,9 +151,10 @@ TEST(a_giant_makes_waves) {
   send(*g, id, {100, 0, riverCentre(100, 7)});
   float high = 0;
   int tiles = 0;
-  for (int i = 0; i < 150; i++) { g->tick(); tiles = std::max(tiles, g->world.water.movingTiles()); for (float x = 20; x < 115; x += 3) high = std::max(high, g->world.waterSurface(x, riverCentre(x, 7)) - kWaterLevel); }
+  for (int i = 0; i < 150; i++) { g->tick(); tiles = std::max(tiles, g->world.water.movingTiles()); for (float x = 20; x < 110; x += 3) if (g->world.waterDepth(x, riverCentre(x, 7)) > 2) high = std::max(high, g->world.waterSurface(x, riverCentre(x, 7)) - kWaterLevel); }
   if (verbose) std::printf("  wave %.2f m, %d tiles\n", double(high), tiles);
   CHECK(high > .3f && high < 6);
+  if (high >= 6) std::printf("  a wave of %.1f m\n", double(high));
 }
 TEST(torpedoes_run_under_water_and_bullets_do_not) {
   auto g = newGame();

@@ -19,6 +19,7 @@ inline float waterSwell(float x, float z, float t) { return .05f * std::sin(x * 
 
 class WaterSim {
  public:
+  struct Spring { Vec3 at; float rate, left; };
   static constexpr int kTile = 16;      // cells along a tile
   static constexpr float kDry = .012f;  // thinner than this does not count as water
 
@@ -42,6 +43,8 @@ class WaterSim {
   // A burst main: runs by itself until it is done.
   void addSpring(Vec3 at, float perSecond, float seconds) { springs_.push_back({at, perSecond, seconds}); }
 
+  const std::vector<Spring>& springs() const { return springs_; }
+
   // For the renderer. Two floats a cell: surface height (kNoWater if none near) and foam.
   static constexpr float kNoWater = -1000;
   enum Tile : uint8_t { Dry, Calm, Moving };
@@ -59,7 +62,6 @@ class WaterSim {
   void wake(int x0, int z0, int x1, int z1);
   template <class F> void disc(Vec3 c, float radius, F f);
 
-  struct Spring { Vec3 at; float rate, left; };
   int n_ = 0, t_ = 0, moving_ = 0;
   float rest_ = 0;
   // Velocities and flows live on the faces between a cell and the next one in x or z.

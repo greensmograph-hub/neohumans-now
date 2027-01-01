@@ -11,6 +11,7 @@ static const char* kUsage =
     "neohumans [options]\n"
     "  --seed N          which city to build (default 7)\n"
     "  --size WxH        window size (default 1280x720)\n"
+    "  --harbor          fight in the bay instead of the city (F2 swaps in the game)\n"
     "  --demo            the battle plays itself\n"
     "  --perf            show timings\n"
     "For tests and screenshots, at a fixed 60 frames a second of game time:\n"
@@ -23,7 +24,7 @@ static const char* kUsage =
 int main(int argc, char** argv) {
   uint32_t seed = 7;
   int w = 1280, h = 720, frames = 0;
-  bool demo = false, perf = false, hud = true;
+  bool harbour = false, demo = false, perf = false, hud = true;
   float skip = 0, zoom = 0, fx = -1, fz = -1, yaw = 1e9f;
   std::vector<std::pair<int, std::string>> shots;
   FILE* raw = nullptr;
@@ -34,6 +35,7 @@ int main(int argc, char** argv) {
     if (a == "--seed") seed = uint32_t(std::atoi(next()));
     else if (a == "--size") std::sscanf(next(), "%dx%d", &w, &h);
     else if (a == "--demo") demo = true;
+    else if (a == "--harbor") harbour = true;
     else if (a == "--perf") perf = true;
     else if (a == "--no-hud") hud = false;
     else if (a == "--frames") frames = std::atoi(next());
@@ -56,6 +58,7 @@ int main(int argc, char** argv) {
   if (!readFile(assets + "/data/units.txt", probe)) assets = NEO_SOURCE_ASSETS;
   Client client;
   if (!client.init(*renderer, assets, error)) { std::fprintf(stderr, "Could not load the game files: %s\n", error.c_str()); return 1; }
+  client.harbour = harbour;
   const double t0 = timeSeconds();
   client.newBattle(seed);
   std::printf("City ready in %.2f s\n", timeSeconds() - t0);
