@@ -26,6 +26,7 @@ struct HeadRig {
   int head = 0, jaw = -1, jaw2 = -1;
   int trunk = -1, trunks = 0;
   float fan = 0;              // which way this head leans, -1..1
+  bool chest = false;         // a face in the body, which hardly moves by itself
   Vec3 mouth;                 // at rest
 };
 

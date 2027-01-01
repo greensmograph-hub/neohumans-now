@@ -300,8 +300,8 @@ void Client::drawHud() {
         {"Left click, drag", "Select. Double click for everyone"}, {"Right click", "Move or attack"}, {"Right click twice", "Cross town in style"},
         {"Q W E", "Use a power at the mouse"}, {"Tab", "Switch whose powers Q W E use"}, {"1 2 3 4", "Pick a hero. Twice to jump there"}, {"F, then click", "Smash a wall, car or street"},
         {"A, then click", "Attack-move"}, {"T", "Pick up what's at the mouse, then throw"}, {"B", "Put it down. D hides behind it"}, {"Space", "Pause, and keep giving orders"}, {"Shift", "Queue orders"}, {"C", "Sneak, land or dive"}, {"V", "Show where enemies are looking"}, {"S  D", "Stop, hold position"},
-        {"Scroll, M", "Zoom, from street to whole city"}, {"Arrows, edges", "Move the camera. Z X turn it"}, {"F2", "Menu: heroes, creatures, battles"}};
-    const float w = 330 * u, h = (34 + 12 * 18) * u, px = (W - w) / 2, py = std::max((H - h) / 2, 40 * u);
+        {"Scroll, M", "Zoom, from street to whole city"}, {"Arrows, edges", "Move the camera. Z X turn it"}, {"[ ]  U", "Volume, mute sound"}, {"F2", "Menu: heroes, creatures, battles"}};
+    const float w = 330 * u, h = (34 + 12 * 19) * u, px = (W - w) / 2, py = std::max((H - h) / 2, 40 * u);
     panel(px, py, w, h, true);
     label(px + 12 * u, py + 9 * u, "NEOHUMANS", kAmber);
     float ly = py + 25 * u;
@@ -311,7 +311,7 @@ void Client::drawHud() {
   if (showPerf) {
     const RenderStats& s = r_->stats();
     char buf[320];
-    std::snprintf(buf, sizeof buf, "%.0f fps  frame %.1f ms  picture %s%s\nsim %.2f ms  draw %.2f ms  chip %.1f ms\n%d draws  %dk triangles\n%d chunks  %zu particles\n%dx%d x%d  voxels %.0f MB", 1000 / std::max(double(frameMs), .1), double(frameMs), kQuality[quality()].name, autoQuality() ? " (auto)" : "", double(tickMs), double(drawMs), double(s.gpuMs), s.draws, s.triangles / 1000, s.chunksDrawn, fx_.count(), s.lowW, s.lowH, s.pixelScale, double(g.world.voxels.memoryBytes()) / 1e6);
+    std::snprintf(buf, sizeof buf, "%.0f fps  frame %.1f ms  picture %s%s\nsim %.2f ms  draw %.2f ms  chip %.1f ms\n%d draws  %dk triangles\n%d chunks  %zu particles  %d sfx\n%dx%d x%d  voxels %.0f MB", 1000 / std::max(double(frameMs), .1), double(frameMs), kQuality[quality()].name, autoQuality() ? " (auto)" : "", double(tickMs), double(drawMs), double(s.gpuMs), s.draws, s.triangles / 1000, s.chunksDrawn, fx_.count(), audio_.activeVoices(), s.lowW, s.lowH, s.pixelScale, double(g.world.voxels.memoryBytes()) / 1e6);
     panel(6 * u, 6 * u, 236 * u, 58 * u);
     label(11 * u, 11 * u, buf, kInk);
   }

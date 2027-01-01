@@ -310,6 +310,17 @@ vec3 pattern(int p, vec2 q, float along, bool limb) {
   if (p == 19) { vec2 g = q * 2.6; g.x += mod(floor(g.y), 2.) * .5; return vec3(step(length(fract(g) - .5), .24), 0, 1); }  // spots
   if (p == 20) { vec2 g = q * 2.; vec2 c = floor(g); float h = hash(c); return vec3(0, step(length(fract(g) - .2 - .6 * vec2(h, fract(h * 7.))), .05 + .09 * fract(h * 13.)), .8 + .3 * noise(q * 1.3)); }  // starfield
   if (p == 21) { float d = abs(noise(q * 2.2 + 3.) - .5); return vec3(0, step(d, .035), d < .08 ? .75 : 1.); }  // cracks
+)" R"(  // Crossroads fabric channels: secondary dye, trim and brightness.
+  if (p == 22) { float f=fract(2.7*q.y+.29*sin(7.*q.x)); return vec3(step(.53,f),step(.9,f),1.); } // tide lines
+  if (p == 23) { float n=noise(q*4.)+.2*noise(q*12.); return vec3(step(.55,n),step(.78,n),.7+.5*n); } // slag
+  if (p == 24) { float t=cos(13.*q.x)*cos(11.*q.y); return vec3(step(0.,t),step(.7,t),1.); } // brocade
+  if (p == 25) { float f=fract(2.3*q.y+.6*x+.09*sin(9.*q.x)); return vec3(step(.67,f),step(.94,f),.75+.3*f); } // dune folds
+  if (p == 26) { vec2 g=q*4.; g.x+=.5*mod(floor(g.y),2.); float r=length((fract(g)-.5)*vec2(1.,.8)); return vec3(step(.39,r),step(r,.14),r>.29?1.1:.7); } // chain links
+  if (p == 27) { vec2 g=fract(q*2.8); return vec3(step(g.x,g.y),step(.93,g.x+g.y)*step(g.x+g.y,1.05),.73+.5*g.y); } // frost facets
+  if (p == 28) { vec2 g=abs(fract(q*2.1)-.5); return vec3(step(.41,max(g.x,g.y)),step(.53,length(g)),1.); } // relay grid
+  if (p == 29) { vec2 g=floor(vec2(q.x+q.y,q.x-q.y)*1.65); return vec3(mod(g.x+g.y,2.),step(.88,hash(g)),1.); } // harlequin
+  if (p == 30) { float f=fract((x+.25*q.y)*3.); return vec3(step(.63,f),step(.89,f),1.); } // motion trails
+  if (p == 31) { float f=fract(q.y*3.+noise(q*2.)*.7); return vec3(step(.42,f),step(.85,f),.72+.3*noise(q*9.)); } // strata
   return vec3(0, 0, 1);
 }
 

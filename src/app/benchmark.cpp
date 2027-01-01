@@ -58,7 +58,9 @@ void Benchmark::frame(float ms, float cpu, float gpu) {
   if (clock_ < warm_ + length_) return;
   if (scene_ + 1 < kScenesN) { begin(scene_ + 1); return; }
   const float n = float(std::max<size_t>(frames_.size(), 1));
+  const SpeedResult drawn = result_;   // the window and chip, noted by draw()
   result_ = measure(frames_);
+  result_.w = drawn.w; result_.h = drawn.h; result_.chip = drawn.chip;
   result_.cpuMs = float(cpu_) / n; result_.gpuMs = float(gpu_) / n;
   result_.picture = kQuality[client_.quality()].name;
   done_ = true;

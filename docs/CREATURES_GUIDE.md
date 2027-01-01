@@ -7,6 +7,7 @@ Animals, monsters and kaiju are short recipes. A recipe is a spine with thicknes
 | `assets/data/beasts.txt` | the creatures that come with the game |
 | `assets/data/beasts.def` | natural weapons and powers (bite, claws, tail sweep, stomp...) in the language of the combat rules, for a body the size of a person |
 | `src/beast/beast.h` | the recipe, its file format, random creatures and mutations |
+| `src/beast/quick.cpp` | the quick choices of the creator, and new dice for one group of them |
 | `src/beast/shape.cpp` | recipe to skin and skeleton, at two levels of detail |
 | `src/beast/motion.cpp` | standing, walking, running, flying, swimming, attacks, falling |
 | `src/beast/nature.cpp` | recipe to weight, strength, speed, weapons and powers, and into the combat rules |
@@ -37,13 +38,17 @@ gifts = venom
 - `size` is the real height in metres. Every other length is in units of your choosing, since the whole body is scaled to fit. Change `size` alone and the same creature becomes a pup or a kaiju: pace, weight, strength, reach and what it tramples follow.
 - `spine` lists points from tail to head: along, height, half thickness, and width compared with that (1 if left out). The head end faces +z.
 - `limb = leg, arm, wing, fin or tentacle`. `at` is the place along the spine, 0 tail to 1 head. `side` goes round the body, 0 belly to 1 back. A leg always reaches the ground. `pair=no` makes a single one. The other keys are fields of `Limb` in `beast.h`.
-- `head =` a mouth: jaws, beak, mandibles, maw, trunk or none. `count=3` gives three necks.
-- `part =` spikes, plates, sail, mane, shell, horns, antlers, tusks, nose horn, crest, glands, and for the tail a club, stinger, blade, fin, fluke or tuft. The exact words are in `partNames()` in `beast.cpp`. `glow=yes` lights it up.
+- `head =` a mouth: jaws, beak, mandibles, maw, trunk or none. `count=3` gives three necks, `seat=chest` puts the face in the body with no head at all, and `gaze=slit`, `luminous` or `compound` changes the eyes.
+- `part =` spikes, plates, sail, mane, shell, horns, antlers, tusks, nose horn, crest, antennae, glands, and for the tail a club, stinger, blade, fin, fluke or tuft. The exact words are in `partNames()` in `beast.cpp`. `glow=yes` lights it up.
 - `gifts` are traits and powers from `combat/data`, by id, plus `venom`. `leaper`, `super_speed` and `teleporter` also give their way of crossing the map.
 - `like = wolf` starts from a copy.
 - A misspelled key is reported when the game starts. Numbers are brought into range by `tidy()`, so files from other people are safe to load.
 
 To put one in a mission, spawn `beast:<id>`. To give an existing unit a creature's body but keep its own rules, write `body = creature:<id>` in `units.txt`, as Old Brine does.
+
+## The creator's quick choices
+
+The Quick page shows a whole creature as lines to step through: Up and Down pick a line, Left and Right change it, `R` rolls new dice for its group, `[` and `]` go to the next creature and Space makes it walk. On the other pages `R` or the This page button rolls that page only. A line is one entry in `quickTraits()`: it reads its option from the recipe and writes it back, so there is nothing else to save. "Custom" means the recipe matches none of the options.
 
 ## What the body decides
 

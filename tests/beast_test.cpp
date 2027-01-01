@@ -1,6 +1,8 @@
 #include "check.h"
+#include <algorithm>
 #include <cmath>
 #include "beast/nature.h"
+#include "beast/quick.h"
 #include "combat/data.h"
 #include "game/game.h"
 #include "world/terrain.h"
@@ -176,4 +178,37 @@ TEST(leaping_beasts_cross_the_map_in_bounds) {
   };
   const int running = time("danger_sense"), leaping = time("leaper");
   CHECK(running < 30 * 20 && leaping < running);
+}
+TEST(quick_choices_say_what_they_set) {
+  const auto traits = quickTraits(stock());
+  for (const char* id : {"wolf", "void_walker", "night_choir", "crimson_ashwing"}) for (auto& t : traits) for (int i = 0; i < int(t.options.size()); i++) {
+    Beast b = named(id);
+    t.set(b, i);
+    tidy(b);
+    const int now = t.now(b);
+    // Choices about hands, feet or reach mean nothing to a body without them, and two stock creatures may share a coat.
+    const bool idle = (t.name == "Hands" || t.name == "Reach") && std::none_of(b.limbs.begin(), b.limbs.end(), [](const Limb& l) { return l.kind == LimbKind::Arm; });
+    const bool full = b.limbs.size() == 8;
+    if (now != i && !idle && !full && t.name != "Colors") { CHECK(false); std::printf("  %s: %s = %s reads back as %d\n", id, t.name.c_str(), t.options[size_t(i)].c_str(), now); }
+    if (t.group != BeastGroup::Skin && t.group != BeastGroup::Fighting && !wellMade(buildShape(b))) { CHECK(false); std::printf("  %s: %s = %s\n", id, t.name.c_str(), t.options[size_t(i)].c_str()); }
+  }
+}
+TEST(new_dice_for_one_group_leave_the_rest) {
+  for (auto& b : stock()) for (int g = 0; g < int(BeastGroup::Count); g++) {
+    Beast tidied = b;
+    tidy(tidied);
+    const uint32_t seed = uint32_t(g) * 31 + 5;
+    Beast n = reroll(tidied, BeastGroup(g), seed, stock());
+    CHECK(writeBeast(n) == writeBeast(reroll(tidied, BeastGroup(g), seed, stock())));
+    if (!wellMade(buildShape(n))) { CHECK(false); std::printf("  %s group %d\n", b.id.c_str(), g); }
+    switch (BeastGroup(g)) {
+      case BeastGroup::Body: CHECK(n.size != tidied.size); n.spine = tidied.spine; n.size = tidied.size; break;
+      case BeastGroup::Limbs: n.limbs = tidied.limbs; break;
+      case BeastGroup::Head: n.head = tidied.head; break;
+      case BeastGroup::Parts: n.parts = tidied.parts; break;
+      case BeastGroup::Skin: n.paint = tidied.paint; break;
+      default: n.gifts = tidied.gifts; n.temper = tidied.temper; break;
+    }
+    if (writeBeast(n) != writeBeast(tidied)) { CHECK(false); std::printf("  %s: group %d changed something else\n", b.id.c_str(), g); }
+  }
 }

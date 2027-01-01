@@ -18,7 +18,7 @@ namespace neo {
 struct SpinePoint { float z = 0, y = 1, r = .2f, w = 1; };   // r: half the thickness, w: width compared with it
 
 enum class LimbKind : uint8_t { Leg, Arm, Wing, Fin, Tentacle, Count };
-enum class LimbEnd : uint8_t { Paw, Hoof, Claw, Talon, Pad, Hand, Pincer, Blade, Point, Club, Count };
+enum class LimbEnd : uint8_t { Paw, Hoof, Claw, Talon, Pad, Hand, Pincer, Blade, Point, Club, Tendrils, Count };
 enum class WingStyle : uint8_t { Bat, Feather, Insect, Count };
 struct Limb {
   LimbKind kind = LimbKind::Leg;
@@ -39,9 +39,12 @@ struct Limb {
 };
 
 enum class Mouth : uint8_t { Jaws, Beak, Mandibles, Maw, Trunk, None, Count };
+enum class Gaze : uint8_t { Round, Slit, Luminous, Compound, Count };   // compound eyes bulge, luminous ones light up
+enum class Seat : uint8_t { Neck, Chest, Count };   // Chest: no head at all, the face is in the body
 enum class Ears : uint8_t { None, Point, Round, Long, Floppy, Fin, Count };
 struct BeastHead {
   Mouth mouth = Mouth::Jaws;
+  Seat seat = Seat::Neck;
   int count = 1;                // more than one: each on a neck of its own
   float spread = .5f;           // how far the necks fan out
   float size = .15f, snout = 1, wide = 1, tall = 1, jaw = 1;
@@ -49,11 +52,12 @@ struct BeastHead {
   float teeth = .5f;
   int eyes = 2;
   float eyeSize = .2f, eyeSide = .7f;   // 0 looks ahead, 1 sideways
+  Gaze gaze = Gaze::Round;
   Ears ears = Ears::None;
   float earSize = 1;
 };
 
-enum class PartKind : uint8_t { Spikes, Plates, Sail, Mane, Shell, Horns, Antlers, Tusks, NoseHorn, Crest, TailClub, Stinger, TailBlade, TailFin, Fluke, Tuft, Glands, Count };
+enum class PartKind : uint8_t { Spikes, Plates, Sail, Mane, Shell, Horns, Antlers, Tusks, NoseHorn, Crest, TailClub, Stinger, TailBlade, TailFin, Fluke, Tuft, Glands, Antennae, Count };
 struct BeastPart {
   PartKind kind = PartKind::Spikes;
   float at = .2f, to = .8f;     // along the spine, for those that run along it
@@ -81,6 +85,8 @@ const std::vector<std::string>& endNames();
 const std::vector<std::string>& wingNames();
 const std::vector<std::string>& mouthNames();
 const std::vector<std::string>& earNames();
+const std::vector<std::string>& gazeNames();
+const std::vector<std::string>& seatNames();
 const std::vector<std::string>& partNames();
 const std::vector<std::string>& patternNames();
 const std::vector<std::string>& surfaceNames();
@@ -90,6 +96,8 @@ std::vector<Beast> readBeasts(const std::vector<DataBlock>& data, std::vector<st
 std::string writeBeast(const Beast& b);
 // Brings every number into the range the builder can take, whatever a file or a slider said.
 void tidy(Beast& b);
+// A limb of a sensible shape for a body whose spine is this long.
+Limb newLimb(LimbKind kind, float bodyLength);
 // A new creature, or with `from` a relative of that one. The same seed gives the same creature.
 Beast randomBeast(uint32_t seed, const std::vector<Beast>& stock);
 Beast mutate(const Beast& from, uint32_t seed, float amount);

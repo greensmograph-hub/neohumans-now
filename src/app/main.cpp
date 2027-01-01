@@ -37,6 +37,8 @@ static const char* kUsage =
     "  --benchmark       the speed test: three fights, then one result to read out\n"
     "  --bench-scale S   a shorter or longer one\n"
     "  --quality NAME    lowest, low, medium, high or auto; kept for next time unless scripted\n"
+    "  --version         print the version\n"
+    "  --mute            start with sound muted\n"
     "  --fight ID[:N],ID  creatures from beasts.txt to let loose at the start, N of each\n"
     "  --play ID,ID      fight as these creatures instead of the heroes\n"
     "For tests and screenshots, at a fixed 60 frames a second of game time:\n"
@@ -73,7 +75,7 @@ int main(int argc, char** argv) {
   uint32_t seed = 7;
   MapSpec map;
   int w = 1280, h = 720, frames = 0;
-  bool lift = false, harbour = false, demo = false, perf = false, hud = true, undercut = false;
+  bool lift = false, harbour = false, demo = false, perf = false, hud = true, undercut = false, mute = false;
   float skip = 0, zoom = 0, fx = -1, fz = -1, yaw = 1e9f;
   int tour = -1;
   std::vector<std::string> team;
@@ -109,6 +111,7 @@ int main(int argc, char** argv) {
     else if (a == "--benchmark") bench = true;
     else if (a == "--bench-scale") benchScale = std::max(.02f, float(std::atof(next())));
     else if (a == "--quality") { quality = next(); if (quality != "auto" && qualityNamed(quality) < 0) { std::fprintf(stderr, "no such quality: %s\n", quality.c_str()); return 2; } }
+    else if (a == "--mute") mute = true;
     else if (a == "--lift") lift = true;
     else if (a == "--battle") battle = true;
     else if (a == "--creator") { creating = true; page = next(); }
@@ -143,11 +146,12 @@ int main(int argc, char** argv) {
     else if (a == "--focus") std::sscanf(next(), "%f,%f", &fx, &fz);
     else if (a == "--raw") { std::string s = next(); size_t c = s.find(':'); if (c != std::string::npos) { rawEvery = std::max(1, std::atoi(s.c_str())); raw = std::fopen(s.c_str() + c + 1, "wb"); } }
     else if (a == "--shot") { std::string s = next(); size_t c = s.find(':'); if (c != std::string::npos) { shots.push_back({std::atoi(s.c_str()), s.substr(c + 1)}); frames = std::max(frames, shots.back().first + 1); } }
+    else if (a == "--version") { std::puts("Neohumans " NEO_VERSION); return 0; }
     else { std::fputs(kUsage, a == "--help" ? stdout : stderr); return a == "--help" ? 0 : 2; }
   }
 
   std::string error;
-  std::unique_ptr<Window> win(createWindow("Neohumans", w, h, error));
+  std::unique_ptr<Window> win(createWindow("Neohumans " NEO_VERSION, w, h, error));
   if (!win) { showError("Could not open a window: " + error); return 1; }
   auto renderer = Renderer::create(error);
   if (!renderer) { showError("Could not start the renderer: " + error); return 1; }
@@ -210,6 +214,8 @@ int main(int argc, char** argv) {
   client.showPerf = perf;
   client.showHud = hud;
   client.setDemo(demo);
+  if (mute) client.setMuted(true);
+  if (!scripted) client.startAudio();
   if (scripted || demo) client.showHelp = false;
   if (screen == Screen::Battle) { if (undercut) client.undercutTallest(); if (lift) client.stageLifting(); client.skip(skip); }
   if (zoom > 0) client.setZoom(zoom);
@@ -238,6 +244,7 @@ int main(int argc, char** argv) {
       const float t = float(f - c.frame) / 4;
       pushMouse(in, f == c.frame ? InputEvent::MouseDown : f == c.frame + 4 ? InputEvent::MouseUp : InputEvent::MouseMove, MouseButton::Left, lerp(c.x, c.toX, t), lerp(c.y, c.toY, t));
     }
+    client.audio().setAmbientEnabled(screen == Screen::Battle);
     switch (screen) {
       case Screen::Battle:
         client.input(in, dt, fw, fh, std::max(1.f, std::round(float(fh) / 540)));
@@ -291,9 +298,9 @@ int main(int argc, char** argv) {
       speed.frame(frameMs, cpuMs, renderer->stats().gpuMs);
       if (speed.finished()) {
         win->setVsync(!scripted);
-        std::fputs(speed.report().c_str(), stdout);
+        std::fputs((speed.report() + "Version " NEO_VERSION "\n").c_str(), stdout);
         std::fflush(stdout);
-        writeText(userDataDir() / "speed test.txt", speed.report());
+        writeText(userDataDir() / "speed test.txt", speed.report() + "Version " NEO_VERSION "\n");
       }
     }
     const double spent = timeSeconds() - now;

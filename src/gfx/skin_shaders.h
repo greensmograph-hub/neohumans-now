@@ -115,8 +115,13 @@ void main() {
     n = normalize(n + bump * .55);
   } else if (vPart == 1) { c = c3.rgb * mix(.50, 1.12, along) * (.9 + .1 * hash(vec2(seed, 1.))); gloss = .4; c *= mix(1., .86 + .2 * step(.4, fract(along * 9.)), fine); }
   else if (vPart == 2) {           // along runs from the pole that looks out to the back of the ball
-    c = along < .17 ? vec3(.02) : along < .40 ? c4.rgb : mix(c4.rgb * .25, vec3(.05), .5);
-    if (c4.a > .5) c = c0.rgb * .7; else { gloss = 1.; shine = max(c3.a * .8, along < .40 && along > .17 ? .18 : 0.); if (shine > .2) c = mix(c, c4.rgb, .6); }
+    // seed: 0 round pupil, 1 slit, 2 all light, 3 many facets
+    float high = back * 2. - 1., wide = sqrt(max(pow(sin(along * 3.1416), 2.) - high * high, 0.));
+    bool pupil = vSeed == 1 ? wide < .24 && along < .36 : along < .17;
+    c = pupil ? vec3(.02) : along < .40 ? c4.rgb : mix(c4.rgb * .25, vec3(.05), .5);
+    if (c4.a > .5) c = c0.rgb * .7; else { gloss = 1.; shine = max(c3.a * .8, along < .40 && !pupil ? .18 : 0.); if (shine > .2) c = mix(c, c4.rgb, .6); }
+    if (vSeed == 2 && c4.a <= .5) { c = c4.rgb; shine = along < .62 ? 1. : .35; }
+    if (vSeed == 3) { vec2 cell = fract(vec2(along * 9., atan(high, wide + .001) * 3.)) - .5; c = c4.rgb * mix(.32, 1., smoothstep(.5, .15, length(cell))) * (.55 + .45 * back); shine = .1; }
   } else if (vPart == 3) { c = vec3(.34, .07, .08) * (.7 + .5 * noise(q * 20.)); gloss = .5; }
   else if (vPart == 4) { c = mix(mix(c0.rgb, c1.rgb, .45), c2.rgb, .25 + .3 * along) * (.80 + .35 * noise(q * 9. + seed)); c *= 1. + .25 * max(dot(-n, uSun.xyz), 0.); if (c3.a > 0.) shine = c3.a * .5 * along; }
   else if (vPart == 7) { c = c5.rgb; shine = .75 + .25 * sin(more.y * 3. + along * 4.); }

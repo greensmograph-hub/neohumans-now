@@ -28,7 +28,24 @@ static const PropDef kProps[int(PropType::Count)] = {
     {"reeds",    .5f,  1.3f,  10,   4,   false, false, 0, 0, {1.4f, 1.3f, 1.4f}, "timber", true},
     {"scrub",    .5f,  .7f,   15,   6,   false, false, 0, 0, {1.3f, .7f, 1.3f}, "timber", true},
     {"trash can", .35f, 1.f,  25,   10,  false, true,  0, 0, {.65f, 1.f, .65f}, "steel", false},
+    {"freight crate", 0.80f, 1.500f, 180, 38, true, true, 0, 0, {1.5f, 1.5f, 1.5f}, "timber", false},
+    {"pallet stack", 0.80f, 0.750f, 80, 18, true, true, 0, 0, {1.5f, 0.75f, 1.5f}, "timber", false},
+    {"cable reel", 0.75f, 1.500f, 320, 50, true, true, 0, 0, {1.4f, 1.5f, 1.4f}, "timber", false},
+    {"forklift", 1.45f, 2.875f, 2400, 155, true, true, 0, 0, {1.7f, 2.875f, 2.9f}, "vehicle", false},
+    {"gas rack", 0.70f, 1.875f, 270, 32, true, true, 4, 70, {1.4f, 1.875f, 1.1f}, "fuel", false},
+    {"site generator", 0.95f, 1.500f, 520, 65, true, true, 3, 42, {1.8f, 1.5f, 1.3f}, "steel", false},
+    {"work barrier", 0.85f, 1.125f, 100, 35, true, true, 0, 0, {1.7f, 1.125f, 0.8f}, "steel", false},
+    {"work light", 0.50f, 3.500f, 110, 30, false, true, 0, 0, {0.9f, 3.5f, 0.9f}, "steel", false},
+    {"flux cell", 0.85f, 2.250f, 610, 55, true, true, 5, 90, {1.5f, 2.25f, 1.5f}, "fuel", false},
+    {"control desk", 0.80f, 1.625f, 210, 35, true, true, 0, 0, {1.5f, 1.625f, 1.1f}, "steel", true},
+    {"relay mast", 0.75f, 3.625f, 450, 70, true, false, 0, 0, {1.2f, 3.625f, 1.2f}, "steel", true},
+    {"call box", 0.65f, 2.375f, 250, 45, true, true, 0, 0, {1.2f, 2.375f, 1.2f}, "steel", true},
+    {"lunch cart", 1.00f, 2.250f, 190, 35, true, true, 0, 0, {2.0f, 2.25f, 1.2f}, "steel", false},
+    {"flower tub", 0.70f, 1.250f, 240, 35, true, true, 0, 0, {1.3f, 1.25f, 1.3f}, "rock", false},
+    {"plaza fountain", 1.55f, 2.000f, 3200, 180, true, false, 0, 0, {3.0f, 2.0f, 3.0f}, "rock", true},
+    {"news box", 0.45f, 1.250f, 60, 18, false, true, 0, 0, {0.8f, 1.25f, 0.8f}, "steel", false},
 };
+static_assert(sizeof(kProps)/sizeof(kProps[0]) == int(PropType::Count));
 const PropDef& propDef(PropType t) { return kProps[int(t)]; }
 
 static const char* const kBiomes[int(Biome::Count)] = {"city", "forest", "desert", "mountains", "coast"};

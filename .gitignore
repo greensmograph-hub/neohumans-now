@@ -2,3 +2,16 @@
 /out/
 .DS_Store
 *.exe
+# Raw external SFX packs (curated mono 16-bit WAVs live in assets/sounds/)
+/assets/Beasts/
+/assets/Deadly Combat/
+/assets/Fantasy Monsters/
+/assets/Fire Spell Impacts/
+/assets/Gregor Quendel - Designed Series - Free Downloads/
+/assets/Ice Spell Impacts/
+/assets/Lightning Spell Impacts/
+/assets/Mecha Sounds/
+/assets/Monsters/
+/assets/Snake's Authentic Gun Sounds/
+/assets/Snake's SECOND Authentic Gun Sounds/
+/assets/Water Spell Impacts/

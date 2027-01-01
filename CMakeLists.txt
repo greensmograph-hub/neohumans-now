@@ -1,5 +1,13 @@
 cmake_minimum_required(VERSION 3.16)
 project(neohumans LANGUAGES C CXX)
+# The version is the first "## 1.2.3" heading of CHANGELOG.md, so the number and the list cannot disagree.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS CHANGELOG.md)
+file(STRINGS CHANGELOG.md NEO_VERSION REGEX "^## [0-9]+\\.[0-9]+\\.[0-9]+" LIMIT_COUNT 1)
+if(NOT NEO_VERSION MATCHES "^## ([0-9]+\\.[0-9]+\\.[0-9]+)")
+  message(FATAL_ERROR "CHANGELOG.md needs a version heading such as: ## 0.1.0 (2027-01-01)")
+endif()
+set(NEO_VERSION ${CMAKE_MATCH_1})
+message(STATUS "Neohumans ${NEO_VERSION}")
 if(APPLE)
   enable_language(OBJCXX)
   if(NOT CMAKE_OSX_DEPLOYMENT_TARGET)
@@ -35,7 +43,7 @@ function(neo_module name)
   endforeach()
 endfunction()
 
-foreach(m core platform voxel nav world gfx combat game beast client creator lair app)
+foreach(m core platform voxel nav world gfx audio combat game beast client creator lair app)
   add_subdirectory(src/${m})
 endforeach()
 add_subdirectory(combat)  # the combat rules, which also build on their own

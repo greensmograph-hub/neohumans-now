@@ -1,4 +1,5 @@
 #include "client/looks.h"
+#include "client/street_props.h"
 
 namespace neo {
 using namespace mat;
@@ -77,19 +78,23 @@ Look Looks::make(Renderer& r, const std::string& body, const DataBlock& k, bool 
   l.partA = person ? c.hair : c.torso;
   l.partB = c.accent;
   l.cape = k.find("cape_style") ? cat.style("cape_style", k, "cape_style") : k.find("cape") ? LongCape : NoCape;
-  l.capeColor = k.color("cape", rgb(0xa02020));
+  l.capeWeave = cat.style("cape_weave", k, "cape_weave");
+  l.capeColor = k.color("cape", l.cape >= Pennant ? c.torso : rgb(0xa02020));
   l.capeLining = k.color("cape_lining", mix(l.capeColor, rgb(0), .35f));
   if (!person) return l;
   const Fit& f = l.rig->fit;
   const int m = c.maskStyle;
   const bool covered = m == 2 || m == 3 || m == 6 || m == 7 || m == 10 || m == 11;
-  // Hats sit right on the scalp, so only the painted hair stays under them.
+  // Hats and helmets sit right on the scalp, so only the painted hair stays under them.
   const std::string hat = k.str("headgear");
-  const bool hatted = hat == "cap" || hat == "wide hat" || hat == "top hat" || hat == "hood" || hat == "winged helm";
+  const bool hatted = hat == "cap" || hat == "wide hat" || hat == "top hat" || hat == "hood" || hat == "winged helm" || hat == "half helm" || hat == "bubble helm";
   if ((!covered && !hatted) || k.flag("hair_out") || hair == "fire") parts_.add(r, "hair_style", hair, fine, f, hair == "fire" ? k.color("hair", rgb(0xff7020)) : c.hair, c.accent, l.extras);
   parts_.add(r, "headgear", k.str("headgear"), fine, f, k.color("headgear_color", c.mask), c.accent, l.extras);
   parts_.add(r, "ears", k.str("ears"), fine, f, k.color("ears_color", covered ? c.mask : k.str("ears") == "elf" ? c.skin : c.hair), c.accent, l.extras);
   parts_.add(r, "shoulders_part", k.str("shoulders_part"), fine, f, k.color("shoulders_color", d.second), c.accent, l.extras);
+  parts_.add(r, "wrist_part", k.str("wrist_part"), fine, f, k.color("wrist_color", c.gloves), c.accent, l.extras);
+  parts_.add(r, "waist_part", k.str("waist_part"), fine, f, k.color("waist_color", c.legs), c.accent, l.extras);
+  parts_.add(r, "shin_part", k.str("shin_part"), fine, f, k.color("shin_color", c.boots), c.accent, l.extras);
   parts_.add(r, "back_part", k.str("back_part"), fine, f, k.color("back_color", d.second), c.accent, l.extras);
   parts_.add(r, "weapon", k.str("weapon"), fine, f, k.color("weapon_color", d.second), c.accent, l.extras);
   parts_.add(r, "offhand", k.str("offhand"), fine, f, k.color("offhand_color", c.torso), c.accent, l.extras);
@@ -127,6 +132,10 @@ static void mottle(Volume& v, uint32_t seed) {
 
 void Looks::buildProps(Renderer& r) {
   const float s = .125f;
+  for (int i=int(PropType::FreightCrate); i<int(PropType::Count); ++i) {
+    Volume v=streetProp(PropType(i));
+    props_[i]=r.addModel(v,s,{v.nx*.5f,0,v.nz*.5f});
+  }
   auto wheels = [](Volume& v, int z0, int z1) { for (int z : {z0, z1}) for (int x : {0, v.nx - 2}) { v.box(x, 0, z, x + 1, 4, z + 4, Tire); for (int c : {z, z + 4}) for (int y : {0, 4}) v.box(x, y, c, x + 1, y, c, Air); v.set(x ? x + 1 : x, 2, z + 2, Chrome); } };
   {
     Volume v(15, 12, 36);

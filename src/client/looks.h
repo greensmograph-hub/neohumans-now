@@ -24,7 +24,8 @@ struct Rig {
   std::vector<ModelId> spine;    // rings of a serpent's body, from the neck back
 };
 
-enum CapeStyle { NoCape, LongCape, ShortCape, TatteredCape, SplitCape, Scarf };
+enum CapeStyle { NoCape, LongCape, ShortCape, TatteredCape, SplitCape, Scarf,
+                 Pennant, ShellCape, ForkCape, Streamers, Petals, SailCape, Stole, Icicles, Swallowtail, CometCape };
 
 struct Look {
   Rig* rig = nullptr;
@@ -33,7 +34,7 @@ struct Look {
   Color partA, partB;            // tints for voxel parts that bring none of their own
   TailShape tail;
   Color tailA, tailB;
-  int cape = NoCape;
+  int cape = NoCape, capeWeave = 0;
   Color capeColor, capeLining;
 };
 

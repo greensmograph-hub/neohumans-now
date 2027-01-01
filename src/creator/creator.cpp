@@ -220,6 +220,7 @@ void Creator::frame(float dt, int fbW, int fbH) {
   }
   if (ui_.button({W - 64, 2, 60, 13}, "Creatures")) wantLair = true;
   if (ui_.button({W - 138, 2, 70, 13}, "Speed test")) wantSpeedTest = true;
+  if (x < W - 190) ui_.textIn({W - 190, 2, 50, 13}, "v" NEO_VERSION, ink::Dim, 1);
 
   const Rect left{4, kTop, kLeft - 4, H - kTop - kBottom - 2}, right{W - kRight, kTop, kRight - 4, H - kTop - kBottom - 2};
   ui_.panel(left);

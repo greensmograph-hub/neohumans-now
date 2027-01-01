@@ -1,1 +1,1 @@
-neo_module(client DEPS core platform gfx voxel nav world combat game beast)
+neo_module(client DEPS core platform gfx audio voxel nav world combat game beast)

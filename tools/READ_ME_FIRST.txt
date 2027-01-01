@@ -18,5 +18,8 @@ throw it.
 
 Press H in a battle for the controls.
 Press P to see the frame rate.
+Press U to mute the sound, [ and ] for the volume.
+
+WHATS_NEW.txt lists what each version added.
 
 If it does not start, it says why in a small window. Send a picture of that.
