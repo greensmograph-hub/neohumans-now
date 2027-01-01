@@ -5,6 +5,10 @@ What changed in the code, by branch. The plain-language list with version number
 ## [Unreleased] — `merge/integration`
 
 ### Added
+- **Options Menu, Mouse Config & Rebindable Controls (`src/creator/options.*`, `src/client/client.h`, `src/client/controls.cpp`, `src/app/main.cpp`)**:
+  - Added `ControlConfig` and 29 rebindable `Action` slots with `keyName()` / `keyFromName()`, mouse button swap, screen-edge scroll toggle, scroll/pan/zoom speed multipliers, and pan/zoom invert toggles.
+  - Built 3-tab `Options` screen (`General`, `Mouse & Camera`, `Controls`) accessible via the `Options` button in the Hero Creator or `F10` in battle/menu, with conflict-swapping key rebinding and per-tab `Reset defaults`.
+  - Extended `settings.txt` persistence to save/load `[settings picture]` (volume, muted, perf, quality, speed), `[settings mouse]`, and `[settings keys]`.
 - **Footstep SFX Routing & New Mecha Step Bank (`src/client/client.cpp`, `assets/data/sounds.txt`, `assets/sounds/`)**:
   - Restricted mecha footsteps on `Fx::Footfall` to units whose `def->body == "mecha"` (Scrapjack and Robot-form heroes) so organic/flesh giants and kaiju use the non-metallic `footfall` sound.
   - Replaced the old `Mecha Sounds` footsteps with the new normalized mono 16-bit 44.1 kHz sets: 3-way round-robin `mech_step` (`mech_step_1..3.wav`) for standard mechs (`f.size <= 3.5`) and 2-way round-robin `heavy_mech_step` (`heavy_mech_step_1..2.wav`) for massive mechs (`f.size > 3.5`, e.g., Scrapjack and giant robots).
