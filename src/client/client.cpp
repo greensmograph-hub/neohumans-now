@@ -215,7 +215,7 @@ void Client::takeFx() {
       case Fx::Explosion: {
         if (f.text.empty() || f.text == "fire") fx_.play(f.size > 4 ? "fire_big" : "fire", f.pos, f.size);
         else fx_.power(f.text, Moment::Area, f.pos, f.size, {0, 1, 0}, f.color);
-        const std::string& kind = f.text.empty() || f.text == "bullet" ? "fire" : f.text;
+        const std::string& kind = f.text.empty() || f.text == "bullet" ? "fire" : (f.text == "cold" || f.text == "frost") ? "ice" : f.text;
         const std::string& sfx = audio_.hasSound(kind) ? kind : "fire";
         audio_.play(sfx, f.pos, std::clamp(0.55f + f.size * 0.16f, 0.5f, 1.5f), std::clamp(1.18f - f.size * 0.055f, 0.58f, 1.15f), spatialFor(f.pos));
         battleHeat_ = std::min(1.f, battleHeat_ + 0.18f * near);
@@ -226,7 +226,8 @@ void Client::takeFx() {
         const Vec3 dir = length(f.to) > .1f ? f.to : Vec3{0, 1, 0};
         if (!f.text.empty()) fx_.power(f.text, Moment::Hit, f.pos, f.size, dir, f.color);
         else fx_.play(f.size > 1.4f ? "impact_heavy" : "impact", f.pos, f.size, dir, f.color);
-        audio_.play(f.size > 1.4f ? "thud" : "impact", f.pos, std::clamp(0.5f + f.size * 0.28f, 0.45f, 1.4f), std::clamp(1.15f - f.size * 0.12f, 0.6f, 1.15f), spatialFor(f.pos));
+        const char* impSfx = (f.text == "fire") ? "fire_hit" : (f.text == "ice" || f.text == "cold" || f.text == "frost") ? "ice" : (f.size > 1.4f ? "thud" : "impact");
+        audio_.play(impSfx, f.pos, std::clamp(0.5f + f.size * 0.28f, 0.45f, 1.4f), std::clamp(1.15f - f.size * 0.12f, 0.6f, 1.15f), spatialFor(f.pos));
         if (f.size > 1.4f) { shake_ = std::max(shake_, .25f * near); hitStop_ = std::max(hitStop_, .03f * near); }
         break;
       }
@@ -289,10 +290,14 @@ void Client::takeFx() {
         if (f.unit >= 0 && !f.text.empty() && f.text != "wind") fx_.power(f.text, Moment::Wave, f.pos, std::min(f.size, 30.f), {}, f.color);
         else fx_.ring(f.pos + Vec3{0, .15f, 0}, f.size, f.color, .5f);
         break;
-      case Fx::Show: fx_.play(f.text, f.pos, f.size, {0, 1, 0}, f.color); break;
+      case Fx::Show:
+        fx_.play(f.text, f.pos, f.size, {0, 1, 0}, f.color);
+        if (f.text.find("blink") != std::string::npos || f.text.find("tele") != std::string::npos) audio_.play("teleport", f.pos, 0.9f, 1.f, spatialFor(f.pos));
+        else if (audio_.hasSound(f.text)) audio_.play(f.text, f.pos, std::clamp(f.size, 0.5f, 1.3f), 1.f, spatialFor(f.pos));
+        break;
       case Fx::Footfall:
         fx_.play("footfall", f.pos, f.size * .5f);
-        audio_.play("footfall", f.pos, std::clamp(0.35f + f.size * 0.1f, 0.3f, 1.4f), std::clamp(1.25f - f.size * 0.06f, 0.45f, 1.2f), spatialFor(f.pos));
+        audio_.play(f.size > 2.5f ? "mech_step" : "footfall", f.pos, std::clamp(0.35f + f.size * 0.1f, 0.3f, 1.4f), std::clamp(1.25f - f.size * 0.06f, 0.45f, 1.2f), spatialFor(f.pos));
         shake_ = std::max(shake_, std::min(.04f * f.size, .55f) * near);
         break;
       case Fx::Splash:
@@ -324,6 +329,7 @@ void Client::takeFx() {
       case Fx::Down:
         fx_.play("down", f.pos, f.size);
         if (const Unit* u = game_->unit(f.unit); u && u->team == Team::Heroes) { message(f.text + " IS DOWN"); audio_.playUi("down", 1.0f); }
+        else if (const Unit* u2 = game_->unit(f.unit); u2 && u2->team == Team::Monsters) audio_.play("beast_down", f.pos, 1.15f, 0.9f, spatialFor(f.pos));
         else audio_.play("thud", f.pos, 0.85f, 0.8f, spatialFor(f.pos));
         break;
       case Fx::Dashed: {
@@ -340,7 +346,10 @@ void Client::takeFx() {
         if (!f.text.empty()) fx_.power(f.text, Moment::Hit, f.pos + Vec3{0, 1, 0}, 1.4f, {0, 1, 0}, f.color);
         audio_.play("shield", f.pos, 0.85f, 1.f, spatialFor(f.pos));
         break;
-      case Fx::Cue: if (fx_.has(f.text)) fx_.play(f.text, f.pos, std::clamp(f.size, .7f, 8.f)); break;
+      case Fx::Cue:
+        if (fx_.has(f.text)) fx_.play(f.text, f.pos, std::clamp(f.size, .7f, 8.f));
+        if (audio_.hasSound(f.text)) audio_.play(f.text, f.pos, std::clamp(0.65f + f.size * 0.1f, 0.5f, 1.3f), 1.f, spatialFor(f.pos));
+        break;
       case Fx::Reaction: if (fx_.has("react_" + f.text)) fx_.play("react_" + f.text, f.pos, std::clamp(f.size, 1.f, 8.f)); break;
       case Fx::Spark:
         if (!f.text.empty()) fx_.power(f.text, Moment::Hit, f.pos, 1, f.to, f.color);
@@ -376,7 +385,7 @@ void Client::takeFx() {
           battleHeat_ = std::min(1.f, battleHeat_ + 0.22f * near);
         } else if (t == PropType::Generator) {
           audio_.play("prop_car_boom", f.pos, 1.05f, 1.05f, sp);
-          audio_.play("spark", f.pos, 0.95f, 1.0f, sp);
+          audio_.play("malfunction", f.pos, 0.95f, 1.0f, sp);
           battleHeat_ = std::min(1.f, battleHeat_ + 0.16f * near);
         } else if (t == PropType::GasRack) {
           audio_.play("fire", f.pos, 1.15f, 1.0f, sp);
@@ -386,7 +395,7 @@ void Client::takeFx() {
           audio_.play("splash", f.pos, 1.1f, 0.95f, sp);
         } else if (t == PropType::LightTower || t == PropType::Terminal || t == PropType::Relay) {
           audio_.play("prop_metal", f.pos, 0.95f, 1.0f, sp);
-          audio_.play("spark", f.pos, 0.85f, 1.1f, sp);
+          audio_.play("malfunction", f.pos, 0.90f, 1.05f, sp);
         } else if (!green && !rock && propDef(t).mass > 500) {
           audio_.play("prop_car_boom", f.pos, 1.1f, 1.f, sp);
           battleHeat_ = std::min(1.f, battleHeat_ + 0.15f * near);

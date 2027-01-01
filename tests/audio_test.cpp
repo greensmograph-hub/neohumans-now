@@ -40,7 +40,11 @@ TEST(audio_loads_sounds_data) {
       "wall_break", "collapse", "prop_wood", "prop_metal", "prop_car_boom",
       "heal", "shield", "spark", "roar", "down",
       "alert_curious", "alert_spotted",
-      "ui_select", "ui_order_move", "ui_order_attack", "ui_power", "ui_pause", "ui_banner"};
+      "ui_select", "ui_order_move", "ui_order_attack", "ui_power", "ui_pause", "ui_banner",
+      "ice", "fire_hit", "malfunction", "mech_step", "teleport", "beast_down",
+      "shotgun", "heavy_gun", "reload", "beam_charge", "tech_on", "crit_hit", "leap",
+      "fire_whoosh", "mystic_cast", "circuit_zap",
+      "beast_growl", "beast_grunt", "beast_hiss", "beast_snarl", "beast_croak"};
   for (const char* id : required) CHECK(audio.hasSound(id));
 }
 
@@ -104,7 +108,7 @@ TEST(audio_zoom_out_is_quieter_and_muffled) {
 
   // Zoomed in (street close-up, zoom = 18): loud and bright.
   audio.setListener({0, 0, 0}, {1, 0, 0}, 18.f);
-  audio.play("fire", {4, 0, 0}, 1.f);
+  audio.play("shotgun", {4, 0, 0}, 1.f);
   std::vector<float> closeBuf(16384 * 2, 0.f);
   audio.mix(closeBuf.data(), 16384);
   const float closeRms = rmsChannel(closeBuf, 0) + rmsChannel(closeBuf, 1);
@@ -115,7 +119,7 @@ TEST(audio_zoom_out_is_quieter_and_muffled) {
 
   // Zoomed out (strategic map view, zoom = 2.2): noticeably quieter and muffled.
   audio.setListener({0, 0, 0}, {1, 0, 0}, 2.2f);
-  audio.play("fire", {4, 0, 0}, 1.f);
+  audio.play("shotgun", {4, 0, 0}, 1.f);
   std::vector<float> farBuf(22050 * 2, 0.f);
   audio.mix(farBuf.data(), 22050);
   const float farRms = rmsChannel(farBuf, 0) + rmsChannel(farBuf, 1);
