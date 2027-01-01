@@ -26,7 +26,8 @@ void setCount(Beast& b, LimbKind kind, int n) {
 QuickTrait steps(BeastGroup g, const char* name, Names options, std::vector<float> at, std::function<float(const Beast&)> get, std::function<void(Beast&, float)> set) {
   return {g, name, std::move(options),
           [at, get](const Beast& b) {
-            const float v = std::max(get(b), 1e-4f);
+            const float v = get(b);
+            if (v <= 0) return -2;
             int best = 0;
             for (int i = 1; i < int(at.size()); i++) if (std::fabs(std::log(v / at[size_t(i)])) < std::fabs(std::log(v / at[size_t(best)]))) best = i;
             return best;
@@ -70,7 +71,7 @@ QuickTrait ends(const char* name, LimbKind kind, std::vector<LimbEnd> which) {
   return {BeastGroup::Limbs, name, options,
           [kind, which](const Beast& b) {
             const Limb* l = first(b, kind);
-            if (!l) return -1;
+            if (!l) return -2;
             for (auto& o : b.limbs) if (o.kind == kind && o.end != l->end) return -1;
             const auto i = std::find(which.begin(), which.end(), l->end);
             return i == which.end() ? -1 : int(i - which.begin());
@@ -97,7 +98,7 @@ std::vector<QuickTrait> quickTraits(const std::vector<Beast>& stock) {
 
   t.push_back({G::Limbs, "Arms", {"none", "2", "4", "6"}, [](const Beast& b) { const int n = countOf(b, LimbKind::Arm); return n > 3 ? -1 : n; }, [](Beast& b, int i) { setCount(b, LimbKind::Arm, i); }});
   t.push_back(steps(G::Limbs, "Reach", {"short", "medium", "long", "very long"}, {.25f, .38f, .55f, .8f},
-                    [](const Beast& b) { const Limb* l = first(b, LimbKind::Arm); return l ? l->length / lengthOf(b) : .38f; },
+                    [](const Beast& b) { const Limb* l = first(b, LimbKind::Arm); return l ? l->length / lengthOf(b) : 0.f; },
                     [](Beast& b, float v) {
                       const Limb* a = first(b, LimbKind::Arm);
                       if (!a) return;
@@ -116,8 +117,8 @@ std::vector<QuickTrait> quickTraits(const std::vector<Beast>& stock) {
                [](const Beast& b) { if (b.head.seat == Seat::Chest) return 4; const int n = b.head.count; return n <= 3 ? n - 1 : n == 5 ? 3 : -1; },
                [](Beast& b, int i) { b.head.seat = i == 4 ? Seat::Chest : Seat::Neck; b.head.count = i == 4 ? 1 : i == 3 ? 5 : i + 1; }});
   t.push_back(named(G::Head, "Mouth", mouthNames(), &BeastHead::mouth));
-  t.push_back(steps(G::Head, "Snout", {"flat", "short", "medium", "long", "very long"}, {.3f, .65f, 1, 1.5f, 2.3f}, [](const Beast& b) { return b.head.snout; }, [](Beast& b, float v) { b.head.snout = v; }));
-  t.push_back(steps(G::Head, "Teeth", {"none", "small", "sharp", "huge"}, {.02f, .4f, 1, 1.9f}, [](const Beast& b) { return b.head.teeth; }, [](Beast& b, float v) { b.head.teeth = v < .1f ? 0 : v; }));
+  t.push_back(steps(G::Head, "Snout", {"flat", "short", "medium", "long", "very long"}, {.3f, .65f, 1, 1.5f, 2.3f}, [](const Beast& b) { return std::max(b.head.snout, .01f); }, [](Beast& b, float v) { b.head.snout = v; }));
+  t.push_back(steps(G::Head, "Teeth", {"none", "small", "sharp", "huge"}, {.02f, .4f, 1, 1.9f}, [](const Beast& b) { return std::max(b.head.teeth, .01f); }, [](Beast& b, float v) { b.head.teeth = v < .1f ? 0 : v; }));
   t.push_back({G::Head, "Eyes", {"none", "1", "2", "4", "6", "8"},
                [](const Beast& b) { static const int n[] = {0, 1, 2, 4, 6, 8}; for (int i = 0; i < 6; i++) if (n[i] == b.head.eyes) return i; return -1; },
                [](Beast& b, int i) { static const int n[] = {0, 1, 2, 4, 6, 8}; b.head.eyes = n[i]; }});

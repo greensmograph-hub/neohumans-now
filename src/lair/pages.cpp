@@ -112,7 +112,7 @@ void Lair::quickPage(Rows& rows) {
     rows.push_back({14, [this, i](Rect r) {
       const QuickTrait& t = traits_[size_t(i)];
       if (trait_ == i) ui_.rect({r.x - 2, r.y, 1.5f, r.h}, ink::Gold);
-      const int now = t.now(beast_), hit = ui_.chooser(r, t.name, now < 0 ? "Custom" : titled(t.options[size_t(now)]));
+      const int now = t.now(beast_), hit = ui_.chooser(r, t.name, now == -2 ? "None" : now < 0 ? "Custom" : titled(t.options[size_t(now)]));
       if (hit) { trait_ = i; stepTrait(t, beast_, hit < 0 ? -1 : 1); }
     }});
     if (trait_ == i && traitMoved_) {

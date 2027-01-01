@@ -14,7 +14,7 @@ struct QuickTrait {
   BeastGroup group;
   std::string name;
   std::vector<std::string> options;
-  std::function<int(const Beast&)> now;        // -1 when the recipe matches none of the options
+  std::function<int(const Beast&)> now;        // -1 when the recipe matches none of the options, -2 when it has nothing to choose for
   std::function<void(Beast&, int)> set;
 };
 // The stock is where whole coats of paint come from.
