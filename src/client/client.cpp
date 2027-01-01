@@ -18,8 +18,30 @@ bool Client::init(Renderer& r, const std::string& assets, std::string& error) {
   return true;
 }
 
+void Client::quickBattle(uint32_t seed, const std::vector<UnitDef>& players, const std::vector<UnitDef>& opponents) {
+  if (players.empty() || players.size() > 4 || opponents.size() > 8) return;
+  auto install = [&](const std::vector<UnitDef>& picks, bool player) {
+    std::vector<std::string> ids;
+    for (auto d : picks) {
+      d.id = std::string(player ? "#ally" : "#foe") + std::to_string(ids.size());
+      d.hero = player;
+      if (player) d.boss = false;
+      looks_.forget(d.id);
+      ids.push_back(d.id);
+      defs_.units[d.id] = d;
+    }
+    return ids;
+  };
+  heroes_ = install(players, true);
+  opponents_ = install(opponents, false);
+  skirmish_ = true;
+  showHelp = demo_ = false;
+  showHud = true;
+  newBattle(seed);
+}
+
 void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
-  if (!heroes.empty()) heroes_ = heroes;
+  if (!heroes.empty()) { heroes_ = heroes; skirmish_ = false; }
   std::vector<std::string> errors;
   for (auto& p : pieceModels_) r_->removeModel(p.second);
   pieceModels_.clear();
@@ -27,7 +49,16 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   popups_.clear();
   fx_.clear();
   game_ = std::make_unique<Game>(defs_, makePlaceholderRules(powerData_, seed, errors), seed);
-  game_->startMission(heroes_);
+  if (skirmish_) game_->startSkirmish(heroes_, opponents_);
+  else game_->startMission(heroes_);
+  buttons_.clear();
+  pings_.clear();
+  hover_ = -1;
+  bannerAge_ = 99;
+  dragging_ = leftHeld_ = panning_ = minimapHeld_ = false;
+  mode_ = Mode::Normal;
+  shake_ = hitStop_ = 0;
+  flash_ = {};
   World& w = game_->world;
   r_->setTerrain(w.heights(), kTerrainN, kTerrainStep, w.groundTypes(), kGroundN, kWaterLevel);
   r_->syncVoxels(w.voxels, 1 << 30);
@@ -36,6 +67,13 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   for (auto& u : game_->units) if (u.team == Team::Heroes) { selected_.push_back(u.id); groups_[selected_.size()] = {u.id}; }
   active_ = 0;
   focusOn(game_->units[0].pos + Vec3{0, 0, -6});
+  if (skirmish_) {
+    float size = 0;
+    for (auto& u : game_->units) size = std::max(size, u.height);
+    setZoom(size > 10 ? 4.5f : 10.f);
+    setYaw(.32f);
+    focusOn(game_->units.front().pos + Vec3{0,0,opponents_.empty() ? 0.f : -9.f});
+  }
   accumulator_ = 0;
   miniAge_ = 99;
   paused = false;

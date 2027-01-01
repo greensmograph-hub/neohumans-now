@@ -3,6 +3,7 @@
 #include <cstring>
 #include "client/client.h"
 #include "client/creature_lab.h"
+#include "client/quick_menu.h"
 #include "core/png.h"
 #include "platform/platform.h"
 
@@ -10,6 +11,7 @@ using namespace neo;
 
 static const char* kUsage =
     "neohumans [options]\n"
+    "  --debug           quick battle setup (F2 in game or Creature Lab)\n"
     "  --creatures       edit a biped and press Enter to try it in battle\n"
     "  --species N       select a creature (1-based) for the lab or first hero\n"
     "  --seed N          which city to build (default 7)\n"
@@ -26,7 +28,7 @@ static const char* kUsage =
 int main(int argc, char** argv) {
   uint32_t seed = 7;
   int w = 1280, h = 720, frames = 0;
-  bool lab = false;
+  bool lab = false, setup = false, explicitSeed = false;
   int species = 0;
   bool demo = false, perf = false, hud = true;
   float skip = 0, zoom = 0, fx = -1, fz = -1, yaw = 1e9f;
@@ -36,8 +38,9 @@ int main(int argc, char** argv) {
   for (int i = 1; i < argc; i++) {
     const std::string a = argv[i];
     auto next = [&]() -> const char* { return i + 1 < argc ? argv[++i] : ""; };
-    if (a == "--seed") seed = uint32_t(std::atoi(next()));
+    if (a == "--seed") { seed = uint32_t(std::atoi(next())); explicitSeed = true; }
     else if (a == "--size") std::sscanf(next(), "%dx%d", &w, &h);
+    else if (a == "--debug") setup = true;
     else if (a == "--creatures") lab = true;
     else if (a == "--species") species = std::max(1, std::atoi(next()));
     else if (a == "--demo") demo = true;
@@ -74,13 +77,27 @@ int main(int argc, char** argv) {
     client.newBattle(seed);
     std::printf("City ready in %.2f s\n", timeSeconds() - t0);
   };
-  if (!lab) battle();
+  std::unique_ptr<QuickMenu> menu;
+  auto openMenu = [&]() {
+    bool first = !menu;
+    if (first) {
+      // Keep roster rolls separate from city generation and scripted replays.
+      uint32_t rollSeed = explicitSeed || frames ? seed : uint32_t(uint64_t(timeSeconds()*1000000));
+      menu = std::make_unique<QuickMenu>(client.unitDefs(), client.looks().bestiary(), rollSeed);
+    }
+    menu->refresh(client.looks().bestiary(), editor ? &editor->design() : nullptr);
+    if (first && editor) { menu->key(Key::C); menu->key(Key::A); }
+    setup = true;
+  };
+  bool started = !lab && !setup;
+  if (started) battle();
+  if (setup) openMenu();
   client.showPerf = perf;
   client.showHud = hud;
   client.setDemo(demo);
   const bool scripted = frames > 0;
   if (scripted || demo) client.showHelp = false;
-  if (!lab) client.skip(skip);
+  if (started) client.skip(skip);
   if (zoom > 0) client.setZoom(zoom);
   if (fx >= 0) client.focusOn({fx, kCityLevel, fz});
   if (yaw < 1e8f) client.setYaw(yaw);
@@ -97,12 +114,34 @@ int main(int argc, char** argv) {
     int fw, fh;
     win->framebufferSize(fw, fh);
     if (fw < 16 || fh < 16) { sleepSeconds(.05); continue; }  // minimised
-    if (editor && editor->frame(*renderer, in, dt, fw, fh)) {
+    if (!setup && std::any_of(in.events.begin(), in.events.end(), [](const auto& e) {
+      return e.type==InputEvent::KeyDown && e.key==Key::F2;
+    })) {
+      openMenu();
+      in.events.clear();
+    }
+    if (setup) {
+      auto result = menu->frame(*renderer, client.looks(), in, dt, fw, fh);
+      if (result != QuickMenu::Editing) {
+        setup = false;
+        in.events.clear();
+        if (result == QuickMenu::Start) {
+          editor.reset();
+          client.quickBattle(seed, menu->squad(), menu->foes());
+          started = true;
+        } else if (!started && !lab) {
+          battle();
+          started = true;
+        }
+      }
+    }
+    if (!setup && editor && editor->frame(*renderer, in, dt, fw, fh)) {
       battle();
+      started = true;
       client.showHelp = false;
       in.events.clear();
     }
-    if (!editor) {
+    if (!setup && !editor) {
       client.input(in, dt, fw, fh, std::max(1.f, std::round(float(fh) / 540)));
       if (std::exchange(client.wantFullscreen, false)) win->toggleFullscreen();
       client.frame(dt, fw, fh);
@@ -120,7 +159,7 @@ int main(int argc, char** argv) {
   if (scripted) {
     const RenderStats& s = renderer->stats();
     std::printf("%d frames, %.1f ms average, %.1f ms worst; sim %.2f ms, draw %.2f ms; last frame %d draws, %dk triangles; checksum %016llx\n", frames, total / frames * 1000, simMax * 1000, double(client.tickMs), double(client.drawMs), s.draws,
-                s.triangles / 1000, static_cast<unsigned long long>(editor ? 0 : client.game().checksum()));
+                s.triangles / 1000, static_cast<unsigned long long>(started ? client.game().checksum() : 0));
   }
   if (raw) std::fclose(raw);
   renderer.reset();

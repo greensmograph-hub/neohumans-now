@@ -48,3 +48,13 @@ Copy the updated file into the executable's assets/data folder for an existing b
 The generator uses the shared 16-bone animation hierarchy. It changes joint positions and builds faceted geometry directly from the settings. Primary limbs use battle actions. Extra arm pairs attach at the ribs and sway, multiple heads share the head rotation, and tails pivot at the pelvis. Combinations can intersect or reach through the floor. There is no free placement, independent attack control for extra limbs, or quadruped locomotion yet.
 
 The lab reuses one preview rig. Battle looks cache lower-detail geometry by design. The renderer transforms these triangles on the CPU and submits them through the solid pass. Profile larger crowds before assigning detailed monsters to many units.
+
+## Quick Battle
+
+Launch **Quick Battle.cmd** or run the game with `--debug`. Press **F2** during a battle or in Creature Lab to open setup. The first time you open setup from the lab, the current design fills the first player slot. Subsequent visits keep your squad. The Saved tab also lists the latest lab design and valid local saves. Save in the lab before leaving if you want to keep editing later.
+
+- Click a roster tab and a unit to preview it. Tab and the arrow keys also work. Use **K** on a beast or saved design to choose a hero kit before adding it. The kit supplies movement, height, health, basic attack and powers. Changes to the preview leave existing slots alone.
+- **A** adds to your squad (four slots), **E** adds to opposition (eight slots). Both sides accept heroes, bosses and creatures. Click a filled row to remove it. **C** clears your squad and **X** clears opponents.
+- **R** previews a new hero with randomized colors and powers. **S** replaces the whole squad with four rolls. **F** replaces opponents with four random foes. Pass `--seed N` to repeat the same rolls and city.
+- **Enter** starts a fresh skirmish. Leave enemies empty for free practice. No civilians or mission waves spawn. **Esc** or **F2** backs out of setup without restarting a live battle.
+- Use **1–4** to select a player slot, right-click to move or attack and use **Q/W/E** for powers at the cursor. **Space** pauses the action. Press **F2** to change the lineup.

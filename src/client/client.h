@@ -25,6 +25,7 @@ class Client {
   void newBattle(uint32_t seed, const std::vector<std::string>& heroes = {});
   // Loaded by init(). The hero creator adds finished heroes to both before a battle starts.
   nh::combat::Database& combatData() { return combatData_; }
+  void quickBattle(uint32_t seed, const std::vector<UnitDef>& players, const std::vector<UnitDef>& opponents);
   Looks& looks() { return looks_; }
   Defs& unitDefs() { return defs_; }
 
@@ -45,7 +46,8 @@ class Client {
 
  private:
   nh::combat::Database combatData_;
-  std::vector<std::string> heroes_;
+  std::vector<std::string> heroes_, opponents_;
+  bool skirmish_ = false;
   // client.cpp
   void step(float dt);
   void takeFx();

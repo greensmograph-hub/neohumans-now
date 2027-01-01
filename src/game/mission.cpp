@@ -42,12 +42,50 @@ void Game::startMission(const std::vector<std::string>& heroes) {
   emit({Fx::Message, {}, {}, 1, {}, "THE BANK JOB"});
 }
 
+// Spawn the two teams facing each other along the same street. Large units
+// get extra separation. No patrols, civilian traffic or scripted waves.
+void Game::startSkirmish(const std::vector<std::string>& squad, const std::vector<std::string>& foes) {
+  skirmish = true;
+  practice = foes.empty();
+  auto deploy = [&](const std::vector<std::string>& ids, Team team, float side) {
+    float z = 112 + side * 10;
+    int col = 0;
+    for (auto& id : ids) {
+      const auto* d = defs.find(id);
+      if (!d) continue;
+      float radius = scaleFor(d->height).radius;
+      bool wide = radius > 1.4f;
+      if (wide && col) { z += side * 3; col = 0; }
+      if (wide) z += side * radius;
+      float x = Layout::streetX[1] + (wide || ids.size()==1 ? 0.f : col ? 2.f : -2.f);
+      UnitId n = spawn(id, team, {x,0,z}, side > 0 ? kPi : 0);
+      if (auto* u = unit(n); u && team == Team::Villains) {
+        u->alert = Alert::Fighting;
+        u->target = nearestEnemy(*u, 500, false);
+      }
+      if (wide) z += side * (radius + 2);
+      else if (++col == 2) { col = 0; z += side * 3; }
+    }
+  };
+  deploy(squad, Team::Heroes, 1);
+  deploy(foes, Team::Villains, -1);
+  objective = practice ? "Free practice   F2 setup" : "Skirmish   F2 setup";
+}
+
 void Game::tickMission() {
   if (outcome != Outcome::Playing || objective.empty()) return;
   stageTime += kTick;
   int heroes = 0, villains = 0, monsters = 0;
   for (auto& u : units) if (u.active && !u.down) { heroes += u.team == Team::Heroes; villains += u.team == Team::Villains; monsters += u.team == Team::Monsters; }
   if (!heroes) { outcome = Outcome::Lost; emit({Fx::Message, {}, {}, 1, {}, "THE CITY FALLS"}); return; }
+  if (skirmish) {
+    if (!practice && !villains) {
+      outcome = Outcome::Won;
+      objective = "Victory   F2 setup";
+      emit({Fx::Message, {}, {}, 1, {}, "VICTORY!"});
+    }
+    return;
+  }
   auto wake = [&](UnitId id) { if (Unit* u = unit(id)) { u->alert = Alert::Fighting; u->target = nearestEnemy(*u, 500, false); } };
   if (stage == 0 && villains <= 4) {
     stage = 1; stageTime = 0;

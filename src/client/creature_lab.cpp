@@ -175,7 +175,7 @@ bool CreatureLab::frame(Renderer& r,const InputState& in,float dt,int w,int h) {
   text(22,647,2,"Slot "+std::to_string(slot),mint);
   text(128,647,2,"S Save",white); text(234,647,2,"L Load",white);
   text(22,687,1.5f,status.empty()?"1-9 select slot   Tab next page":status,grey);
-  text(380,28,2,"A / D  Orbit    Wheel  Zoom",white);
+  text(380,28,2,"A / D  Orbit    Wheel  Zoom    F2  Quick battle",white);
   box(370,bottom-60,194,40,ink);
   text(384,bottom-47,2,walking?"Space  Stand":"Space  Walk",white);
   box(width-248,bottom-60,226,40,mint);

@@ -65,6 +65,18 @@ void Client::drawPortrait(const Unit& u, float x, float y, float s) {
   const Costume& c = l.costume;
   const float k = s / 16;
   auto b = [&](float a, float bb, float w, float h, Color col) { r_->rect(x + a * k, y + bb * k, w * k, h * k, col); };
+  if (u.def->look.find("creature")) {
+    const auto& d = u.def->look;
+    auto hide = d.color("hide", rgb(0x364561));
+    auto trim = d.color("trim", kAmber);
+    b(0,0,16,16,mix(hide,rgb(0),.6f));
+    b(2,4,12,10,hide);
+    b(2,1,3,4,trim); b(11,1,3,4,trim);
+    int n = d.integer("eyes",2);
+    for (int i=0;i<n;i++) b(n==1?6.5f:i%2?9.f:4.f,7.f-(i/2)*2,3,1.5f,d.color("iris",kAmber));
+    b(5,10,6,3,d.color("belly",trim));
+    return;
+  }
   b(0, 0, 16, 16, mix(c.accent, rgb(0x182024), .78f));
   if (l.cape) b(1, 10, 14, 6, l.capeColor);
   b(2, 11, 12, 5, c.torso);
@@ -278,8 +290,8 @@ void Client::drawHud() {
         {"Left click, drag", "Select. Double click for everyone in view"}, {"Right click", "Move or attack"}, {"Right click twice", "Leap, dash or fly there"},
         {"Q W E", "Use a power at the mouse"}, {"Tab", "Switch whose powers Q W E use"}, {"1 2 3 4", "Pick a hero. Twice to jump there"}, {"F, then click", "Smash a wall, car or street (or Cmd/Ctrl + right click)"},
         {"A, then click", "Attack-move"}, {"Space", "Pause, and keep giving orders"}, {"Shift", "Queue orders"}, {"C", "Sneak. Flyers land"}, {"V", "Show where enemies are looking"}, {"S  D", "Stop, hold position"},
-        {"Scroll, M", "Zoom, from street to whole city"}, {"Arrows, edges", "Move the camera. Z X turn it"}};
-    const float w = 330 * u, h = (34 + 12 * 15) * u, px = (W - w) / 2, py = std::max((H - h) / 2, 40 * u);
+        {"Scroll, M", "Zoom, from street to whole city"}, {"Arrows, edges", "Move the camera. Z X turn it"}, {"F2", "Quick battle setup"}};
+    const float w = 330 * u, h = (34 + 12 * 16) * u, px = (W - w) / 2, py = std::max((H - h) / 2, 40 * u);
     panel(px, py, w, h, true);
     label(px + 12 * u, py + 9 * u, "NEOHUMANS", kAmber);
     float ly = py + 25 * u;

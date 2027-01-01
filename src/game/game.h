@@ -168,6 +168,8 @@ class Game {
 
   // mission.cpp
   void startMission(const std::vector<std::string>& heroes = {});  // unit ids; empty for the usual four
+  void startSkirmish(const std::vector<std::string>& squad, const std::vector<std::string>& foes);
+  bool skirmish = false, practice = false;
   Outcome outcome = Outcome::Playing;
   std::string objective;
   int stage = 0;

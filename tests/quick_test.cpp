@@ -1,0 +1,85 @@
+#include "check.h"
+#include "client/quick_menu.h"
+using namespace neo;
+
+namespace {
+const std::string data=std::string(NEO_SOURCE_DIR)+"/assets/data/";
+
+struct TestRoster {
+  Defs defs;
+  Bestiary book;
+  TestRoster() {
+    std::vector<std::string> errors;
+    defs=loadDefs(loadData(data+"units.txt",errors),errors);
+    CHECK(errors.empty());
+    std::string error;
+    CHECK(book.load(data+"creatures.txt",error));
+  }
+  std::unique_ptr<Game> game() {
+    std::vector<std::string> errors;
+    auto rules=makePlaceholderRules(loadData(data+"powers.txt",errors),7,errors);
+    CHECK(errors.empty());
+    return std::make_unique<Game>(defs,std::move(rules),7);
+  }
+};
+}
+
+TEST(quick_menu_draft_and_limits) {
+  TestRoster r;
+  QuickMenu menu(r.defs,r.book,9);
+  menu.key(Key::C);
+  CHECK(menu.key(Key::Enter)==QuickMenu::Editing);
+  menu.key(Key::Tab);
+  menu.key(Key::Tab);
+  menu.key(Key::A);
+  menu.key(Key::K);
+  menu.key(Key::E);
+  CHECK(menu.squad().size()==1);
+  CHECK(menu.squad().front().look.str("creature")=="Frostfang");
+  CHECK(menu.foes().back().look.values==menu.squad().front().look.values);
+  CHECK(menu.foes().back().powers!=menu.squad().front().powers);
+  CHECK(menu.key(Key::Enter)==QuickMenu::Start);
+  menu.key(Key::S);
+  menu.key(Key::F);
+  auto g=r.game();
+  for (auto& hero : menu.squad()) {
+    CHECK(hero.hero && !hero.powers.empty());
+    for(auto& id : hero.powers) CHECK(g->rules->power(id));
+  }
+  for(int i=0;i<10;i++) { menu.key(Key::A); menu.key(Key::E); }
+  CHECK(menu.squad().size()==4 && menu.foes().size()==8);
+  CHECK(menu.key(Key::Escape)==QuickMenu::Back);
+}
+
+TEST(quick_practice_creature_takes_player_orders) {
+  TestRoster r;
+  auto beast=r.defs.units.at("big_monday");
+  beast.id="test_beast";
+  setValue(beast.look,"creature","Glass mantis");
+  r.defs.units[beast.id]=beast;
+  auto g=r.game();
+  g->startSkirmish({beast.id},{});
+  CHECK(g->practice && g->units.size()==1);
+  auto& player=g->units.front();
+  CHECK(player.team==Team::Heroes && g->slotPower(player,0));
+  Vec3 start=player.pos;
+  Command cmd;
+  cmd.units={player.id};
+  cmd.order.pos=start+Vec3{0,0,-8};
+  g->command(cmd);
+  for(int i=0;i<90;i++) g->tick();
+  CHECK(distXZ(start,player.pos)>2);
+  CHECK(g->units.size()==1 && g->outcome==Outcome::Playing);
+}
+
+TEST(quick_skirmish_only_selected_enemies) {
+  TestRoster r;
+  auto g=r.game();
+  g->startSkirmish({"skylance","quickstep"},{"thug","old_brine"});
+  g->tick();
+  CHECK(g->units.size()==4 && g->units[3].team==Team::Villains);
+  CHECK(g->units[2].alert==Alert::Fighting && g->units[3].target>=0);
+  g->units[2].down=g->units[3].down=true;
+  g->tick();
+  CHECK(g->outcome==Outcome::Won && g->units.size()==4);
+}
