@@ -296,7 +296,7 @@ void Creator::bottomBar(Rect r) {
   if (ui_.button(go, "INTO BATTLE", true)) {
     std::string error;
     remember();
-    if (enlistTeam(error)) wantBattle = true; else say(error, true);
+    if (enlistTeam(error)) { client_.story.on = false; wantBattle = true; } else say(error, true);
   }
 }
 

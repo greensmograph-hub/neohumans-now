@@ -2,16 +2,33 @@
 
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 
-## 0.2.3 (not handed out yet)
+## 0.3.1 (not handed out yet)
 
 - Single-clicking a hero card on the HUD adds/focuses that hero in your current squad; double-clicking a hero card
   deselects everyone else so only that hero is selected (from Antigravity)
 - Added an Options menu (Options button in the menu bar or F10 in battle) with General settings (quality, fullscreen,
   FPS overlay, volume, mute, game speed), Mouse & Camera settings (button swap, edge scrolling, scroll/pan/zoom speeds,
   invert pan/zoom), and rebindable keyboard controls, all saved automatically (from Antigravity)
+- New footstep sounds for mechs: a 3-clip `mech_step` set for standard ones and a 2-clip `heavy_mech_step` set for
+  massive ones like Scrapjack (from Antigravity)
+
+## 0.3.0 (2027-01-01)
+
+The first story mission, The Clockwork Night (from Claude):
+
+- Eight chapters, from street crime to war machines to a kaiju. Press New story on the Heroes page
+- Goals beyond beating everyone: wreck the jammers, hold the plaza, catch the Paymaster, stop Scrapjack and Old Brine
+  before they reach their targets. You can lose a chapter, and Enter tries it again
+- The game saves at the start of every chapter. Continue on the Heroes page picks the story up there
+- Markers on the street, arrows at the edge of the screen and squares on the map show where to go, and Dispatch talks
+  you through it on the radio
+- Your team is patched up between chapters
+- The next wave comes sooner when you have beaten the last one, so there is little waiting
+
+Also:
+
 - Fixed metallic mecha footstep sounds playing for giant organic/flesh characters and monsters; `mech_step` now plays
-  only for mecha/robot units, using the new 3-clip `mech_step` set for standard mechs and the 2-clip `heavy_mech_step`
-  set for massive mechs like Scrapjack (from Antigravity)
+  only for mecha/robot units (from Antigravity)
 
 ## 0.2.2 (2027-01-01)
 

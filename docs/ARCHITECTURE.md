@@ -66,7 +66,9 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 
 **A rock formation or a hut:** a function in `world/formations.cpp`, placed with `rocks` or `place` in `wilds.cpp`. It is a building like any other, so it breaks and falls by itself.
 
-**A mission:** `game/mission.cpp` holds the only one so far. Moving missions into data is the next step there.
+**A story chapter:** a `[chapter id]` block in `assets/data/story.txt`, whose first lines explain the keys: a goal (clear, destroy, hold or stop), who is there, waves, radio lines. `game/story.cpp` plays them in order, and a saved game is just the chapter's number, so each chapter must work started on its own (`neohumans --story 5`; `tests/story_test.cpp` tries them all). `build/tools/balance/balance story 1 12` plays the whole story. A new kind of goal is a value in `StoryChapter::Goal` and a case in `tickStory`.
+
+**A single battle:** `game/mission.cpp`, `wilds.cpp` and `harbour.cpp`.
 
 ## Picking things up
 

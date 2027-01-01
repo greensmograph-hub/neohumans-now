@@ -42,6 +42,7 @@ static const char* kUsage =
     "  --mute            start with sound muted\n"
     "  --fight ID[:N],ID  creatures from beasts.txt to let loose at the start, N of each\n"
     "  --play ID,ID      fight as these creatures instead of the heroes\n"
+    "  --story N         play the story from chapter N\n"
     "  --custom          sandbox test mode: no default bank job, robot or kaiju stages\n"
     "  --spawn ID[:N],.. enemies to place in custom mode (unit ids from units.txt or beast:id)\n"
     "For tests and screenshots, at a fixed 60 frames a second of game time:\n"
@@ -68,6 +69,12 @@ static void writeText(const std::filesystem::path& p, const std::string& text) {
   std::filesystem::create_directories(p.parent_path(), e);
   std::ofstream(p, std::ios::binary | std::ios::trunc) << text;
 }
+// How far the story has got. Written as each chapter begins, so that a crash or a closed lid costs little.
+static std::filesystem::path storyFile() { return userDataDir() / "story.txt"; }
+static void saveStory(const Client::StoryRun& s) {
+  if (s.chapter < 0) { std::error_code e; std::filesystem::remove(storyFile(), e); return; }
+  writeText(storyFile(), "[save story]\nchapter = " + std::to_string(s.chapter + 1) + "\nseconds = " + std::to_string(int(s.time)) + "\nseed = " + std::to_string(s.seed) + "\n");
+}
 static int qualityNamed(const std::string& s) {   // -1 for anything else
   for (int i = 0; i < kQualities; i++) { std::string n = kQuality[i].name; n[0] = char(std::tolower(n[0])); if (s == n) return i; }
   return -1;
@@ -88,6 +95,7 @@ int main(int argc, char** argv) {
   std::string quality;
   bool battle = false, creating = false, lurking = false, savedTeam = false, custom = false;
   std::vector<SpawnEntry> spawns;
+  int chapter = 0;
   std::string page = "heroes", heroId, beastId;
   std::filesystem::path heroDir = userDataDir() / "heroes", beastDir = userDataDir() / "creatures";
   int dice = -1, points = 100, pose = 0;
@@ -128,6 +136,7 @@ int main(int argc, char** argv) {
     else if (a == "--points") points = std::atoi(next());
     else if (a == "--pose") pose = std::atoi(next());
     else if (a == "--saved-team") savedTeam = true;
+    else if (a == "--story") { chapter = std::max(1, std::atoi(next())); battle = true; }
     else if (a == "--custom") { custom = true; battle = true; }
     else if (a == "--spawn") {
       std::stringstream list(next());
@@ -181,7 +190,7 @@ int main(int argc, char** argv) {
   const bool scripted = frames > 0;
   auto startBattle = [&](const std::vector<std::string>& heroes) {
     const double t0 = timeSeconds();
-    client.newBattle(client.customBattle ? client.customSeed : seed, heroes);
+    client.newBattle(client.story.on ? client.story.seed : client.customBattle ? client.customSeed : seed, heroes);
     for (auto& [id, n] : foes) client.unleash(id, n);
     std::printf("Map ready in %.2f s\n", timeSeconds() - t0);
   };
@@ -227,6 +236,12 @@ int main(int argc, char** argv) {
   Benchmark speed(client);
   client.harbour = harbour;
   client.map = map;
+  client.story = {chapter > 0, chapter - 1, 0, seed};
+  std::vector<std::string> unread;   // a damaged save is no save
+  if (std::filesystem::exists(storyFile())) for (auto& b : loadData(storyFile().string(), unread)) if (b.type == "save") {
+    const int n = b.integer("chapter", 0) - 1;
+    if (n >= 0 && n < int(client.unitDefs().story.size())) client.saved = {false, n, std::max(0.f, b.num("seconds")), uint32_t(std::max(1, b.integer("seed", 7)))};
+  }
   client.customBattle = custom;
   client.customSeed = seed;
   for (auto& s : spawns) client.setCustomSpawn(s.unit, client.customSpawnCount(s.unit) + s.count);
@@ -293,6 +308,7 @@ int main(int argc, char** argv) {
       case Screen::Battle:
         client.input(in, dt, fw, fh, std::max(1.f, std::round(float(fh) / 540)));
         client.frame(dt, fw, fh);
+        if (!scripted && client.checkpoint()) saveStory(client.saved);
         if (std::exchange(client.wantHeroes, false)) { screen = Screen::HeroCreator; creator.open("heroes"); }
         if (std::exchange(client.wantOptions, false)) { optionsReturn = Screen::Battle; options.open(); screen = Screen::Options; }
         break;
@@ -300,7 +316,7 @@ int main(int argc, char** argv) {
         creator.input(in);
         creator.frame(dt, fw, fh);
         if (std::exchange(creator.wantOptions, false)) { optionsReturn = Screen::HeroCreator; options.open(); screen = Screen::Options; break; }
-        if (std::exchange(creator.wantSpeedTest, false)) { screen = Screen::SpeedTest; win->setVsync(false); speed.start(benchScale); last = timeSeconds(); break; }
+        if (std::exchange(creator.wantSpeedTest, false)) { client.story.on = false; screen = Screen::SpeedTest; win->setVsync(false); speed.start(benchScale); last = timeSeconds(); break; }
         if (std::exchange(creator.wantLair, false)) { screen = Screen::Lair; lair.open("creatures"); }
         if (std::exchange(creator.wantBattle, false)) { screen = Screen::Battle; startBattle(creator.battleTeam); last = timeSeconds(); }
         else if (std::exchange(creator.wantReturn, false)) screen = Screen::Battle;
@@ -327,6 +343,7 @@ int main(int argc, char** argv) {
           std::vector<std::string> side = creator.battleTeam;
           if (lair.playAs) { side.insert(side.begin(), lair.unit); if (side.size() > 4) side.resize(4); if (side.size() == 1) for (const char* friendly : {"big_monday", "quickstep", "madame_static"}) side.push_back(friendly); }
           screen = Screen::Battle;
+          client.story.on = false;
           startBattle(side);
           if (!lair.playAs) client.unleash(lair.unit, lair.howMany);
           last = timeSeconds();

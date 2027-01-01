@@ -99,6 +99,7 @@ class CombatRules {
  public:
   virtual ~CombatRules() = default;
   virtual CombatId add(const Fighter& f) = 0;
+  virtual void renew(CombatId id, const Fighter& f) = 0;   // the same body as new: healed, rested, on its feet
   virtual Vitals vitals(CombatId id) const = 0;
   virtual std::vector<std::string> conditions(CombatId id) const = 0;   // names of statuses and injuries
   virtual std::vector<std::string> statuses(CombatId id) const = 0;     // ids, which the effects are named after

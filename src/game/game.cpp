@@ -4,13 +4,13 @@ namespace neo {
 
 Game::Game(const Defs& d, std::unique_ptr<CombatRules> r, uint32_t seed, MapSpec map) : defs(d), rules(std::move(r)), rng(seed) {
   world.generate(seed, map);
-  units.reserve(512);  // references to units stay valid while others spawn
+  units.reserve(kMaxUnits);  // references to units stay valid while others spawn
 }
 
 UnitId Game::spawn(const std::string& defId, Team team, Vec3 pos, float yaw, CombatId combat) {
   const UnitDef* d = defs.find(defId);
   if (auto i = summoned_.find(defId); !d && i != summoned_.end()) d = &i->second;
-  if (!d || units.size() >= 512) return -1;
+  if (!d || units.size() >= kMaxUnits) return -1;
   Unit u;
   u.id = UnitId(units.size());
   u.def = d;
