@@ -271,7 +271,7 @@ void Client::drawHud() {
 
   const float ms = 104 * u;
   drawMinimap(W - ms - 9 * u, H - ms - 9 * u, ms);
-  { const std::string t = "H help  M map  Space pause"; label(W - 6 * u - Renderer::textWidth(t, std::max(1.f, std::round(u * .75f))), H - ms - 23 * u, t, kInk, .75f); }
+  { const std::string t = "H help  F10 options  Space pause"; label(W - 6 * u - Renderer::textWidth(t, std::max(1.f, std::round(u * .75f))), H - ms - 23 * u, t, kInk, .75f); }
   // The game speed, over the map: press - or +, or the comma and full stop keys.
   {
     const float bw = 15 * u, bh = 13 * u, y = H - ms - 39 * u, minus = W - ms - 9 * u, plus = W - 9 * u - bw;

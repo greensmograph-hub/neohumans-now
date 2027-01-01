@@ -9,13 +9,14 @@
 #include "client/client.h"
 #include "core/png.h"
 #include "creator/creator.h"
+#include "creator/options.h"
 #include "lair/lair.h"
 #include "platform/platform.h"
 
 using namespace neo;
 
 // Which screen has the window. Each has its own input and frame calls in the loop below.
-enum class Screen { Battle, HeroCreator, Lair, SpeedTest };
+enum class Screen { Battle, HeroCreator, Lair, SpeedTest, Options };
 
 static const char* kUsage =
     "neohumans [options]\n"
@@ -195,10 +196,29 @@ int main(int argc, char** argv) {
       if (has("Intel") && !has("Arc") && !has("Iris")) level = kQualities - 2;
       if (has("llvmpipe") || has("Basic Render") || has("softpipe")) level = 0;
       std::vector<std::string> ignored;
-      for (auto& b : std::filesystem::exists(settingsFile()) ? loadData(settingsFile().string(), ignored) : std::vector<DataBlock>{}) if (b.type == "settings") {
-        if (const int q = qualityNamed(b.str("quality")); q >= 0) level = q;
-        automatic = b.flag("automatic", true);
-        client.setSpeed(b.num("speed", 1));
+      for (auto& b : std::filesystem::exists(settingsFile()) ? loadData(settingsFile().string(), ignored) : std::vector<DataBlock>{}) {
+        if (b.type == "settings" && b.id == "picture") {
+          if (const int q = qualityNamed(b.str("quality")); q >= 0) level = q;
+          automatic = b.flag("automatic", true);
+          client.setSpeed(b.num("speed", 1));
+          client.audio().setVolume(std::clamp(b.num("volume", 0.85f), 0.f, 1.f));
+          client.setMuted(b.flag("muted", false));
+          client.showPerf = b.flag("perf", false);
+        } else if (b.type == "settings" && b.id == "mouse") {
+          auto& c = client.controls;
+          c.edgeScroll = b.flag("edge_scroll", true);
+          c.invertZoom = b.flag("invert_zoom", false);
+          c.invertPan = b.flag("invert_pan", false);
+          c.swapMouseButtons = b.flag("swap_buttons", false);
+          c.scrollSpeed = std::clamp(b.num("scroll_speed", 1.f), 0.4f, 2.5f);
+          c.panSpeed = std::clamp(b.num("pan_speed", 1.f), 0.4f, 2.5f);
+          c.zoomSpeed = std::clamp(b.num("zoom_speed", 1.f), 0.5f, 2.5f);
+        } else if (b.type == "settings" && b.id == "keys") {
+          for (int i = 0; i < int(Action::Count); i++) {
+            const std::string kn = b.str(actionId(Action(i)));
+            if (const Key k = keyFromName(kn); k != Key::None) client.controls.key[i] = k;
+          }
+        }
       }
     }
     if (!quality.empty()) { automatic = quality == "auto"; if (!automatic) level = qualityNamed(quality); }
@@ -221,6 +241,8 @@ int main(int argc, char** argv) {
   if (!beastId.empty() && !lair.show(beastId)) { showError("There is no creature called " + beastId); return 1; }
   lair.open(page);
   lair.pose(pose);
+  Options options(*renderer, client);
+  Screen optionsReturn = Screen::HeroCreator;
   // Players meet their heroes first; demos and scripted runs go straight to the fight.
   Screen screen = creating || (!battle && !demo && !scripted && team.empty() && tour < 0) ? Screen::HeroCreator : Screen::Battle;
   if (lurking) screen = Screen::Lair;
@@ -233,7 +255,7 @@ int main(int argc, char** argv) {
   if (!play.empty()) team = play;
   if (tour >= 0) client.tour(seed, team.empty() ? movers() : team, tour);
   else if (screen == Screen::Battle) startBattle(savedTeam ? creator.battleTeam : team);
-  client.showPerf = perf;
+  if (perf) client.showPerf = true;
   client.showHud = hud;
   client.setDemo(demo);
   if (mute) client.setMuted(true);
@@ -272,10 +294,12 @@ int main(int argc, char** argv) {
         client.input(in, dt, fw, fh, std::max(1.f, std::round(float(fh) / 540)));
         client.frame(dt, fw, fh);
         if (std::exchange(client.wantHeroes, false)) { screen = Screen::HeroCreator; creator.open("heroes"); }
+        if (std::exchange(client.wantOptions, false)) { optionsReturn = Screen::Battle; options.open(); screen = Screen::Options; }
         break;
       case Screen::HeroCreator:
         creator.input(in);
         creator.frame(dt, fw, fh);
+        if (std::exchange(creator.wantOptions, false)) { optionsReturn = Screen::HeroCreator; options.open(); screen = Screen::Options; break; }
         if (std::exchange(creator.wantSpeedTest, false)) { screen = Screen::SpeedTest; win->setVsync(false); speed.start(benchScale); last = timeSeconds(); break; }
         if (std::exchange(creator.wantLair, false)) { screen = Screen::Lair; lair.open("creatures"); }
         if (std::exchange(creator.wantBattle, false)) { screen = Screen::Battle; startBattle(creator.battleTeam); last = timeSeconds(); }
@@ -308,8 +332,13 @@ int main(int argc, char** argv) {
           last = timeSeconds();
         }
         break;
+      case Screen::Options:
+        options.input(in);
+        options.frame(dt, fw, fh);
+        if (std::exchange(options.wantClose, false)) { screen = optionsReturn; last = timeSeconds(); }
+        break;
     }
-    if (std::exchange(client.wantFullscreen, false) || std::exchange(creator.wantFullscreen, false) || std::exchange(lair.wantFullscreen, false)) win->toggleFullscreen();
+    if (std::exchange(client.wantFullscreen, false) || std::exchange(creator.wantFullscreen, false) || std::exchange(lair.wantFullscreen, false) || std::exchange(options.wantFullscreen, false)) win->toggleFullscreen();
     for (auto& s : shots) if (s.first == f) { std::vector<uint8_t> px; renderer->readPixels(fw, fh, px); if (!writePng(s.second, fw, fh, px.data())) std::fprintf(stderr, "could not write %s\n", s.second.c_str()); }
     if (raw && f % rawEvery == 0) { std::vector<uint8_t> px; renderer->readPixels(fw, fh, px); std::fwrite(px.data(), 1, px.size(), raw); }
     const float cpuMs = float(timeSeconds() - now) * 1000, frameMs = f ? float(now - began) * 1000 : 0;
@@ -337,7 +366,27 @@ int main(int argc, char** argv) {
     std::printf("%d frames, %.1f ms average, %.1f ms worst; sim %.2f ms, draw %.2f ms; last frame %d draws, %dk triangles; checksum %016llx\n", frames, total / frames * 1000, simMax * 1000, double(client.tickMs), double(client.drawMs), s.draws,
                 s.triangles / 1000, static_cast<unsigned long long>(client.hasBattle() ? client.game().checksum() : 0));
   }
-  if (!scripted) writeText(settingsFile(), "[settings picture]\nquality = " + qualityName(client.quality()) + "\nautomatic = " + (client.autoQuality() ? "true" : "false") + "\nspeed = " + std::to_string(client.speed()) + "\n");
+  if (!scripted) {
+    std::ostringstream out;
+    out << "[settings picture]\n"
+        << "quality = " << qualityName(client.quality()) << "\n"
+        << "automatic = " << (client.autoQuality() ? "true" : "false") << "\n"
+        << "speed = " << client.speed() << "\n"
+        << "volume = " << client.audio().volume() << "\n"
+        << "muted = " << (client.audio().muted() ? "true" : "false") << "\n"
+        << "perf = " << (client.showPerf ? "true" : "false") << "\n\n"
+        << "[settings mouse]\n"
+        << "edge_scroll = " << (client.controls.edgeScroll ? "true" : "false") << "\n"
+        << "invert_zoom = " << (client.controls.invertZoom ? "true" : "false") << "\n"
+        << "invert_pan = " << (client.controls.invertPan ? "true" : "false") << "\n"
+        << "swap_buttons = " << (client.controls.swapMouseButtons ? "true" : "false") << "\n"
+        << "scroll_speed = " << client.controls.scrollSpeed << "\n"
+        << "pan_speed = " << client.controls.panSpeed << "\n"
+        << "zoom_speed = " << client.controls.zoomSpeed << "\n\n"
+        << "[settings keys]\n";
+    for (int i = 0; i < int(Action::Count); i++) out << actionId(Action(i)) << " = " << keyName(client.controls.key[i]) << "\n";
+    writeText(settingsFile(), out.str());
+  }
   if (raw) std::fclose(raw);
   renderer.reset();
   return 0;

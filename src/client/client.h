@@ -29,6 +29,78 @@ struct UnitView { Pose pose; bool fresh = true; Vec3 cape[6]; float alertAge = 9
 // One hero for each way of crossing the city. The menu can send them in as a team.
 inline const std::vector<std::string>& movers() { static const std::vector<std::string> v{"guywire", "eight_rail", "slipface", "second_stage", "overpass", "return_post"}; return v; }
 
+enum class Action : int {
+  Power1 = 0, Power2, Power3, Power4,
+  AttackMove, ForceFire, GrabThrow, PutDown,
+  Stop, Hold, CrouchLand, SightCones,
+  Pause, NextHero, CenterHero, ToggleMap,
+  CamLeft, CamRight, CamUp, CamDown,
+  RotateLeft, RotateRight,
+  SpeedDown, SpeedUp,
+  Mute, VolDown, VolUp,
+  Help, Options,
+  Count
+};
+
+struct ControlConfig {
+  bool edgeScroll = true;
+  bool invertZoom = false;
+  bool invertPan = false;
+  bool swapMouseButtons = false;
+  float scrollSpeed = 1.0f;
+  float panSpeed = 1.0f;
+  float zoomSpeed = 1.0f;
+  std::array<Key, int(Action::Count)> key{};
+
+  ControlConfig() { resetDefaults(); }
+  void resetMouse() {
+    edgeScroll = true;
+    invertZoom = false;
+    invertPan = false;
+    swapMouseButtons = false;
+    scrollSpeed = 1.0f;
+    panSpeed = 1.0f;
+    zoomSpeed = 1.0f;
+  }
+  void resetKeys() {
+    key[int(Action::Power1)] = Key::Q;
+    key[int(Action::Power2)] = Key::W;
+    key[int(Action::Power3)] = Key::E;
+    key[int(Action::Power4)] = Key::R;
+    key[int(Action::AttackMove)] = Key::A;
+    key[int(Action::ForceFire)] = Key::F;
+    key[int(Action::GrabThrow)] = Key::T;
+    key[int(Action::PutDown)] = Key::B;
+    key[int(Action::Stop)] = Key::S;
+    key[int(Action::Hold)] = Key::D;
+    key[int(Action::CrouchLand)] = Key::C;
+    key[int(Action::SightCones)] = Key::V;
+    key[int(Action::Pause)] = Key::Space;
+    key[int(Action::NextHero)] = Key::Tab;
+    key[int(Action::CenterHero)] = Key::G;
+    key[int(Action::ToggleMap)] = Key::M;
+    key[int(Action::CamLeft)] = Key::Left;
+    key[int(Action::CamRight)] = Key::Right;
+    key[int(Action::CamUp)] = Key::Up;
+    key[int(Action::CamDown)] = Key::Down;
+    key[int(Action::RotateLeft)] = Key::Z;
+    key[int(Action::RotateRight)] = Key::X;
+    key[int(Action::SpeedDown)] = Key::Comma;
+    key[int(Action::SpeedUp)] = Key::Period;
+    key[int(Action::Mute)] = Key::U;
+    key[int(Action::VolDown)] = Key::LBracket;
+    key[int(Action::VolUp)] = Key::RBracket;
+    key[int(Action::Help)] = Key::H;
+    key[int(Action::Options)] = Key::F10;
+  }
+  void resetDefaults() { resetMouse(); resetKeys(); }
+};
+
+const char* keyName(Key k);
+Key keyFromName(const std::string& name);
+const char* actionId(Action a);
+const char* actionLabel(Action a);
+
 class Client {
  public:
   // assets: the folder holding bodies/ and data/.
@@ -58,7 +130,8 @@ class Client {
   bool hasBattle() const { return game_ != nullptr; }
   Camera& camera() { return cam_; }
   bool showPerf = false, showHelp = true, showHud = true, paused = false;
-  bool wantFullscreen = false, wantHeroes = false;   // for main.cpp to act on
+  bool wantFullscreen = false, wantHeroes = false, wantOptions = false;   // for main.cpp to act on
+  ControlConfig controls;
   bool harbour = false;      // which battle newBattle() sets up: the bank job, or the one in the bay
   MapSpec map;               // where newBattle() fights if it is not in the bay
   bool customBattle = false; // test mode: generate the chosen map with customSpawns instead of story stages
