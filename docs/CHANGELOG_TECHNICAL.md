@@ -5,6 +5,8 @@ What changed in the code, by branch. The plain-language list with version number
 ## [Unreleased] — `merge/integration`
 
 ### Added
+- **Footstep SFX Routing Fix (`src/client/client.cpp`)**:
+  - Restricted `mech_step` on `Fx::Footfall` to units whose `def->body == "mecha"` (Scrapjack and Robot-form heroes) instead of any unit with `f.size > 2.5f`, so organic/flesh giants and kaiju use the non-metallic `footfall` sound.
 - **Custom Test Map Generator & Enemy Spawn Picker (`src/game/mission.cpp`, `src/client/client.*`, `src/creator/pages.cpp`, `src/app/main.cpp`)**:
   - Added `Game::startCustom()` and `Game::tickCustom()` with `SpawnEntry` so test battles generate any biome (`City`, `Bay`, `Forest`, `Desert`, `Mountains`, `Coast`, with optional `cityEdge`) and spawn only the chosen enemies (or an empty free-roam sandbox when 0 enemies are picked), bypassing the default Bank Job / Scrapjack / Old Brine / Bay / Wilds waves.
   - Added `Story` / `Custom test` toggle, `Map seed` stepper + `New` random seed button on the `Heroes` page, and a `Test enemies` side panel (`Creator::customDetail`) with `Clear`, `Quick squad`, and per-unit count steppers across Syndicate, Bosses, Water, and Creatures.

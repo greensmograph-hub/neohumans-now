@@ -2,6 +2,11 @@
 
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 
+## 0.2.3 (not handed out yet)
+
+- Fixed metallic mecha footstep sounds playing for giant organic/flesh characters and monsters; `mech_step` now plays
+  only for mecha/robot units (from Antigravity)
+
 ## 0.2.2 (2027-01-01)
 
 - More natural humanoid animations modeled on the Universal Animation Library: staggered idle, stealth crouch, boxer
