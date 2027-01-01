@@ -1,0 +1,47 @@
+# Word lists for the random character generator.
+[words blaze_names]
+list = Ember, Scorch, Kindle, Solar, Flashpoint, Pyre, Brimstone, Firebreak, Ashen, Furnace
+[words storm_names]
+list = Gale, Voltage, Squall, Static, Thunderhead, Stormglass, Arc, Cloudburst, Ampere, Windshear
+[words tide_names]
+list = Saltwind, Brine, Glacier, Current, Fathom, Permafrost, Monsoon, Breakwater, Icefall, Deep
+[words stone_names]
+list = Granite, Bedrock, Keystone, Basalt, Tremor, Cornerstone, Faultline, Gravel, Monolith, Ironwork
+[words cosmos_names]
+list = Parsec, Zenith, Eventide, Perihelion, Redshift, Umbra, Axiom, Farlight, Orbit, Singular
+[words grave_names]
+list = Hollow, Requiem, Pale, Sepulchre, Obituary, Vesper, Widow, Lastlight, Shroud
+[words wild_names]
+list = Bramble, Fang, Evergreen, Feral, Canopy, Briar, Mosswood, Talon, Taproot, Undergrowth
+[words mirage_names]
+list = Mirage, Mask, Prism, Hearsay, Lookalike, Glimmer, Alibi, Phantom, Refraction, Charade
+[words blood_names]
+list = Crimson, Artery, Scarlet, Sanguine, Pulse, Garnet, Claret, Hemlock, Ruby, Carmine
+[words beacon_names]
+list = Dawn, Vigil, Lantern, Radiant, Morning, Candle, Solace, Halcyon, Aurora, Daybreak
+[words machine_names]
+list = Circuit, Rivet, Turbine, Chrome, Cog, Servo, Gantry, Relay, Piston, Firmware
+[words psyche_names]
+list = Insight, Reverie, Cortex, Whisper, Echo, Lucid, Augur, Thinker, Silence, Memory
+[words hero_titles]
+list = Guardian, Paladin, Runner, Sentinel, Kid, Captain, Marshal, Ranger, Knight, Keeper, Champion, Hand
+[words villain_titles]
+list = Tyrant, Baron, Queen, Butcher, Broker, Warden, Regent, Collector, Surgeon, Prophet, Vandal, Auditor
+[words first_names]
+list = Amara, Jonah, Lucia, Desmond, Yuki, Tobias, Farah, Mateo, Ingrid, Kwame, Noor, Silas, Beatriz, Arjun, Maeve, Cyrus, Leilani, Oskar
+[words last_names]
+list = Abara, Castellane, Novak, Whitlock, Tanaka, Okonkwo, Ferreira, Lindgren, Haddad, Marsh, Delacroix, Iyer, Brannigan, Petrov, Quispe, Ashdown
+[words origins]
+list = accident, experiment, inheritance, bargain, training, machine, visitor, mutation, curse, mistake
+[words hero_hooks]
+list = Saved one stranger and could not stop., Owes a debt to somebody who did not make it., Signed up for the insurance and stayed for the people., Has a family who think it is a night job., Was the henchman once and does not talk about it.
+[words villain_hooks]
+list = Was right about one thing and never forgave being ignored., Wants the city to feel what that day felt like., Sells the cure as well., Keeps every newspaper that spelled the name wrong., Lost a court case and appealed with lightning.
+[words costumes]
+list = tights, armor, trenchcoat, jumpsuit, robes, leathers, labcoat, streetwear
+[words masks]
+list = none, domino, cowl, helmet, visor, hood, skull
+[words capes]
+list = none, none, short, long, tattered, scarf
+[words hair]
+list = short, long, shaved, mohawk, braids, curls, ponytail, none

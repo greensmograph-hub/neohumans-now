@@ -1,0 +1,10 @@
+# Global dials. Every name here is listed in include/combat/data.h (NH_RULES).
+# The defaults already aim for film pacing; change them here, not in code.
+[rules]
+round_seconds = 1          # upkeep beat: recovery, regeneration, burning, auras
+rest_recovery = 12         # exertion lost per round when not fighting
+act_recovery = 5           # ...and while fighting
+out_recovery = 20          # ...and while winded (about a second and a half)
+takedown_refresh = 8       # exertion a headliner shakes off per takedown
+takedown_haste = 0.5       # seconds cut from their cooldowns per takedown
+knock_scale = 1.0

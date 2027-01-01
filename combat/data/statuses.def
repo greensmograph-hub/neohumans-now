@@ -1,0 +1,441 @@
+# A status is a kit with a clock. Damage over time uses on_round + "self".
+# seconds is the default; an effect can override it with for=...
+
+# --- needed by the rules themselves
+[status stunned]
+name = Stunned
+seconds = 1
+flags = no_act, no_move
+tags = mind, daze
+[status knocked_down]
+name = Knocked down
+seconds = 0.8
+flags = no_act, no_move, no_fly
+tags = daze
+[status staggered]
+name = Rattled
+seconds = 2
+mods = fight -3, evade -2, aim -3
+tags = daze
+[status hiding]
+name = Hiding
+seconds = forever
+boon = yes
+flags = hidden
+mods = speed_pct -40
+breaks_on_hurt = yes
+breaks_on_act = yes
+[status spent]
+name = Winded
+text = Out of breath. No powers until you get it back; takedowns and a moment's rest help.
+seconds = forever
+flags = no_powers
+mods = fight -4, evade -4, speed_pct -35
+[status berserk]
+name = Berserk
+seconds = 8
+boon = yes
+flags = berserk
+mods = evade -3, haste +25, regen +1
+tags = rage
+[status drowning]
+name = Drowning
+seconds = 3
+immune = gills, undead, construct
+on_round = damage 4 blunt an self
+on_round = exert 20 self
+
+# --- heat, cold, current
+[status burning]
+name = Burning
+seconds = 4
+stacks = 3
+tags = fire
+cancels = chilled, frozen, soaked
+on_round = damage 3+0.5L fire an self
+[status chilled]
+name = Chilled
+seconds = 4
+stacks = 3
+tags = cold
+cancels = burning
+mods = speed_pct -15, haste -10, evade -1
+[status frozen]
+name = Frozen solid
+seconds = 3
+tags = cold, bind
+cancels = burning, chilled
+flags = no_act, no_move, no_fly, helpless
+mods = hide +6
+breaks_on_hurt = yes
+[status soaked]
+name = Soaked
+seconds = 10
+tags = wet
+cancels = burning
+mods = resist_fire +6, resist_shock -6
+[status charged]
+name = Static-charged
+seconds = 8
+stacks = 3
+tags = shock
+mods = resist_shock -4
+[status oiled]
+name = Oiled
+seconds = 12
+tags = oil
+mods = speed_pct -20, evade -2, resist_fire -5
+[status overheated]
+name = Overheated
+seconds = 5
+tags = fire
+mods = strain +6, haste -20
+
+# --- poison, acid, decay
+[status poisoned]
+name = Poisoned
+seconds = 6
+stacks = 5
+tags = poison
+immune = machine, undead, construct, spirit
+on_round = damage 2+0.3L poison an self
+mods = recover -1
+[status corroded]
+name = Corroded
+seconds = 10
+stacks = 4
+tags = acid
+mods = armor -3, head_armor -3, hide -1
+[status withered]
+name = Withering
+text = Years pass in seconds.
+seconds = 8
+stacks = 3
+tags = decay
+immune = undead, machine, construct
+mods = might -3, speed_pct -10, hp_pct -10
+[status plague]
+name = Plague
+text = Spreads to anyone who stands too close.
+seconds = 12
+tags = poison, decay
+immune = machine, undead, construct, spirit
+on_round = damage 1+0.2L poison an self
+aura = 2.5 ally status plague chance=8 save=might
+[status bleeding]
+name = Bleeding
+seconds = 6
+stacks = 4
+tags = wound
+immune = machine, undead, construct, spirit
+on_round = damage 2 slash an self
+on_round = exert 3 self
+
+# --- holds
+[status webbed]
+name = Entangled
+seconds = 4
+tags = bind
+flags = no_move, no_fly
+mods = evade -5, fight -3
+[status rooted]
+name = Rooted
+seconds = 4
+tags = bind
+flags = no_move, no_fly
+mods = evade -3
+[status pinned_gravity]
+name = Crushing gravity
+seconds = 4
+tags = bind
+flags = no_fly
+mods = speed_pct -70, evade -5, strain +5
+[status petrified]
+name = Turned to stone
+seconds = 5
+tags = bind
+immune = construct
+flags = no_act, no_move, no_fly, helpless
+mods = hide +20
+[status slowed]
+name = Slowed
+seconds = 5
+tags = time
+mods = speed_pct -40, haste -40, cast_haste -30
+[status time_locked]
+name = Frozen in time
+text = Nothing can touch them, and they can touch nothing.
+seconds = 3
+tags = time
+flags = no_act, no_move, protected
+
+# --- mind
+[status dazed]
+name = Dazed
+seconds = 2
+tags = mind, daze
+mods = fight -4, evade -4, aim -6, cast_haste -40
+[status confused]
+name = Confused
+seconds = 5
+tags = mind
+immune = mindless, machine
+flags = confused
+[status asleep]
+name = Asleep
+seconds = 7
+tags = mind
+immune = mindless, machine, undead, construct
+flags = asleep
+breaks_on_hurt = yes
+[status dominated]
+name = Mind-controlled
+seconds = 8
+tags = mind
+immune = mindless, machine, construct, kaiju
+flags = charmed
+[status hijacked]
+name = Hijacked
+seconds = 10
+tags = tech
+only = machine
+flags = charmed
+[status silenced]
+name = Powers suppressed
+seconds = 5
+tags = curse
+flags = no_powers
+[status blinded]
+name = Blinded
+seconds = 4
+tags = blind
+flags = blind
+[status terrified]
+name = Terrified
+seconds = 5
+tags = mind
+immune = fearless, mindless
+mods = fight -3, resolve -5, speed_pct +10
+[status provoked]
+name = Provoked
+text = Sees red and nothing else.
+seconds = 5
+tags = mind, rage
+immune = mindless
+mods = evade -4, aim -5, might +2
+
+# --- hexes
+[status jinxed]
+name = Jinxed
+text = Everything that can go wrong, does.
+seconds = 15
+tags = curse
+mods = luck -50, evade -2, toughness -40
+on_round = status staggered for=1 chance=12 self
+[status marked_by_beyond]
+name = Marked by the Beyond
+text = Something outside has noticed.
+seconds = 30
+tags = curse
+on_round = summon rift_stalker 1 for=15 hostile chance=5 self
+[status exposed]
+name = Exposed
+text = Weak points found: everyone hits harder.
+seconds = 8
+stacks = 2
+tags = mark
+mods = armor -4, hide -4, evade -2
+[status doomed]
+name = Living bomb
+seconds = 4
+tags = fire, mark
+on_expire = damage 20+3L fire ap radius=4
+on_expire = knock 14 radius=4
+on_down = damage 20+3L fire ap radius=4
+[status shrunk]
+name = Shrunk
+seconds = 8
+tags = scale
+mods = size -3
+[status unstable]
+name = Molecularly unstable
+seconds = 6
+tags = mark
+mods = phase +25, resist_physical -30, armor -4
+
+# --- protections and boosts
+[status hasted]
+name = Accelerated
+seconds = 6
+boon = yes
+tags = time
+cancels = slowed
+mods = speed_pct +60, haste +50, cast_haste +40, evade +2
+[status giant_growth]
+name = Giant growth
+seconds = 20
+boon = yes
+tags = scale
+mods = size +4
+[status titan_growth]
+name = Titan growth
+text = Shoulder to shoulder with the skyline.
+seconds = 18
+boon = yes
+tags = scale
+mods = size +7, dread +6
+flags = trample
+[status tiny]
+name = Shrunk down
+seconds = forever
+boon = yes
+tags = scale
+mods = size -5, might +18, evade +3
+[status iron_skin]
+name = Iron skin
+seconds = 12
+boon = yes
+mods = hide +10, resist_slash +25, resist_pierce +25, speed_pct -10
+[status stone_skin]
+name = Stone skin
+seconds = 12
+boon = yes
+mods = hide +8, stability +10, resist_shock +8
+[status force_field]
+name = Force field
+seconds = 8
+boon = yes
+mods = soak +6, resist_energy +6
+[status bubble]
+name = Untouchable
+seconds = 2.5
+boon = yes
+flags = protected
+[status fire_shield]
+name = Cloak of flame
+seconds = 12
+boon = yes
+tags = fire
+mods = resist_fire +15, resist_cold +8
+on_struck = damage 9+1L fire ap
+on_struck = status burning chance=40
+[status frost_shield]
+name = Rime armour
+seconds = 12
+boon = yes
+tags = cold
+mods = hide +5, resist_cold +15
+on_struck = status chilled for=4
+[status shock_shield]
+name = Live wire
+seconds = 12
+boon = yes
+tags = shock
+mods = resist_shock +15
+on_struck = damage 8+1L shock ap
+[status thorn_shield]
+name = Bramble coat
+seconds = 15
+boon = yes
+mods = hide +4
+on_struck = damage 7 pierce
+on_struck = status poisoned chance=35
+[status phased]
+name = Intangible
+seconds = 6
+boon = yes
+mods = phase +75, might -5
+[status blurred]
+name = Blurred
+seconds = 10
+boon = yes
+mods = blur +5
+[status invisible]
+name = Invisible
+seconds = 12
+boon = yes
+flags = hidden
+mods = stealth +12
+breaks_on_act = yes
+[status lucky]
+name = Plot armour
+text = This is not how their story ends.
+seconds = 12
+boon = yes
+mods = luck +75
+[status regenerating]
+name = Regenerating
+seconds = 8
+boon = yes
+mods = regen +6
+[status inspired]
+name = Inspired
+seconds = 12
+boon = yes
+mods = resolve +5, fight +2, aim +2, power_damage +15
+[status shielded_mind]
+name = Mental ward
+seconds = 15
+boon = yes
+blocks = mind
+mods = will +6, resist_mind +12
+[status reflecting]
+name = Mirror field
+seconds = 5
+boon = yes
+flags = reflect
+[status surging]
+name = Surging
+seconds = 8
+boon = yes
+mods = might +8, power_damage +25, recover +4
+[status levitating]
+name = Carried aloft
+seconds = 12
+boon = yes
+flags = flyer
+mods = fly_speed +80
+[status battle_rage]
+name = Battle rage
+seconds = 8
+boon = yes
+tags = rage
+flags = fearless
+mods = might +5, fight +3, evade -2, haste +20
+[status avenging]
+name = This one's personal
+text = Nobody does that to a friend.
+seconds = 10
+boon = yes
+flags = fearless
+mods = might +6, fight +4, power_damage +30, recover +6
+[status exo_boost]
+name = Overclocked
+seconds = 8
+boon = yes
+tags = tech
+only = machine
+mods = haste +40, speed_pct +30, strain +2
+[status gilled]
+name = Breathing water
+seconds = 60
+boon = yes
+flags = gills, swimmer
+mods = swim_speed +50
+[status bullet_time]
+name = Bullet time
+seconds = 5
+boon = yes
+tags = time
+mods = evade +8, aim +8, haste +60, crowd_sense +4
+[status guarded]
+name = Guarded
+seconds = 8
+boon = yes
+mods = parry +4, ward +10, stability +6
+[status bloodlust]
+name = Bloodlust
+seconds = 8
+boon = yes
+stacks = 3
+mods = might +2, lifesteal +10

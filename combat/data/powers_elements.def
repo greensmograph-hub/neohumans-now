@@ -1,0 +1,465 @@
+# Powers. Damage "14+3L" grows by 3 for every source level above the one the
+# power asks for. Exertion falls as level rises. See docs/EXTENDING.md.
+
+# ---------------------------------------------------------------- BLAZE
+[power cinder_lance]
+name = Cinder Lance
+text = A needle of white fire.
+source = blaze 1
+exertion = 8
+cast = 0.15
+cooldown = 1.5
+range = 45
+speed = 70
+effect = damage 18+3L fire ap
+effect = status burning
+[power furnace_breath]
+name = Furnace Breath
+source = blaze 2
+delivery = cone
+range = 14
+arc = 70
+exertion = 14
+cast = 0.25
+cooldown = 4
+effect = damage 15+3L fire
+effect = status burning for=5
+effect = field flames for=4 radius=2 chance=50
+[power sunburst]
+name = Sunburst
+source = blaze 3
+delivery = burst
+range = 50
+radius = 6+0.5L
+exertion = 22
+cast = 0.35
+cooldown = 7
+effect = damage 26+4L fire ap
+effect = knock 14
+effect = status burning
+effect = structure 60+10L
+[power cloak_of_flame]
+name = Cloak of Flame
+source = blaze 2
+delivery = self
+target = self
+exertion = 10
+cast = 0
+cooldown = 2
+sustain = 3
+effect = status fire_shield
+[power wall_of_embers]
+name = Ember Trail
+source = blaze 2
+delivery = rain
+target = enemy
+ai = attack
+range = 35
+radius = 6
+count = 5+1L
+exertion = 14
+cooldown = 8
+effect = damage 8+1L fire
+effect = field flames for=8
+[power rocket_dash]
+name = Rocket Dash
+source = blaze 2
+delivery = charge
+range = 30
+exertion = 12
+cast = 0
+cooldown = 5
+effect = damage 20+3L fire
+effect = knock 18
+effect = status burning chance=60
+[power heat_drain]
+name = Snuff
+text = Steals every scrap of warmth.
+source = blaze 3
+delivery = touch
+range = 2
+exertion = 8
+cooldown = 5
+effect = damage 20+3L cold an
+effect = refresh 12 self
+effect = status chilled for=6
+[power living_bomb]
+name = Short Fuse
+source = blaze 4
+delivery = bolt
+range = 35
+exertion = 18
+cooldown = 9
+effect = damage 8 fire
+effect = status doomed
+[power nova_heart]
+name = Supernova Heart
+text = The big one. Save it.
+source = blaze 5
+delivery = nova
+radius = 14+1L
+exertion = 45
+cast = 0.7
+cooldown = 30
+charges = 1
+effect = damage 60+6L fire ap
+effect = knock 32
+effect = structure 260+30L
+effect = field flames for=8 radius=8
+[power killing_sun]
+name = Killing Sun
+source = blaze 6
+delivery = battlefield
+ai = control
+exertion = 40
+cast = 0.8
+cooldown = 60
+charges = 1
+effect = scene heatwave
+effect = scene meteor_shower for=12
+
+# ---------------------------------------------------------------- STORM
+[power static_bolt]
+name = Static Bolt
+source = storm 1
+delivery = beam
+range = 40
+exertion = 8
+cast = 0.1
+cooldown = 1.5
+effect = damage 16+3L shock ap
+effect = status charged
+[power forked_lightning]
+name = Forked Lightning
+source = storm 2
+delivery = chain
+range = 40
+radius = 9
+count = 4+1L
+exertion = 16
+cast = 0.2
+cooldown = 5
+effect = damage 20+3L shock ap
+effect = status stunned for=0.8 chance=25 save=might
+[power gale_punch]
+name = Gale Punch
+source = storm 1
+delivery = cone
+range = 16
+arc = 60
+ai = attack
+exertion = 9
+cast = 0.1
+cooldown = 4
+effect = damage 6+1L blunt
+effect = knock 20+2L
+[power thunderclap]
+name = Thunderclap
+source = storm 2
+delivery = nova
+radius = 9+1L
+exertion = 14
+cast = 0.1
+cooldown = 7
+effect = damage 12+2L sonic
+effect = status stunned for=1 save=might
+effect = knock 12
+[power tailwind]
+name = Tailwind
+source = storm 2
+delivery = nova
+target = ally
+radius = 15
+exertion = 12
+cooldown = 14
+effect = status hasted for=6+1L
+[power live_wire]
+name = Live Wire
+source = storm 2
+delivery = self
+target = self
+exertion = 8
+cast = 0
+cooldown = 2
+sustain = 3
+effect = status shock_shield
+[power updraft]
+name = Updraft
+source = storm 3
+delivery = burst
+range = 40
+radius = 6
+ai = attack
+exertion = 16
+cooldown = 9
+effect = damage 8+1L blunt
+effect = launch 24+2L
+[power ground_flyers]
+name = Downdraft
+text = What goes up.
+source = storm 3
+delivery = bolt
+range = 80
+speed = 150
+aim = 4
+ai = control
+exertion = 12
+cooldown = 7
+effect = status pinned_gravity for=4 only=flyer
+effect = damage 10+2L blunt only=flyer
+[power bolt_step]
+name = Bolt Step
+text = Travels as lightning. Arrives as trouble.
+source = storm 3
+delivery = nova
+range = 40
+radius = 4
+ai = escape
+exertion = 12
+cast = 0
+cooldown = 6
+effect = blink
+effect = damage 16+2L shock ap
+[power eye_of_storm]
+name = Eye of the Storm
+source = storm 5
+delivery = battlefield
+ai = control
+exertion = 38
+cast = 0.6
+cooldown = 60
+charges = 1
+effect = scene thunderstorm
+effect = scene downpour
+
+# ---------------------------------------------------------------- TIDE
+[power pressure_jet]
+name = Pressure Jet
+source = tide 1
+delivery = beam
+range = 30
+count = 3
+exertion = 8
+cast = 0.1
+cooldown = 2
+effect = damage 12+2L blunt
+effect = knock 14+1L
+effect = status soaked
+[power ice_shards]
+name = Ice Shards
+source = tide 1
+delivery = bolt
+count = 3
+range = 35
+speed = 55
+exertion = 9
+cast = 0.15
+cooldown = 2.5
+effect = damage 11+2L cold
+effect = status chilled
+[power flash_freeze]
+name = Flash Freeze
+source = tide 3
+delivery = burst
+range = 35
+radius = 5+0.5L
+ai = control
+exertion = 18
+cooldown = 9
+effect = damage 10+2L cold
+effect = status frozen for=3 save=might
+effect = field ice_sheet for=8
+[power tidal_wave]
+name = Breaker
+source = tide 3
+delivery = cone
+range = 24
+arc = 80
+exertion = 20
+cast = 0.3
+cooldown = 9
+effect = damage 16+3L blunt
+effect = knock 24+2L
+effect = status soaked
+effect = field water_pool radius=7
+effect = structure 50
+[power rime_armour]
+name = Rime Armour
+source = tide 2
+delivery = self
+target = self
+exertion = 10
+cast = 0
+cooldown = 2
+sustain = 2
+effect = status frost_shield
+[power flood_street]
+name = Burst Main
+source = tide 2
+delivery = burst
+range = 40
+radius = 6
+ai = control
+exertion = 10
+cooldown = 10
+effect = status soaked
+effect = field water_pool for=25 radius=7
+[power drown_grip]
+name = Drowning Grip
+source = tide 4
+delivery = touch
+range = 20
+ai = attack
+exertion = 16
+cooldown = 9
+effect = damage 20+3L blunt an not=gills,undead,machine
+effect = exert 30
+effect = status silenced for=3 save=might
+[power healing_rain]
+name = Healing Rain
+source = tide 3
+delivery = burst
+target = ally
+range = 30
+radius = 8
+exertion = 18
+cooldown = 10
+effect = heal 30+6L
+effect = cleanse fire,poison
+[power deep_gift]
+name = Gift of the Deep
+source = tide 2
+delivery = touch
+target = ally
+range = 10
+ai = never
+exertion = 6
+cooldown = 5
+effect = status gilled
+[power call_blizzard]
+name = Whiteout
+source = tide 5
+delivery = battlefield
+ai = control
+exertion = 36
+cast = 0.6
+cooldown = 60
+charges = 1
+effect = scene blizzard
+
+# ---------------------------------------------------------------- STONE
+[power rock_throw]
+name = Kerb Stone
+source = stone 1
+delivery = bolt
+range = 40
+speed = 35
+exertion = 8
+cast = 0.2
+cooldown = 2
+effect = damage 20+3L blunt
+effect = knock 14+1L
+effect = structure 30
+[power earthshaker]
+name = Earthshaker
+source = stone 2
+delivery = nova
+radius = 9+1L
+exertion = 16
+cast = 0.2
+cooldown = 7
+effect = damage 18+3L blunt not=flyer
+effect = launch 12 not=flyer
+effect = status staggered not=flyer
+effect = structure 90+10L
+[power stone_skin]
+name = Stone Skin
+source = stone 1
+delivery = self
+target = self
+exertion = 8
+cast = 0
+cooldown = 2
+sustain = 2
+effect = status stone_skin
+[power iron_body]
+name = Iron Body
+source = stone 3
+delivery = self
+target = self
+exertion = 12
+cast = 0
+cooldown = 2
+sustain = 3
+effect = status iron_skin
+[power fault_line]
+name = Fault Line
+source = stone 3
+delivery = beam
+range = 35
+radius = 2
+count = 12
+aim = 6
+exertion = 18
+cast = 0.3
+cooldown = 8
+effect = damage 24+3L blunt not=flyer
+effect = launch 16 not=flyer
+effect = structure 140+20L
+effect = field rubble
+[power stone_prison]
+name = Stone Prison
+source = stone 3
+delivery = bolt
+range = 30
+ai = control
+exertion = 14
+cooldown = 9
+effect = status petrified for=4+0.5L save=might
+[power heavy_hands]
+name = Heavy Hands
+text = Gravity is just the ground being possessive.
+source = stone 4
+delivery = burst
+range = 45
+radius = 6
+ai = control
+exertion = 20
+cooldown = 12
+effect = damage 10+2L blunt an
+effect = field gravity_well for=4+0.5L
+[power golem_call]
+name = Wake the Masonry
+source = stone 4
+delivery = self
+target = self
+ai = summon
+exertion = 22
+cast = 0.4
+cooldown = 20
+effect = summon rubble_golem 1+0.5L for=40
+[power mountain_drop]
+name = Mountain Drop
+text = Jump. Then stop jumping.
+source = stone 4
+delivery = nova
+range = 35
+radius = 7+1L
+ai = attack
+exertion = 24
+cast = 0.1
+cooldown = 11
+effect = blink
+effect = damage 36+4L blunt
+effect = knock 26
+effect = structure 180+20L
+[power tectonic_rage]
+name = Tectonic Rage
+source = stone 6
+delivery = battlefield
+ai = control
+exertion = 44
+cast = 0.8
+cooldown = 70
+charges = 1
+effect = scene quake_swarm

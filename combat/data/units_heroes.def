@@ -1,0 +1,383 @@
+# Headliners. All names and stories here are original to this game.
+# Speeds are in tenths of a metre per second (70 = 7 m/s).
+
+[unit base_human]
+name = Person
+body = humanoid
+hp = 10
+might = 10
+fight = 8
+evade = 9
+resolve = 9
+will = 10
+aim = 8
+speed = 55
+swim_speed = 12
+fly_speed = 0
+size = 3
+perceive = 10
+stealth = 10
+strain = 1
+toughness = 0
+height = 1.8
+radius = 0.35
+sight = 45
+value = 4
+
+[unit base_headliner : base_human]
+hp = 240
+might = 15
+fight = 14
+evade = 13
+armor = 3
+head_armor = 2
+hide = 3
+resolve = 16
+will = 14
+aim = 13
+speed = 75
+recover = 3
+strain = 0
+fly_speed = 260
+swim_speed = 30
+perceive = 14
+lead = 12
+charges = 3
+toughness = 25
+sight = 65
+value = 110
+weapons = hero_fists
+powers = help_up
+
+# ---------------------------------------------------------------- heroes
+[unit long_haul : base_headliner]
+name = Long Haul
+title = Dolores "Dee" Okafor
+lore = Dispatcher for a freight company until the night a meteor fragment went through the depot and she caught the roof. Still clocks in on Mondays. Believes every problem is a matter of weight and where to put it.
+flags = hero
+hp = 360
+might = 18
+fight = 14
+evade = 10
+traits = titanic_strength, dense_body, invulnerable, inspiring, healing_factor
+powers = haymaker, shoulder_charge, leap, second_wind
+bark = Lift with your legs.
+bark = I'm going to put you down now.
+value = 160
+
+[unit halcyon : base_headliner]
+stand_off = 22
+name = Halcyon
+title = Captain Ines Varela
+lore = A search-and-rescue pilot whose helicopter never landed. Something in the storm front learned her name, and now the weather asks before it acts.
+flags = hero
+storm = 5
+beacon = 1
+will = 16
+traits = flight, storm_proof, living_battery
+powers = static_bolt, forked_lightning, gale_punch, tailwind, updraft, eye_of_storm
+bark = Wind's picking up.
+value = 140
+
+[unit night_ledger : base_headliner]
+name = Night Ledger
+title = Identity unknown
+lore = Nobody in the underworld has seen the Ledger's face, but everyone has seen the book. It has names in it. Some are crossed out.
+flags = hero
+might = 17
+fight = 18
+evade = 17
+perceive = 18
+traits = martial_artist, danger_sense, shadow, daunting, iron_will, true_sight
+gear = weave_suit, cowl, grapple_rig, bo_staff, medkit
+powers = flurry, nerve_strike
+bark = Page forty-one. You.
+value = 130
+
+[unit quickstep : base_headliner]
+name = Quickstep
+title = Teo Marchetti
+lore = Won a regional dance final eleven minutes after it ended by being the only contestant who could go back. Cannot sit through a film. Has tried.
+flags = hero
+hp = 210
+traits = super_speed, momentum, afterimage_style, hot_headed, danger_sense, healing_factor
+powers = flurry, shoulder_charge, bullet_time
+bark = Already done. What's next?
+value = 120
+
+[unit mother_thicket : base_headliner]
+stand_off = 15
+name = Mother Thicket
+title = Dr Wren Adeyemi
+lore = Botanist. Spent nine years trying to save a wetland from a car park. Then the wetland started trying too.
+flags = hero
+wild = 5
+tide = 2
+will = 17
+traits = healing_factor, photosynthetic
+powers = thorn_volley, strangle_vine, rapid_healing, giant_growth, call_pack, dream_pollen, bramble_coat
+bark = The roots go deeper than your foundations.
+value = 140
+
+[unit paper_saint : base_headliner]
+stand_off = 18
+name = Paper Saint
+title = Emmanuel Roy
+lore = A night-shift nurse whose patients stopped dying when he was on the ward. He does not know why. He suspects it is a loan.
+flags = hero
+beacon = 6
+resolve = 20
+traits = inspiring, iron_will, wellspring
+powers = dawn_ray, mend, aegis, untouchable, back_on_your_feet, judgement, rallying_cry, golden_hour
+bark = Nobody else tonight.
+value = 145
+
+[unit tin_ambassador : base_headliner]
+stand_off = 30
+name = Tin Ambassador
+title = Unit 7, "Seven"
+lore = Built as a border drone, granted asylum by the nation it was built to watch. Takes diplomacy extremely seriously and carries nine missiles in case it fails.
+flags = hero
+machine = 5
+armor = 9
+head_armor = 8
+traits = android, flight, sharpshooter
+powers = repulse, micro_missiles, field_repair, drone_swarm, emp, overclock, orbital_lance
+bark = I would prefer to talk. I will also accept this.
+value = 150
+
+[unit gnat : base_headliner]
+name = Gnat
+title = Priya Lindqvist
+lore = Materials scientist, three centimetres tall on a good day. Hits like a dropped spanner because, as far as physics is concerned, she still weighs what she weighs.
+flags = hero
+wild = 3
+hp = 200
+evade = 16
+traits = flight, danger_sense, sharpshooter
+powers = tiny, shrink_ray, giant_growth, nerve_strike, flurry
+bark = Down here. No. Further down.
+value = 130
+
+[unit deepwater : base_headliner]
+name = Deepwater
+title = Kai Moana-Reyes
+lore = A salvage diver who was down for forty minutes on a twelve-minute tank. What came up keeps the accent and the sense of humour.
+flags = hero
+tide = 5
+might = 20
+traits = amphibious, super_strength, frozen_heart
+powers = pressure_jet, tidal_wave, rime_armour, flash_freeze, healing_rain, deep_gift
+bark = Tide's in.
+value = 145
+
+# ---------------------------------------------------------------- villains
+[unit the_actuary : base_headliner]
+stand_off = 22
+name = The Actuary
+title = Marguerite Vane
+lore = Calculated the exact date the world economy ends and decided to be early. Speaks softly. People do things.
+flags = villain
+psyche = 6
+will = 20
+traits = iron_will, focused_mind, tactician
+gear = crown_of_thought
+powers = mind_spike, domination, psychic_scream, mental_ward, telekinetic_throw, sleep_now, mind_link, city_wide_whisper
+bark = Statistically, you were going to lose.
+value = 160
+
+[unit cinder_king : base_headliner]
+stand_off = 10
+name = Cinder King
+title = Aurelio Pike
+lore = Ran the biggest arson-for-profit ring on the coast until he met a fire that wanted a partner. The crown is not jewellery. It will not come off.
+flags = villain
+blaze = 6
+hp = 290
+traits = burning_body, terrifying, weak_to_cold, wellspring
+powers = cinder_lance, furnace_breath, sunburst, cloak_of_flame, living_bomb, rocket_dash, nova_heart
+bark = Everything is fuel.
+value = 165
+
+[unit madame_ossuary : base_headliner]
+stand_off = 12
+name = Madame Ossuary
+title = Odile Casimir
+lore = Undertaker to the old families for a hundred and sixty years. Never advertises. Never loses a client, in the sense that they remain available.
+flags = villain
+grave = 6
+blood = 2
+traits = undead, terrifying
+powers = withering_touch, soul_siphon, raise_fallen, dread_visage, ghost_walk, plague_wind, last_breath, restless_night
+bark = You'll look so peaceful.
+value = 165
+
+[unit slagheap : base_headliner]
+name = Slagheap
+title = Bruno Kessler
+lore = Steelworker. The company said the vat was empty. He has been very slowly walking toward head office ever since, and nobody has found a way to make him stop.
+flags = villain
+stone = 4
+hp = 290
+might = 20
+evade = 7
+speed = 55
+size = 4
+height = 2.7
+radius = 0.8
+traits = titanic_strength, living_stone, slow, fury
+powers = earthshaker, rock_throw, haymaker, mountain_drop, heavy_hands
+bark = Where. Is. Management.
+value = 185
+
+[unit miss_direction : base_headliner]
+stand_off = 15
+name = Miss Direction
+title = Claims to be seven people
+lore = Stole a museum. Not from a museum. Police are still unsure where it was.
+flags = villain
+mirage = 6
+evade = 16
+traits = lucky, afterimage_style, danger_sense
+powers = phantom_blades, many_of_me, vanish, bewilder, dazzle, false_army, jinx, waking_dream
+bark = Was I ever standing there?
+value = 150
+
+[unit doctor_sunder : base_headliner]
+stand_off = 25
+name = Doctor Sunder
+title = Ilse Brandt-Okoro
+lore = Proved there is a door at the bottom of physics, and was laughed out of the conference. She went back with the door.
+flags = villain
+cosmos = 6
+traits = flight, cosmic_awareness, wellspring, haunted
+powers = star_bolt, null_ray, blink, singularity, mirror_field, unmake, freeze_moment, open_the_door
+bark = Peer review this.
+value = 175
+
+[unit red_duchess : base_headliner]
+name = The Red Duchess
+title = Title disputed
+lore = Owns every clinic in the lower wards. The treatment is free. That ought to have worried more people.
+flags = villain
+blood = 6
+fight = 17
+traits = blood_drinker, healing_factor, daunting
+powers = red_lash, transfusion, blood_price, puppet_veins, crimson_spear, leech_brood, blood_mire, red_moon
+bark = Waste not.
+value = 165
+
+[unit foreman : base_headliner]
+stand_off = 25
+name = The Foreman
+title = Gideon Strake
+lore = Defence contractor. Lost the contract, kept the prototypes. Arrives by lorry.
+flags = villain
+machine = 6
+armor = 12
+head_armor = 10
+traits = tactician, sharpshooter
+gear = exo_frame
+powers = repulse, sentry_drop, drone_swarm, hijack, emp, oil_slick, micro_missiles, uprising
+bark = You're on my site without a hard hat.
+value = 160
+
+# A villain with a second act: falls once, then stops pretending.
+[unit mister_lull : base_headliner]
+stand_off = 15
+name = Mister Lull
+title = Children's entertainer
+lore = Hosted a bedtime programme for thirty years. The set was never struck. Nobody remembers the studio having that many doors.
+flags = villain
+mirage = 4
+psyche = 4
+traits = otherworldly, iron_will
+powers = sleep_now, mind_spike, bewilder, phantom_blades
+second_form = lull_unmasked
+bark = Time for bed.
+value = 120
+[unit lull_unmasked : mister_lull]
+!second_form =
+stand_off = 0
+name = What Mister Lull Was
+hp = 520
+might = 34
+size = 6
+height = 6.5
+radius = 1.6
+flags = fearless
+!weapons =
+weapons = tentacles
+traits = terrifying
+powers = psychic_scream
+value = 160
+
+# ---------------------------------------------------------------- companions
+[unit biscuit : base_human]
+name = Biscuit
+title = Good dog
+lore = Sled dog, rescued from a research station whose staff were never found. Does not age. Will not enter rooms with mirrors.
+body = beast
+flags = hero, animal
+hp = 110
+might = 15
+fight = 14
+evade = 14
+resolve = 20
+speed = 130
+size = 2
+height = 0.8
+radius = 0.4
+perceive = 20
+weapons = fangs
+traits = loyal, danger_sense, healing_factor
+value = 50
+bark = (a very serious bark)
+[unit pocket : base_human]
+name = Pocket
+title = Assistant drone
+lore = Built from a desk lamp and an apology.
+body = drone
+flags = hero, machine, flyer
+hp = 60
+armor = 4
+evade = 17
+size = 1
+height = 0.4
+radius = 0.25
+fly_speed = 160
+machine = 2
+weapons = drone_laser
+traits = loyal
+powers = field_repair, repulse
+value = 40
+[unit kid_gloves : base_headliner]
+name = Kid Gloves
+title = Sam Osei, seventeen
+lore = Won a contest to shadow a hero for a day. That was fourteen months ago. Everyone has stopped mentioning it.
+flags = hero
+hp = 170
+might = 16
+traits = super_strength, protective, leaper
+powers = haymaker, second_wind
+value = 70
+bark = I'm helping!
+[unit old_growth : base_human]
+name = Old Growth
+title = Walks when it has to
+lore = The oldest tree in the county park. It owed somebody a favour.
+flags = hero, construct
+hp = 380
+might = 30
+hide = 10
+fight = 11
+evade = 4
+speed = 40
+size = 6
+height = 7
+radius = 1.3
+wild = 2
+weapons = giant_fists
+traits = loyal, photosynthetic, weak_to_fire, dense_body
+powers = strangle_vine, ground_slam
+value = 110
