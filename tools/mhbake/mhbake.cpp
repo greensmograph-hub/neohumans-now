@@ -117,6 +117,17 @@ static Mesh simplify(Mesh m, int target) {
     heap.pop();
     const size_t a = size_t(e.a), b = size_t(e.b);
     if (deadV[a] || deadV[b] || ver[a] != e.va || ver[b] != e.vb) continue;
+    // Two corners may only merge if the triangles between them are all they share. Anything else
+    // pinches the skin shut, and a pinched limb costs nothing to remove.
+    std::set<int> around[2];
+    int between = 0, both = 0;
+    for (int s = 0; s < 2; s++) for (int ti : tris[s ? b : a]) {
+      bool withA = false, withB = false;
+      for (int k = 0; k < 3; k++) { const int c = corner(m.t[size_t(ti)], k); withA |= c == e.a; withB |= c == e.b; if (c != e.a && c != e.b) around[s].insert(c); }
+      between += !s && withA && withB;
+    }
+    for (int c : around[0]) both += int(around[1].count(c));
+    if (both != between) continue;
     bool flips = false;
     for (size_t s : {a, b}) for (int ti : tris[s]) {
       IVec3 t = m.t[size_t(ti)];
@@ -286,6 +297,9 @@ int main(int argc, char** argv) {
     f.write(reinterpret_cast<const char*>(body.joints), sizeof body.joints);
     f.write(reinterpret_cast<const char*>(body.vertices.data()), long(nv * sizeof(BodyVertex)));
     f.write(reinterpret_cast<const char*>(body.indices.data()), long(ni * 2));
-    std::printf("%s: %u vertices, %u triangles, %.2f m tall\n", path.c_str(), nv, ni / 3, double(top));
+    float area = 0;
+    for (auto& t : small.t) area += length(cross(small.v[size_t(t.y)] - small.v[size_t(t.x)], small.v[size_t(t.z)] - small.v[size_t(t.x)])) * .5f;
+    std::printf("%s: %u vertices, %u triangles, %.2f m tall, %.2f m2 of skin\n", path.c_str(), nv, ni / 3, double(top), double(area));
+    if (area < 1) { std::fprintf(stderr, "%s came out with holes in it\n", r.name); return 1; }
   }
 }
