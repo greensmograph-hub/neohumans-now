@@ -11,7 +11,7 @@ class QuickMenu {
   QuickMenu(const Defs& defs, const Bestiary& book, uint32_t seed);
   void refresh(const Bestiary& book, const DataBlock* lab);
   Result frame(Renderer& r, Looks& looks, const InputState& in, float dt, int w, int h);
-  Result key(Key k);
+  Result key(Key k, bool coarse=false);
   const std::vector<UnitDef>& squad() const { return players_; }
   const std::vector<UnitDef>& foes() const { return enemies_; }
  private:
@@ -25,6 +25,8 @@ class QuickMenu {
   void choose(int tab, int row);
   UnitDef randomHero();
   void add(bool enemy);
+  float nativeHeight(const UnitDef& unit) const;
+  void resize(UnitDef& unit, int steps);
   void preview(Renderer& r, Looks& looks, int w, int h, float scale);
 };
 }

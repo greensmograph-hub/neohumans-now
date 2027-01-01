@@ -83,3 +83,36 @@ TEST(quick_skirmish_only_selected_enemies) {
   g->tick();
   CHECK(g->outcome==Outcome::Won && g->units.size()==4);
 }
+
+TEST(quick_heights_are_per_slot_and_drive_simulation) {
+  TestRoster r;
+  QuickMenu menu(r.defs,r.book,7);
+  for (Key k : {Key::C,Key::X,Key::Tab,Key::Tab}) menu.key(k);
+  for(int i=0;i<30;i++) menu.key(Key::Minus,true);
+  menu.key(Key::A);
+  for(int i=0;i<30;i++) menu.key(Key::Equals,true);
+  menu.key(Key::K);
+  menu.key(Key::E);
+  menu.key(Key::Num0);
+  menu.key(Key::A);
+  auto small=menu.squad().front(), large=menu.foes().front();
+  CHECK(small.height==.5f && large.height==24.f);
+  CHECK(small.look.values==large.look.values);
+  CHECK(menu.squad().back().height==r.defs.units.at(large.id).height);
+  menu.key(Key::Minus);
+  menu.key(Key::Equals);
+  menu.key(Key::E);
+  CHECK(menu.foes().back().height==menu.squad().back().height);
+  r.defs.units["small"]=small;
+  r.defs.units["large"]=large;
+  auto g=r.game();
+  g->startSkirmish({"small"},{"large"});
+  auto& a=g->units[0];
+  auto& b=g->units[1];
+  CHECK(a.height==.5f && b.height==24.f);
+  CHECK(b.scale.mass>a.scale.mass && b.radius()>a.radius());
+  CHECK(b.scale.stride>a.scale.stride && b.scale.trample>a.height);
+  CHECK(a.scale.usesPaths && !b.scale.usesPaths);
+  g->tick();
+  CHECK(std::isfinite(length(a.pos)) && std::isfinite(length(b.pos)));
+}

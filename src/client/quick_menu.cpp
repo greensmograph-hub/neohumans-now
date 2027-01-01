@@ -1,8 +1,16 @@
 #include "client/quick_menu.h"
 #include "client/figure.h"
 #include <functional>
+#include <cstdio>
 
 namespace neo {
+namespace {
+std::string metres(float height) {
+  char buf[24];
+  std::snprintf(buf,sizeof buf,"%.2f m",double(height));
+  return buf;
+}
+}
 
 QuickMenu::QuickMenu(const Defs& defs, const Bestiary& book, uint32_t seed) : rng_(seed) {
   for (auto& [id,d] : defs.units) {
@@ -83,7 +91,20 @@ void QuickMenu::add(bool enemy) {
   notice_.clear();
 }
 
-QuickMenu::Result QuickMenu::key(Key k) {
+// Picks retain their source id until deployment, including remixed heroes and kits.
+float QuickMenu::nativeHeight(const UnitDef& unit) const {
+  for (int i : {0,1}) for (auto& d : lists_[i]) if (d.id==unit.id) return d.height;
+  return unit.height;
+}
+
+void QuickMenu::resize(UnitDef& unit, int steps) {
+  // Integer centimetres preserve roster heights such as 1.82 m across repeated edits.
+  int cm=int(std::round(unit.height*100));
+  unit.height=steps ? std::clamp(cm+10*steps,50,2400)/100.f : nativeHeight(unit);
+  notice_.clear();
+}
+
+QuickMenu::Result QuickMenu::key(Key k, bool coarse) {
   switch (k) {
     case Key::F2: case Key::Escape: return Back;
     case Key::Enter:
@@ -92,8 +113,17 @@ QuickMenu::Result QuickMenu::key(Key k) {
       break;
     case Key::Tab: choose((tab_+1)%(lists_[3].empty()?3:4),0); break;
     case Key::Up: case Key::Down: choose(tab_,std::max(row_,k==Key::Up?0:-1)+(k==Key::Up?-1:1)); break;
+    case Key::Minus: resize(pick_,coarse?-10:-1); break;
+    case Key::Equals: resize(pick_,coarse?10:1); break;
+    case Key::Num0: resize(pick_,0); break;
     case Key::K:
-      if (tab_>=2) { kit_=(kit_+1)%int(lists_[0].size()); choose(tab_,row_); }
+      if (tab_>=2) {
+        float height=pick_.height;
+        bool customized=height!=nativeHeight(pick_);
+        kit_=(kit_+1)%int(lists_[0].size());
+        choose(tab_,row_);
+        if (customized) pick_.height=height;
+      }
       break;
     case Key::R: pick_=randomHero(); tab_=0; row_=-1; notice_.clear(); break;
     case Key::A: add(false); break;
@@ -119,8 +149,10 @@ void QuickMenu::preview(Renderer& r, Looks& looks, int w, int h, float scale) {
   Look look=looks.closeUp(r,pick_.body,pick_.look);
   auto& rig=*look.rig;
   Unit u;
-  u.scale=scaleFor(1.8f);
-  float size=1.8f/rig.baseHeight;
+  u.height=pick_.height;
+  u.scale=scaleFor(u.height,pick_.density);
+  // Fit giants to the same stage, leaving the 1.8 m reference bar at true relative scale.
+  float size=1.8f*std::min(1.f,u.height/1.8f)/rig.baseHeight;
   Mat4 bones[kBones];
   poseToMatrices(targetPose(u,time_),rig.joints,rig.body>=0?rig.align:nullptr,
                  makeTransform({0,100,0},{},{size,size,size}),bones);
@@ -137,7 +169,7 @@ void QuickMenu::preview(Renderer& r, Looks& looks, int w, int h, float scale) {
 
 QuickMenu::Result QuickMenu::frame(Renderer& r, Looks& looks, const InputState& in, float dt, int w, int h) {
   for (auto& e : in.events) if (e.type==InputEvent::KeyDown) {
-    auto result=key(e.key);
+    auto result=key(e.key,e.shift);
     if(result!=Editing) return result;
   }
   time_+=std::min(dt,.08f);
@@ -159,6 +191,17 @@ QuickMenu::Result QuickMenu::frame(Renderer& r, Looks& looks, const InputState& 
   };
   Result result=Editing;
   auto bind=[&](Key k){ return [&,k]{ result=key(k); }; };
+  auto heightControl=[&](float x,float y,float width,UnitDef& unit,Color color) {
+    const int step=in.down[int(Key::Shift)]?10:1;
+    float mx=(in.mouseX-ox)/s, my=(in.mouseY-oy)/s;
+    if (mx>=x && mx<x+width && my>=y && my<y+34) {
+      for (auto& event : in.events) if (event.type==InputEvent::Wheel && event.y!=0)
+        resize(unit,(event.shift?10:1)*(event.y>0?1:-1));
+    }
+    button(x,y,30,34,"-",line,white,[&,step]{resize(unit,-step);});
+    button(x+31,y,width-62,34,metres(unit.height),panel,color,[&]{resize(unit,0);});
+    button(x+width-30,y,30,34,"+",line,white,[&,step]{resize(unit,step);});
+  };
   box(-ox/s,-oy/s,410+ox/s,h/s,ink);
   box(870,-oy/s,410+ox/s,h/s,ink);
   box(410,-oy/s,460,98+oy/s,ink);
@@ -183,11 +226,19 @@ QuickMenu::Result QuickMenu::frame(Renderer& r, Looks& looks, const InputState& 
   };
   centre(22,2.6f,pick_.name,white);
   centre(62,1.8f,pick_.role+"   /   "+std::to_string(int(pick_.health))+" HP",dim);
+  float ref=281.f*std::min(1.f,1.8f/pick_.height);
+  box(433,444-ref,2,ref,dim);
+  box(433,444-ref,10,2,dim);
+  box(433,444,10,2,dim);
+  text(433,424-ref,1.5f,"1.8 m",white);
   if(tab_>=2) button(450,475,380,35,"K   Kit: "+lists_[0][kit_].name,line,yellow,bind(Key::K));
   else centre(486,1.8f,"Basic attack   "+pick_.basic,dim);
   for (int i=0;i<int(pick_.powers.size());i++)
     text(495,521+i*20.f,1.8f,std::string(1,"QWER"[i])+"   "+pick_.powers[i],white);
-  centre(609,1.6f,notice_.empty()?"Pick a side for this unit":notice_,notice_.empty()?dim:yellow);
+  text(450,597,1.8f,"HEIGHT",dim);
+  heightControl(548,586,184,pick_,yellow);
+  button(744,586,86,34,"Reset",line,white,bind(Key::Num0));
+  centre(629,1.4f,notice_.empty()?"Click or scroll 0.1 m   /   Shift for 1 m":notice_,notice_.empty()?dim:yellow);
   button(428,651,205,44,"A  + Squad",mint,ink,bind(Key::A));
   button(647,651,205,44,"E  + Enemy",coral,ink,bind(Key::E));
   auto team=[&](bool enemy) {
@@ -204,19 +255,20 @@ QuickMenu::Result QuickMenu::frame(Renderer& r, Looks& looks, const InputState& 
         text(909,top+10,1.7f,"-",dim);
         continue;
       }
-      button(896,top,360,34,"",line,white,[this,i,enemy]{
+      box(896,top,184,34,panel);
+      heightControl(1082,top,142,list[i],color);
+      button(1226,top,30,34,"x",panel,dim,[this,i,enemy]{
         auto& entries=enemy?enemies_:players_;
         entries.erase(entries.begin()+i);
         notice_.clear();
       });
-      text(908,top+10,1.7f,std::to_string(i+1),color);
-      text(930,top+10,1.7f,list[i].name,white);
-      text(1220-Renderer::textWidth(list[i].role,1.4f),top+12,1.4f,list[i].role,dim);
-      text(1234,top+10,1.7f,"x",color);
+      text(904,top+10,1.7f,std::to_string(i+1),color);
+      text(924,top+4,std::min(1.6f,150.f/Renderer::textWidth(list[i].name,1)),list[i].name,white);
+      text(924,top+20,1.25f,list[i].role,dim);
     }
   };
   team(false); team(true);
-  text(896,610,1.5f,"Click a row to remove it",dim);
+  text(896,610,1.5f,"Click height to reset   /   x removes",dim);
   button(896,651,360,44,enemies_.empty()?"Enter   Practice":"Enter   Start battle",players_.empty()?panel:yellow,ink,bind(Key::Enter));
   r.flushUi();
   if (click) click();
