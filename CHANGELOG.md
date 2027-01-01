@@ -2,7 +2,7 @@
 
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 
-## 0.2.1 (not handed out yet)
+## 0.2.1 (2027-01-01)
 
 - A game speed setting, from 30% to 150%: press - or + over the map, or the comma and full stop keys. The game
   remembers it (from Claude)

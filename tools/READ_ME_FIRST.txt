@@ -18,6 +18,8 @@ throw it.
 
 Press H in a battle for the controls.
 Press P to see the frame rate. F4 changes the picture quality.
+The - and + buttons over the map (or the comma and full stop keys) change the
+game speed.
 The Speed test button on the menu runs three short fights and shows one result
 to read out.
 Press U to mute the sound, [ and ] for the volume.
