@@ -24,11 +24,11 @@ void Game::startMission(const std::vector<std::string>& heroes) {
   };
   // One patrol walks the street to the heroes' north, the others hold the bank.
   patrol({"thug", "thug", "gunner"}, {{Layout::streetX[1] - 1, 0, 100}, {Layout::streetX[1] - 1, 0, 76}});
-  patrol({"thug", "gunner"}, {{96, 0, Layout::streetZ[2]}, {118, 0, Layout::streetZ[2]}});
-  patrol({"gunner", "gunner", "thug"}, {{Layout::streetX[2], 0, 104}, {Layout::streetX[2], 0, 72}});
-  group(bank + Vec3{-8, 0, 0}, {"gunner", "thug", "rocketeer", "thug"}, 0);
-  group(bank + Vec3{8, 0, 0}, {"gunner", "thug", "gunner", "enforcer"}, 0);
-  group(bank + Vec3{0, 0, -6}, {"enforcer", "rocketeer", "thug"}, 0);
+  patrol({"thug", "gunner", "thug", "thug"}, {{96, 0, Layout::streetZ[2]}, {118, 0, Layout::streetZ[2]}});
+  patrol({"gunner", "gunner", "thug", "rocketeer"}, {{Layout::streetX[2], 0, 104}, {Layout::streetX[2], 0, 72}});
+  group(bank + Vec3{-8, 0, 0}, {"gunner", "thug", "rocketeer", "thug", "thug", "gunner", "thug"}, 0);
+  group(bank + Vec3{8, 0, 0}, {"gunner", "thug", "gunner", "enforcer", "thug", "thug", "gunner"}, 0);
+  group(bank + Vec3{0, 0, -6}, {"enforcer", "rocketeer", "thug", "enforcer", "gunner", "rocketeer"}, 0);
 
   for (int i = 0; i < 26; i++) {
     const int s = rng.range(0, 3);
@@ -54,7 +54,8 @@ void Game::tickMission() {
     // It was waiting in the warehouse, and it does not use the door.
     UnitId id = spawn("scrapjack", Team::Villains, {190, 0, 80}, -kPi / 2);
     wake(id);
-    for (int i = 0; i < 4; i++) wake(spawn(i % 2 ? "gunner" : "thug", Team::Villains, {172, 0, 100 + float(i) * 2}, -kPi / 2));
+    static const char* const crew[] = {"thug", "gunner", "enforcer", "rocketeer"};
+    for (int i = 0; i < 12; i++) wake(spawn(crew[i % 4], Team::Villains, {172 + float(i / 6) * 2.5f, 0, 94 + float(i % 6) * 2.4f}, -kPi / 2));
     objective = "Scrap the Syndicate's war machine";
     emit({Fx::Message, {}, {}, 1, {}, "SCRAPJACK IS LOOSE"});
   } else if (stage == 1 && villains == 0) {

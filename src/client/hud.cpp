@@ -231,8 +231,8 @@ void Client::drawHud() {
     for (int i = 0; i < 4; i++) {
       const PowerDef* p = g.slotPower(*a, i);
       if (!p) continue;
-      const float w = pw * 1.25f, cd = g.rules->cooldownLeft(a->combat, p->id), e = g.vitals(*a).energy;
-      const bool ready = cd <= 0 && e >= p->cost;
+      const float w = pw * 1.25f, cd = g.rules->cooldownLeft(a->combat, *p), e = g.vitals(*a).energy;
+      const bool ready = g.rules->canUse(a->combat, *p);
       panel(px, py, w, ph);
       if (cd > 0) r_->rect(px, py, w * clamp01(cd / p->cooldown), ph, rgb(0x000000, 130));
       r_->rect(px + 3 * u, py + 4 * u, 16 * u, 16 * u, mix(p->color, rgb(0x101010), ready ? .35f : .75f));

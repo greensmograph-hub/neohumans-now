@@ -76,6 +76,7 @@ class World {
 
   // Breaks voxels and digs the ground. Does not touch props or units: the game does that.
   BlastResult blast(Vec3 centre, float radius, float force);
+  BlastResult gust(Vec3 center, float radius, float force);   // breaks walls without burning or digging
   BlastResult carve(Vec3 feet, float radius, float height, float maxStrength);
   // Checks one queued building for collapse. Call once a tick.
   std::vector<LoosePiece> updateStructures();

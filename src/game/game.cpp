@@ -7,29 +7,49 @@ Game::Game(const Defs& d, std::unique_ptr<CombatRules> r, uint32_t seed) : defs(
   units.reserve(512);  // references to units stay valid while others spawn
 }
 
-UnitId Game::spawn(const std::string& defId, Team team, Vec3 pos, float yaw) {
+UnitId Game::spawn(const std::string& defId, Team team, Vec3 pos, float yaw, CombatId combat) {
   const UnitDef* d = defs.find(defId);
+  if (auto i = summoned_.find(defId); !d && i != summoned_.end()) d = &i->second;
   if (!d || units.size() >= 512) return -1;
   Unit u;
   u.id = UnitId(units.size());
   u.def = d;
   u.team = team;
   setHeight(u, d->height);
-  CombatStats s;
-  s.health = d->health; s.energy = d->energy; s.armor = d->armor; s.regen = d->regen; s.mass = u.scale.mass; s.powers = d->powers;
-  u.combat = rules->add(s);
   if (u.scale.usesPaths && !d->flies) pos = world.nav.nearestWalkable(pos, u.radius());
   pos.y = world.floorHeight(pos.x, kCityLevel + .5f, pos.z);
   u.pos = u.prevPos = u.home = pos;
   u.yaw = u.prevYaw = u.homeYaw = yaw;
   u.think = rng.unit() * .4f;
+  u.combat = combat >= 0 ? combat : rules->add({d->rules, int(team), pos});
+  u.vitals = rules->vitals(u.combat);
   units.push_back(std::move(u));
   return units.back().id;
 }
 
 void Game::setHeight(Unit& u, float h) { u.height = h; u.scale = scaleFor(h, u.def->density); }
 
-const PowerDef* Game::slotPower(const Unit& u, int slot) const { return slot >= 0 && slot < int(u.def->powers.size()) ? rules->power(u.def->powers[size_t(slot)]) : nullptr; }
+const PowerDef* Game::slotPower(const Unit& u, int slot) const {
+  if (slot < 0 || slot >= kPowerSlots) return nullptr;
+  if (u.def->powers.empty()) return rules->arsenal(u.combat, slot);
+  return slot < int(u.def->powers.size()) ? rules->power(u.def->powers[size_t(slot)]) : nullptr;
+}
+const PowerDef* Game::basicPower(const Unit& u) const { return u.def->basic.empty() ? rules->arsenal(u.combat, -1) : rules->power(u.def->basic); }
+
+void Game::tellRules() {
+  for (auto& u : units) {
+    if (!u.active || u.down) continue;
+    const float depth = u.move == Move::Water ? world.waterDepth(u.pos.x, u.pos.z) : std::clamp(kWaterLevel - u.pos.y, 0.f, u.height * .5f);
+    rules->place(u.combat, u.pos, u.yaw, u.move == Move::Air || (u.def->flies && u.move == Move::Dash), false, depth);
+  }
+  rules->tick();
+  for (auto& u : units) {
+    if (!u.active) continue;
+    u.vitals = rules->vitals(u.combat);
+    if (const float h = u.def->height * u.vitals.size; !u.down && std::fabs(h - u.height) > .01f) setHeight(u, approach(u.height, h, std::max(u.def->height, h) * 2.5f * kTick));
+    if (Team(u.vitals.team) != u.team) { u.team = Team(u.vitals.team); u.orders.clear(); u.path.clear(); u.target = -1; u.alert = Alert::Fighting; u.lastSeen = u.pos; }
+  }
+}
 
 void Game::command(const Command& c) {
   // Spread a group order out so that everyone does not aim for one spot.
@@ -54,7 +74,7 @@ void Game::command(const Command& c) {
         Order o = c.order;
         if (spread) { float gap = std::max(1.6f, u->radius() * 2.6f); int row = k / 4, col = k % 4; o.pos += side * ((float(col) - float(std::min(n, 4) - 1) * .5f) * gap) - fwd * (float(row) * gap); }
         k++;
-        if (!c.queue) { u->orders.clear(); u->path.clear(); u->stuck = 0; if (!u->pending || u->pendingIn > .1f) u->pending = nullptr; }
+        if (!c.queue) { u->orders.clear(); u->path.clear(); u->stuck = 0; u->repathIn = 0; if (!u->pending || u->pendingIn > .1f) u->pending = nullptr; }
         u->held = false;
         u->orders.push_back(o);
         // Act in this very tick rather than waiting for the next thought.
@@ -68,8 +88,8 @@ void Game::command(const Command& c) {
 void Game::tick() {
   tickCount++;
   time += kTick;
-  pathsThisTick_ = 0;
-  rules->tick(kTick);
+  pathsThisTick_ = wakesThisTick_ = 0;
+  tellRules();
   for (size_t i = 0; i < units.size(); i++) {
     Unit& u = units[i];
     if (!u.active) continue;
@@ -81,6 +101,7 @@ void Game::tick() {
     if (!u.down) { perceive(u); think(u); }
     if (u.pending && !u.down && (u.pendingIn -= kTick) <= 0) releasePower(u);
     moveUnit(u);
+    disturb(u);
   }
   separate();
   tickStorms();
@@ -104,7 +125,7 @@ void Game::tick() {
 uint64_t Game::checksum() const {
   uint64_t h = world.voxels.checksum();
   auto add = [&](float v) { h = (h ^ uint64_t(int64_t(std::lround(v * 1000)))) * 1099511628211ull; };
-  for (auto& u : units) { add(u.pos.x); add(u.pos.y); add(u.pos.z); add(u.yaw); add(rules->vitals(u.combat).health); }
+  for (auto& u : units) { add(u.pos.x); add(u.pos.y); add(u.pos.z); add(u.yaw); add(u.vitals.health); }
   return h;
 }
 

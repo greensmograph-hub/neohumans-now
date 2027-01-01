@@ -25,7 +25,6 @@ Defs loadDefs(const std::vector<DataBlock>& data, std::vector<std::string>& erro
     u.flySpeed = b.num("fly_speed", u.flySpeed); u.flyAccel = b.num("fly_accel", u.flyAccel); u.flyTurn = b.num("fly_turn", u.flyTurn); u.cruise = b.num("cruise", u.cruise);
     u.swims = b.flag("swims", u.swims); u.swimSpeed = b.num("swim_speed", u.swimSpeed);
     u.sight = b.num("sight", u.sight); u.sightAngle = b.num("sight_angle", u.sightAngle);
-    u.health = b.num("health", u.health); u.energy = b.num("energy", u.energy); u.armor = b.num("armor", u.armor); u.regen = b.num("regen", u.regen);
     u.rules = b.str("rules", u.rules);
     u.basic = b.str("basic", u.basic);
     if (b.find("powers")) u.powers = b.list("powers");
@@ -34,7 +33,7 @@ Defs loadDefs(const std::vector<DataBlock>& data, std::vector<std::string>& erro
     for (auto& kv : b.values) { bool found = false; for (auto& o : look.values) if (o.first == kv.first) { o.second = kv.second; found = true; } if (!found) look.values.push_back(kv); }
     look.id = b.id;
     u.look = look;
-    if (u.height <= 0 || u.basic.empty()) errors.push_back(b.where + ": a unit needs a height above 0 and a basic attack");
+    if (u.height <= 0 || u.rules.empty()) errors.push_back(b.where + ": a unit needs a height above 0 and a rules unit");
     d.units[u.id] = u;
   }
   return d;

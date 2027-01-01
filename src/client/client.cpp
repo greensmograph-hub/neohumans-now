@@ -12,6 +12,7 @@ bool Client::init(Renderer& r, const std::string& assets, std::string& error) {
   std::string probe;
   const std::string rules = readFile(assets + "/combat/00_rules.def", probe) ? assets + "/combat" : assets + "/../combat/data";
   combatData_.addFolder(rules);
+  combatData_.addFile(assets + "/data/battle.def");
   if (!combatData_.link()) errors.insert(errors.end(), combatData_.errors().begin(), combatData_.errors().end());
   if (!looks_.load(r, assets, error)) return false;
   if (!errors.empty()) { error = errors[0]; return false; }
@@ -26,7 +27,7 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   views_.clear();
   popups_.clear();
   fx_.clear();
-  game_ = std::make_unique<Game>(defs_, makePlaceholderRules(powerData_, seed, errors), seed);
+  game_ = std::make_unique<Game>(defs_, makeRules(combatData_, powerData_, seed, errors), seed);
   game_->startMission(heroes_);
   World& w = game_->world;
   r_->setTerrain(w.heights(), kTerrainN, kTerrainStep, w.groundTypes(), kGroundN, kWaterLevel);
@@ -105,9 +106,20 @@ void Client::takeFx() {
       case Fx::Wave: fx_.ring(f.pos + Vec3{0, .2f, 0}, f.size, f.color, .38f, f.to); fx_.play("wind", f.pos, std::min(f.size * .4f, 4.f), {0, 1, 0}, f.color); if (f.text == "lightning") for (int i = 0; i < 7; i++) fx_.lightning(f.pos + Vec3{0, 1.2f, 0}, f.pos + yawDir((length(f.to) > .1f ? dirYaw(f.to) : 0) + (float(i) - 3) * .28f) * f.size + Vec3{0, .8f, 0}, f.color, .25f); shake_ = std::max(shake_, .4f * near); break;
       case Fx::Ring: fx_.ring(f.pos + Vec3{0, .15f, 0}, f.size, f.color, .5f); break;
       case Fx::Footfall: fx_.play("footfall", f.pos, f.size * .5f); shake_ = std::max(shake_, std::min(.04f * f.size, .55f) * near); break;
+      case Fx::Gust: fx_.play("gust", f.pos, std::min(f.size * .4f, 5.f), f.to); break;
       case Fx::Splash: fx_.play("splash", f.pos, f.size); break;
       case Fx::Shout: if (popups_.size() < 24) { Popup p{f.pos, f.text, f.color, f.size}; p.comic = true; p.life = .85f; p.tilt = (hash2f(int(f.pos.x * 9), int(time_ * 60)) - .3f) * .9f; popups_.push_back(p); } break;
       case Fx::Damage: if (f.size >= 3 && popups_.size() < 40) { Popup p{f.pos, std::to_string(int(f.size + .5f)), f.color, f.size > 30 ? 1.5f : 1.f}; p.life = .6f; p.drift = {(hash2f(int(f.size * 17), int(time_ * 90)) - .5f) * 40, -46}; popups_.push_back(p); } break;
+      case Fx::Miss: case Fx::Status: case Fx::Note: {
+        // Small words over heads: always for the team and bosses, otherwise only the important ones.
+        const Unit* who = game_->unit(f.unit);
+        if (popups_.size() >= 30 || !who || (f.type != Fx::Note && who->team != Team::Heroes && !who->def->boss)) break;
+        if (f.type == Fx::Miss && hash2f(f.unit, int(time_ * 60)) < .6f) break;
+        Popup p{f.pos, f.text, f.color, f.type == Fx::Note ? 1.1f : .9f};
+        p.life = f.type == Fx::Note ? 1.1f : .7f; p.drift = {0, -50};
+        popups_.push_back(p);
+        break;
+      }
       case Fx::Heal: fx_.play("heal", f.pos, 2, {0, 1, 0}, f.color); break;
       case Fx::Down: if (const Unit* u = game_->unit(f.unit); u && u->team == Team::Heroes) message(f.text + " IS DOWN"); break;
       case Fx::Dashed: fx_.play("whoosh", f.pos, f.size * 1.4f); fx_.ring(f.pos + Vec3{0, .1f, 0}, f.size * 1.6f, f.color, .25f); break;
@@ -248,7 +260,7 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
   if (vit.stunned) glow = withAlpha(rgb(0x90c8ff), .5f);
   if (vit.burning) glow = withAlpha(rgb(0xff8030), .55f);
   if (vit.shielded) glow = withAlpha(rgb(0x70c8ff), .6f + .2f * std::sin(time_ * 8));
-  if (u.pending && u.pending->damage > 20) glow = withAlpha(u.pending->color, .8f);
+  if (u.pending && u.pending->heavy) glow = withAlpha(u.pending->color, .8f);
   const bool chosen = std::find(selected_.begin(), selected_.end(), u.id) != selected_.end();
   const Color sil = u.down ? rgb(0, 0) : u.team == Team::Heroes ? withAlpha(chosen ? rgb(0xffe070) : rgb(0x70d8ff), 1) : u.team == Team::Civilians ? rgb(0, 0) : withAlpha(rgb(0xff5040), u.alert == Alert::Fighting ? 1.f : 0.f);
   const float flash = u.hitFlash * .7f;

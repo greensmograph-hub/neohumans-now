@@ -1,0 +1,331 @@
+# The cast of The Bank Job in the language of the combat rules (combat/docs). Loaded after
+# combat/data, so anything defined there can be used or inherited here.
+# How these move and look is in powers.txt and units.txt.
+
+# ---------------------------------------------------------------- basic attacks
+[weapon sun_bolt]
+name = Sun Bolt
+damage = 20
+element = radiant
+range = 26
+blast = 1.2
+rate = 0.55
+aim = 4
+hands = 0
+knock = 14
+strain = 1
+[weapon monday_fists]
+name = Haymaker
+damage = 10
+fight = 3
+rate = 0.42
+hands = 0
+reach = 1.3
+knock = 10
+[weapon flurry_fists]
+name = Flurry
+damage = 7
+fight = 4
+rate = 0.2
+hands = 0
+reach = 1.1
+knock = 18
+[weapon arc_bolt]
+name = Arc Bolt
+damage = 17
+element = shock
+range = 24
+rate = 0.45
+aim = 4
+hands = 0
+knock = 10
+strain = 1
+effect = status charged
+[weapon scrap_claw]
+name = Claw Swipe
+damage = 4
+fight = 4
+rate = 0.9
+hands = 0
+reach = 2.5
+knock = 20
+[weapon brine_claws]
+name = Swat
+damage = 0
+fight = 5
+element = blunt
+rate = 1.2
+hands = 0
+reach = 5
+knock = 50
+
+# ---------------------------------------------------------------- Skylance
+[power lance_beam]
+name = Lance Beam
+delivery = beam
+range = 42
+count = 12
+aim = 4
+exertion = 22
+cooldown = 5
+effect = damage 52 radiant ap
+effect = knock 24
+effect = status burning for=3 chance=50
+[power dive_strike]
+name = Dive Strike
+delivery = charge
+range = 26
+exertion = 12
+cooldown = 4
+effect = damage 36 blunt
+effect = knock 28
+[power starburst]
+name = Starburst
+delivery = burst
+range = 34
+radius = 5
+exertion = 30
+cooldown = 9
+effect = damage 58 radiant ap
+effect = knock 30
+effect = status blinded for=2 save=evade
+effect = field flames for=4 radius=2.5
+
+# ---------------------------------------------------------------- Big Monday
+[power car_toss]
+name = Car Toss
+delivery = burst
+range = 38
+radius = 3
+exertion = 10
+cooldown = 2.4
+effect = damage 46 blunt
+effect = knock 28
+effect = status staggered
+[power monday_clap]
+name = Thunderclap
+delivery = cone
+range = 14
+arc = 110
+exertion = 16
+cooldown = 6
+effect = damage 20 sonic
+effect = knock 34
+effect = status stunned for=1.2 save=might
+[power monday_slam]
+name = Monday Slam
+delivery = burst
+range = 28
+radius = 5.5
+exertion = 22
+cooldown = 7
+effect = damage 50 blunt
+effect = launch 24
+effect = status staggered
+
+# ---------------------------------------------------------------- Quickstep
+[power blitz]
+name = Blitz
+delivery = charge
+range = 30
+exertion = 11
+cooldown = 2.2
+effect = damage 30 blunt
+effect = knock 22
+[power quick_cyclone]
+name = Cyclone
+delivery = nova
+radius = 6.5
+exertion = 16
+cooldown = 5
+effect = damage 24 blunt
+effect = launch 26
+effect = status dazed for=2 save=will
+[power skip_kick]
+name = Skip Kick
+delivery = burst
+range = 24
+radius = 3
+exertion = 12
+cooldown = 4
+effect = damage 38 blunt ap
+effect = knock 26
+effect = status exposed
+
+# ---------------------------------------------------------------- Madame Static
+[power storm_call]
+name = Storm Call
+delivery = rain
+range = 36
+radius = 7
+count = 16
+exertion = 30
+cooldown = 9
+effect = damage 22 shock ap
+effect = knock 14
+effect = status charged
+[power galvanise]
+name = Galvanise
+delivery = nova
+target = ally
+radius = 12
+exertion = 24
+cooldown = 12
+effect = heal 45
+effect = refresh 20
+effect = status shock_shield
+effect = status hasted for=5
+[power static_wave]
+name = Static Wave
+delivery = cone
+range = 12
+arc = 110
+exertion = 15
+cooldown = 5
+effect = damage 18 shock
+effect = knock 30
+effect = status stunned for=1 save=might
+
+# ---------------------------------------------------------------- Scrapjack and Old Brine
+[power rocket_rack]
+name = Rocket Rack
+delivery = bolt
+count = 6
+range = 38
+radius = 2.6
+exertion = 16
+cooldown = 5
+effect = damage 22 blunt ap
+effect = knock 18
+[power piston_slam]
+name = Piston Slam
+delivery = burst
+range = 26
+radius = 6.5
+exertion = 24
+cooldown = 9
+effect = damage 44 blunt
+effect = launch 24
+effect = status staggered
+[power brine_breath]
+name = Brine Breath
+delivery = beam
+range = 70
+count = 40
+aim = 8
+exertion = 18
+cooldown = 7
+effect = damage 52 acid ap
+effect = knock 36
+effect = status soaked
+effect = status corroded
+[power tail_quake]
+name = Quake
+delivery = nova
+radius = 15
+exertion = 18
+cooldown = 9
+effect = damage 36 blunt
+effect = launch 26
+effect = status staggered
+
+# ---------------------------------------------------------------- heroes
+[unit battle_hero : base_headliner]
+flags = hero, swimmer
+traits = iron_lungs
+!weapons =
+!powers =
+[unit skylance : battle_hero]
+name = Skylance
+hp = 260
+aim = 16
+armor = 4
+beacon = 3
+traits = flight, sharpshooter
+weapons = sun_bolt
+powers = lance_beam, dive_strike, starburst
+[unit big_monday : battle_hero]
+name = Big Monday
+hp = 380
+might = 20
+evade = 10
+size = 4
+height = 2.35
+radius = 0.5
+traits = titanic_strength, dense_body, invulnerable, inspiring, healing_factor
+weapons = monday_fists
+powers = car_toss, monday_clap, monday_slam
+[unit quickstep_neo : battle_hero]
+name = Quickstep
+hp = 230
+fight = 17
+might = 17
+traits = super_speed, momentum, afterimage_style, danger_sense, healing_factor
+weapons = flurry_fists
+powers = blitz, quick_cyclone, skip_kick
+[unit madame_static : battle_hero]
+name = Madame Static
+hp = 230
+aim = 15
+will = 16
+storm = 4
+traits = storm_proof, living_battery
+weapons = arc_bolt
+powers = storm_call, galvanise, static_wave
+
+# ---------------------------------------------------------------- Clockwork Syndicate
+[unit syndicate_thug : thug]
+name = Syndicate Thug
+hp = 34
+armor = 3
+resolve = 12
+[unit syndicate_gunner : syndicate_thug]
+name = Syndicate Gunner
+hp = 28
+aim = 10
+!weapons =
+weapons = rifle
+[unit syndicate_rocketeer : syndicate_gunner]
+name = Syndicate Rocketeer
+!weapons =
+weapons = rocket_launcher
+[unit syndicate_enforcer : bruiser]
+name = Syndicate Enforcer
+hp = 110
+armor = 7
+resolve = 15
+
+# ---------------------------------------------------------------- bosses
+[unit scrapjack : base_human]
+name = Scrapjack
+body = mecha
+flags = villain, machine, fearless
+hp = 1900
+might = 44
+fight = 13
+evade = 7
+armor = 17
+head_armor = 14
+aim = 13
+size = 6
+height = 7
+radius = 1.6
+recover = 6
+strain = 0
+sight = 110
+traits = volatile
+weapons = scrap_claw
+powers = rocket_rack, piston_slam
+[unit old_brine : base_kaiju]
+name = Old Brine
+flags = swimmer, gills
+hp = 4200
+might = 60
+hide = 19
+size = 9
+height = 24
+radius = 5
+!weapons =
+weapons = brine_claws
+!powers =
+powers = brine_breath, tail_quake
