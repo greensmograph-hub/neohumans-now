@@ -224,7 +224,7 @@ float World::strike(Unit* a, Unit& t, Blow b, float level) {
         std::snprintf(buf, sizeof buf, "%s %s: power %.0f + luck %d vs protection %.0f + luck %d = %.0f%s", def(t).name.c_str(), name(b.element), double(b.amount), swingA, double(prot), swingD, double(std::max(0.0f, dmg)), b.crit ? " (found a gap in the armour)" : "");
         why_ += (why_.empty() ? "" : "\n") + std::string(buf);
     }
-    if (b.ward > 0 && t.held.material != kNone && !b.flat && b.amount + float(swingA) > db_.materials[t.held.material].toughness * std::cbrt(std::max(0.02f, t.held.tonnes))) {
+    if (b.ward > 0 && t.held.material != kNone && t.heldCovers && !b.flat && b.amount + float(swingA) > db_.materials[t.held.material].toughness * std::cbrt(std::max(0.02f, t.held.tonnes))) {
         Prop p = t.held;
         drop(tid);
         emit(EventType::PropBroke, tid, aid, p.tonnes, t.pos, p.material);

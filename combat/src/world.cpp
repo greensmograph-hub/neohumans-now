@@ -218,8 +218,10 @@ void World::refresh(Unit& u) {
         s.add(Stat::SpeedPct, grow * 10);
     }
     if (u.held.material != kNone) {  // a car door makes a fair shield
-        s.add(Stat::Parry, 2 + int(std::min(4.0f, u.held.metres)));
-        s.add(Stat::Ward, int(db_.materials[u.held.material].toughness * 0.3f));
+        if (u.heldCovers) {
+            s.add(Stat::Parry, 2 + int(std::min(4.0f, u.held.metres)));
+            s.add(Stat::Ward, int(db_.materials[u.held.material].toughness * 0.3f));
+        }
         s.add(Stat::SpeedPct, int(grip(u.id, u.held).speedPct));
     }
     // District mood.
