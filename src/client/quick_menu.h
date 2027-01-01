@@ -19,7 +19,9 @@ class QuickMenu {
   std::vector<UnitDef> lists_[4], players_, enemies_;
   UnitDef pick_;
   DataBlock labDesign_, baseLook_;
-  std::vector<DataBlock> suits_;
+  std::vector<DataBlock> suits_, crossroads_;
+  std::vector<std::string> fabrics_;
+  bool gearPage_=false, crossSuit_=false;
   int suit_=0;
   bool rear_=false;
   int tab_=0, row_=0, kit_=0;

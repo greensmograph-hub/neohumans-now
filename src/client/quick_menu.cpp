@@ -8,7 +8,8 @@ namespace {
 struct CostumeSlot { const char* label; const char* key; int packCount=6; };
 constexpr CostumeSlot slots[] = {
   {"Head","headgear"}, {"Shoulders","shoulders_part",5}, {"Wrists","wrist_part"},
-  {"Waist","waist_part"}, {"Shins","shin_part"}, {"Back","back_part",4}
+  {"Waist","waist_part"}, {"Shins","shin_part"}, {"Back","back_part",14},
+  {"Hand","weapon",10}, {"Offhand","offhand",10}, {"Fabric","pattern",10}
 };
 std::string metres(float height) {
   char buf[24];
@@ -20,6 +21,10 @@ std::string metres(float height) {
 QuickMenu::QuickMenu(const Defs& defs, const Bestiary& book, uint32_t seed, const Catalog& catalog) : rng_(seed) {
   for (auto& outfit : catalog.outfits)
     if (outfit.str("collection")=="skyline") suits_.push_back(outfit);
+    else if (outfit.str("collection")=="crossroads") {
+      crossroads_.push_back(outfit);
+      fabrics_.push_back(outfit.str("pattern"));
+    }
   for (auto& [id,d] : defs.units) {
     if (d.civilian || id.starts_with("#")) continue;
     lists_[d.hero ? 0 : 1].push_back(d);
@@ -87,7 +92,11 @@ UnitDef QuickMenu::randomHero() {
   for (auto key : {"torso","legs","mask","accent","boots","gloves","cape"}) {
     if (d.look.find(key)) setValue(d.look,key,colorText(rgb((rng_.next() & 0xbfbfbf)|0x303030)));
   }
-  for (auto slot : slots) if (rng_.chance(.58f)) {
+  if (!crossroads_.empty() && rng_.chance(.35f)) {
+    mergeValues(d.look,crossroads_[rng_.range(0,int(crossroads_.size())-1)]);
+    return d;
+  }
+  for (auto slot : slots) if (rng_.chance(.58f) && std::string(slot.key)!="pattern") {
     const auto& names=Parts::names(slot.key);
     setValue(d.look,slot.key,names[rng_.range(1,slot.packCount)]);
   }
@@ -118,8 +127,17 @@ void QuickMenu::resize(UnitDef& unit, int steps) {
 }
 
 QuickMenu::Result QuickMenu::key(Key k, bool coarse) {
-  if (tab_==0 && k>=Key::Num1 && k<=Key::Num6) {
+  if (tab_==0 && k>=Key::Num1 && k<=Key::Num9) {
     auto slot=slots[int(k)-int(Key::Num1)];
+    if (k==Key::Num9) {
+      if (fabrics_.empty()) return Editing;
+      auto it=std::find(fabrics_.begin(),fabrics_.end(),pick_.look.str("pattern"));
+      int n=int(fabrics_.size());
+      int i=it==fabrics_.end()?(coarse?0:-1):int(it-fabrics_.begin());
+      for(auto key : {"pattern","arm_pattern","leg_pattern"})
+        setValue(pick_.look,key,fabrics_[(i+n+(coarse?-1:1))%n]);
+      return Editing;
+    }
     const auto& names=Parts::names(slot.key);
     auto current=pick_.look.str(slot.key,"none");
     int i=int(std::find(names.begin(),names.end(),current)-names.begin());
@@ -134,13 +152,27 @@ QuickMenu::Result QuickMenu::key(Key k, bool coarse) {
       break;
     case Key::Tab: choose((tab_+1)%(lists_[3].empty()?3:4),0); break;
     case Key::Up: case Key::Down: choose(tab_,std::max(row_,k==Key::Up?0:-1)+(k==Key::Up?-1:1)); break;
+    case Key::G:
+      if (tab_==0 && !crossroads_.empty()) {
+        int n=int(crossroads_.size())+1,i=0;
+        for (int j=0;j<n-1;j++) if (pick_.look.str("emblem")==crossroads_[j].str("emblem")) i=j+1;
+        i=(i+n+(coarse?-1:1))%n;
+        setValue(pick_.look,"emblem",i?crossroads_[i-1].str("emblem"):"none");
+        setValue(pick_.look,"backing",i?"disc":"none");
+        setValue(pick_.look,"emblem_size","0.066");
+      }
+      break;
     case Key::B: rear_=!rear_; break;
-    case Key::O:
+    case Key::T: gearPage_=!gearPage_; break;
+    case Key::O: case Key::J:
       if (tab_==0) {
-        int count=int(suits_.size())+1;
+        if (crossSuit_!=(k==Key::J)) suit_=0;
+        crossSuit_=k==Key::J;
+        const auto& collection=crossSuit_?crossroads_:suits_;
+        int count=int(collection.size())+1;
         suit_=(suit_+count+(coarse?-1:1))%count;
         pick_.look=baseLook_;
-        if (suit_) mergeValues(pick_.look,suits_[suit_-1]);
+        if (suit_) mergeValues(pick_.look,collection[suit_-1]);
       }
       break;
     case Key::Minus: resize(pick_,coarse?-10:-1); break;
@@ -250,14 +282,21 @@ QuickMenu::Result QuickMenu::frame(Renderer& r, Looks& looks, const InputState& 
     text(42+std::max(0.f,328-Renderer::textWidth(d.role,1.5f)),y+14,1.5f,d.role,dim);
   }
   if (tab_==0) {
-    button(28,328,246,34,"O  "+(suit_?suits_[suit_-1].id:std::string("Base suit"))+" >",line,yellow,bind(Key::O));
-    button(280,328,104,34,rear_?"B Front":"B Rear",line,mint,bind(Key::B));
-    for (int i=0;i<6;i++) {
+    button(28,328,138,34,"O Skyline",line,!crossSuit_?yellow:white,bind(Key::O));
+    button(171,328,213,34,"J Crossroads",line,crossSuit_?yellow:white,bind(Key::J));
+    button(28,367,232,33,gearPage_?"T  Armor":"T  Gear + fabric",line,mint,bind(Key::T));
+    button(265,367,119,33,rear_?"B Front":"B Rear",line,mint,bind(Key::B));
+    if (gearPage_) {
+      button(28,514,356,30,"G   Badge: "+pick_.look.str("emblem","none"),panel,mint,bind(Key::G));
+      text(30,557,1.45f,"SHIFT REVERSES   /   G CYCLES BADGES",dim);
+    }
+    for (int i=gearPage_?6:0;i<(gearPage_?9:6);i++) {
       auto slot=slots[i];
-      float y=368+i*36.f;
-      button(28,y,356,32,"",panel,white,bind(Key(int(Key::Num1)+i)));
+      float y=406+(i%6)*30.f;
+      button(28,y,356,28,"",panel,white,bind(Key(int(Key::Num1)+i)));
       text(42,y+10,1.7f,std::to_string(i+1)+"  "+slot.label,dim);
       auto name=pick_.look.str(slot.key,"none");
+      if (i==8 && !name.empty() && name[0]>='0' && name[0]<='9') name="base";
       text(351-Renderer::textWidth(name,1.7f),y+10,1.7f,name,name=="none"?dim:mint);
       text(363,y+10,1.7f,">",mint);
     }
@@ -267,7 +306,8 @@ QuickMenu::Result QuickMenu::frame(Renderer& r, Looks& looks, const InputState& 
   auto centre=[&](float y,float size,std::string label,Color c) {
     text(640-Renderer::textWidth(label,size)*.5f,y,size,label,c);
   };
-  centre(22,2.6f,pick_.name,white);
+  centre(15,2.4f,pick_.name,white);
+  if (tab_==0 && suit_) centre(41,1.7f,(crossSuit_?crossroads_:suits_)[suit_-1].id,yellow);
   centre(62,1.8f,pick_.role+"   /   "+std::to_string(int(pick_.health))+" HP",dim);
   float ref=281.f*std::min(1.f,1.8f/pick_.height);
   box(433,444-ref,2,ref,dim);

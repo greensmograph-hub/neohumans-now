@@ -162,3 +162,31 @@ TEST(quick_skyline_outfits) {
   menu.key(Key::A);
   CHECK(menu.squad().back().look.values==menu.squad().front().look.values);
 }
+
+TEST(crossroads_complete_sets_and_mix) {
+  TestRoster r;
+  Catalog catalog;
+  std::string error;
+  CHECK(catalog.load(data+"creator.txt",error));
+  QuickMenu menu(r.defs,r.book,12,catalog);
+  int n=0;
+  for(auto& d : catalog.outfits) if (d.str("collection")=="crossroads") {
+    menu.key(Key::J);
+    menu.key(Key::X);
+    menu.key(Key::E);
+    auto& hero=menu.foes().front();
+    CHECK(hero.look.str("pattern")==d.str("pattern"));
+    CHECK(std::count_if(catalog.emblems.begin(),catalog.emblems.end(),
+      [&](auto& emblem){return emblem.name==d.str("emblem");})==1);
+    CHECK(catalog.style("pattern",hero.look,"pattern")==22+n++);
+    for(auto slot : {"headgear","shoulders_part","back_part","weapon","offhand"}) {
+      const auto& names=Parts::names(slot);
+      CHECK(hero.look.str(slot)==d.str(slot));
+      CHECK(std::count(names.begin(),names.end(),d.str(slot))==1);
+    }
+  }
+  CHECK(n==10);
+  for(auto key : {Key::Num7,Key::Num8,Key::Num9,Key::A}) menu.key(key);
+  CHECK(menu.squad().back().look.str("pattern")=="tide lines");
+  CHECK(menu.squad().back().look.str("offhand")!=menu.foes().front().look.str("offhand"));
+}

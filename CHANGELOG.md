@@ -4,6 +4,13 @@ This log covers work on `codex/work` from its creation. Dates follow Git commit 
 
 ## 2027-01-01
 
+### Crossroads gear and fabric collection
+
+- Added ten original outfits, 30 wearable pieces, 20 hand and offhand props, ten procedural fabrics and ten pixel badges. Random hero generation can select these pieces or a complete outfit. All equipment is cosmetic.
+- Quick Battle now offers **J** for Crossroads, **T** for the gear page, **7/8** for hands, **9** for fabric and **G** for badges. Adjusted shoulder fit for large heroes.
+- Recorded the [archive inventory, scope and equipment list](docs/CROSSROADS.md). Reviewed all 60 outer ZIP listings and a sample of nested contents. No archived assets shipped.
+- Passed all 35 tests on Windows Release, reviewed ten outfit previews and launched a four-hero battle.
+
 ### Skyline costume collection
 
 - Added 24 original interchangeable parts across four coordinated outfits in the creator catalog. Daybreak uses solar motifs, Deep Orbit uses pressure gear, Switchyard uses cable equipment and Night Garden uses thorn and petal shapes.
