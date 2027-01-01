@@ -4,6 +4,8 @@ The newest version comes first. The game and the Windows download take their num
 
 ## 0.2.3 (not handed out yet)
 
+- Single-clicking a hero card on the HUD adds/focuses that hero in your current squad; double-clicking a hero card
+  deselects everyone else so only that hero is selected (from Antigravity)
 - Added an Options menu (Options button in the menu bar or F10 in battle) with General settings (quality, fullscreen,
   FPS overlay, volume, mute, game speed), Mouse & Camera settings (button swap, edge scrolling, scroll/pan/zoom speeds,
   invert pan/zoom), and rebindable keyboard controls, all saved automatically (from Antigravity)
