@@ -32,6 +32,7 @@ static const char* kUsage =
     "  --random N        a random hero instead, always the same for one N\n"
     "  --points P        how many points a random hero has\n"
     "  --pose N          0 stand, 1 ready, 2 run, 3 fly, 4 punch, 5 blast, 6 cast, 7 leap\n"
+    "  --look KEY=VALUE  change one thing about the hero shown (repeatable)\n"
     "  --click F:X,Y     press the mouse there on frame F (repeatable)\n"
     "  --team            take the picked heroes, or the one shown, straight into battle\n";
 
@@ -47,6 +48,7 @@ int main(int argc, char** argv) {
   int dice = -1, points = 100, pose = 0;
   struct Click { int frame; float x, y; };
   std::vector<Click> clicks;
+  DataBlock dress;
   FILE* raw = nullptr;
   int rawEvery = 1;
   for (int i = 1; i < argc; i++) {
@@ -64,6 +66,7 @@ int main(int argc, char** argv) {
     else if (a == "--points") points = std::atoi(next());
     else if (a == "--pose") pose = std::atoi(next());
     else if (a == "--team") team = true;
+    else if (a == "--look") { const std::string s = next(); const size_t c = s.find('='); if (c != std::string::npos) setValue(dress, s.substr(0, c), s.substr(c + 1)); }
     else if (a == "--click") { Click c{}; if (std::sscanf(next(), "%d:%f,%f", &c.frame, &c.x, &c.y) == 3) clicks.push_back(c); }
     else if (a == "--no-hud") hud = false;
     else if (a == "--frames") frames = std::atoi(next());
@@ -96,6 +99,7 @@ int main(int argc, char** argv) {
   const Rulebook rules{client.combatData(), client.looks().catalog()};
   if (const auto* e = creator.roster().find(heroId)) creator.edit(e->hero); else if (!heroId.empty()) { showError("There is no hero called " + heroId); return 1; }
   if (dice >= 0) creator.edit(randomHero(rules, uint32_t(dice), points, false));
+  if (!dress.values.empty()) { Hero h = creator.hero(); mergeValues(h.look, dress); if (const std::string* b = dress.find("body")) h.body = *b; if (const std::string* f = dress.find("form")) h.form = *f; creator.edit(h); }
   creator.open(page);
   creator.pose(pose);
   // Players meet their heroes first; demos and scripted runs go straight to the fight.

@@ -109,7 +109,7 @@ bool Ui::button(Rect r, const std::string& label, bool on, bool enabled) {
   const bool over = r.has(mx_, my_) && (!held_ || held_ == idOf(r));
   rect(r, on ? rgb(0x6a5420) : enabled && over ? ink::Hot : ink::Field);
   frame(r, on ? ink::Gold : ink::Edge);
-  textIn({r.x + 3, r.y, r.w - 6, r.h}, label, !enabled ? mix(ink::Dim, rgb(0), .4f) : on ? rgb(0xffe8a8) : ink::Text, 0);
+  textIn(r.w < 20 ? r : Rect{r.x + 3, r.y, r.w - 6, r.h}, label, !enabled ? mix(ink::Dim, rgb(0), .4f) : on ? rgb(0xffe8a8) : ink::Text, 0);
   return enabled && clicked(r);
 }
 bool Ui::slider(Rect r, const std::string& label, float& v, float lo, float hi, float rest) {

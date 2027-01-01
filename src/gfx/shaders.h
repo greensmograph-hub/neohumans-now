@@ -250,7 +250,7 @@ uniform samplerBuffer uUnits;
 uniform int uFirst;
 const int kStride = 68;
 #ifndef SHADOW
-out vec3 vPos; out vec3 vN; out vec2 vPaint; out float vAlong; flat out int vPart; flat out int vUnit;
+out vec3 vPos; out vec3 vN; out vec2 vPaint; out vec4 vOwn; out vec4 vOwnAlong; out float vAny; flat out int vPart; flat out int vUnit;
 #endif
 void main() {
   int u = (uFirst + gl_InstanceID) * kStride;
@@ -267,8 +267,12 @@ void main() {
   vPos = p;
   vN = vec3(dot(r0.xyz, aNrm.xyz), dot(r1.xyz, aNrm.xyz), dot(r2.xyz, aNrm.xyz));
   vPaint = aPaint;
-  vAlong = float(aBone.w) / 255.;
+  // Where a triangle joins two parts, each corner measures "along" its own one. Keeping them apart
+  // lets the painter use only the corners that belong to the part it is painting.
+  vAny = float(aBone.w) / 255.;
   vPart = int(aPart);
+  vOwn = vec4(vPart == 0, vPart == 1, vPart == 2, vPart == 3);
+  vOwnAlong = vOwn * vAny;
   vUnit = u + 48;
   gl_Position = uViewProj * vec4(p, 1);
 #endif
@@ -278,7 +282,7 @@ void main() {
 // fits every shape. The choices are listed by name in assets/data/creator.txt, in this order, and
 // packed by gfx/costume.h.
 inline const char* kBodyFS = R"(
-in vec3 vPos; in vec3 vN; in vec2 vPaint; in float vAlong; flat in int vPart; flat in int vUnit;
+in vec3 vPos; in vec3 vN; in vec2 vPaint; in vec4 vOwn; in vec4 vOwnAlong; in float vAny; flat in int vPart; flat in int vUnit;
 out vec4 oCol;
 uniform samplerBuffer uUnits;
 uniform int uSilhouette;
@@ -330,6 +334,9 @@ void main() {
   if (fade > bayer(gl_FragCoord.xy)) discard;
   vec4 e0 = texelFetch(uUnits, vUnit + 12), e1 = texelFetch(uUnits, vUnit + 13), e2 = texelFetch(uUnits, vUnit + 14), e3 = texelFetch(uUnits, vUnit + 15), e4 = texelFetch(uUnits, vUnit + 16);
   vec3 skin = col(0), hair = col(1), torso = col(2), legs = col(3), gloves = col(4), boots = col(5), accent = col(6), mask = col(7), second = e0.rgb;
+  // Arms and legs start at 0 where they meet the torso, and the torso at 0 where it meets the legs.
+  float share = vPart == 0 ? vOwn.x + vOwn.w : vPart == 1 ? vOwn.y : vPart == 2 ? vOwn.z + vOwn.x : vOwn.w + vOwn.x;
+  float vAlong = vPart < 4 ? vOwnAlong[vPart] / max(share, .001) : vAny;
   int m = int(style.x), marks = bits(e0.w, 20, 4);
   vec3 c; float light = 1., lamp = 0.;
   int finish = 0;                            // 0 cloth, 1 satin, 2 gloss, 3 metal, 4 glowing

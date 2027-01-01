@@ -208,7 +208,7 @@ void Creator::originPage(Rows& rows) {
     if (ui_.button(b, f.str("name", f.id), hero_.form == f.id)) { hero_.form = f.id; hero_.build.body = f.str("rules", "humanoid"); fresh_ = true; }
   }});
   heading(rows, "Gets about by");
-  for (auto& t : client_.looks().catalog().travels) rows.push_back({16, [this, &t](Rect r) {
+  for (auto& t : client_.looks().catalog().travels) if (travelExists(book(), t)) rows.push_back({16, [this, &t](Rect r) {
     const Rect b{r.x, r.y + 1, r.w, 13};
     const bool can = canTravel(book(), hero_, t);
     std::string price;
@@ -224,7 +224,7 @@ void Creator::setTravel(const DataBlock& t) {
   const auto traits = t.list("traits");
   if (traits.empty()) return;
   const DefId d = client_.combatData().traits.find(traits[0]);
-  if (d == kNone) return;
+  if (d == kNone) { say("That one comes from gear. See the Gear page."); return; }
   hero_.build.traits.push_back(d);
   say("Added the " + client_.combatData().traits[d].name + " trait.");
 }
@@ -276,7 +276,7 @@ void Creator::facePage(Rows& rows) {
   if (!human()) { note(rows, "This kind of hero has no face to shape."); return; }
   const Catalog& c = client_.looks().catalog();
   styleRow(rows, "Hair", "hair_style", Parts::names("hair_style"), "none", "hair");
-  flagRow(rows, "Hair shows through a cowl", "hair_out");
+  flagRow(rows, "Hair shows over masks and hats", "hair_out");
   styleRow(rows, "Brows", "brow", c.names("brow"), c.names("brow")[1]);
   styleRow(rows, "Beard", "beard", c.names("beard"), "none");
   styleRow(rows, "Face paint", "marks", c.names("marks"), "none", "paint");

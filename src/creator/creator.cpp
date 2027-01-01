@@ -10,7 +10,7 @@ namespace {
 const char* const kPageNames[] = {"Heroes", "Origin", "Body", "Face", "Costume", "Parts", "Colors", "Emblem", "Powers", "Traits", "Gear", "Stats"};
 const char* const kPoses[] = {"Stand", "Ready", "Run", "Fly", "Punch", "Blast", "Cast", "Leap"};
 constexpr float kStageY = 400;       // far above any city, and out of its camera's reach
-constexpr float kLeft = 200, kRight = 176, kTop = 20, kBottom = 36;
+constexpr float kLeft = 200, kRight = 176, kTop = 20, kBottom = 36, kPoseRows = 28;
 }  // namespace
 
 Creator::Creator(Renderer& r, Client& client, const std::filesystem::path& heroes, const std::filesystem::path& starters) : r_(r), client_(client), ui_(r) {
@@ -98,15 +98,15 @@ void Creator::drawStage(float dt, int fbW, int fbH) {
   const float H = shownHeight_;
 
   // Look at what the page is about.
-  float at = .50f, span = 1.5f;
+  float at = .49f, span = 1.25f;
   if (page_ == Face) { at = .915f; span = .30f; } else if (page_ == EmblemPage) { at = .76f; span = .5f; }
   const float k = fresh_ ? 1 : 1 - std::exp(-dt * 8);
   focusAt_ = lerp(focusAt_, at, k); focusSpan_ = lerp(focusSpan_, span, k);
   const float s = ui_.scale(), px = std::max(1.f, std::round(float(fbH) / 360));
-  const float freeH = (ui_.height() - kTop - kBottom) * s / px;
+  const float freeH = (ui_.height() - kTop - kPoseRows - kBottom) * s / px;
   cam_.yaw = 0; cam_.pitch = .17f;
   cam_.pixelsPerMetre = freeH / (focusSpan_ * H) * zoom_;
-  const float aside = (kRight - kLeft) * .5f * s / px / cam_.pixelsPerMetre, down = (kBottom - kTop) * .5f * s / px / cam_.pixelsPerMetre;
+  const float aside = (kRight - kLeft) * .5f * s / px / cam_.pixelsPerMetre, down = (kBottom - kTop - kPoseRows) * .5f * s / px / cam_.pixelsPerMetre;
   cam_.focus = Vec3{aside, kStageY + H * focusAt_ - down, 0};
   r_.setFlash({});
   r_.begin(cam_, fbW, fbH, time_);
@@ -172,7 +172,7 @@ void Creator::drawStage(float dt, int fbW, int fbH) {
 
   // Someone ordinary, and something to compare a giant with.
   if (company_ && page_ != Face && page_ != EmblemPage) {
-    const float beside = std::max(H * .55f, .2f) + .45f;
+    const float beside = H * .36f + .32f;
     if (const UnitDef* d = client_.unitDefs().find("civilian_m")) {
       const Look& l = client_.looks().forUnit(r_, *d);
       Unit c;
@@ -230,13 +230,15 @@ void Creator::frame(float dt, int fbW, int fbH) {
   // Poses, over the stage.
   float px = left.x + left.w + 4;
   const float top = kTop, room = right.x - 4 - px;
-  const float bw = std::floor((room - 7 * 2) / 8);
-  if (bw > 24) for (int i = 0; i < 8; i++) if (ui_.button({px + float(i) * (bw + 2), top, bw, 12}, kPoses[i], pose_ == i)) pose_ = i;
-  if (page_ != Face && page_ != EmblemPage && ui_.button({px, top + 15, 46, 12}, "To scale", company_)) company_ = !company_;
+  const int across = room > 8 * 40 ? 8 : 4;
+  const float bw = std::min(std::floor((room + 2) / float(across)) - 2, 60.f);
+  for (int i = 0; i < 8; i++) if (ui_.button({px + float(i % across) * (bw + 2), top + float(i / across) * 14, bw, 12}, kPoses[i], pose_ == i)) pose_ = i;
+  const float under = top + (across == 8 ? 15.f : 29.f);
+  if (page_ != Face && page_ != EmblemPage && ui_.button({px, under, 60, 12}, "Company", company_)) company_ = !company_;
   char size[32];
   const float tall = heroHeight(hero_);
   if (tall < 1) std::snprintf(size, sizeof size, "%.0f cm", double(tall * 100)); else std::snprintf(size, sizeof size, "%.2f m", double(tall));
-  ui_.textIn({right.x - 64, top + 15, 60, 12}, size, ink::Text, 1);
+  ui_.textIn({right.x - 64, under, 60, 12}, size, ink::Text, 1);
 
   bottomBar({0, H - kBottom, W, kBottom});
 
