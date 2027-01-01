@@ -54,6 +54,7 @@ void* glProc(const char* name);
 double timeSeconds();
 void sleepSeconds(double s);
 std::string executableDir();
+void showError(const std::string& message);   // a box on Windows, where a game has no console
 
 // Shared by the backends.
 void pushKey(InputState& in, Key k, bool down);

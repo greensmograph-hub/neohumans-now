@@ -50,15 +50,19 @@ int main(int argc, char** argv) {
 
   std::string error;
   std::unique_ptr<Window> win(createWindow("Neohumans", w, h, error));
-  if (!win) { std::fprintf(stderr, "Could not open a window: %s\n", error.c_str()); return 1; }
+  if (!win) { showError("Could not open a window: " + error); return 1; }
   auto renderer = Renderer::create(error);
-  if (!renderer) { std::fprintf(stderr, "Could not start the renderer: %s\n", error.c_str()); return 1; }
+  if (!renderer) { showError("Could not start the renderer: " + error); return 1; }
 
   std::string assets = executableDir() + "/assets", probe;
   if (!readFile(assets + "/data/units.txt", probe)) assets = NEO_SOURCE_ASSETS;
   Client client;
+<<<<<<< HEAD
   if (!client.init(*renderer, assets, error)) { std::fprintf(stderr, "Could not load the game files: %s\n", error.c_str()); return 1; }
   client.harbour = harbour;
+=======
+  if (!client.init(*renderer, assets, error)) { showError("Could not load the game files: " + error); return 1; }
+>>>>>>> 81aeebe473405de7cc5416ab68dead90c669d430
   const double t0 = timeSeconds();
   client.newBattle(seed);
   std::printf("City ready in %.2f s\n", timeSeconds() - t0);
