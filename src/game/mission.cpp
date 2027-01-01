@@ -46,6 +46,7 @@ void Game::tickMission() {
   if (outcome != Outcome::Playing || objective.empty()) return;
   stageTime += kTick;
   if (harbour_) { tickHarbour(); return; }
+  if (wilds_) { tickWilds(); return; }
   int heroes = 0, villains = 0, monsters = 0;
   for (auto& u : units) if (u.active && !u.down) { heroes += u.team == Team::Heroes; villains += u.team == Team::Villains; monsters += u.team == Team::Monsters; }
   if (!heroes) { outcome = Outcome::Lost; emit({Fx::Message, {}, {}, 1, {}, "THE CITY FALLS"}); return; }

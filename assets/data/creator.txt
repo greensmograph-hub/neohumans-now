@@ -56,7 +56,7 @@ rig = kaiju
 text = A scaled monster with a tail. Any size, from lap lizard to giant.
 
 # Ways of crossing the city, slow to fast. engine lists travel styles for units.txt, best first: the
-# first one this build of the game knows is used. Any one trait or piece of gear in the lists lets a
+# first that works where the hero stands is used (assets/data/travel.txt). Any one trait or piece of gear in the lists lets a
 # hero use the style, and choosing it buys the first one. Styles whose traits do not exist are hidden.
 [travel run]
 name = Run
@@ -64,38 +64,55 @@ engine = run
 text = On foot, fast. Costs nothing.
 [travel flip]
 name = Acrobatics
-engine = flip, leap
+engine = flip
 traits = acrobat
 text = Flips, vaults and wall runs. Hard to pin down.
 [travel surf]
 name = Surf
-engine = surf, dash
+engine = surf
 traits = surfer
 gear = hover_board
-text = Rides ice, water or a plank of hard light.
+text = Rides a rolling wave that comes along wherever they go.
+[travel ice]
+name = Ice slide
+engine = ice_slide
+traits = surfer
+gear = hover_board
+text = Lays a ribbon of ice in the air and slides along it.
 [travel leap]
 name = Leap
 engine = leap
-traits = leaper, super_strength, titanic_strength
+traits = leaper
 gear = spring_boots
 text = Jumps over buildings in one bound.
 [travel swing]
 name = Swing
-engine = swing, leap
+engine = swing, flip
 traits = line_swinger
-gear = line_launcher, grapple_rig
+gear = line_launcher
 text = Crosses a city one line at a time.
 [travel dash]
 name = Super speed
-engine = super_speed, dash
+engine = super_speed
 traits = super_speed
 text = A blur at street level that knocks people flying.
 [travel teleport]
 name = Teleport
-engine = blink, dash
+engine = blink
 traits = teleporter
 gear = jump_belt
 text = Here, then there, with nothing in between.
+[travel arc]
+name = Arc jump
+engine = arc_jump
+traits = teleporter
+gear = jump_belt
+text = Jumps with the lightning, and lands like it.
+[travel boots]
+name = Boot jets
+engine = boot_jets
+traits = boot_jets
+text = Skims the rooftops on two small rockets, then lands to fight.
 [travel fly]
 name = Fly
 engine = fly
@@ -105,7 +122,7 @@ gear = glider_wings
 text = Takes to the air and fights from there.
 [travel thrust]
 name = Thrusters
-engine = suit_jets, boot_jets, fly
+engine = suit_jets
 flies = true
 traits = thrusters
 gear = jetpack

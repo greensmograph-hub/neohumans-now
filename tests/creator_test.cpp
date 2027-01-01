@@ -55,6 +55,31 @@ TEST(ready_made_heroes_can_all_fight) {
   }
 }
 
+TEST(ways_of_travel_in_the_creator_work_in_battle) {
+  World& w = world();
+  Rulebook r = w.book();
+  std::vector<std::string> e;
+  Defs defs = loadDefs(std::string(NEO_SOURCE_DIR) + "/assets/data", e);
+  CHECK(e.empty());
+  for (auto& t : r.catalog.travels) {
+    for (auto& s : t.list("engine")) CHECK(s == "run" || s == "fly" || defs.styles.count(s));
+    Hero h = newHero(r);
+    h.build.id = "t_" + t.id; h.build.name = "Test"; h.build.budget = 400; h.travel = t.id;
+    const auto traits = t.list("traits");
+    if (!traits.empty()) h.build.traits.push_back(r.combat.traits.find(traits[0]));
+    std::string error;
+    const UnitDef* u = defs.find(enlist(r, defs, h, error));
+    if (!u) std::printf("  %s: %s\n", t.id.c_str(), error.c_str());
+    CHECK(u);
+    if (!u || u->travel.empty()) { CHECK(t.id == "run" || t.id == "fly"); continue; }
+    // The rules must agree that this hero can do it.
+    const auto& rule = u->travel[0].rule;
+    const auto id = r.combat.travels.find(rule);
+    const auto& body = r.combat.units[r.combat.units.find(u->rules)];
+    CHECK(id != nh::combat::kNone && ((body.flags | body.baked) & r.combat.travels[id].needs));
+  }
+}
+
 TEST(creator_data_names_things_that_exist) {
   World& w = world();
   const Catalog& c = w.catalog;

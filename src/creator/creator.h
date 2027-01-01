@@ -95,6 +95,7 @@ class Creator {
   float hue_[3] = {0, 0, 0};
   std::string hueOf_;
   uint32_t dice_ = 1;
+  bool travelTeam_ = false;                     // send in movers() instead of the picked heroes
 
   std::string message_;
   bool messageBad_ = false;

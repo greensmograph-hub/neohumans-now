@@ -100,7 +100,7 @@ void Game::think(Unit& u) {
     u.orders.clear();
     u.crouched = false;
     if (!t) { u.target = nearestEnemy(u, u.def->boss ? 500.f : 60.f, false); if (u.target < 0) { u.alert = Alert::Calm; moveGround(u, {}); } return; }
-    if (u.move != Move::Ground && u.move != Move::Air && u.move != Move::Water) return;
+    if (u.move != Move::Ground && u.move != Move::Air && u.move != Move::Water && u.move != Move::Travel) return;
     if (u.dazed > 0 || vitals(u).stunned) return;
     if (u.think <= 0 && !u.pending) {
       u.think = rng.range(.35f, .8f);

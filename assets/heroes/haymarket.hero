@@ -9,6 +9,7 @@ villain=0
 budget=100
 size=5
 trait=super_strength
+trait=leaper
 trait=dense_body
 stat=might 6
 stat=hp 30

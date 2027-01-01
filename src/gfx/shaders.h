@@ -183,7 +183,11 @@ void main() {
     if (hash(floor(q * 4.) + 5.) > .995) c = vec3(.82, .76, .46);
   } else if (g == 2) c = vec3(.49, .38, .25) * (.84 + .2 * mid + .12 * fine);
   else if (g == 3) c = vec3(.77, .68, .47) * (.9 + .1 * mid + .07 * fine);
-  else if (g == 4) c = vec3(.46, .43, .39) * (.7 + .4 * mid + .15 * fine);
+  else if (g == 4) {                                    // bedrock: beds, blocks and cracks
+    float bed = hash(vec2(floor(vPos.y * 1.1 + noise(q * .25) * 2.), 7.)), crack = abs(noise(q * .8 + noise(q * 1.9)) - .5);
+    c = mix(vec3(.43, .42, .41), vec3(.54, .51, .46), bed) * (.72 + .3 * mid + .14 * fine);
+    if (crack < .03) c *= .66;
+  }
   else if (g == 5) {
     c = vec3(.285, .288, .30) * (.88 + .2 * big + .1 * fine);
     float crack = abs(noise(q * .55 + noise(q * 1.7) * 1.2) - .5);
@@ -199,7 +203,22 @@ void main() {
     vec2 k = floor(q);
     c = mix(vec3(.63, .59, .52), vec3(.55, .50, .44), mod(k.x + k.y, 2.)) * (.92 + .1 * hash(k) + .04 * fine);
   } else if (g == 10) c = vec3(.55, .54, .51) * (.84 + .22 * big + .07 * fine);
-  else c = vec3(.145, .13, .12) * (.7 + .7 * mid + .25 * fine);
+  else if (g == 11) c = vec3(.145, .13, .12) * (.7 + .7 * mid + .25 * fine);
+  else if (g == 12) {                                   // deep grass
+    c = vec3(.25, .37, .13) * (.74 + .36 * big + .16 * mid);
+    float blade = hash(floor(q * vec2(8., 3.)));
+    if (blade > .88) c *= 1.32; else if (blade < .12) c *= .76;
+    float flower = hash(floor(q * 4.) + 5.);
+    if (flower > .994 && big > .5) c = flower > .997 ? vec3(.86, .80, .86) : vec3(.88, .66, .20);
+  } else if (g == 13) c = mix(vec3(.30, .23, .13), vec3(.24, .27, .12), smoothstep(.4, .7, mid)) * (.78 + .5 * fine);   // needles and moss
+  else if (g == 14) c = vec3(.72, .77, .85) * (.90 + .10 * big + .03 * fine);
+  else if (g == 15) {                                   // dunes, combed by the wind
+    float comb = sin((q.x * .8 + q.y * .6) * 5.5 + noise(q * .35) * 7.);
+    c = vec3(.86, .62, .36) * (.90 + .13 * big + .05 * comb * smoothstep(.86, .97, n.y) + .05 * fine);
+  } else if (g == 16) {                                 // red rock in beds
+    float bed = hash(vec2(floor(vPos.y * 1.6 + noise(q * .2) * 1.5), 3.));
+    c = mix(vec3(.58, .27, .17), vec3(.80, .52, .31), bed) * (.78 + .26 * mid + .1 * fine);
+  } else c = vec3(.44, .43, .40) * (.72 + .34 * hash(floor(q * 3.)) + .2 * fine);                                          // scree
   float below = uRight.w - vPos.y;
   if (below > -.25) c *= .72;
   oCol = vec4(lit(c, n, vPos, 1.), 0.);

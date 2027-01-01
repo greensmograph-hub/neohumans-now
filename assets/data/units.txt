@@ -65,7 +65,7 @@ role = Speedster
 hero = true
 body = average_m
 height = 1.78
-travel = dash
+travel = super_speed
 speed = 15
 water_run = true
 accel = 110
@@ -90,7 +90,7 @@ role = Storm controller
 hero = true
 body = heroic_f
 height = 1.75
-travel = dash
+travel = arc_jump
 speed = 9
 basic = arc_bolt
 powers = storm_call, galvanise, static_wave
@@ -107,6 +107,176 @@ emblem = 3
 pattern = 1
 hair_style = big
 cape = #3a2068
+
+# Movers: one for each way of crossing the city (assets/data/travel.txt). Their rules are in
+# combat/data/units_arsenal.def, and their weapons and powers come from there too.
+[unit guywire]
+rules = guywire
+name = Guywire
+role = Line swinger
+hero = true
+body = average_m
+height = 1.8
+travel = swing, flip
+speed = 9
+accel = 70
+skin = #d0a080
+hair = #3a2a20
+torso = #c8402c
+legs = #24303c
+gloves = #24303c
+boots = #c8402c
+accent = #f0ead8
+mask = #24303c
+mask_style = 2
+emblem = 1
+pattern = 3
+hair_style = short
+
+[unit eight_rail]
+rules = eight_rail
+name = Eight Rail
+role = Free runner
+hero = true
+body = heroic_f
+height = 1.72
+travel = flip
+speed = 10
+accel = 80
+skin = #8a5a3c
+hair = #201818
+torso = #1c6a4c
+legs = #20242a
+gloves = #e8d8a0
+boots = #e8d8a0
+accent = #f0c838
+mask = #1c6a4c
+mask_style = 1
+emblem = 3
+pattern = 2
+hair_style = long
+
+[unit slipface]
+rules = slipface
+name = Slipface
+role = Ice rider
+hero = true
+body = heroic_f
+height = 1.78
+travel = ice_slide
+speed = 8.5
+skin = #a8c8e0
+hair = #f0f8ff
+torso = #3a78b0
+legs = #20406a
+gloves = #d8f0ff
+boots = #d8f0ff
+accent = #b8ecff
+emblem = 4
+pattern = 1
+hair_style = long
+
+[unit second_stage]
+rules = second_stage
+name = Second Stage
+role = Rocket suit
+hero = true
+body = heroic_m
+height = 1.95
+density = 1.6
+flies = true
+travel = suit_jets
+fly_speed = 20
+fly_accel = 30
+cruise = 5
+speed = 7
+skin = #e0e0e0
+torso = #d8dce0
+legs = #50565e
+gloves = #d05a20
+boots = #d05a20
+accent = #ffb060
+mask = #d8dce0
+mask_style = 3
+emblem = 2
+pattern = 4
+
+[unit overpass]
+rules = overpass
+name = Overpass
+role = Boot-jet gunslinger
+hero = true
+body = heroic_f
+height = 1.74
+travel = boot_jets
+speed = 8.5
+skin = #e0b090
+hair = #b04a28
+torso = #6a3430
+legs = #2c3440
+gloves = #302824
+boots = #8a98a8
+accent = #70b8ff
+mask = #70b8ff
+mask_style = 2
+pattern = 2
+hair_style = short
+
+[unit return_post]
+rules = return_post
+name = Return Post
+role = Leaping boomerang ace
+hero = true
+body = heroic_m
+height = 1.85
+travel = leap
+speed = 8
+skin = #6a4630
+hair = #c0c0c0
+torso = #2c4a78
+legs = #2a2e38
+gloves = #e8e0c8
+boots = #704028
+accent = #d84030
+emblem = 1
+pattern = 1
+hair_style = short
+
+[unit nobody_home]
+rules = nobody_home
+name = Nobody Home
+role = Teleporting assassin
+boss = true
+body = average_m
+height = 1.8
+travel = blink
+speed = 8
+sight = 40
+skin = #b0a8b8
+torso = #2a2034
+legs = #181420
+gloves = #181420
+boots = #181420
+accent = #a070ff
+mask = #181420
+mask_style = 3
+pattern = 2
+
+[unit iron_commuter]
+rules = iron_commuter
+name = The Iron Commuter
+role = Kaiju with super speed
+boss = true
+body = kaiju
+height = 38
+travel = super_speed
+speed = 14
+accel = 20
+turn = 4
+sight = 200
+torso = #7a4a34
+accent = #c8b070
+legs = #4a3a34
 
 # ---- Clockwork Syndicate ----
 [unit thug]

@@ -41,7 +41,7 @@ struct Command {
 };
 
 // How the body is moving right now. Each mode has one function in movement.cpp.
-enum class Move : uint8_t { Ground, Air, Water, Thrown, Leap, Dash };
+enum class Move : uint8_t { Ground, Air, Water, Thrown, Leap, Dash, Travel };   // Travel: see travel.h
 // What the body is doing, for the animation.
 enum class Act : uint8_t { None, Strike, Shoot, Beam, Cast, Slam, Hurl, GetUp };
 enum class Alert : uint8_t { Calm, Curious, Fighting };
@@ -93,6 +93,8 @@ struct Unit {
   float pendingIn = 0;
   Vec3 pendingPos;
   UnitId pendingTarget = -1;
+  Trip trip;                           // while move is Travel
+  float travelRest = 0;                // seconds before it may set off in style again
   const PowerDef* moving = nullptr;    // the power behind a dash or leap
   Vec3 leapFrom, leapTo;
   float leapTime = 0, leapLength = 1;
@@ -159,7 +161,7 @@ struct Storm { const PowerDef* power = nullptr; Vec3 pos; UnitId owner = -1; int
 
 // Things that happened, for the client to show and sound out. The simulation never reads these.
 struct Fx {
-  enum Type { Explosion, Impact, WallBreak, Collapse, CollapseDust, Muzzle, BeamLine, Lightning, Slash, Wave, Ring, Footfall, Splash, Spray, Shout, Damage, Heal, Down, Dashed, Launch, Shield, Spark, PropGone, Roar, Message, Alerted, Miss, Status, Note, Gust, Reaction, Cue } type;
+  enum Type { Explosion, Impact, WallBreak, Collapse, CollapseDust, Muzzle, BeamLine, Lightning, Slash, Wave, Ring, Footfall, Splash, Spray, Shout, Damage, Heal, Down, Dashed, Launch, Shield, Spark, PropGone, Roar, Message, Alerted, Miss, Status, Note, Gust, Reaction, Cue, Show } type;   // Show: play the effect called text
   Vec3 pos, to;
   float size = 1;
   Color color;
@@ -173,7 +175,7 @@ enum class Outcome { Playing, Won, Lost };
 
 class Game {
  public:
-  Game(const Defs& defs, std::unique_ptr<CombatRules> rules, uint32_t seed);
+  Game(const Defs& defs, std::unique_ptr<CombatRules> rules, uint32_t seed, MapSpec map = {});
 
   void command(const Command& c);
   void tick();
@@ -203,7 +205,8 @@ class Game {
 
   // mission.cpp
   void startMission(const std::vector<std::string>& heroes = {});  // unit ids; empty for the usual four
-  void startHarbour(const std::vector<std::string>& heroes = {});                // harbour.cpp: a fight on and under the water
+  void startHarbour(const std::vector<std::string>& heroes = {});   // harbour.cpp: a fight on and under the water
+  void startWilds(const std::vector<std::string>& heroes = {});   // wilds.cpp: a camp and a monster in open country
   Outcome outcome = Outcome::Playing;
   std::string objective;
   int stage = 0;
@@ -233,7 +236,34 @@ class Game {
   void treadThrough(Unit& u);
   void bargeTowards(Unit& u, Vec3 dir);
   void faceTowards(Unit& u, Vec3 p, float rate = 1);
-  void setMove(Unit& u, Move m) { u.move = m; u.moveTime = 0; }
+  void setMove(Unit& u, Move m) { if (u.move == Move::Travel && m != Move::Travel) closeTrip(u, m == Move::Thrown && u.hardThrown); u.move = m; u.moveTime = 0; }
+
+  // travel.cpp
+  bool startTrip(Unit& u, Vec3 goal, float closeEnough, bool anyDistance);   // false: go on foot
+  void moveTravel(Unit& u);
+  void closeTrip(Unit& u, bool cutShort);
+  void endTrip(Unit& u, float rest);
+  void travelLeap(Unit& u, const TravelStyle& s);
+  void travelFlip(Unit& u, const TravelStyle& s);
+  void travelSwing(Unit& u, const TravelStyle& s);
+  void travelSurf(Unit& u, const TravelStyle& s);
+  void travelTeleport(Unit& u, const TravelStyle& s);
+  void travelSprint(Unit& u, const TravelStyle& s);
+  void travelJet(Unit& u, const TravelStyle& s);
+  enum Touch { Clear = 0, Floor = 1, Wall = 2, Wet = 4 };
+  int fly(Unit& u);                              // one tick of vel; stops at walls and floors
+  void climbWall(Unit& u, const TravelStyle& s);
+  void fallTowards(Unit& u, const TravelStyle& s);
+  bool findAnchor(Unit& u, const TravelStyle& s, Vec3 hand);
+  bool planLeap(Unit& u, const TravelStyle& s);
+  void touchDown(Unit& u, const TravelStyle& s, float speed);   // a big body lands like a bomb
+  void takeAim(Unit& u, float swimmable);
+  bool followStreets(Unit& u);
+  Vec3 weave(const Unit& u, Vec3 dir, float look, float easy = 0) const;
+  float topAt(Vec3 p) const;
+  bool roofed(const Unit& u, Vec3 p) const;      // something over its head
+  bool dryLine(const Unit& u, Vec3 a, Vec3 b, float swimmable) const;
+  void takeStride(Unit& u, float moved);         // footfalls, and whoever is under them
 
   // water.cpp
   void moveWater(Unit& u, Vec3 wish);
@@ -248,7 +278,6 @@ class Game {
   void finishOrder(Unit& u) { if (!u.orders.empty()) u.orders.pop_front(); u.path.clear(); }
   bool engage(Unit& u, UnitId target);           // closes in and uses the basic attack
   bool tryPower(Unit& u, const PowerDef& p, Vec3 at, UnitId target);
-  bool travel(Unit& u, Vec3 to);
   float reach(const Unit& u, const PowerDef& p, const Unit* target) const;
   UnitId nearestEnemy(const Unit& u, float range, bool needSight) const;
 
@@ -285,7 +314,8 @@ class Game {
   void perceive(Unit& u);
   void tickMission();
   void tickHarbour();
-  bool harbour_ = false;
+  void tickWilds();
+  bool harbour_ = false, wilds_ = false;
 
   std::map<std::string, UnitDef> summoned_;   // creatures the rules call up that units.txt does not describe
   std::vector<Fx> fx_;

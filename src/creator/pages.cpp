@@ -133,10 +133,33 @@ void Creator::heroesPage(Rows& rows) {
     if (ui_.button({r.x, r.y + 1, w, 14}, "New hero")) { edit(newHero(book())); saved_.clear(); open("origin"); }
     if (ui_.button({r.x + w + 4, r.y + 1, w, 14}, "Surprise me")) { edit(randomHero(book(), ++dice_, hero_.build.budget, hero_.build.villain)); saved_.clear(); }
   }});
-  rows.push_back({18, [this](Rect r) {
+  // Every battle the game has, so that nobody needs to know a key for it.
+  heading(rows, "Battle");
+  struct Place { const char* name; bool bay; Biome biome; const char* tip; };
+  static constexpr Place places[] = {
+      {"City", false, Biome::City, "A bank job downtown."}, {"Bay", true, Biome::City, "Gunboats, a submarine, and what they woke up."},
+      {"Forest", false, Biome::Forest, "A camp in the woods."}, {"Desert", false, Biome::Desert, "A camp among the dunes."},
+      {"Peaks", false, Biome::Mountains, "A camp high in the snow."}, {"Coast", false, Biome::Coast, "A camp by the sea."}};
+  for (size_t i = 0; i < std::size(places); i += 3) rows.push_back({17, [this, i](Rect r) {
+    const float w = (r.w - 8) / 3;
+    for (size_t k = i; k < i + 3; k++) {
+      const Place& p = places[k];
+      const Rect b{r.x + float(k - i) * (w + 4), r.y + 1, w, 14};
+      if (ui_.hover(b)) ui_.tip(p.tip);
+      if (ui_.button(b, p.name, client_.harbour == p.bay && client_.map.biome == p.biome)) { client_.harbour = p.bay; client_.map.biome = p.biome; }
+    }
+  }});
+  rows.push_back({17, [this](Rect r) {     // always there, so that the buttons below stay put
+    const bool wild = client_.map.biome != Biome::City;
+    if (ui_.button({r.x, r.y + 1, r.w, 14}, "City street along the edge", wild && client_.map.cityEdge, wild)) client_.map.cityEdge = !client_.map.cityEdge;
+  }});
+  rows.push_back({17, [this](Rect r) {
     const float w = (r.w - 4) / 2;
-    if (ui_.button({r.x, r.y + 1, w, 14}, "City battle", !client_.harbour)) client_.harbour = false;
-    if (ui_.button({r.x + w + 4, r.y + 1, w, 14}, "Bay battle", client_.harbour)) client_.harbour = true;
+    const Rect mine{r.x, r.y + 1, w, 14}, show{r.x + w + 4, r.y + 1, w, 14};
+    if (ui_.hover(mine)) ui_.tip("The heroes ticked below.");
+    if (ui_.hover(show)) ui_.tip("Six ready heroes, each with a different way of crossing the map: swinging, free running, ice, jets and leaps.");
+    if (ui_.button(mine, "My team", !travelTeam_)) travelTeam_ = false;
+    if (ui_.button(show, "Movement six", travelTeam_)) travelTeam_ = true;
   }});
   if (client_.hasBattle()) rows.push_back({18, [this](Rect r) { if (ui_.button({r.x, r.y + 1, r.w, 14}, "Back to the fight")) wantReturn = true; }});
   auto list = [&](bool starter) {
@@ -160,6 +183,7 @@ void Creator::heroesPage(Rows& rows) {
         if (ui_.hover(grab)) ui_.tip("Goes into battle. Pick up to four.");
         if (ui_.clicked(grab)) {
           if (at != team.end()) team.erase(at); else if (team.size() < 4) team.push_back(id); else say("The team is full: four heroes at most.", true);
+          travelTeam_ = false;
           roster_.saveTeam();
         } else if (ui_.clicked({r.x, r.y + 1, r.w - 20, 22}) && !on) {
           if (now_ != saved_ && past_.size()) say("Left the unsaved changes to " + hero_.build.name + " behind.");

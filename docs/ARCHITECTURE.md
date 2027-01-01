@@ -12,7 +12,7 @@ app ── creator ── client ──┬── game ──┬── world ─�
 | `platform` | window, input, OpenGL context, clock for macOS, Windows and Linux | `platform.h` |
 | `voxel` | materials, the destructible grid, meshing, finding what collapses | `voxel_world.h` |
 | `nav` | walkable grid and path finding | `nav_grid.h` |
-| `world` | terrain, river, moving water, city generator, buildings, props | `world.h` |
+| `world` | terrain, river, moving water, city and wilderness generators, buildings, props | `world.h` |
 | `gfx` | the renderer: pixel look, shadows, bodies, voxel models, particles, interface drawing | `renderer.h` |
 | `combat` | the boundary to the combat rules in the top-level `combat/` folder, and the one file that knows both sides | `combat.h` |
 | `game` | the battle: units, movement, orders, powers, physics, AI, mission | `game.h` |
@@ -40,6 +40,8 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 
 **A way of moving** (vehicles, submarines, burrowing): a value in `enum class Move`, one function in `game/movement.cpp`, and a case in `moveUnit`. `steerTo` sends a unit somewhere whatever its mode. Flying and swimming already carry momentum, and are the ones to copy.
 
+**A way of crossing the city** (swinging, leaping, free running, surfing, teleporting, super speed, jets): a `[style id]` block in `assets/data/travel.txt`, then `travel = id` on a unit. List several and it uses the first that works where it stands. A plain move order is enough to set it off when there is far to go. Speeds are for a person; `span` and `pace` in `scale.h` stretch them to any size. A new kind of motion is a value in `Motion` (`game/travel.h`), one function in `game/travel.cpp` that moves the unit for a tick, and a pose in `client/travel_look.cpp`. Breaking things is not its business: `wake.cpp` does that from size and speed. Watch one with `neohumans --team guywire --tour 0`.
+
 **A boat, submarine or sea creature:** a `[unit]` with water keys (`hull`, `aquatic`, `length`, `beam`, `draught`, `dive`, `swim_*`, `spine`; see `game/defs.h`) and a model in `client/sea.cpp`. `gunboat`, `brass_pike` and `mother_eel` are the ones to copy.
 
 **Something for the hero creator:** see [HERO_CREATOR.md](HERO_CREATOR.md). Nearly all of it is data in `assets/data/creator.txt`.
@@ -52,7 +54,19 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 
 **A prop:** a `PropType`, a row in `propDef()` and a model in `client/looks.cpp`.
 
+**A landscape:** a `Biome` in `world/world.h`, its name in `world.cpp`, and in `world/wilds.cpp` a case in `raw` (shape of the land), one in `kind` (what the ground is made of) and a function that plants it. A new ground type also needs a colour in `kTerrainFS` and in the minimap list in `client/hud.cpp`.
+
+**A rock formation or a hut:** a function in `world/formations.cpp`, placed with `rocks` or `place` in `wilds.cpp`. It is a building like any other, so it breaks and falls by itself.
+
 **A mission:** `game/mission.cpp` holds the only one so far. Moving missions into data is the next step there.
+
+## Open country
+
+![Forest, desert, mountains and coast](img/wilds.jpg)
+
+`World::generate(seed, {Biome::Forest})` builds a wild map instead of the city; `cityEdge` adds the city's last street along the north side. Every wild map has the same plan: a trail from the heroes' start to a camp, and a lair where the big thing waits. Find them with `World::findSpawn("heroes" | "camp" | "lair")`; the `trail` spawns, in order, make patrol routes. The trail can always be walked and fords the river, whatever the seed, and `tests/wilds_test.cpp` holds the generator to that. `game/wilds.cpp` is the battle that is fought there.
+
+Trees are the expensive part of a picture. `plug` in `client/looks.cpp` closes holes in foliage nobody can see into; use it on every new tree.
 
 ## Water
 

@@ -196,9 +196,12 @@ class GlRenderer final : public Renderer {
     groundN_ = groundN;
     for (auto& lod : chunks_) { for (auto& m : lod) dropMesh(m); lod.clear(); }
     shadowStale_ = true; shadowCachedHalf_ = 0;
+    patchSpan_.assign(size_t((n - 1) / kPatch) * size_t((n - 1) / kPatch), {});
+    measurePatches(h, 0, n - 1);
   }
   void updateHeights(const std::vector<float>& h, int z0, int z1) override {
     shadowStale_ = true;
+    measurePatches(h, z0, z1);
     const size_t first = size_t(z0) * size_t(terrainN_), count = size_t(z1 - z0 + 1) * size_t(terrainN_);
     gl::BindBuffer(gl::ARRAY_BUFFER, terrainVbo_);
     gl::BufferSubData(gl::ARRAY_BUFFER, gl::sizei(first * 4), gl::sizei(count * 4), &h[first]);
@@ -632,6 +635,15 @@ class GlRenderer final : public Renderer {
     bind(4, gl::TEXTURE_BUFFER, unitTex_);
     gl::TexBuffer(gl::TEXTURE_BUFFER, gl::RGBA32F, unitBuf_.id);
   }
+  // Lowest and highest point of each terrain patch, to tell what is in view.
+  void measurePatches(const std::vector<float>& h, int z0, int z1) {
+    const int across = (terrainN_ - 1) / kPatch;
+    for (int pz = std::max(z0 - 1, 0) / kPatch; pz <= std::min(z1 / kPatch, across - 1); pz++) for (int px = 0; px < across; px++) {
+      Vec2 s{1e9f, -1e9f};
+      for (int z = pz * kPatch; z <= (pz + 1) * kPatch; z++) for (int x = px * kPatch; x <= (px + 1) * kPatch; x++) { const float v = h[size_t(x) + size_t(z) * size_t(terrainN_)]; s = {std::min(s.x, v), std::max(s.y, v)}; }
+      patchSpan_[size_t(px + pz * across)] = s;
+    }
+  }
   void grid(uint p) { gl::Uniform4f(loc(p, "uGrid"), float(terrainN_), terrainStep_, 0, 0); }
 
   void ground(bool shadow) {
@@ -642,11 +654,13 @@ class GlRenderer final : public Renderer {
     gl::BindVertexArray(terrainVao_);
     const float size = kPatch * terrainStep_;
     const int full = kPatch * kPatch * 6, n = lod_ ? full / 4 : full;
-    // Only the hills throw shadows; the city is flat.
+    // Only the hills throw shadows; flat ground has nothing to throw them onto.
     for (int z = 0; z + kPatch < terrainN_; z += kPatch)
       for (int x = 0; x + kPatch < terrainN_; x += kPatch) {
-        const Vec3 c{(float(x) + kPatch * .5f) * terrainStep_, waterLevel_ + 2, (float(z) + kPatch * .5f) * terrainStep_};
-        if (shadow ? c.z < 168 || !inShadow(c, size) : !inView(c, size)) continue;
+        const Vec2 span = patchSpan_[size_t(x / kPatch) + size_t(z / kPatch) * size_t((terrainN_ - 1) / kPatch)];
+        const float tall = (span.y - span.x) * .5f, r = std::sqrt(size * size * .5f + tall * tall);
+        const Vec3 c{(float(x) + kPatch * .5f) * terrainStep_, span.x + tall, (float(z) + kPatch * .5f) * terrainStep_};
+        if (shadow ? tall < .3f || !inShadow(c, r) : !inView(c, r)) continue;
         gl::DrawElementsBaseVertex(gl::TRIANGLES, n, gl::UNSIGNED_INT, offset(lod_ ? size_t(full) * 4 : 0), x + z * terrainN_);
         count(n / 3);
       }
@@ -770,6 +784,7 @@ class GlRenderer final : public Renderer {
   Buffer flatVbo_, partVbo_, uiVbo_, instVbo_, unitBuf_;
   WaterPass water_;
   int terrainN_ = 0, groundN_ = 0;
+  std::vector<Vec2> patchSpan_;
   float terrainStep_ = .5f, waterLevel_ = 0;
   std::vector<VoxelMesh> chunks_[2];  // full and half detail
   std::vector<uint8_t> queued_;

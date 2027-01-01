@@ -1,22 +1,8 @@
-#include "check.h"
 #include <chrono>
 #include <cstdlib>
-#include "combat/data.h"
-#include "game/game.h"
+#include "game_fixture.h"
 #include "world/terrain.h"
-using namespace neo;
 
-static const std::string kData = std::string(NEO_SOURCE_DIR) + "/assets/data/";
-static std::unique_ptr<Game> newGame(uint32_t seed = 7) {
-  std::vector<std::string> e;
-  static Defs defs = loadDefs(loadData(kData + "units.txt", e), e);
-  static nh::combat::Database db;
-  if (!db.units.size()) { db.addFolder(std::string(NEO_SOURCE_DIR) + "/combat/data"); db.addFile(kData + "battle.def"); CHECK(db.link()); }
-  auto g = std::make_unique<Game>(defs, makeRules(db, loadData(kData + "powers.txt", e), seed, e), seed);
-  CHECK(e.empty());
-  return g;
-}
-static void run(Game& g, float seconds) { for (int i = 0; i < int(seconds / kTick); i++) { g.tick(); g.takeFx(); } }
 static void send(Game& g, UnitId id, Vec3 to, Order::Type type = Order::Move) { Command c; c.units = {id}; c.order.type = type; c.order.pos = to; g.command(c); }
 static void dive(Game& g, UnitId id, bool on) { Command c; c.units = {id}; c.type = Command::Crouch; c.on = on; g.command(c); }
 static const Vec3 kBay{kBayX, 0, kBayZ};

@@ -246,23 +246,17 @@ std::string enlist(const Rulebook& r, Defs& defs, const Hero& h, std::string& er
   auto set = [&](const char* k, const std::string& v) { setValue(u, k, v); };
   auto num = [&](const char* k, float v) { set(k, std::to_string(v)); };
   const DataBlock* t = findBlock(r.catalog.travels, h.travel);
-  auto styles = t ? t->list("engine") : std::vector<std::string>{};
-  styles.push_back("run");
   set("name", h.build.name); set("role", h.build.alias); set("hero", "true"); set("body", rigOf(r, h)); set("rules", c.id);
   num("height", c.height);
   num("speed", float(c.stats[Stat::Speed]) * .1f * 1.2f);
   set("flies", t && t->flag("flies") ? "true" : "false");
   num("fly_speed", float(std::max(c.stats[Stat::FlySpeed], int(120))) * .1f);
   std::vector<std::string> errors;
-  Defs one;
-  for (auto& s : styles) {       // the first style this engine knows
-    errors.clear();
-    set("travel", s);
-    one = loadDefs({u}, errors);
-    if (errors.empty()) break;
-  }
+  Defs one = loadDefs({u}, errors);
   if (!errors.empty()) { error = errors[0]; return ""; }
-  defs.units[u.id] = one.units.at(u.id);
+  UnitDef& made = one.units.at(u.id);
+  if (t) for (auto& s : t->list("engine")) if (auto i = defs.styles.find(s); i != defs.styles.end()) made.travel.push_back(i->second);   // those this engine knows
+  defs.units[u.id] = made;
   return u.id;
 }
 

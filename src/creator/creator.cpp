@@ -74,6 +74,7 @@ void Creator::save() {
 }
 bool Creator::enlistTeam(std::string& error) {
   battleTeam.clear();
+  if (travelTeam_) { battleTeam = movers(); return true; }
   auto add = [&](const Hero& h) {
     const std::string id = enlist(book(), client_.unitDefs(), h, error);
     if (id.empty()) return false;
@@ -117,7 +118,6 @@ void Creator::drawStage(float dt, int fbW, int fbH) {
   u.id = 1; u.def = &def; u.height = H; u.scale = scaleFor(H); u.prevYaw = u.yaw = yaw_;
   u.pos = u.prevPos = {0, kStageY, 0};
   const float natural = 7 * std::sqrt(u.scale.ratio), beat = std::fmod(time_, 1.5f);
-  Vec3 wind;
   auto doing = [&](Act a, float len) { u.act = beat < len ? a : Act::None; u.actTime = beat; u.actLength = len; u.combo = int(time_ / 1.5f); u.alert = Alert::Fighting; };
   switch (pose_) {
     case 1: u.alert = Alert::Fighting; break;

@@ -4,17 +4,16 @@
 #include <string>
 #include <vector>
 #include "core/datafile.h"
+#include "game/travel.h"
 
 namespace neo {
-
-enum class Travel { Run, Fly, Leap, Dash };   // what a double right-click does
 
 struct UnitDef {
   std::string id, name, role;
   std::string body = "average_m";   // a MakeHuman body, or a voxel rig: mecha, kaiju
   float height = 1.8f, density = 1;
   bool hero = false, boss = false, civilian = false;
-  Travel travel = Travel::Run;
+  std::vector<TravelStyle> travel;  // ways of covering distance, best first; see travel.h
   // Ground.
   float speed = 5, accel = 40, turn = 14;
   // Air. A flyer that cannot hover keeps moving and circles, like a plane.
@@ -43,8 +42,11 @@ struct UnitDef {
 
 struct Defs {
   std::map<std::string, UnitDef> units;
+  std::map<std::string, TravelStyle> styles;
   const UnitDef* find(const std::string& id) const { auto i = units.find(id); return i == units.end() ? nullptr : &i->second; }
 };
+// travel.txt first: units name the styles in it.
 Defs loadDefs(const std::vector<DataBlock>& data, std::vector<std::string>& errors);
+Defs loadDefs(const std::string& folder, std::vector<std::string>& errors);
 
 }  // namespace neo

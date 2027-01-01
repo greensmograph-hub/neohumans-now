@@ -76,7 +76,7 @@ struct Vitals {
 };
 
 struct CombatEvent {
-  enum Type { Damage, Heal, Status, Down, Revived, Knockback, Miss, Fall, Summoned, Message, Reaction, Cue } type;
+  enum Type { Damage, Heal, Status, Down, Revived, Knockback, Miss, Fall, Summoned, Message, Reaction, Cue, TravelCut } type;
   CombatId target = -1, source = -1;
   float amount = 0;        // damage or healing
   Vec3 vec;                // Knockback and Fall: velocity. Summoned and Reaction: where.
@@ -123,6 +123,12 @@ class CombatRules {
   virtual void rush(CombatId source, CombatId target, Vec3 velocity) = 0;        // one body runs into another
   // Harm from the world itself: a falling building, a car blast, a fall.
   virtual void worldDamage(CombatId target, CombatId source, float amount) = 0;
+
+  // Ways of getting about: [travel] in the rules' data. Once per journey; a TravelCut event means a
+  // blow, a hold, exhaustion or an empty tank ended it.
+  virtual bool startTravel(CombatId id, const std::string& travel) = 0;
+  virtual void endTravel(CombatId id, bool cutShort) = 0;
+  virtual float fuel(CombatId id) const = 0;     // share of a tank left, for thrusters
 
   // Where the body is now. Call once a tick, before tick().
   virtual void place(CombatId id, Vec3 pos, float yaw, bool flying, bool diving, float waterDepth) = 0;

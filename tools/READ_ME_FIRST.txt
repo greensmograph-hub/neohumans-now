@@ -5,8 +5,10 @@ NEOHUMANS, early battle
    Windows may say it protected your PC, because the game is not signed yet.
    Choose More info, then Run anyway.
 
-The game opens on your heroes. Pick one or make your own, tick up to four,
-and choose INTO BATTLE. Press F2 in a battle to come back.
+The game opens on its menu. Under Battle, choose where to fight: City, Bay,
+Forest, Desert, Peaks or Coast. Tick up to four heroes, or make your own, or
+choose Movement six for heroes who swing, leap, slide and fly across the map.
+Then press INTO BATTLE. Press F2 in a battle to come back to the menu.
 
 Press H in a battle for the controls.
 Press P to see the frame rate.

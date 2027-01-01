@@ -17,7 +17,11 @@ static const char* kUsage =
     "neohumans [options]\n"
     "  --seed N          which city to build (default 7)\n"
     "  --size WxH        window size (default 1280x720)\n"
-    "  --harbor          fight in the bay instead of the city (F4 swaps in the game)\n"
+    "  --team A,B,..     unit ids to play as, from assets/data/units.txt\n"
+    "  --tour N          no fight: the team crosses the city, and the camera follows hero N\n"
+    "  --harbor          fight in the bay instead of the city\n"
+    "  --map NAME        city, forest, desert, mountains or coast\n"
+    "  --city-edge       the city's last street along the north side of a wild map\n"
     "  --demo            the battle plays itself\n"
     "  --battle          skip the hero creator and start with the usual four\n"
     "  --creator PAGE    start on a page of the hero creator: heroes, body, costume, powers...\n"
@@ -36,15 +40,18 @@ static const char* kUsage =
     "  --pose N          0 stand, 1 ready, 2 run, 3 fly, 4 punch, 5 blast, 6 cast, 7 leap\n"
     "  --look KEY=VALUE  change one thing about the hero shown (repeatable)\n"
     "  --click F:X,Y     press the mouse there on frame F (repeatable)\n"
-    "  --team            take the picked heroes, or the one shown, straight into battle\n";
+    "  --saved-team      take the picked heroes, or the one shown, straight into battle\n";
 
 int main(int argc, char** argv) {
   uint32_t seed = 7;
+  MapSpec map;
   int w = 1280, h = 720, frames = 0;
   bool harbour = false, demo = false, perf = false, hud = true, undercut = false;
   float skip = 0, zoom = 0, fx = -1, fz = -1, yaw = 1e9f;
+  int tour = -1;
+  std::vector<std::string> team;
   std::vector<std::pair<int, std::string>> shots;
-  bool battle = false, creating = false, team = false;
+  bool battle = false, creating = false, savedTeam = false;
   std::string page = "heroes", heroId;
   std::filesystem::path heroDir = userDataDir() / "heroes";
   int dice = -1, points = 100, pose = 0;
@@ -59,7 +66,11 @@ int main(int argc, char** argv) {
     if (a == "--seed") seed = uint32_t(std::atoi(next()));
     else if (a == "--size") std::sscanf(next(), "%dx%d", &w, &h);
     else if (a == "--demo") demo = true;
+    else if (a == "--tour") tour = std::atoi(next());
+    else if (a == "--team") { std::string s = next(); for (size_t at = 0, c; at <= s.size(); at = c + 1) { c = std::min(s.find(',', at), s.size()); if (c > at) team.push_back(s.substr(at, c - at)); } }
     else if (a == "--harbor") harbour = true;
+    else if (a == "--map") { const std::string n = next(); if (!biomeFromName(n, map.biome)) { std::fprintf(stderr, "no such map: %s\n", n.c_str()); return 2; } }
+    else if (a == "--city-edge") map.cityEdge = true;
     else if (a == "--perf") perf = true;
     else if (a == "--battle") battle = true;
     else if (a == "--creator") { creating = true; page = next(); }
@@ -68,7 +79,7 @@ int main(int argc, char** argv) {
     else if (a == "--random") dice = std::atoi(next());
     else if (a == "--points") points = std::atoi(next());
     else if (a == "--pose") pose = std::atoi(next());
-    else if (a == "--team") team = true;
+    else if (a == "--saved-team") savedTeam = true;
     else if (a == "--look") { const std::string s = next(); const size_t c = s.find('='); if (c != std::string::npos) setValue(dress, s.substr(0, c), s.substr(c + 1)); }
     else if (a == "--click") { Click c{}; if (std::sscanf(next(), "%d:%f,%f", &c.frame, &c.x, &c.y) == 3) clicks.push_back(c); }
     else if (a == "--no-hud") hud = false;
@@ -97,9 +108,10 @@ int main(int argc, char** argv) {
   auto startBattle = [&](const std::vector<std::string>& heroes) {
     const double t0 = timeSeconds();
     client.newBattle(seed, heroes);
-    std::printf("City ready in %.2f s\n", timeSeconds() - t0);
+    std::printf("Map ready in %.2f s\n", timeSeconds() - t0);
   };
   client.harbour = harbour;
+  client.map = map;
   Creator creator(*renderer, client, heroDir, assets + "/heroes");
   const Rulebook rules{client.combatData(), client.looks().catalog()};
   if (const auto* e = creator.roster().find(heroId)) creator.edit(e->hero); else if (!heroId.empty()) { showError("There is no hero called " + heroId); return 1; }
@@ -108,16 +120,18 @@ int main(int argc, char** argv) {
   creator.open(page);
   creator.pose(pose);
   // Players meet their heroes first; demos and scripted runs go straight to the fight.
-  Screen screen = creating || (!battle && !demo && !scripted) ? Screen::HeroCreator : Screen::Battle;
-  if (team) { if (!creator.enlistTeam(error)) { showError(error); return 1; } screen = Screen::Battle; }
-  if (screen == Screen::Battle) startBattle(creator.battleTeam);
+  Screen screen = creating || (!battle && !demo && !scripted && team.empty() && tour < 0) ? Screen::HeroCreator : Screen::Battle;
+  if (savedTeam) { if (!creator.enlistTeam(error)) { showError(error); return 1; } screen = Screen::Battle; }
+  for (auto& id : team) if (!client.unitDefs().find(id)) { showError("There is no character called " + id); return 1; }
+  if (tour >= 0) client.tour(seed, team.empty() ? movers() : team, tour);
+  else if (screen == Screen::Battle) startBattle(savedTeam ? creator.battleTeam : team);
   client.showPerf = perf;
   client.showHud = hud;
   client.setDemo(demo);
   if (scripted || demo) client.showHelp = false;
   if (screen == Screen::Battle) { if (undercut) client.undercutTallest(); client.skip(skip); }
   if (zoom > 0) client.setZoom(zoom);
-  if (fx >= 0) client.focusOn({fx, kCityLevel, fz});
+  if (fx >= 0) client.focusOn({fx, screen == Screen::Battle ? client.focusHeight(fx, fz) : kCityLevel, fz});
   if (yaw < 1e8f) { client.setYaw(yaw); creator.turn(yaw); }
   win->setVsync(!scripted);
 

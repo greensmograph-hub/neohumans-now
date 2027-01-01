@@ -185,6 +185,15 @@ class Rules final : public CombatRules {
   }
   void worldDamage(CombatId dst, CombatId src, float amount) override { world_.damageFromWorld(unitOf(dst), amount, nh::Element::Blunt, unitOf(src)); collect(); }
 
+  bool startTravel(CombatId id, const std::string& travel) override {
+    const nh::DefId t = db_.travels.find(travel);
+    const bool ok = t != nh::kNone && world_.startTravel(unitOf(id), t);
+    collect();
+    return ok;
+  }
+  void endTravel(CombatId id, bool cut) override { world_.endTravel(unitOf(id), cut); collect(); }
+  float fuel(CombatId id) const override { const nh::Unit* u = world_.get(unitOf(id)); return u ? u->fuel : 0; }
+
   void place(CombatId id, Vec3 pos, float yaw, bool flying, bool diving, float depth) override {
     const nh::UnitId n = bodies_[size_t(id)].unit;
     const nh::Unit* u = world_.get(n);
@@ -349,7 +358,7 @@ class Rules final : public CombatRules {
         if (c.target >= 0) events_.push_back(c);
         continue;
       }
-      const bool self = e.type == T::Routed || e.type == T::Rallied || e.type == T::Surrendered || e.type == T::Exhausted || e.type == T::Falling;
+      const bool self = e.type == T::Routed || e.type == T::Rallied || e.type == T::Surrendered || e.type == T::Exhausted || e.type == T::Falling || e.type == T::Travel;
       if (self) c.target = c.source;
       if (e.type == T::Spawn) {
         if (!spawning(e.source)) continue;
@@ -378,6 +387,7 @@ class Rules final : public CombatRules {
         case T::Surrendered: c.type = CombatEvent::Down; c.text = "I give up!"; break;
         case T::Downed: case T::Died: c.type = CombatEvent::Down; break;
         case T::Revived: c.type = CombatEvent::Revived; break;
+        case T::Travel: if (e.value > 0) continue; c.type = CombatEvent::TravelCut; break;
         case T::Falling: c.type = CombatEvent::Fall; c.vec = direction(e.vel); break;
         case T::Knockback: c.type = CombatEvent::Knockback; c.vec = direction(e.vel) * push; break;
         default: continue;

@@ -25,7 +25,8 @@ void Client::refreshMinimap() {
   constexpr int N = 128;
   const World& w = game_->world;
   std::vector<Color> px(N * N);
-  static const uint32_t ground[] = {0x4a5a30, 0x6a6840, 0x6a5638, 0xa8966a, 0x6a645c, 0x3a3c40, 0x8a867c, 0x8a867c, 0x8a867c, 0x8c8474, 0x76736c, 0x2a2624};
+  static const uint32_t ground[] = {0x4a5a30, 0x6a6840, 0x6a5638, 0xa8966a, 0x6a645c, 0x3a3c40, 0x8a867c, 0x8a867c, 0x8a867c, 0x8c8474, 0x76736c, 0x2a2624,
+                                   0x4c6a2c, 0x4e4428, 0xdfe6ee, 0xcf9a5c, 0x9c5a3c, 0x7d7a72};
   for (int z = 0; z < N; z++) for (int x = 0; x < N; x++) {
     const float fx = (float(x) + .5f) * 2, fz = (float(z) + .5f) * 2;
     const float h = w.groundHeight(fx, fz), top = w.voxels.topBelow(fx, 60, fz);
@@ -273,21 +274,21 @@ void Client::drawHud() {
     r_->text(bx, byy, k, banner_, withAlpha(rgb(0xffe070), in * out), 2);
   }
   if (g.outcome != Outcome::Playing && bannerAge_ > 2.6f) {
-    const std::string s = g.outcome == Outcome::Won ? "VICTORY" : "THE CITY FALLS";
+    const std::string s = g.outcome == Outcome::Won ? "VICTORY" : g.world.map.biome == Biome::City ? "THE CITY FALLS" : "LOST IN THE WILD";
     const float k = std::round(u * 5), w = 260 * u, px = (W - w) / 2, py = H * .32f;
     panel(px, py, w, 74 * u, true);
     r_->text(px + (w - Renderer::textWidth(s, k * .6f)) / 2, py + 14 * u, k * .6f, s, g.outcome == Outcome::Won ? kAmber : kBad);
-    const std::string t = "Press Enter for a new city";
+    const std::string t = "Enter: fight again on a new map    F2: menu";
     label(px + (w - Renderer::textWidth(t, u)) / 2, py + 50 * u, t, kInk);
   }
 
   if (showHelp) {
     static const char* lines[][2] = {
-        {"Left click, drag", "Select. Double click for everyone"}, {"Right click", "Move or attack"}, {"Right click twice", "Leap, dash or fly there"},
+        {"Left click, drag", "Select. Double click for everyone"}, {"Right click", "Move or attack"}, {"Right click twice", "Cross town in style"},
         {"Q W E", "Use a power at the mouse"}, {"Tab", "Switch whose powers Q W E use"}, {"1 2 3 4", "Pick a hero. Twice to jump there"}, {"F, then click", "Smash a wall, car or street"},
         {"A, then click", "Attack-move"}, {"Space", "Pause, and keep giving orders"}, {"Shift", "Queue orders"}, {"C", "Sneak, land or dive"}, {"V", "Show where enemies are looking"}, {"S  D", "Stop, hold position"},
-        {"Scroll, M", "Zoom, from street to whole city"}, {"Arrows, edges", "Move the camera. Z X turn it"}, {"F2", "Heroes, and the hero creator"}, {"F4", "Swap between the city and the bay"}};
-    const float w = 330 * u, h = (34 + 12 * 17) * u, px = (W - w) / 2, py = std::max((H - h) / 2, 40 * u);
+        {"Scroll, M", "Zoom, from street to whole city"}, {"Arrows, edges", "Move the camera. Z X turn it"}, {"F2", "Menu: heroes, battles and places"}};
+    const float w = 330 * u, h = (34 + 12 * 16) * u, px = (W - w) / 2, py = std::max((H - h) / 2, 40 * u);
     panel(px, py, w, h, true);
     label(px + 12 * u, py + 9 * u, "NEOHUMANS", kAmber);
     float ly = py + 25 * u;
