@@ -14,7 +14,7 @@
 namespace neo {
 
 struct Popup { Vec3 pos; std::string text; Color color; float size, age = 0, life = .8f; bool comic = false; float tilt = 0; Vec2 drift; };
-struct UnitView { Pose pose; bool fresh = true; Vec3 cape[6]; float shield = 0, alertAge = 9; std::string alertMark; float trail = 0; float shownHealth = 1; };
+struct UnitView { Pose pose; bool fresh = true; Vec3 cape[6]; float alertAge = 9; std::string alertMark; float trail = 0; float shownHealth = 1; };
 
 class Client {
  public:
@@ -45,8 +45,11 @@ class Client {
  private:
   nh::combat::Database combatData_;
   std::vector<std::string> heroes_;
+  struct FieldFx { std::string id; Vec3 pos; int fx; bool seen; };
+  std::vector<FieldFx> fieldFx_;
   // client.cpp
   void step(float dt);
+  void drawConditions(float dt);   // fields on the ground and what hangs over the whole battlefield
   void takeFx();
   void drawWorld(float alpha, float dt);
   void drawUnit(const Unit& u, UnitView& v, float alpha, float dt);

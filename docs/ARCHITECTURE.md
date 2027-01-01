@@ -35,7 +35,7 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 
 **A power:** what it does goes in `assets/data/battle.def` (the language is in `combat/docs`). It then works, with a plain look taken from its element. To shape its look and motion, add a `[power id]` block in `assets/data/powers.txt`. Pick one of the shapes in `combat.h` (bolt, beam, cone, dash, storm, hurl and so on). A new shape needs a case in `game/powers.cpp`.
 
-**An effect:** an `[effect]` with `[layer]`s in `assets/data/effects.txt`, played by name with `fx_.play("name", ...)`. Powers pick theirs with `fx =`.
+**An effect:** `[effect]`, `[layer]` and `[look]` blocks in `assets/data/effects*.txt`, shown by `fx_.play("name", ...)` or picked by a power's `fx =`. See them all with `build/tools/fxview/fxview`. Guide: [EFFECTS.md](EFFECTS.md).
 
 **A way of moving** (vehicles, submarines, burrowing): a value in `enum class Move`, one function in `game/movement.cpp`, and a case in `moveUnit`. `steerTo` sends a unit somewhere whatever its mode. Flying and swimming already carry momentum, and are the ones to copy.
 

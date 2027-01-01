@@ -34,8 +34,8 @@ void Game::explode(Vec3 c, float radius, float force, const BlastOptions& o) {
     Fx f{Fx::WallBreak, c, {}, radius};
     f.voxels = std::move(r.sample); f.count = r.removed;
     if (r.removed) emit(std::move(f));
-    if (force > 24) emit({Fx::Explosion, c, {}, radius, o.power ? o.power->color : rgb(0xffa040), o.power ? o.power->fx : "fire", o.source});
   }
+  if (force > 24 || o.power) emit({Fx::Explosion, c, {}, radius, o.power ? o.power->color : rgb(0xffa040), o.power ? o.power->fx : "fire", o.source});
   noise(c, radius * 6 + 10, o.source);
   for (auto& u : units) {
     if (!u.active || u.down || u.id == o.source) continue;
@@ -110,7 +110,7 @@ void Game::tickProjectiles() {
       } else {
         if (struck) hitUnit(src, *struck, p, b.pos - dir, 1);
         else if (wall.hit && p.force > 0) { BlastResult r = world.blast(b.pos + dir * .1f, .3f, p.force); Fx f{Fx::WallBreak, b.pos, {}, .3f}; f.voxels = std::move(r.sample); f.count = r.removed; if (r.removed) emit(std::move(f)); }
-        emit({Fx::Spark, b.pos, dir * -1.f, .5f, p.color});
+        emit({Fx::Spark, b.pos, dir * -1.f, .5f, p.color, p.fx});
       }
       continue;
     }

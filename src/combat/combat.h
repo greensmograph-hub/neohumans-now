@@ -48,7 +48,7 @@ struct PowerDef {
   bool heavy = false;      // the user glows while winding up
   bool fallen = false;     // a ward for friends who are down
   Color color = rgb(0xffc060);
-  std::string fx;          // how it looks: fire, energy, lightning, bullet, rocket, wind, ice
+  std::string fx;          // how it looks: a [look] in assets/data/effects_powers.txt; "a, b" is b when there is no a
   std::string shout;       // comic lettering on a solid hit
 };
 
@@ -67,11 +67,11 @@ struct Vitals {
 };
 
 struct CombatEvent {
-  enum Type { Damage, Heal, Status, Down, Revived, Knockback, Miss, Fall, Summoned, Message } type;
+  enum Type { Damage, Heal, Status, Down, Revived, Knockback, Miss, Fall, Summoned, Message, Reaction } type;
   CombatId target = -1, source = -1;
   float amount = 0;        // damage or healing
-  Vec3 vec;                // Knockback and Fall: velocity. Summoned: where.
-  std::string text;        // Status, Miss, Message: what to show. Summoned: the unit in the rules' data.
+  Vec3 vec;                // Knockback and Fall: velocity. Summoned and Reaction: where.
+  std::string text;        // Status, Miss, Message: what to show. Summoned: the unit in the rules' data. Reaction: its id.
   bool bad = false;        // Status: harmful
 };
 
@@ -84,7 +84,9 @@ class CombatRules {
   virtual CombatId add(const Fighter& f) = 0;
   virtual Vitals vitals(CombatId id) const = 0;
   virtual std::vector<std::string> conditions(CombatId id) const = 0;   // names of statuses and injuries
+  virtual std::vector<std::string> statuses(CombatId id) const = 0;     // ids, which the effects are named after
   virtual std::vector<FieldView> fields() const = 0;
+  virtual std::vector<std::string> scenes() const = 0;                  // ids of what hangs over the whole battlefield
 
   virtual const PowerDef* power(const std::string& id) const = 0;       // from powers.txt
   // What a unit without its own list in units.txt uses; slot -1 is the basic attack.

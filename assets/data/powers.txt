@@ -15,7 +15,7 @@ force = 30
 speed = 58
 windup = 0.08
 color = #ffd060
-fx = energy
+fx = sun_bolt
 
 [power lance_beam]
 heavy = true
@@ -27,7 +27,7 @@ radius = 1.0
 force = 90
 windup = 0.14
 color = #fff0a0
-fx = energy
+fx = lance_beam
 shout = ZZRAAK!
 
 [power dive_strike]
@@ -41,7 +41,7 @@ force = 50
 speed = 52
 windup = 0.05
 color = #ffe080
-fx = energy
+fx = dive_strike
 shout = WHAM!
 
 [power starburst]
@@ -55,7 +55,7 @@ force = 110
 speed = 42
 windup = 0.2
 color = #ffc040
-fx = energy
+fx = starburst
 shout = KA-BOOM!
 
 # ---- Big Monday ----
@@ -68,6 +68,7 @@ radius = 1.3
 force = 70
 windup = 0.09
 color = #ffb060
+fx = haymaker
 shout = POW!
 
 [power car_toss]
@@ -81,6 +82,7 @@ force = 75
 speed = 34
 windup = 0.24
 color = #ff9040
+fx = car_toss
 shout = KRUNCH!
 
 [power thunderclap]
@@ -94,7 +96,7 @@ radius = 14
 force = 40
 windup = 0.16
 color = #e0f0ff
-fx = wind
+fx = thunderclap
 shout = THOOOM!
 
 [power monday_slam]
@@ -108,6 +110,7 @@ force = 95
 speed = 46
 windup = 0.08
 color = #ffb060
+fx = monday_slam
 shout = KRAKOOM!
 
 # ---- Quickstep ----
@@ -120,6 +123,7 @@ radius = 1
 force = 10
 windup = 0.04
 color = #80ffe0
+fx = flurry
 shout = BIFF!
 
 [power blitz]
@@ -133,6 +137,7 @@ force = 30
 speed = 75
 windup = 0.03
 color = #80ffe0
+fx = blitz
 shout = SWOOSH!
 
 [power cyclone]
@@ -146,7 +151,7 @@ radius = 6.5
 force = 20
 windup = 0.1
 color = #c0fff0
-fx = wind
+fx = cyclone
 shout = WHOOSH!
 
 [power skip_kick]
@@ -159,6 +164,7 @@ force = 40
 speed = 60
 windup = 0.03
 color = #80ffe0
+fx = skip_kick
 shout = THWACK!
 
 # ---- Madame Static ----
@@ -171,7 +177,7 @@ force = 12
 speed = 80
 windup = 0.06
 color = #a0c8ff
-fx = lightning
+fx = arc_bolt
 
 [power storm_call]
 heavy = true
@@ -184,7 +190,7 @@ count = 16
 force = 55
 windup = 0.2
 color = #b0d0ff
-fx = lightning
+fx = storm_call
 shout = KRA-KOW!
 
 [power galvanise]
@@ -195,6 +201,7 @@ range = 12
 radius = 12
 windup = 0.1
 color = #80d0ff
+fx = galvanise
 shout = HUMMM!
 
 [power static_wave]
@@ -207,7 +214,7 @@ radius = 12
 force = 30
 windup = 0.1
 color = #a0c8ff
-fx = lightning
+fx = static_wave
 shout = FZZAP!
 
 # ---- Clockwork Syndicate ----
@@ -218,6 +225,7 @@ shape = strike
 range = 1.0
 windup = 0.2
 color = #e0c090
+fx = brawl
 
 [power carbine]
 rule = rifle
@@ -256,6 +264,7 @@ radius = 1.3
 force = 45
 windup = 0.26
 color = #ffb060
+fx = haymaker
 shout = WHUMP!
 
 [power claw_swipe]
@@ -268,6 +277,7 @@ radius = 2.4
 force = 90
 windup = 0.24
 color = #ff8040
+fx = swat
 shout = KLANG!
 
 [power rocket_rack]
@@ -295,6 +305,7 @@ force = 100
 speed = 30
 windup = 0.35
 color = #ffb060
+fx = piston_slam
 shout = KRUMP!
 
 # ---- Old Brine ----
@@ -308,6 +319,7 @@ radius = 5
 force = 130
 windup = 0.3
 color = #80e0d0
+fx = kaiju_swat
 shout = WHOOOM!
 
 [power brine_breath]
@@ -319,7 +331,7 @@ radius = 2.4
 force = 130
 windup = 0.6
 color = #60ffe0
-fx = energy
+fx = brine_breath
 shout = FWOOOSH!
 
 [power tail_quake]
@@ -331,4 +343,5 @@ radius = 15
 force = 85
 windup = 0.5
 color = #c0b090
+fx = tail_quake
 shout = RRRUMBLE!

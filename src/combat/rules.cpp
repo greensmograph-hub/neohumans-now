@@ -36,6 +36,10 @@ const char* elementLook(nh::Element e) {
     case nh::Element::Cold: return "ice";
     case nh::Element::Shock: return "lightning";
     case nh::Element::Sonic: return "wind";
+    case nh::Element::Mind: return "psychic";
+    case nh::Element::Radiant: return "radiant";
+    case nh::Element::Entropy: return "grave";
+    case nh::Element::Cosmic: return "cosmic";
     default: return nh::isPhysical(e) ? "" : "energy";
   }
 }
@@ -93,6 +97,16 @@ class Rules final : public CombatRules {
     std::vector<std::string> names;
     for (auto& s : world_.statusesOf(bodies_[size_t(id)].unit)) names.push_back(db_.statuses[s.def].name);
     return names;
+  }
+  std::vector<std::string> statuses(CombatId id) const override {
+    std::vector<std::string> ids;
+    for (auto& s : world_.statusesOf(bodies_[size_t(id)].unit)) ids.push_back(db_.statuses[s.def].id);
+    return ids;
+  }
+  std::vector<std::string> scenes() const override {
+    std::vector<std::string> ids;
+    for (auto& s : world_.scenes()) ids.push_back(db_.scenes[s.def].id);
+    return ids;
   }
   std::vector<FieldView> fields() const override {
     std::vector<FieldView> v;
@@ -240,7 +254,7 @@ class Rules final : public CombatRules {
     p.id = p.rule = d.id; p.name = d.name; p.hint = d.text.empty() ? nh::describe(db_, d) : d.text;
     p.range = d.range.at(0); p.radius = d.radius.at(0); p.speed = std::max(d.speed, 20.f); p.windup = std::min(d.cast, .6f);
     p.count = std::max(1, int(d.count.at(0))); p.cooldown = d.cooldown; p.cost = d.exertion * db_.rules.power_exertion;
-    p.color = elementColor(d.element); p.fx = elementLook(d.element); p.heavy = d.exertion >= 12;
+    p.color = elementColor(d.element); p.fx = d.id + ", " + elementLook(d.element); p.heavy = d.exertion >= 12;
     bool blink = false;
     for (auto& e : d.effects) {
       blink |= e.op == nh::Op::Blink;
@@ -300,6 +314,11 @@ class Rules final : public CombatRules {
         if (!spawning(e.source)) continue;
         adopt(e.source);
         c.type = CombatEvent::Summoned; c.target = bodyOf(e.source); c.vec = in(e.pos); c.text = db_.units[e.ref].id;
+        events_.push_back(c);
+        continue;
+      }
+      if (e.type == T::Reaction) {
+        c.type = CombatEvent::Reaction; c.vec = in(e.pos); c.text = db_.reactions[e.ref].id; c.amount = std::max(e.radius, 1.f);
         events_.push_back(c);
         continue;
       }
