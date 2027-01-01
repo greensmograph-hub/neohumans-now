@@ -175,3 +175,14 @@ TEST(bodies_hold_together_at_every_extreme) {
   }
   CHECK(m.build(m.read({}), Detail::Crowd).indices.size() / 3 < 700 && m.build(m.read({}), Detail::Battle).indices.size() / 3 < 1200);
 }
+TEST(bodies_have_all_their_skin) {
+  const MorphSet& m = world().shapes;
+  for (auto& b : world().catalog.bodies) for (Detail d : {Detail::Crowd, Detail::Battle, Detail::Close}) {
+    const BodyMesh mesh = m.build(m.read(b), d);
+    float area = 0;
+    auto at = [&](size_t i) { const BodyVertex& v = mesh.vertices[mesh.indices[i]]; return Vec3{v.x, v.y, v.z}; };
+    for (size_t i = 0; i + 2 < mesh.indices.size(); i += 3) area += length(cross(at(i + 1) - at(i), at(i + 2) - at(i))) * .5f;
+    if (!(area > 1 && area < 4)) std::printf("  %s, detail %d: %.2f m2\n", b.id.c_str(), int(d), double(area));
+    CHECK(area > 1 && area < 4);   // square metres; a real person has about 1.8
+  }
+}

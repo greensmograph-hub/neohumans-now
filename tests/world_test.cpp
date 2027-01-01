@@ -32,3 +32,4 @@ TEST(a_building_falls_when_its_ground_floor_goes) {
   for (int i = 0; i < 60; i++) for (auto& p : w.updateStructures()) fell += p.voxels;
   CHECK(fell > b.voxels / 3);
 }
+

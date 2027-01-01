@@ -11,6 +11,7 @@ endif()
 if(MINGW)
   target_link_options(neohumans PRIVATE -static)
 endif()
-add_custom_command(TARGET neohumans POST_BUILD
+# Every build, not only when the program itself changed, so that an edited data file always shows.
+add_custom_target(neo_assets ALL
   COMMAND ${CMAKE_COMMAND} -E copy_directory ${PROJECT_SOURCE_DIR}/assets $<TARGET_FILE_DIR:neohumans>/assets
   COMMAND ${CMAKE_COMMAND} -E copy_directory ${PROJECT_SOURCE_DIR}/combat/data $<TARGET_FILE_DIR:neohumans>/assets/combat)

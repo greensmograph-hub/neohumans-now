@@ -7,7 +7,7 @@ out=$(realpath "${1:-neohumans-windows.zip}")
 work=$(mktemp -d)
 cmake -S "$root" -B "$work/build" -DCMAKE_SYSTEM_NAME=Windows -DCMAKE_BUILD_TYPE=Release -DNEO_PACKAGE=ON \
   -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc-posix -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++-posix -DCMAKE_EXE_LINKER_FLAGS=-static > /dev/null
-cmake --build "$work/build" -j4 --target neohumans > /dev/null
+cmake --build "$work/build" -j4 --target neohumans neo_assets > /dev/null
 mkdir "$work/Neohumans"
 cp "$work/build/src/app/neohumans.exe" "$work/Neohumans/Neohumans.exe"
 x86_64-w64-mingw32-strip "$work/Neohumans/Neohumans.exe"
