@@ -695,9 +695,14 @@ gain = 0.70
 jitter = 0.06
 
 [layer mech_step_foley]
-samples = sounds/mech_step_1.wav, sounds/mech_step_2.wav
-gain = 0.76
-jitter = 0.07
+samples = sounds/mech_step_1.wav, sounds/mech_step_2.wav, sounds/mech_step_3.wav
+gain = 0.78
+jitter = 0.06
+
+[layer heavy_mech_step_foley]
+samples = sounds/heavy_mech_step_1.wav, sounds/heavy_mech_step_2.wav
+gain = 0.84
+jitter = 0.06
 
 [layer shotgun_foley]
 samples = sounds/shotgun_1.wav
@@ -1120,10 +1125,19 @@ max_voices = 4
 [sound mech_step]
 layers = mech_step_foley, step_thump, step_grit
 gain = 0.82
-pitch = 0.86, 1.06
+pitch = 0.88, 1.06
 radius = 90
 cooldown = 0.06
 priority = 5
+max_voices = 4
+
+[sound heavy_mech_step]
+layers = heavy_mech_step_foley, step_thump, step_grit
+gain = 0.88
+pitch = 0.86, 1.04
+radius = 105
+cooldown = 0.07
+priority = 6
 max_voices = 4
 
 [sound teleport]
