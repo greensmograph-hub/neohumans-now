@@ -214,7 +214,7 @@ void Game::tickStorms() {
     if (!near.empty() && rng.chance(.7f)) at = units[size_t(near[rng.next() % near.size()])].pos;
     else { Vec3 r = rng.inSphere(); at.x += r.x * s.power->radius; at.z += r.z * s.power->radius; }
     at.y = std::max(world.groundHeight(at.x, at.z), world.voxels.topBelow(at.x, 60, at.z));
-    emit({Fx::Lightning, at + Vec3{rng.range(-4.f, 4.f), 26, rng.range(-4.f, 4.f)}, at, 1, s.power->color});
+    emit({Fx::Lightning, at + Vec3{rng.range(-4.f, 4.f), 26, rng.range(-4.f, 4.f)}, at, 1, s.power->color, s.power->fx});
     explode(at + Vec3{0, .5f, 0}, 2.2f, s.power->force, {s.power, s.owner, src ? src->team : Team::Heroes});
     if (s.left-- == s.power->count) shout(s.pos + Vec3{0, 4, 0}, s.power->shout, s.power->color, 1.5f);
     if (s.left <= 0) { storms.erase(storms.begin() + long(i)); i--; }

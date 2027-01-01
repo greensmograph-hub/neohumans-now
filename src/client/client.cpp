@@ -71,6 +71,12 @@ void Client::step(float dt) {
   if (active_ >= int(selected_.size())) active_ = 0;
 }
 
+void Client::undercutTallest() {
+  const auto& all = game_->world.buildings;
+  auto it = std::max_element(all.begin(), all.end(), [](const Building& a, const Building& b) { return a.hi.y - a.lo.y < b.hi.y - b.lo.y; });
+  if (it != all.end()) game_->world.undercut(*it);
+}
+
 void Client::skip(float seconds) {
   for (float t = 0; t < seconds; t += kTick) {
     if (demo_) demoThink();
@@ -335,13 +341,9 @@ void Client::drawWorld(float alpha, float dt) {
     alive.insert(f.id);
     auto it = pieceModels_.find(f.id);
     if (it == pieceModels_.end()) it = pieceModels_.emplace(f.id, r_->addModel(f.piece.volume, kVoxel, {})).first;
-    const Volume& v = f.piece.volume;
-    const Vec3 p = lerp(f.prevPos, f.pos, alpha), t = normalize(f.piece.tipDirection);
-    const float a = lerp(f.prevTilt, f.tilt, alpha);
-    const Vec3 pivot{float(v.nx) * kVoxel * .5f, 0, float(v.nz) * kVoxel * .5f};
     ModelInstance m;
     m.model = it->second;
-    m.xform = makeTransform(p + pivot, axisAngle(length(t) > .1f ? Vec3{t.z, 0, -t.x} : Vec3{1, 0, 0}, a)) * translation(pivot * -1.f);
+    m.xform = f.placed(lerp(f.prevPos, f.pos, alpha), lerp(f.prevTilt, f.tilt, alpha));
     r_->model(m);
   }
   for (auto it = pieceModels_.begin(); it != pieceModels_.end();) if (!alive.count(it->first)) { r_->removeModel(it->second); it = pieceModels_.erase(it); } else ++it;
