@@ -6,6 +6,8 @@ Everything you see flash, burn, splash or crackle is data. To add or change an e
 |---|---|
 | `effects.txt` | palettes, particle layers, plain effects, beams and projectiles: the building blocks. Every key is explained at the top |
 | `effects_powers.txt` | one `[look]` per power, and the effects only that power uses |
+| `effects_arsenal.txt` | weapons by their `look` word, ropes, and ways of getting about (jets, swinging, teleporting) |
+| `effects_water.txt` | spray, splashes and bubbles |
 | `effects_world.txt` | ground hazards, statuses, scenes over the whole battlefield, chain reactions, things breaking |
 
 ## Seeing them
@@ -33,7 +35,7 @@ Everything you see flash, burn, splash or crackle is data. To add or change an e
 
 ## Names the game looks for
 
-The client shows these without being told, by the id in the combat rules: `status_<id>` on a unit, `field_<id>` on the ground, `scene_<id>` over the battlefield, `react_<id>` for a chain reaction. `tests/effects_test.cpp` fails if the rules gain something with nothing to show for it.
+The client shows these without being told, by the id in the combat rules: `status_<id>` on a unit, `field_<id>` on the ground, `scene_<id>` over the battlefield, `react_<id>` for a chain reaction. `weapon_<look>` is a look for a weapon's `look` word, `travel_<style>` is kept up at the feet of somebody moving that way (with `_start` and `_end` once each), and `event_<name>` covers lock-on, decoys, interceptions, jams and reloads. Those last three wait for the engine to call them. `tests/effects_test.cpp` fails if the rules gain something with nothing to show for it.
 
 In a lasting effect `count` means particles per second. `base` layers are laid down once and stay.
 

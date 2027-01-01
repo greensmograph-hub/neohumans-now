@@ -39,7 +39,8 @@ void Game::disturb(Unit& u) {
     if (l > radius) continue;
     const float push = wind * (1 - l / radius) * o.scale.knockScale * 1.6f;
     const bool foe = hostile(u.team, o.team);
-    if (foe && wind > 6 && o.scale.ratio < u.scale.ratio * 1.5f) rules->worldDamage(o.combat, u.combat, std::min(wind * .6f, 60.f) * (1 - l / radius));
+    if (foe && l < u.radius() * .5f + .4f && u.scale.ratio * 1.5f > o.scale.ratio) rules->rush(u.combat, o.combat, (u.pos - u.prevPos) * (1 / kTick));
+    else if (foe && wind > 6 && o.scale.ratio < u.scale.ratio * 1.5f) rules->worldDamage(o.combat, u.combat, std::min(wind * .6f, 60.f) * (1 - l / radius));
     if (!foe || o.move == Move::Dash || o.move == Move::Leap) continue;
     if (push > 5) launch(o, normalize(Vec3{d.x, 0, d.z} * (1 / std::max(length(d), .1f)) + dir) * std::min(push, 30.f) + Vec3{0, std::min(push * .4f, 9.f), 0});
     else if (o.move == Move::Ground) o.vel += normalize(Vec3{d.x, 0, d.z}) * push;

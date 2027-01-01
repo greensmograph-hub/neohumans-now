@@ -2,6 +2,8 @@
 // The only way in is command(); the only ways out are the public state and takeFx().
 // Same seed and same commands give the same battle.
 #pragma once
+#include <algorithm>
+#include <array>
 #include <deque>
 #include <map>
 #include <memory>
@@ -87,6 +89,7 @@ struct Unit {
   int combo = 0;
   // A power between button press and effect.
   const PowerDef* pending = nullptr;
+  int pendingRounds = 1;
   float pendingIn = 0;
   Vec3 pendingPos;
   UnitId pendingTarget = -1;
@@ -122,7 +125,19 @@ struct Projectile {
   Color tint;
   float spin = 0, mass = 0;
   bool dead = false;
+  // What flight.cpp keeps track of.
+  UnitId target = -1;
+  int age = 0;              // ticks since it left, or since it turned back
+  int piercing = 0, bounces = 0;
+  float resting = -1;       // seconds since a fused round first touched something; -1 before that
+  bool returning = false, tricked = false, whizzed = false;
+  std::array<UnitId, 8> met{-1, -1, -1, -1, -1, -1, -1, -1};
+  int meetings = 0;
+  bool hasMet(UnitId id) const { return std::find(met.begin(), met.end(), id) != met.end(); }
 };
+
+// The rest of a burst, still to leave the barrel.
+struct Volley { UnitId owner = -1; const PowerDef* power = nullptr; UnitId target = -1; Vec3 at; int round = 0, rounds = 0; float next = 0; };
 
 struct FallingPiece {
   int id = 0;
@@ -144,7 +159,7 @@ struct Storm { const PowerDef* power = nullptr; Vec3 pos; UnitId owner = -1; int
 
 // Things that happened, for the client to show and sound out. The simulation never reads these.
 struct Fx {
-  enum Type { Explosion, Impact, WallBreak, Collapse, CollapseDust, Muzzle, BeamLine, Lightning, Slash, Wave, Ring, Footfall, Splash, Spray, Shout, Damage, Heal, Down, Dashed, Launch, Shield, Spark, PropGone, Roar, Message, Alerted, Miss, Status, Note, Gust, Reaction } type;
+  enum Type { Explosion, Impact, WallBreak, Collapse, CollapseDust, Muzzle, BeamLine, Lightning, Slash, Wave, Ring, Footfall, Splash, Spray, Shout, Damage, Heal, Down, Dashed, Launch, Shield, Spark, PropGone, Roar, Message, Alerted, Miss, Status, Note, Gust, Reaction, Cue } type;
   Vec3 pos, to;
   float size = 1;
   Color color;
@@ -181,6 +196,7 @@ class Game {
   std::vector<Projectile> projectiles;
   std::vector<FallingPiece> falling;
   std::vector<Storm> storms;
+  std::vector<Volley> volleys;
   Rng rng;
   float time = 0;
   int tickCount = 0;
@@ -244,6 +260,14 @@ class Game {
   void tellRules();             // where everyone is, and back what state they are in
   Unit* fighter(CombatId id);
   void tickStorms();
+
+  // flight.cpp
+  void fireRound(Unit& u, const PowerDef& p, UnitId target, Vec3 at, int round);
+  void tickVolleys();
+  bool steerShot(Projectile& b);
+  bool shotGoesOn(Projectile& b, Unit* struck);
+  void comeBack(Projectile& b);
+  void bounceOff(Projectile& b, float keep);
 
   // physics.cpp
   void tickProjectiles();

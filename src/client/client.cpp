@@ -152,6 +152,7 @@ void Client::takeFx() {
       case Fx::Dashed: if (f.text.empty()) fx_.play("dash", f.pos, f.size * 1.4f, {0, 1, 0}, f.color); else fx_.power(f.text, Moment::Dash, f.pos, f.size * 1.4f, {0, 1, 0}, f.color); break;
       case Fx::Launch: if (f.size > 14) hitStop_ = std::max(hitStop_, .035f * near); break;
       case Fx::Shield: if (!f.text.empty()) fx_.power(f.text, Moment::Hit, f.pos + Vec3{0, 1, 0}, 1.4f, {0, 1, 0}, f.color); break;
+      case Fx::Cue: if (fx_.has(f.text)) fx_.play(f.text, f.pos, std::clamp(f.size, .7f, 8.f)); break;
       case Fx::Reaction: if (fx_.has("react_" + f.text)) fx_.play("react_" + f.text, f.pos, std::clamp(f.size, 1.f, 8.f)); break;
       case Fx::Spark:
         if (!f.text.empty()) fx_.power(f.text, Moment::Hit, f.pos, 1, f.to, f.color);

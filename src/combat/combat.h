@@ -46,6 +46,14 @@ struct PowerDef {
   int count = 1;           // shots per use, strikes in a storm, or links in a chain
   bool torpedo = false;    // runs under water, and only there
   float arc = 0;           // 0 flies straight; more lobs
+  // How a round flies, see game/flight.cpp. Angles in radians.
+  float burstGap = 0;      // seconds between the rounds of one use; 0 sends them all at once
+  float homing = 0, curve = 0;   // turn per second, towards the target and always the same way
+  float fuse = 0;          // seconds it lies there before it goes off
+  float minRange = 0;
+  int pierce = 0, bounces = 0;   // people it passes through, ricochets
+  bool returns = false, indirect = false, topAttack = false;  // comes back to the hand; lobbed over walls; dives on the target
+  std::string look;        // the kind of round: bullet pellets shell rocket missile grenade bomb torpedo laser flame bolt dart net blade disc rope
   bool heavy = false;      // the user glows while winding up
   bool fallen = false;     // a ward for friends who are down
   Color color = rgb(0xffc060);
@@ -68,11 +76,11 @@ struct Vitals {
 };
 
 struct CombatEvent {
-  enum Type { Damage, Heal, Status, Down, Revived, Knockback, Miss, Fall, Summoned, Message, Reaction } type;
+  enum Type { Damage, Heal, Status, Down, Revived, Knockback, Miss, Fall, Summoned, Message, Reaction, Cue } type;
   CombatId target = -1, source = -1;
   float amount = 0;        // damage or healing
   Vec3 vec;                // Knockback and Fall: velocity. Summoned and Reaction: where.
-  std::string text;        // Status, Miss, Message: what to show. Summoned: the unit in the rules' data. Reaction: its id.
+  std::string text;        // Status, Miss, Message: what to show. Summoned: the unit in the rules' data. Reaction: its id. Cue: an effect to show on the target, such as event_reload.
   bool bad = false;        // Status: harmful
 };
 
@@ -97,13 +105,22 @@ class CombatRules {
 
   virtual float cooldownLeft(CombatId id, const PowerDef& p) const = 0;
   virtual bool canUse(CombatId id, const PowerDef& p) const = 0;
-  virtual bool spend(CombatId id, const PowerDef& p) = 0;               // pays the cost and starts the cooldown
+  virtual int spend(CombatId id, const PowerDef& p) = 0;                // pays the cost and starts the cooldown; how many rounds to send, 0 if it cannot
+
+  // Shooting. Powers need no lock, stray by their own spread and cannot be decoyed or shot down.
+  virtual float scatter(CombatId id, const PowerDef& p, int round) const = 0;    // radians this round may stray
+  virtual bool locked(CombatId id, const PowerDef& p, CombatId target) = 0;      // ask every step while aiming
+  virtual void nearMiss(CombatId target, CombatId source, const PowerDef& p) = 0;
+  virtual bool decoyed(CombatId target) = 0;                                     // ask once as a missile closes in
+  virtual bool shotDown(const PowerDef& p, int team, Vec3 at) = 0;               // ask now and then as it flies
+  virtual void caught(CombatId id, const PowerDef& p, bool lost) = 0;            // a returning weapon is back, or gone
 
   // The engine found that this power touched this target. from is where the blow came from,
   // strength falls off with distance, and surprise means the target had not noticed.
   virtual void hit(CombatId source, CombatId target, const PowerDef& p, Vec3 from, float strength, bool surprise) = 0;
   // Once per use, where it landed: fires, gas, summoned creatures.
   virtual void landed(CombatId source, const PowerDef& p, Vec3 at) = 0;
+  virtual void rush(CombatId source, CombatId target, Vec3 velocity) = 0;        // one body runs into another
   // Harm from the world itself: a falling building, a car blast, a fall.
   virtual void worldDamage(CombatId target, CombatId source, float amount) = 0;
 

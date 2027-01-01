@@ -46,6 +46,8 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 
 **A screen:** a value in `enum class Screen` in `app/main.cpp` and a case in its switch. `creator/ui.h` has the buttons, sliders and lists.
 
+**A gun, missile or thrown weapon:** a `[weapon]` in `combat/data` or `battle.def`. Its flight keys (burst_gap, homing, curve, fuse, gravity, pierce, bounces, returns, indirect) are flown by `game/flight.cpp`, which needs no change; ranges are halved to fit the city.
+
 **A building:** a function in `world/buildings.cpp` that fills a `Volume`, then a line in `city.cpp` to place it. Collapse works by itself: a tall piece that lost one side topples that way and breaks what it lands on, anything else drops on its footprint (`Game::startFall`, `Game::topple` in `game/physics.cpp`).
 
 **A prop:** a `PropType`, a row in `propDef()` and a model in `client/looks.cpp`.

@@ -71,6 +71,9 @@ void Game::tickProjectiles() {
     Projectile b = projectiles[i];
     if (b.dead) continue;
     b.prev = b.pos;
+    const bool goesOff = steerShot(b);
+    if (b.dead) { projectiles[i] = b; continue; }
+    if (goesOff) b.life = 0;
     b.vel.y -= b.gravity * kTick;
     const Vec3 step = b.vel * kTick;
     const float len = length(step);
@@ -78,23 +81,30 @@ void Game::tickProjectiles() {
     float hitAt = 1e9f;
     Unit* struck = nullptr;
     const float fat = b.prop >= 0 ? 1.1f : .18f;
+    const PowerDef& p0 = *b.power;
+    Unit* src = unit(b.owner);
     for (auto& u : units) {  // whoever is in the way takes it, intended or not
-      if (!u.active || u.down || u.id == b.owner || !hostile(b.team, u.team)) continue;
+      if (!u.active || u.down || u.id == b.owner || !hostile(b.team, u.team) || b.hasMet(u.id)) continue;
       // Nearest approach of this step to the middle of the body.
       float t = std::clamp(dot(u.chest() - b.pos, dir), 0.f, len);
       if (u.def->length > 0) t = std::clamp(dot(u.nearest(b.pos + dir * t) - b.pos, dir), 0.f, len);
       const Vec3 p = b.pos + dir * t;
-      if (length(p - u.nearest(p)) < u.radius() * 1.1f + fat && t < hitAt) { hitAt = t; struck = &u; }
+      const float gap = length(p - u.nearest(p)) - u.radius() * 1.1f - fat;
+      if (gap < 0 && t < hitAt) { hitAt = t; struck = &u; }
+      else if (gap >= 0 && gap < 1.5f && t > 0 && t < len && !b.whizzed && !p0.look.empty()) { b.whizzed = true; rules->nearMiss(u.combat, src ? src->combat : -1, p0); }
     }
     RayHit wall = world.raycast(b.pos, dir, len + .05f);
     if (wall.hit && wall.dist < hitAt) { hitAt = wall.dist; struck = nullptr; }
     b.life -= kTick;
+    if (b.life <= 0 && hitAt > 1e8f && b.power->returns && !b.returning) { comeBack(b); projectiles[i] = b; continue; }
     if (hitAt < 1e8f || b.life <= 0) {
       b.pos += dir * std::min(hitAt, len);
-      b.dead = true;
-      projectiles[i] = b;
-      Unit* src = unit(b.owner);
       const PowerDef& p = *b.power;
+      const bool goesOn = hitAt < 1e8f && shotGoesOn(b, struck);
+      b.dead = !goesOn;
+      if (b.returning && b.dead && src) rules->caught(src->combat, p, true);   // stuck somewhere: gone
+      projectiles[i] = b;
+      if (goesOn && p.fuse > 0) continue;   // only rolled
       if (b.prop >= 0) {
         const PropDef& d = propDef(b.propType);
         const float heavy = std::sqrt(d.mass / 1000);

@@ -26,7 +26,11 @@ void Game::startAct(Unit& u, Act a, float len, Vec3 at) { u.act = a; u.actTime =
 // Begins a power if it is ready and in range. The effect follows after its wind-up.
 bool Game::tryPower(Unit& u, const PowerDef& p, Vec3 at, UnitId target) {
   if (u.pending || u.dazed > 0 || u.move == Move::Thrown || u.move == Move::Leap || u.move == Move::Dash || !rules->canUse(u.combat, p)) return false;
-  if (!rules->spend(u.combat, p)) return false;
+  const Unit* aimed = unit(target);
+  if (aimed && !rules->locked(u.combat, p, aimed->combat)) return false;
+  const int rounds = rules->spend(u.combat, p);
+  if (!rounds) return false;
+  u.pendingRounds = rounds;
   u.pending = &p;
   u.pendingIn = p.windup;
   u.pendingPos = at;
@@ -36,7 +40,7 @@ bool Game::tryPower(Unit& u, const PowerDef& p, Vec3 at, UnitId target) {
   float len = p.windup + .3f;
   switch (p.shape) {
     case PowerShape::Strike: a = Act::Strike; u.combo++; len = p.windup + .2f; break;
-    case PowerShape::Bolt: a = p.fx == "bullet" || p.fx == "rocket" ? Act::Shoot : Act::Cast; break;
+    case PowerShape::Bolt: a = p.fx == "bullet" || p.fx == "rocket" || p.fx.rfind("weapon_", 0) == 0 ? Act::Shoot : Act::Cast; break;
     case PowerShape::Beam: case PowerShape::Chain: a = Act::Beam; len = p.windup + .5f; break;
     case PowerShape::Cone: case PowerShape::Burst: a = Act::Slam; break;
     case PowerShape::Hurl: a = Act::Hurl; len = p.windup + .35f; break;
@@ -86,13 +90,14 @@ bool Game::engage(Unit& u, UnitId id) {
   const Vec3 flat = t->pos - u.pos;
   const float d = p->shape == PowerShape::Strike ? std::max(distXZ(u.pos, t->pos), std::fabs(flat.y) - u.height) : length(flat);
   const float r = reach(u, *p, t);
-  const bool sight = p->shape == PowerShape::Strike || world.lineOfSight(u.chest(), t->chest());
+  const bool sight = p->shape == PowerShape::Strike || p->indirect || world.lineOfSight(u.chest(), t->chest());
   // A flyer with fists swoops in on the target; the strike ends the dive.
   if (u.move == Move::Air && p->shape == PowerShape::Strike && d < 16 && rules->canUse(u.combat, *p)) {
     u.leapTo = t->pos - normalize(Vec3{flat.x, 0, flat.z}) * (t->radius() + u.radius() + .5f);
     u.moving = nullptr; u.dashHit.clear();
     if (distXZ(u.pos, t->pos) > r) { setMove(u, Move::Dash); return true; }
   }
+  if (d < p->minRange && !u.held) { steerTo(u, u.pos - normalize(Vec3{flat.x, 0, flat.z}) * 6.f, .5f); return true; }   // too close to lob at
   if (d <= r && sight) {
     if (u.move == Move::Air) u.pathGoal = u.pos; else if (u.def->aquatic && !u.held) circleWater(u, t->pos, r); else moveGround(u, {});
     if (u.act == Act::None) faceTowards(u, t->pos, 1.5f);

@@ -109,7 +109,8 @@ void Game::think(Unit& u) {
         const PowerDef* p = slotPower(u, i);
         if (!p || !rules->canUse(u.combat, *p) || d > reach(u, *p, t) || !rng.chance(.6f)) continue;
         if ((p->shape == PowerShape::Burst && d > p->radius) || (p->shape == PowerShape::LeapSlam && d < 6)) continue;
-        if (p->shape == PowerShape::Bolt && !world.lineOfSight(u.chest(), t->chest())) continue;
+        if (d < p->minRange) continue;
+        if (p->shape == PowerShape::Bolt && !p->indirect && !world.lineOfSight(u.chest(), t->chest())) continue;
         if (u.def->boss) emit({Fx::Roar, u.chest(), {}, u.scale.ratio, {}, {}, u.id});
         tryPower(u, *p, t->chest(), t->id);
         return;
