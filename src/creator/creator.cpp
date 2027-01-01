@@ -202,6 +202,7 @@ void Creator::frame(float dt, int fbW, int fbH) {
   drawStage(dt, fbW, fbH);
   for (auto& e : ui_.keys) {
     if (e.key == Key::F11) wantFullscreen = true;
+    else if (e.key == client_.controls.key[int(Action::Options)]) wantOptions = true;
     else if (e.ctrl && e.key == Key::Z) undo(e.shift);
     else if (e.ctrl && e.key == Key::Y) undo(true);
     else if (e.ctrl && e.key == Key::S) save();
@@ -286,9 +287,10 @@ void Creator::bottomBar(Rect r) {
     picked_ = -1; fresh_ = true;
   }
   if (press("Save", 36, now_ != saved_, true, "Ctrl+S")) save();
+  if (press("Options", 46, false, true, "Display, audio, mouse and keybinding settings (F10)")) wantOptions = true;
   const Rect go{r.x + r.w - 88, r.y + 4, 82, 27};
   // Down here because the tabs fill the top row.
-  if (x < go.x - 48) ui_.textIn({go.x - 48, r.y + 5, 42, 11}, "v" NEO_VERSION, ink::Dim, 1);
+  ui_.textIn({go.x - 48, r.y + 20, 42, 11}, "v" NEO_VERSION, ink::Dim, 1);
   const size_t n = roster_.team.size();
   if (ui_.hover(go)) ui_.tip(n ? "Takes the heroes ticked on the Heroes page into battle. Skylance and friends fill any empty places." : "Takes this hero into battle with three friends.");
   if (ui_.button(go, "INTO BATTLE", true)) {

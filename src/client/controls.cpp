@@ -1,8 +1,74 @@
 // Mouse and keyboard. Selection, groups and the minimap work as in Command & Conquer; sneaking,
 // sight cones and per-hero skills as in Commandos; pausing to give orders as in Freedom Force.
+#include <cctype>
 #include "client/client.h"
 
 namespace neo {
+
+const char* keyName(Key k) {
+  switch (k) {
+    case Key::A: return "A"; case Key::B: return "B"; case Key::C: return "C"; case Key::D: return "D";
+    case Key::E: return "E"; case Key::F: return "F"; case Key::G: return "G"; case Key::H: return "H";
+    case Key::I: return "I"; case Key::J: return "J"; case Key::K: return "K"; case Key::L: return "L";
+    case Key::M: return "M"; case Key::N: return "N"; case Key::O: return "O"; case Key::P: return "P";
+    case Key::Q: return "Q"; case Key::R: return "R"; case Key::S: return "S"; case Key::T: return "T";
+    case Key::U: return "U"; case Key::V: return "V"; case Key::W: return "W"; case Key::X: return "X";
+    case Key::Y: return "Y"; case Key::Z: return "Z";
+    case Key::Num0: return "0"; case Key::Num1: return "1"; case Key::Num2: return "2"; case Key::Num3: return "3";
+    case Key::Num4: return "4"; case Key::Num5: return "5"; case Key::Num6: return "6"; case Key::Num7: return "7";
+    case Key::Num8: return "8"; case Key::Num9: return "9";
+    case Key::Space: return "Space"; case Key::Tab: return "Tab"; case Key::Enter: return "Enter";
+    case Key::Escape: return "Esc"; case Key::Left: return "Left"; case Key::Right: return "Right";
+    case Key::Up: return "Up"; case Key::Down: return "Down";
+    case Key::LBracket: return "["; case Key::RBracket: return "]";
+    case Key::Minus: return "-"; case Key::Equals: return "=";
+    case Key::Comma: return ","; case Key::Period: return ".";
+    case Key::Backspace: return "Back"; case Key::Quote: return "'";
+    case Key::F1: return "F1"; case Key::F2: return "F2"; case Key::F3: return "F3"; case Key::F4: return "F4";
+    case Key::F5: return "F5"; case Key::F6: return "F6"; case Key::F7: return "F7"; case Key::F8: return "F8";
+    case Key::F9: return "F9"; case Key::F10: return "F10"; case Key::F11: return "F11"; case Key::F12: return "F12";
+    default: return "None";
+  }
+}
+
+Key keyFromName(const std::string& name) {
+  std::string low = name;
+  for (char& c : low) c = char(std::tolower(static_cast<unsigned char>(c)));
+  for (int i = 1; i < int(Key::Count); i++) {
+    std::string kn = keyName(Key(i));
+    for (char& c : kn) c = char(std::tolower(static_cast<unsigned char>(c)));
+    if (kn == low) return Key(i);
+  }
+  return Key::None;
+}
+
+const char* actionId(Action a) {
+  static constexpr const char* kIds[] = {
+      "power_1", "power_2", "power_3", "power_4",
+      "attack_move", "force_fire", "grab_throw", "put_down",
+      "stop", "hold", "crouch_land", "sight_cones",
+      "pause", "next_hero", "center_hero", "toggle_map",
+      "cam_left", "cam_right", "cam_up", "cam_down",
+      "rotate_left", "rotate_right",
+      "speed_down", "speed_up",
+      "mute", "vol_down", "vol_up",
+      "help", "options"};
+  return kIds[int(a)];
+}
+
+const char* actionLabel(Action a) {
+  static constexpr const char* kLabels[] = {
+      "Power 1", "Power 2", "Power 3", "Power 4",
+      "Attack-move", "Smash / Force fire", "Grab / Throw", "Put down",
+      "Stop", "Hold position", "Sneak / Land / Dive", "Enemy sight cones",
+      "Pause", "Next hero", "Center on hero", "Toggle map zoom",
+      "Camera left", "Camera right", "Camera up", "Camera down",
+      "Rotate camera left", "Rotate camera right",
+      "Slower speed", "Faster speed",
+      "Mute sound", "Volume down", "Volume up",
+      "Toggle help", "Options menu"};
+  return kLabels[int(a)];
+}
 
 Unit* Client::lead() { return active_ < int(selected_.size()) ? game_->unit(selected_[size_t(active_)]) : nullptr; }
 
@@ -138,57 +204,70 @@ void Client::keyDown(const InputEvent& e) {
     active_ = 0;
   };
   auto simple = [&](Command::Type t, bool on = true) { Command c; c.type = t; c.units = selected_; c.on = on; game_->command(c); };
+  auto is = [&](Action a) { return e.key != Key::None && e.key == controls.key[int(a)]; };
+
+  if (e.ctrl && e.key == Key::A) {
+    selected_.clear();
+    for (auto& u : game_->units) if (u.team == Team::Heroes && !u.down) selected_.push_back(u.id);
+    active_ = 0;
+    return;
+  }
+  if (is(Action::Power1)) { castPower(0, e.shift); return; }
+  if (is(Action::Power2)) { castPower(1, e.shift); return; }
+  if (is(Action::Power3)) { castPower(2, e.shift); return; }
+  if (is(Action::Power4)) { castPower(3, e.shift); return; }
+  if (is(Action::AttackMove)) { mode_ = Mode::AttackMove; return; }
+  if (is(Action::ForceFire)) { mode_ = Mode::ForceFire; return; }
+  if (is(Action::GrabThrow)) { grabOrThrow(e.shift); return; }
+  if (is(Action::PutDown)) { simple(Command::PutDown); return; }
+  if (is(Action::Stop)) { simple(Command::Stop); return; }
+  if (is(Action::Hold)) { simple(Command::Hold); return; }
+  if (is(Action::CrouchLand)) {
+    bool any = false;
+    for (UnitId id : selected_) if (Unit* u = game_->unit(id)) any |= !u->crouched;
+    for (UnitId id : selected_) if (Unit* u = game_->unit(id)) { Command c; c.units = {id}; c.type = u->move == Move::Air ? Command::Land : Command::Crouch; c.on = any; game_->command(c); }
+    return;
+  }
+  if (is(Action::SightCones)) { showSight_ = !showSight_; return; }
+  if (is(Action::NextHero)) { if (!selected_.empty()) active_ = (active_ + 1) % int(selected_.size()); return; }
+  if (is(Action::Pause)) { paused = !paused; audio_.playUi("ui_pause", 1.f, paused ? 0.9f : 1.15f); return; }
+  if (is(Action::Mute)) {
+    const bool m = !audio_.muted();
+    audio_.setMuted(m);
+    message(m ? "SOUND MUTED" : "SOUND ON");
+    if (!m) audio_.playUi("ui_select");
+    return;
+  }
+  if (is(Action::VolDown)) {
+    const float v = std::max(0.f, std::round((audio_.volume() - 0.1f) * 10.f) / 10.f);
+    audio_.setMuted(false);
+    audio_.setVolume(v);
+    message("VOLUME " + std::to_string(int(v * 100 + 0.5f)) + "%");
+    audio_.playUi("ui_select");
+    return;
+  }
+  if (is(Action::VolUp)) {
+    const float v = std::min(1.f, std::round((audio_.volume() + 0.1f) * 10.f) / 10.f);
+    audio_.setMuted(false);
+    audio_.setVolume(v);
+    message("VOLUME " + std::to_string(int(v * 100 + 0.5f)) + "%");
+    audio_.playUi("ui_select");
+    return;
+  }
+  if (is(Action::RotateLeft)) { wantYaw_ -= kPi / 4; return; }
+  if (is(Action::RotateRight)) { wantYaw_ += kPi / 4; return; }
+  if (is(Action::CenterHero)) { if (Unit* u = lead()) wantFocus_ = u->pos; return; }
+  if (is(Action::ToggleMap)) { wantZoom_ = wantZoom_ < 4 ? 10.f : 2.1f; return; }
+  if (is(Action::SpeedDown)) { changeSpeed(-.1f); return; }
+  if (is(Action::SpeedUp)) { changeSpeed(.1f); return; }
+  if (is(Action::Help)) { showHelp = !showHelp; return; }
+  if (is(Action::Options)) { wantOptions = true; return; }
+
   switch (e.key) {
-    case Key::Q: castPower(0, e.shift); break;
-    case Key::W: castPower(1, e.shift); break;
-    case Key::E: castPower(2, e.shift); break;
-    case Key::R: castPower(3, e.shift); break;
-    case Key::A: if (e.ctrl) { selected_.clear(); for (auto& u : game_->units) if (u.team == Team::Heroes && !u.down) selected_.push_back(u.id); active_ = 0; } else mode_ = Mode::AttackMove; break;
-    case Key::F: mode_ = Mode::ForceFire; break;
-    case Key::T: grabOrThrow(e.shift); break;
-    case Key::B: simple(Command::PutDown); break;
-    case Key::S: simple(Command::Stop); break;
-    case Key::D: simple(Command::Hold); break;
-    case Key::C: {
-      bool any = false;
-      for (UnitId id : selected_) if (Unit* u = game_->unit(id)) any |= !u->crouched;
-      for (UnitId id : selected_) if (Unit* u = game_->unit(id)) { Command c; c.units = {id}; c.type = u->move == Move::Air ? Command::Land : Command::Crouch; c.on = any; game_->command(c); }
-      break;
-    }
-    case Key::V: showSight_ = !showSight_; break;
-    case Key::Tab: if (!selected_.empty()) active_ = (active_ + 1) % int(selected_.size()); break;
-    case Key::Space: paused = !paused; audio_.playUi("ui_pause", 1.f, paused ? 0.9f : 1.15f); break;
-    case Key::U: {
-      const bool m = !audio_.muted();
-      audio_.setMuted(m);
-      message(m ? "SOUND MUTED" : "SOUND ON");
-      if (!m) audio_.playUi("ui_select");
-      break;
-    }
-    case Key::LBracket: {
-      const float v = std::max(0.f, std::round((audio_.volume() - 0.1f) * 10.f) / 10.f);
-      audio_.setMuted(false);
-      audio_.setVolume(v);
-      message("VOLUME " + std::to_string(int(v * 100 + 0.5f)) + "%");
-      audio_.playUi("ui_select");
-      break;
-    }
-    case Key::RBracket: {
-      const float v = std::min(1.f, std::round((audio_.volume() + 0.1f) * 10.f) / 10.f);
-      audio_.setMuted(false);
-      audio_.setVolume(v);
-      message("VOLUME " + std::to_string(int(v * 100 + 0.5f)) + "%");
-      audio_.playUi("ui_select");
-      break;
-    }
-    case Key::Z: wantYaw_ -= kPi / 4; break;
-    case Key::X: wantYaw_ += kPi / 4; break;
-    case Key::G: if (Unit* u = lead()) wantFocus_ = u->pos; break;
-    case Key::M: wantZoom_ = wantZoom_ < 4 ? 10.f : 2.1f; break;
     case Key::Minus: wantZoom_ = std::max(wantZoom_ / 1.25f, 1.9f); break;
     case Key::Equals: wantZoom_ = std::min(wantZoom_ * 1.25f, 30.f); break;
     case Key::Escape: if (showHelp) showHelp = false; else if (mode_ != Mode::Normal) mode_ = Mode::Normal; else selected_.clear(); break;
-    case Key::F1: case Key::H: showHelp = !showHelp; break;
+    case Key::F1: showHelp = !showHelp; break;
     case Key::F3: case Key::P: showPerf = !showPerf; break;
     case Key::F4: {   // automatic, then from the best picture to the fastest
       const int next = autoQuality_ ? kQualities - 1 : quality() - 1;
@@ -196,8 +275,6 @@ void Client::keyDown(const InputEvent& e) {
       message(next < 0 ? "PICTURE: AUTOMATIC" : std::string("PICTURE: ") + kQuality[next].name);
       break;
     }
-    case Key::Comma: changeSpeed(-.1f); break;
-    case Key::Period: changeSpeed(.1f); break;
     case Key::F2: wantHeroes = true; break;
     case Key::F11: wantFullscreen = true; break;
     case Key::Enter: if (game_->outcome != Outcome::Playing) newBattle(game_->world.seed + 1); break;
@@ -271,12 +348,13 @@ void Client::input(const InputState& in, float dt, int fbW, int fbH, float uiSca
   for (auto& e : in.events) {
     if (e.type != InputEvent::Wheel && e.type != InputEvent::KeyDown && e.type != InputEvent::KeyUp) { mx_ = e.x; my_ = e.y; }
     switch (e.type) {
-      case InputEvent::KeyDown: if (showHelp && e.key != Key::H && e.key != Key::F1 && e.key != Key::Escape) showHelp = false; keyDown(e); break;
-      case InputEvent::MouseDown:
+      case InputEvent::KeyDown: if (showHelp && e.key != controls.key[int(Action::Help)] && e.key != Key::F1 && e.key != Key::Escape) showHelp = false; keyDown(e); break;
+      case InputEvent::MouseDown: {
         if (showHelp) { showHelp = false; break; }
         if (e.button == MouseButton::Middle) { panning_ = true; dragFrom_ = {e.x, e.y}; break; }
-        if (uiClick(e.x, e.y, e.button == MouseButton::Right)) break;
-        if (e.button == MouseButton::Right) { rightDown(e); break; }
+        const MouseButton orderBtn = controls.swapMouseButtons ? MouseButton::Left : MouseButton::Right;
+        if (uiClick(e.x, e.y, e.button == orderBtn)) break;
+        if (e.button == orderBtn) { rightDown(e); break; }
         if (mode_ != Mode::Normal) {
           Order o;
           o.target = unitAt(e.x, e.y, true);
@@ -287,13 +365,17 @@ void Client::input(const InputState& in, float dt, int fbW, int fbH, float uiSca
         }
         leftHeld_ = true; dragging_ = false; dragFrom_ = {e.x, e.y};
         break;
-      case InputEvent::MouseUp:
+      }
+      case InputEvent::MouseUp: {
+        const MouseButton selectBtn = controls.swapMouseButtons ? MouseButton::Right : MouseButton::Left;
         if (e.button == MouseButton::Middle) panning_ = false;
-        if (e.button == MouseButton::Left) { if (leftHeld_) leftUp(e); leftHeld_ = dragging_ = minimapHeld_ = false; }
+        if (e.button == selectBtn) { if (leftHeld_) leftUp(e); leftHeld_ = dragging_ = minimapHeld_ = false; }
         break;
+      }
       case InputEvent::MouseMove:
         if (panning_) {
-          const float s = 1 / (zoom_ * float(std::max(r_->stats().pixelScale, 1)));
+          const float dir = controls.invertPan ? -1.f : 1.f;
+          const float s = dir * controls.panSpeed / (zoom_ * float(std::max(r_->stats().pixelScale, 1)));
           const Vec3 fwd = normalize(Vec3{-cam_.back.x, 0, -cam_.back.z});
           wantFocus_ -= cam_.right * ((e.x - dragFrom_.x) * s) - fwd * ((e.y - dragFrom_.y) * s / std::sin(cam_.pitch));
           dragFrom_ = {e.x, e.y};
@@ -305,24 +387,26 @@ void Client::input(const InputState& in, float dt, int fbW, int fbH, float uiSca
         Vec3 before;
         const bool ok = groundAt(mx_, my_, before);
         const float old = wantZoom_;
-        wantZoom_ = std::clamp(wantZoom_ * std::pow(1.14f, std::clamp(e.y, -4.f, 4.f)), 1.9f, 30.f);
+        const float wheelDir = controls.invertZoom ? -1.f : 1.f;
+        const float step = std::clamp(e.y, -4.f, 4.f) * wheelDir * controls.zoomSpeed;
+        wantZoom_ = std::clamp(wantZoom_ * std::pow(1.14f, step), 1.9f, 30.f);
         if (ok) { before.y = wantFocus_.y; wantFocus_ = before + (wantFocus_ - before) * (old / wantZoom_); }
         break;
       }
       case InputEvent::KeyUp: break;
     }
   }
-  // Scrolling by arrow keys and by pushing the edge of the screen.
+  // Scrolling by camera keys and by pushing the edge of the screen.
   float x = 0, y = 0;
-  if (in.down[int(Key::Left)]) x -= 1;
-  if (in.down[int(Key::Right)]) x += 1;
-  if (in.down[int(Key::Up)]) y += 1;
-  if (in.down[int(Key::Down)]) y -= 1;
+  if (in.down[int(controls.key[int(Action::CamLeft)])]) x -= 1;
+  if (in.down[int(controls.key[int(Action::CamRight)])]) x += 1;
+  if (in.down[int(controls.key[int(Action::CamUp)])]) y += 1;
+  if (in.down[int(controls.key[int(Action::CamDown)])]) y -= 1;
   const float edge = 3 * ui_;
-  if (in.focused && in.mouseInside && !leftHeld_ && !panning_ && (mx_ > 0 || my_ > 0)) { if (mx_ < edge) x -= 1; if (mx_ > float(fbW) - edge) x += 1; if (my_ < edge) y += 1; if (my_ > float(fbH) - edge) y -= 1; }
+  if (controls.edgeScroll && in.focused && in.mouseInside && !leftHeld_ && !panning_ && (mx_ > 0 || my_ > 0)) { if (mx_ < edge) x -= 1; if (mx_ > float(fbW) - edge) x += 1; if (my_ < edge) y += 1; if (my_ > float(fbH) - edge) y -= 1; }
   if (x != 0 || y != 0) {
     const Vec3 fwd = normalize(Vec3{-cam_.back.x, 0, -cam_.back.z});
-    wantFocus_ += (cam_.right * x + fwd * y) * (dt * 420 / std::max(zoom_, 3.f));
+    wantFocus_ += (cam_.right * x + fwd * y) * (dt * 420 * controls.scrollSpeed / std::max(zoom_, 3.f));
   }
   clampCamera();
   hover_ = unitAt(mx_, my_, true);

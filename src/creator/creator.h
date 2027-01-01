@@ -22,7 +22,7 @@ class Creator {
   void turn(float yaw) { yaw_ = yaw; }
 
   // Set when the player has pressed the battle button; the units are ready in the client by then.
-  bool wantBattle = false, wantReturn = false, wantFullscreen = false, wantLair = false, wantSpeedTest = false;   // wantLair: off to the creatures
+  bool wantBattle = false, wantReturn = false, wantFullscreen = false, wantLair = false, wantSpeedTest = false, wantOptions = false;   // wantLair: off to the creatures
   std::vector<std::string> battleTeam;         // unit ids
   bool enlistTeam(std::string& error);         // fills battleTeam from the picked heroes
 
