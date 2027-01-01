@@ -1,0 +1,234 @@
+#include "world/world.h"
+#include "world/terrain.h"
+
+namespace neo {
+
+static const PropDef kProps[int(PropType::Count)] = {
+    //  name      radius height mass  hp  blocks throwable blast
+    {"sedan",    1.5f, 1.45f, 1300, 90,  true,  true,  4.0f, 55},
+    {"van",      1.7f, 2.1f,  2100, 130, true,  true,  4.5f, 65},
+    {"pickup",   1.6f, 1.8f,  1800, 110, true,  true,  4.2f, 60},
+    {"tree",     .45f, 7.f,   900,  60,  true,  true,  0, 0},
+    {"pine",     .45f, 9.f,   1100, 60,  true,  true,  0, 0},
+    {"palm",     .35f, 8.f,   700,  50,  true,  true,  0, 0},
+    {"bush",     .5f,  1.f,   30,   8,   false, false, 0, 0},
+    {"lamp",     .25f, 6.f,   180,  30,  false, true,  0, 0},
+    {"hydrant",  .3f,  .9f,   120,  30,  false, true,  0, 0},
+    {"bench",    .8f,  .9f,   60,   15,  false, true,  0, 0},
+    {"dumpster", 1.1f, 1.5f,  600,  80,  true,  true,  0, 0},
+    {"mailbox",  .35f, 1.2f,  70,   20,  false, true,  0, 0},
+    {"barrel",   .4f,  1.f,   90,   12,  false, true,  3.6f, 75},
+    {"rock",     1.1f, 1.3f,  2500, 200, true,  true,  0, 0},
+};
+const PropDef& propDef(PropType t) { return kProps[int(t)]; }
+
+void World::generate(uint32_t s) {
+  seed = s;
+  blastCount_ = 0;
+  buildings.clear(); props.clear(); spawns.clear(); checkQueue_.clear();
+  height_.assign(size_t(kTerrainN) * size_t(kTerrainN), 0);
+  ground_.assign(size_t(kGroundN) * size_t(kGroundN), 0);
+  const int c = int(kWorldSize / kChunkMetres);
+  voxels.init(c, 8, c);
+  nav.init(int(kWorldSize / kNavCell), int(kWorldSize / kNavCell));
+  generateTerrain(*this);
+  generateCity(*this);
+  for (auto& b : buildings) {
+    b.support = measureSupport(voxels, b.lo, b.hi);
+    b.voxels = 0;
+    for (int n : b.support) b.voxels += n;
+  }
+  refreshNav({0, 0, 0}, {kWorldSize, 0, kWorldSize});
+  heightDirty_ = groundDirty_ = {};
+}
+
+float World::groundHeight(float x, float z) const {
+  x = std::clamp(x / kTerrainStep, 0.f, float(kTerrainN) - 1.001f);
+  z = std::clamp(z / kTerrainStep, 0.f, float(kTerrainN) - 1.001f);
+  int ix = int(x), iz = int(z);
+  float tx = x - float(ix), tz = z - float(iz);
+  const float* p = &height_[size_t(ix) + size_t(kTerrainN) * size_t(iz)];
+  return lerp(lerp(p[0], p[1], tx), lerp(p[kTerrainN], p[kTerrainN + 1], tx), tz);
+}
+Vec3 World::groundNormal(float x, float z) const {
+  return normalize(Vec3{groundHeight(x - .5f, z) - groundHeight(x + .5f, z), 1, groundHeight(x, z - .5f) - groundHeight(x, z + .5f)});
+}
+Ground World::groundType(float x, float z) const {
+  int ix = std::clamp(int(x * 8), 0, kGroundN - 1), iz = std::clamp(int(z * 8), 0, kGroundN - 1);
+  return Ground(ground_[size_t(ix) + size_t(kGroundN) * size_t(iz)]);
+}
+float World::floorHeight(float x, float y, float z, float stepUp) const { return std::max(groundHeight(x, z), voxels.topBelow(x, y + stepUp, z)); }
+
+RayHit World::raycast(Vec3 from, Vec3 dir, float maxDist) const {
+  dir = normalize(dir);
+  RayHit v = voxels.raycast(from, dir, maxDist);
+  const float end = v.hit ? v.dist : maxDist;
+  float prev = 0;
+  for (float t = 0; t <= end; t += .5f) {
+    Vec3 p = from + dir * t;
+    if (p.y < groundHeight(p.x, p.z)) {
+      float a = prev, b = t;
+      for (int i = 0; i < 6; i++) { float m = (a + b) * .5f; Vec3 q = from + dir * m; (q.y < groundHeight(q.x, q.z) ? b : a) = m; }
+      return {true, from + dir * b, b, 0};
+    }
+    prev = t;
+  }
+  return v;
+}
+bool World::lineOfSight(Vec3 a, Vec3 b) const {
+  float d = length(b - a);
+  if (d < .3f) return true;
+  return !raycast(a, b - a, d - .25f).hit;
+}
+
+void World::setHeight(int ix, int iz, float v) {
+  if (ix < 0 || iz < 0 || ix >= kTerrainN || iz >= kTerrainN) return;
+  h(ix, iz) = v;
+  heightDirty_.add(ix, iz);
+}
+
+void World::paint(Vec3 c, float radius, Ground g, float ragged) {
+  int x0 = int((c.x - radius) * 8), x1 = int((c.x + radius) * 8), z0 = int((c.z - radius) * 8), z1 = int((c.z + radius) * 8);
+  for (int z = std::max(z0, 0); z <= std::min(z1, kGroundN - 1); z++)
+    for (int x = std::max(x0, 0); x <= std::min(x1, kGroundN - 1); x++) {
+      float dx = (float(x) + .5f) / 8 - c.x, dz = (float(z) + .5f) / 8 - c.z;
+      float d = std::sqrt(dx * dx + dz * dz) / radius;
+      if (d + ragged * (valueNoise(float(x) * .35f, float(z) * .35f, seed) * .7f + hash2f(x, z, seed) * .3f) > 1) continue;
+      ground_[size_t(x) + size_t(kGroundN) * size_t(z)] = uint8_t(g);
+      groundDirty_.add(x, z);
+    }
+}
+
+void World::afterVoxelChange(const BlastResult& r) {
+  if (r.lo.x > r.hi.x) return;
+  refreshNav({float(r.lo.x) * kVoxel, 0, float(r.lo.z) * kVoxel}, {float(r.hi.x + 1) * kVoxel, 0, float(r.hi.z + 1) * kVoxel});
+  for (size_t i = 0; i < buildings.size(); i++) {
+    Building& b = buildings[i];
+    if (b.checkQueued || b.lo.x > r.hi.x || b.hi.x < r.lo.x || b.lo.z > r.hi.z || b.hi.z < r.lo.z || b.lo.y > r.hi.y || b.hi.y < r.lo.y) continue;
+    b.checkQueued = true;
+    checkQueue_.push_back(int(i));
+  }
+}
+
+BlastResult World::blast(Vec3 c, float radius, float force) {
+  BlastResult r = voxels.blast(c, radius, force, hash32(seed + ++blastCount_));
+  const float above = c.y - groundHeight(c.x, c.z);
+  if (above < radius * .7f) {
+    paint(c, radius * .9f, Ground::Scorch, .6f);
+    const float depth = std::min(radius * .28f, 1.6f) * clamp01((force - 45) / 60) * (1 - std::max(0.f, above) / radius);
+    if (depth > .08f) {
+      const float cr = radius * .75f;
+      for (int iz = int((c.z - cr * 1.4f) / kTerrainStep); iz <= int((c.z + cr * 1.4f) / kTerrainStep) + 1; iz++)
+        for (int ix = int((c.x - cr * 1.4f) / kTerrainStep); ix <= int((c.x + cr * 1.4f) / kTerrainStep) + 1; ix++) {
+          if (ix < 0 || iz < 0 || ix >= kTerrainN || iz >= kTerrainN) continue;
+          float d = length(Vec2{float(ix) * kTerrainStep - c.x, float(iz) * kTerrainStep - c.z}) / cr;
+          if (d >= 1.4f) continue;
+          float delta = d < 1 ? -depth * (1 - d * d) : depth * .22f * (1 - (d - 1) / .4f) * (.5f + hash2f(ix, iz, seed));
+          setHeight(ix, iz, std::max(h(ix, iz) + delta, kCityLevel - 4));
+        }
+      refreshNav(c - Vec3{cr * 1.5f, 0, cr * 1.5f}, c + Vec3{cr * 1.5f, 0, cr * 1.5f});
+    }
+  }
+  afterVoxelChange(r);
+  return r;
+}
+
+BlastResult World::carve(Vec3 feet, float radius, float height, float maxStrength) {
+  BlastResult r = voxels.carve(feet, radius, height, maxStrength);
+  afterVoxelChange(r);
+  return r;
+}
+
+std::vector<LoosePiece> World::updateStructures() {
+  if (checkQueue_.empty()) return {};
+  Building& b = buildings[size_t(checkQueue_.front())];
+  checkQueue_.erase(checkQueue_.begin());
+  b.checkQueued = false;
+  auto pieces = findLoose(voxels, b.lo, b.hi, b.support);
+  for (auto& p : pieces) {
+    Vec3 lo{float(p.origin.x) * kVoxel, 0, float(p.origin.z) * kVoxel};
+    refreshNav(lo, lo + Vec3{float(p.volume.nx) * kVoxel, 0, float(p.volume.nz) * kVoxel});
+  }
+  return pieces;
+}
+
+void World::depositRubble(const LoosePiece& piece, Vec3 landed) {
+  const Volume& v = piece.volume;
+  if (piece.voxels < 60) return;
+  const int ox = int(std::round(landed.x / kVoxel)), oz = int(std::round(landed.z / kVoxel));
+  BlastResult touched;
+  for (int z = 0; z < v.nz; z++)
+    for (int x = 0; x < v.nx; x++) {
+      int n = 0;
+      uint8_t top = 0;
+      for (int y = 0; y < v.ny; y++) if (uint8_t m = v.v[v.idx(x, y, z)]) { n++; top = m; }
+      if (!n) continue;
+      const float pile = valueNoise(float(ox + x) * .22f, float(oz + z) * .22f, seed + 5) * 1.5f + hash2f(ox + x, oz + z, seed) * .5f;
+      const int height = std::min(int(std::sqrt(float(n)) * .55f * pile), 5);
+      const int wx = ox + x, wz = oz + z;
+      const float fx = (float(wx) + .5f) * kVoxel, fz = (float(wz) + .5f) * kVoxel;
+      const int y0 = int(std::floor(groundHeight(fx, fz) / kVoxel));
+      const Pattern pat = material(top).pattern;
+      const uint8_t rub = pat == Pattern::Brick || pat == Pattern::Tiles ? mat::RubbleBrick : hash2f(wx, wz, 3) < .25f ? top : mat::Rubble;
+      for (int k = 0; k < height; k++) {
+        // Ends up under anything still standing rather than replacing it.
+        if (voxels.get(wx, y0 + k, wz)) continue;
+        voxels.set(wx, y0 + k, wz, hash2f(wx + k * 9, wz, 7) < .15f ? uint8_t(mat::Char) : rub);
+      }
+      if (height) {
+        if (touched.lo.x > touched.hi.x) { touched.lo = touched.hi = {wx, y0, wz}; }
+        touched.lo = {std::min(touched.lo.x, wx), std::min(touched.lo.y, y0), std::min(touched.lo.z, wz)};
+        touched.hi = {std::max(touched.hi.x, wx), std::max(touched.hi.y, y0 + height), std::max(touched.hi.z, wz)};
+      }
+    }
+  if (touched.lo.x <= touched.hi.x)
+    refreshNav({float(touched.lo.x) * kVoxel, 0, float(touched.lo.z) * kVoxel}, {float(touched.hi.x + 1) * kVoxel, 0, float(touched.hi.z + 1) * kVoxel});
+}
+
+void World::killProp(size_t i) {
+  Prop& p = props[i];
+  if (!p.alive) return;
+  p.alive = false;
+  float r = propDef(p.type).radius + 1;
+  refreshNav(p.pos - Vec3{r, 0, r}, p.pos + Vec3{r, 0, r});
+}
+
+void World::refreshNav(Vec3 lo, Vec3 hi) {
+  const int x0 = std::max(int(lo.x / kNavCell) - 1, 0), x1 = std::min(int(hi.x / kNavCell) + 1, nav.width() - 1);
+  const int z0 = std::max(int(lo.z / kNavCell) - 1, 0), z1 = std::min(int(hi.z / kNavCell) + 1, nav.height() - 1);
+  constexpr int kPer = int(kNavCell / kVoxel);
+  for (int z = z0; z <= z1; z++)
+    for (int x = x0; x <= x1; x++) {
+      const float fx = (float(x) + .5f) * kNavCell, fz = (float(z) + .5f) * kNavCell;
+      const float g = groundHeight(fx, fz);
+      uint8_t cost = 1;
+      if (x < 2 || z < 2 || x >= nav.width() - 2 || z >= nav.height() - 2 || (kWaterLevel - g < .7f && groundNormal(fx, fz).y < .72f)) cost = 0;
+      else if (kWaterLevel - g > .7f) cost = 5;  // can be swum, but it is slow
+      else {
+        // Anything from knee to head height blocks. Lower rubble only slows people down.
+        const int knee = int(std::ceil((g + .8f) / kVoxel)), head = int((g + 1.7f) / kVoxel), foot = int((g + .1f) / kVoxel);
+        for (int dz = 0; dz < kPer && cost; dz++)
+          for (int dx = 0; dx < kPer && cost; dx++) {
+            for (int y = knee; y <= head; y++) if (voxels.get(x * kPer + dx, y, z * kPer + dz)) { cost = 0; break; }
+            if (cost && voxels.get(x * kPer + dx, foot, z * kPer + dz)) cost = 2;
+          }
+      }
+      nav.setCost({x, z}, cost);
+    }
+  for (auto& p : props) {
+    const PropDef& d = propDef(p.type);
+    if (!p.alive || !d.blocks || p.pos.x < lo.x - 3 || p.pos.x > hi.x + 3 || p.pos.z < lo.z - 3 || p.pos.z > hi.z + 3) continue;
+    const bool car = p.type <= PropType::Pickup;
+    const Vec3 f = yawDir(p.yaw), s{f.z, 0, -f.x};
+    const float hl = car ? 2.3f : d.radius, hw = car ? .95f : d.radius;
+    for (int z = int((p.pos.z - 2.6f) / kNavCell); z <= int((p.pos.z + 2.6f) / kNavCell); z++)
+      for (int x = int((p.pos.x - 2.6f) / kNavCell); x <= int((p.pos.x + 2.6f) / kNavCell); x++) {
+        if (x < x0 || z < z0 || x > x1 || z > z1) continue;
+        Vec3 o = nav.centre({x, z}) - p.pos;
+        if (std::fabs(o.x * f.x + o.z * f.z) < hl && std::fabs(o.x * s.x + o.z * s.z) < hw) nav.setCost({x, z}, 0);
+      }
+  }
+  nav.refresh({x0, z0}, {x1, z1});
+}
+
+}  // namespace neo

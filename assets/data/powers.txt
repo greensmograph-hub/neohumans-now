@@ -1,0 +1,407 @@
+# Placeholder powers. Shapes are listed in src/combat/combat.h.
+# force is compared with wall strength (src/voxel/materials.cpp): glass 4, timber 18, brick 42, concrete 60, steel 110.
+# knockback is the speed, in metres per second, given to a person. Bigger bodies move less.
+
+# ---- Skylance ----
+[power sun_bolt]
+name = Sun Bolt
+shape = bolt
+damage = 15
+range = 26
+radius = 1.2
+cooldown = 0.55
+knockback = 9
+force = 30
+speed = 58
+windup = 0.08
+color = #ffd060
+fx = energy
+
+[power lance_beam]
+name = Lance Beam
+hint = Cuts through walls and everyone behind them
+shape = beam
+damage = 46
+range = 42
+radius = 1.0
+cooldown = 5
+cost = 28
+knockback = 20
+force = 90
+windup = 0.14
+color = #fff0a0
+fx = energy
+shout = ZZRAAK!
+
+[power dive_strike]
+name = Dive Strike
+hint = Swoop through a line of enemies
+shape = dash
+damage = 30
+range = 26
+radius = 1.8
+cooldown = 4
+cost = 15
+knockback = 24
+force = 50
+speed = 52
+windup = 0.05
+color = #ffe080
+fx = energy
+shout = WHAM!
+
+[power starburst]
+name = Starburst
+hint = A heavy blast that craters the street
+shape = bolt
+damage = 55
+range = 34
+radius = 5
+cooldown = 9
+cost = 40
+knockback = 24
+force = 110
+speed = 42
+windup = 0.2
+color = #ffc040
+fx = energy
+shout = KA-BOOM!
+
+# ---- Big Monday ----
+[power haymaker]
+name = Haymaker
+shape = strike
+damage = 24
+range = 1.3
+radius = 1.3
+cooldown = 0.42
+knockback = 30
+force = 70
+windup = 0.09
+color = #ffb060
+shout = POW!
+
+[power car_toss]
+name = Car Toss
+hint = Grabs the nearest car, tree or lamp post and throws it
+shape = hurl
+damage = 48
+range = 38
+radius = 3
+cooldown = 2.4
+cost = 12
+knockback = 24
+force = 75
+speed = 34
+windup = 0.24
+color = #ff9040
+shout = KRUNCH!
+
+[power thunderclap]
+name = Thunderclap
+hint = A shockwave that sends people and cars flying
+shape = cone
+damage = 20
+range = 14
+radius = 14
+cooldown = 6
+cost = 22
+knockback = 30
+force = 40
+windup = 0.16
+status = stun
+status_time = 1.2
+color = #e0f0ff
+fx = wind
+shout = THOOOM!
+
+[power monday_slam]
+name = Monday Slam
+hint = Leap up and come down hard
+shape = leapslam
+damage = 46
+range = 28
+radius = 5.5
+cooldown = 7
+cost = 30
+knockback = 24
+force = 95
+speed = 46
+windup = 0.08
+color = #ffb060
+shout = KRAKOOM!
+
+# ---- Quickstep ----
+[power flurry]
+name = Flurry
+shape = strike
+damage = 11
+range = 1.1
+radius = 1
+cooldown = 0.16
+knockback = 22
+force = 10
+windup = 0.04
+color = #80ffe0
+shout = BIFF!
+
+[power blitz]
+name = Blitz
+hint = A blur through the whole crowd
+shape = dash
+damage = 24
+range = 30
+radius = 2.0
+cooldown = 2.2
+cost = 14
+knockback = 20
+force = 30
+speed = 75
+windup = 0.03
+color = #80ffe0
+shout = SWOOSH!
+
+[power cyclone]
+name = Cyclone
+hint = Spin up a whirlwind
+shape = burst
+damage = 24
+range = 6
+radius = 6.5
+cooldown = 5
+cost = 24
+knockback = 26
+force = 20
+windup = 0.1
+color = #c0fff0
+fx = wind
+shout = WHOOSH!
+
+[power skip_kick]
+name = Skip Kick
+hint = Bound across the block and land feet first
+shape = leapslam
+damage = 30
+range = 24
+radius = 3
+cooldown = 4
+cost = 16
+knockback = 24
+force = 40
+speed = 60
+windup = 0.03
+color = #80ffe0
+shout = THWACK!
+
+# ---- Madame Static ----
+[power arc_bolt]
+name = Arc Bolt
+shape = bolt
+damage = 14
+range = 24
+radius = 0.5
+cooldown = 0.45
+knockback = 7
+force = 12
+speed = 80
+windup = 0.06
+status = stun
+status_time = 0.2
+color = #a0c8ff
+fx = lightning
+
+[power storm_call]
+name = Storm Call
+hint = Lightning walks across an area
+shape = storm
+damage = 20
+range = 36
+radius = 7
+count = 16
+cooldown = 9
+cost = 42
+knockback = 11
+force = 55
+windup = 0.2
+status = stun
+status_time = 0.5
+color = #b0d0ff
+fx = lightning
+shout = KRA-KOW!
+
+[power galvanise]
+name = Galvanise
+hint = Heal and shield every friend nearby
+shape = ward
+damage = 40
+range = 12
+radius = 12
+cooldown = 12
+cost = 35
+windup = 0.1
+status = shield
+status_time = 6
+color = #80d0ff
+shout = HUMMM!
+
+[power static_wave]
+name = Static Wave
+hint = Push back everything in front of you
+shape = cone
+damage = 18
+range = 12
+radius = 12
+cooldown = 5
+cost = 20
+knockback = 26
+force = 30
+windup = 0.1
+status = stun
+status_time = 1
+color = #a0c8ff
+fx = lightning
+shout = FZZAP!
+
+# ---- Clockwork Syndicate ----
+[power bat]
+name = Bat
+shape = strike
+damage = 7
+range = 1.0
+cooldown = 0.9
+knockback = 7
+windup = 0.2
+color = #e0c090
+
+[power carbine]
+name = Carbine
+shape = bolt
+damage = 4
+range = 22
+radius = 0.2
+cooldown = 1.1
+count = 3
+spread = 0.05
+force = 8
+speed = 95
+windup = 0.15
+color = #ffe080
+fx = bullet
+
+[power rocket]
+name = Rocket
+shape = bolt
+damage = 20
+range = 30
+radius = 3
+cooldown = 3.4
+spread = 0.03
+knockback = 17
+force = 70
+speed = 30
+windup = 0.35
+color = #ff9040
+fx = rocket
+shout = BLAM!
+
+[power hammer]
+name = Hammer
+shape = strike
+damage = 17
+range = 1.5
+radius = 1.3
+cooldown = 1.2
+knockback = 22
+force = 45
+windup = 0.26
+color = #ffb060
+shout = WHUMP!
+
+[power claw_swipe]
+name = Claw Swipe
+shape = strike
+damage = 30
+range = 2.5
+radius = 2.4
+cooldown = 1.1
+knockback = 26
+force = 90
+windup = 0.24
+color = #ff8040
+shout = KLANG!
+
+[power rocket_rack]
+name = Rocket Rack
+shape = bolt
+damage = 13
+range = 38
+radius = 2.6
+count = 6
+spread = 0.16
+arc = 12
+cooldown = 5
+cost = 20
+knockback = 15
+force = 65
+speed = 28
+windup = 0.4
+color = #ff9040
+fx = rocket
+
+[power piston_slam]
+name = Piston Slam
+shape = leapslam
+damage = 32
+range = 26
+radius = 6.5
+cooldown = 9
+cost = 30
+knockback = 22
+force = 100
+speed = 30
+windup = 0.35
+color = #ffb060
+shout = KRUMP!
+
+# ---- Old Brine ----
+[power kaiju_swat]
+name = Swat
+shape = strike
+damage = 42
+range = 5
+radius = 5
+cooldown = 1.5
+knockback = 34
+force = 130
+windup = 0.3
+color = #80e0d0
+shout = WHOOOM!
+
+[power brine_breath]
+name = Brine Breath
+shape = beam
+damage = 46
+range = 70
+radius = 2.4
+cooldown = 7
+cost = 20
+knockback = 30
+force = 130
+windup = 0.6
+color = #60ffe0
+fx = energy
+shout = FWOOOSH!
+
+[power tail_quake]
+name = Quake
+shape = burst
+damage = 30
+range = 15
+radius = 15
+cooldown = 9
+cost = 20
+knockback = 24
+force = 85
+windup = 0.5
+color = #c0b090
+shout = RRRUMBLE!

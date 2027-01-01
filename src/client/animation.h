@@ -1,0 +1,13 @@
+// Poses made from what a unit is doing. Works for anything with the 16-bone skeleton.
+#pragma once
+#include "game/game.h"
+#include "gfx/body.h"
+
+namespace neo {
+// The pose the unit should be heading for right now.
+Pose targetPose(const Unit& u, float time);
+// Moves `current` towards `target`. Snappy for people, heavier for giants.
+void blendPose(Pose& current, const Pose& target, float dt, float scaleRatio);
+// Where the body stands and how it leans, including flight banking and tumbling.
+Mat4 rootTransform(const Unit& u, float alpha, float baseHeight);
+}

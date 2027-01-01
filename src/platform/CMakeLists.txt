@@ -1,0 +1,12 @@
+neo_module(platform DEPS core)
+# Each backend file is wrapped in its own #ifdef, so globbing them all is safe.
+if(APPLE)
+  target_sources(neo_platform PRIVATE window_mac.mm)
+  set_source_files_properties(window_mac.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+  target_link_libraries(neo_platform PUBLIC "-framework Cocoa" "-framework OpenGL")
+elseif(WIN32)
+  target_link_libraries(neo_platform PUBLIC user32 gdi32 opengl32 winmm)
+else()
+  find_package(X11 REQUIRED)
+  target_link_libraries(neo_platform PUBLIC ${X11_LIBRARIES} ${CMAKE_DL_LIBS})
+endif()

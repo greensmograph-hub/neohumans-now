@@ -1,0 +1,33 @@
+// Every voxel is one byte: an index into this table. 0 is air.
+#pragma once
+#include <cstdint>
+#include "core/math.h"
+
+namespace neo {
+
+enum class Pattern : uint8_t { Plain, Brick, Planks, Tiles, Shingles, Concrete, Glass, Metal, Foliage, Glow };
+
+struct Material {
+  const char* name;
+  Color color;
+  Pattern pattern;
+  float strength;  // blast force needed to remove it
+  uint8_t charred; // what it turns into when scorched but not removed
+};
+
+namespace mat {
+enum : uint8_t {
+  Air = 0,
+  Concrete, ConcreteDark, Asphalt, BrickRed, BrickBrown, BrickTan, StuccoCream, StuccoWhite, StuccoYellow, StuccoBlue, StuccoPink,
+  SidingWhite, SidingGreen, SidingGrey, WoodDark, WoodLight, RoofTile, Shingle, ShingleRed, RoofGravel, Trim, Glass, GlassLit, Door, Metal, MetalDark,
+  Floor, Plaster, Steel, Awning, AwningBlue, Gold, Leaf, LeafDark, LeafPalm, Trunk, TrunkPalm,
+  Char, Rubble, RubbleBrick,
+  // Model-only materials. TintA and TintB take the colour given when the model is drawn.
+  TintA, TintB, Tire, Chrome, LampGlow, RedGlow, Skin, Black, White, Yellow, Red, CyanGlow,
+  Count
+};
+}
+
+const Material& material(uint8_t id);
+
+}  // namespace neo

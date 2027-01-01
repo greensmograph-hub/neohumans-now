@@ -1,0 +1,121 @@
+// Everything between the player and the simulation: camera, mouse and keys, drawing, interface.
+// Reads Game freely; changes it only through Game::command().
+#pragma once
+#include <functional>
+#include <map>
+#include <memory>
+#include <set>
+#include "client/effects.h"
+#include "client/looks.h"
+#include "game/game.h"
+#include "gfx/renderer.h"
+
+namespace neo {
+
+struct Popup { Vec3 pos; std::string text; Color color; float size, age = 0, life = .8f; bool comic = false; float tilt = 0; Vec2 drift; };
+struct UnitView { Pose pose; bool fresh = true; Vec3 cape[6]; float shield = 0, alertAge = 9; std::string alertMark; float trail = 0; float shownHealth = 1; };
+
+class Client {
+ public:
+  // assets: the folder holding bodies/ and data/.
+  bool init(Renderer& r, const std::string& assets, std::string& error);
+  void newBattle(uint32_t seed);
+
+  void input(const InputState& in, float dt, int fbW, int fbH, float uiScale);   // controls.cpp
+  void frame(float dt, int fbW, int fbH);                         // steps the game and draws it
+  void setDemo(bool on) { demo_ = on; }
+
+  Game& game() { return *game_; }
+  Camera& camera() { return cam_; }
+  bool showPerf = false, showHelp = true, showHud = true, paused = false;
+  bool wantFullscreen = false;
+  float tickMs = 0, drawMs = 0, frameMs = 0;
+  void focusOn(Vec3 p) { cam_.focus = wantFocus_ = p; }
+  void setYaw(float y) { cam_.yaw = wantYaw_ = y; }
+  void skip(float seconds);  // plays on without drawing
+  void setZoom(float z) { zoom_ = wantZoom_ = z; }
+  void select(std::vector<UnitId> ids) { selected_ = std::move(ids); active_ = 0; }
+
+ private:
+  // client.cpp
+  void step(float dt);
+  void takeFx();
+  void drawWorld(float alpha, float dt);
+  void drawUnit(const Unit& u, UnitView& v, float alpha, float dt);
+  void drawCape(const Unit& u, UnitView& v, const Look& l, const Mat4* bones, float dt);
+  void drawGroundMarks(float alpha);
+  void groundRing(Vec3 c, float radius, float width, Color col);
+  void demoThink();
+  void message(const std::string& s) { banner_ = s; bannerAge_ = 0; }
+
+  // controls.cpp
+  void keyDown(const InputEvent& e);
+  void leftUp(const InputEvent& e);
+  void rightDown(const InputEvent& e);
+  void castPower(int slot, bool queue);
+  UnitId unitAt(float x, float y, bool enemiesOnly) const;
+  int propAt(Vec3 p) const;
+  bool groundAt(float x, float y, Vec3& out) const;
+  void give(Order o, bool queue);
+  void clampCamera();
+  bool uiClick(float x, float y, bool right);
+  Unit* lead();
+
+  // hud.cpp
+  void drawHud();
+  void panel(float x, float y, float w, float h, bool accent = false);
+  void label(float x, float y, const std::string& s, Color c, float scale = 1);
+  void drawUnitTags();
+  void drawIcons();
+  void drawMinimap(float x, float y, float size);
+  void refreshMinimap();
+  void drawPortrait(const Unit& u, float x, float y, float size);
+  bool strategic() const { return zoom_ < 4.2f; }
+
+  Renderer* r_ = nullptr;
+  Defs defs_;
+  std::vector<DataBlock> powerData_;
+  std::unique_ptr<Game> game_;
+  Looks looks_;
+  Effects fx_;
+  std::map<UnitId, UnitView> views_;
+  std::map<int, ModelId> pieceModels_;
+  std::vector<Popup> popups_;
+
+  Camera cam_;
+  Vec3 wantFocus_;
+  int propsStanding_ = -1;
+  float zoom_ = 10, wantZoom_ = 10, wantYaw_ = kPi * .25f;
+  float shake_ = 0, time_ = 0, accumulator_ = 0, hitStop_ = 0;
+  Vec4 flash_;
+  int w_ = 1280, h_ = 720;
+  float ui_ = 2;             // pixels per interface unit
+
+  std::vector<UnitId> selected_;
+  int active_ = 0;           // whose powers Q W E R use, as an index into selected_
+  std::vector<UnitId> groups_[10];
+  float mx_ = 0, my_ = 0;
+  Vec2 dragFrom_;
+  bool dragging_ = false, panning_ = false, leftHeld_ = false, minimapHeld_ = false;
+  enum class Mode { Normal, AttackMove, ForceFire } mode_ = Mode::Normal;
+  bool showSight_ = false;
+  float lastRight_ = -9;
+  Vec2 lastRightAt_;
+  struct Ping { Vec3 pos; Color c; float age; };
+  std::vector<Ping> pings_;
+  UnitId hover_ = -1;
+
+  struct Button { float x, y, w, h; std::function<void(bool)> press; };
+  std::vector<Button> buttons_;
+  float miniX_ = 0, miniY_ = 0, miniS_ = 0;
+  float miniAge_ = 99;
+  std::vector<Color> miniBase_;
+
+  std::string banner_;
+  float bannerAge_ = 99;
+  bool demo_ = false;
+  float demoNext_ = 0;
+  Vec3 eyeDrift_;
+};
+
+}  // namespace neo
