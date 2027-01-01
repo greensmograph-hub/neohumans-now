@@ -350,18 +350,48 @@ void Client::takeFx() {
       case Fx::PropGone: {
         const PropType t = PropType(f.unit);
         const std::string made = propDef(t).material;
-        const bool green = t == PropType::Tree || t == PropType::Pine || t == PropType::Palm || t == PropType::Bush || made == "timber", rock = t == PropType::Rock || made == "rock";
+        const bool green = t == PropType::Tree || t == PropType::Pine || t == PropType::Palm || t == PropType::Bush || made == "timber";
+        const bool rock = t == PropType::Rock || made == "rock";
+        const bool woodCrate = t == PropType::FreightCrate || t == PropType::Pallets || t == PropType::CableReel;
         std::vector<RemovedVoxel> bits;
         const int n = green ? 26 : propDef(t).mass > 500 ? 34 : 12;
-        for (int i = 0; i < n; i++) { const float a = hash2f(i, int(f.pos.x * 8)) * kTau, h = hash2f(i, int(f.pos.z * 8), 3); bits.push_back({f.pos + Vec3{std::cos(a) * .8f, .3f + h * f.size, std::sin(a) * .8f}, uint8_t(green ? (h > .35f ? (i % 2 ? mat::Leaf : mat::LeafDark) : mat::Trunk) : rock ? (f.color.r > f.color.b + 60 ? mat::Sandstone : mat::Stone) : i % 3 ? mat::MetalDark : mat::Steel)}); }
+        for (int i = 0; i < n; i++) {
+          const float a = hash2f(i, int(f.pos.x * 8)) * kTau, h = hash2f(i, int(f.pos.z * 8), 3);
+          uint8_t m = green ? (h > .35f ? (i % 2 ? mat::Leaf : mat::LeafDark) : mat::Trunk)
+                            : rock ? (f.color.r > f.color.b + 60 ? mat::Sandstone : mat::Stone)
+                                   : (i % 3 ? mat::MetalDark : mat::Steel);
+          if (woodCrate) m = i % 2 ? mat::WoodDark : mat::WoodLight;
+          else if (t == PropType::Fountain) m = i % 2 ? mat::Concrete : mat::Trim;
+          else if (t == PropType::Planter) m = i % 2 ? mat::BrickTan : mat::Leaf;
+          else if (t == PropType::CallBox) m = i % 2 ? mat::Glass : mat::Red;
+          bits.push_back({f.pos + Vec3{std::cos(a) * .8f, .3f + h * f.size, std::sin(a) * .8f}, m});
+        }
         fx_.debris(bits, f.pos, f.to * .3f);
-        const char* broke = green ? "break_tree" : t == PropType::Hydrant ? "break_hydrant" : t == PropType::Lamp ? "break_power" : t == PropType::Bench ? "break_wood" : rock ? "crater" : propDef(t).mass > 500 ? "break_car" : "break_metal";
+        const char* broke = woodCrate || t == PropType::Bench ? "break_wood" : green ? "break_tree" : t == PropType::Hydrant || t == PropType::Fountain ? "break_hydrant" : t == PropType::Lamp || t == PropType::LightTower || t == PropType::PowerCell || t == PropType::Generator || t == PropType::Relay ? "break_power" : rock ? "crater" : propDef(t).mass > 500 ? "break_car" : "break_metal";
         fx_.play(broke, f.pos + Vec3{0, green ? f.size * .5f : .8f, 0}, green ? std::min(f.size * .4f, 3.f) : t == PropType::Hydrant ? 1.f : 2.2f);
-        if (!green && !rock && propDef(t).mass > 500) {
-          audio_.play("prop_car_boom", f.pos, 1.1f, 1.f, spatialFor(f.pos));
+        const SpatialParams sp = spatialFor(f.pos);
+        if (t == PropType::PowerCell) {
+          audio_.play("energy", f.pos, 1.25f, 0.85f, sp);
+          audio_.play("spark", f.pos, 1.0f, 1.0f, sp);
+          battleHeat_ = std::min(1.f, battleHeat_ + 0.22f * near);
+        } else if (t == PropType::Generator) {
+          audio_.play("prop_car_boom", f.pos, 1.05f, 1.05f, sp);
+          audio_.play("spark", f.pos, 0.95f, 1.0f, sp);
+          battleHeat_ = std::min(1.f, battleHeat_ + 0.16f * near);
+        } else if (t == PropType::GasRack) {
+          audio_.play("fire", f.pos, 1.15f, 1.0f, sp);
+          battleHeat_ = std::min(1.f, battleHeat_ + 0.18f * near);
+        } else if (t == PropType::Fountain) {
+          audio_.play("wall_break", f.pos, 1.15f, 0.85f, sp);
+          audio_.play("splash", f.pos, 1.1f, 0.95f, sp);
+        } else if (t == PropType::LightTower || t == PropType::Terminal || t == PropType::Relay) {
+          audio_.play("prop_metal", f.pos, 0.95f, 1.0f, sp);
+          audio_.play("spark", f.pos, 0.85f, 1.1f, sp);
+        } else if (!green && !rock && propDef(t).mass > 500) {
+          audio_.play("prop_car_boom", f.pos, 1.1f, 1.f, sp);
           battleHeat_ = std::min(1.f, battleHeat_ + 0.15f * near);
         } else {
-          audio_.play(green ? "prop_wood" : rock ? "wall_break" : "prop_metal", f.pos, 0.9f, 1.f, spatialFor(f.pos));
+          audio_.play(green || woodCrate ? "prop_wood" : rock ? "wall_break" : "prop_metal", f.pos, 0.9f, 1.f, sp);
         }
         break;
       }

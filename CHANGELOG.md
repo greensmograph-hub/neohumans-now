@@ -2,30 +2,33 @@
 
 All notable changes to **Neohumans** are documented in this file.
 
-## [Unreleased] — `antigravity/work`
+## [Unreleased] — `merge/integration`
 
 ### Added
+- **3D City Props, Utility Hazards & Costume Assets (merged from `codex/work` up to `33b8740`)**:
+  - Added 16 destructible city props & utility hazards (`src/client/street_props.*`, `src/world/world.*`, `src/world/city.cpp`, `docs/CITY_PROPS.md`): freight crate, pallet stack, cable reel, forklift, gas rack (4 m blast), site generator (3 m blast), work barrier, work light, flux cell (5 m chain-reaction blast), control desk, relay mast, call box, lunch cart, flower tub, plaza fountain, and news box—with full carrying/throwing metadata and tailored destruction debris & spatial SFX (energy/spark blasts for flux cells & generators, fire blasts for gas racks, stone + water splash for fountains, wood/metal/stone debris).
+  - Added expanded hero costume parts, back slot, animated cape customization, procedural fabric patterns & badges (`src/client/parts.*`, `src/client/figure.cpp`, `src/gfx/shaders.h`, `assets/data/creator.txt`), Skyline, Crossroads, and Mantles outfit collections, and design documentation (`docs/CROSSROADS.md`, `docs/MANTLES.md`, `docs/FACTIONS.md`, `docs/ARCHIVE_REVIEW.md`).
 - **Cross-platform OS audio stream (`src/platform`)**:
   - Added pull-based stereo float32 `AudioStream` interface in `src/platform/platform.h`.
   - Implemented zero-dependency OS audio backends: Windows `winmm` (`src/platform/audio_win32.cpp`), macOS `AudioToolbox` (`src/platform/audio_mac.cpp`), and Linux dynamic ALSA via `dlopen` (`src/platform/audio_linux.cpp`, with silent fallback on headless systems).
 - **Procedural SFX engine & WAV I/O (`src/audio`)**:
   - Added new layered `audio` module (`DEPS core platform`) registered in `CMakeLists.txt` and documented in `docs/ARCHITECTURE.md`.
-  - Built zero-allocation real-time synthesizer (`src/audio/synth.h`, `src/audio/synth.cpp`) supporting `sine`, `triangle`, `saw`, `square`, `noise`, `pink`, `brown`, `crackle`, `metal` (inharmonic FM), and `sample` (WAV) waveforms, pitch sweeps, FM modulation, delayed AHD envelopes, swept 2-pole SVF filters, and soft-clip saturation.
-  - Added lock-free SPSC command queue, 64-voice fixed mixer pool with per-sound cooldowns and priority/quietest voice stealing, DC blocker, smooth volume/mute ramping, and master soft limiter (`src/audio/audio.h`, `src/audio/audio.cpp`).
-  - Added PCM WAV reader (8/16/24-bit PCM & 32-bit float) and 16-bit WAV writer (`src/audio/wav.h`, `src/audio/wav.cpp`).
+  - Built zero-allocation real-time synthesizer (`src/audio/synth.*`) supporting `sine`, `triangle`, `saw`, `square`, `noise`, `pink`, `brown`, `crackle`, `metal` (inharmonic FM), and `sample` (WAV) waveforms, pitch sweeps, FM modulation, delayed AHD envelopes, swept 2-pole SVF filters, and soft-clip saturation.
+  - Added lock-free SPSC command queue, 64-voice fixed mixer pool with per-sound cooldowns and priority/quietest voice stealing, DC blocker, smooth volume/mute ramping, and master soft limiter (`src/audio/audio.*`).
+  - Added PCM WAV reader (8/16/24-bit PCM & 32-bit float) and 16-bit WAV writer (`src/audio/wav.*`).
 - **3D spatial acoustics & city reverb**:
   - Added zoom-altitude 3D listener (`AudioEngine::listenerAltitude`) so zooming out physically elevates the ear—making ground combat progressively quieter, more muffled, and more reverberant, while zooming in delivers loud, bright, wide stereo.
   - Added true 3D angular panning, interaural time difference (ITD up to ~0.62 ms), per-ear head-shadowing, speed-of-sound propagation delay (`220 m/s`), and subtle radial Doppler pitch shift.
-  - Added zero-allocation 4-comb + 2-allpass stereo city reverb bus (`src/audio/reverb.h`, `src/audio/reverb.cpp`).
+  - Added zero-allocation 4-comb + 2-allpass stereo city reverb bus (`src/audio/reverb.*`).
   - Added thickness-aware voxel line-of-sight occlusion and 4-ray urban canyon enclosure probing in `Client::spatialFor()`.
-- **Dynamic procedural ambient soundscape (`src/audio/ambient.h`, `src/audio/ambient.cpp`)**:
-  - Added continuous 4-layer stereo ambient bed responding live to camera zoom/altitude (wind), nearby downtown building density (urban hum), river proximity (water rush), active battle/kaiju/explosion heat (distant rumble, ember crackle, faint far sirens), pause state, and automatic ducking under foreground SFX.
+- **Dynamic procedural ambient soundscape (`src/audio/ambient.*`)**:
+  - Added continuous 4-layer stereo ambient bed responding live to camera zoom/altitude (wind), nearby downtown building density (urban hum), river proximity (water rush), active battle/kaiju/explosion heat (distant rumble, ember crackle, faint far sirens), pause state, screen mode (quiet in Hero Creator / Lair), and automatic ducking under foreground SFX.
 - **Data-driven sound library & game integration**:
   - Authored 35 named multi-layer sound recipes and `[ambient default]` / reverb tuning in `assets/data/sounds.txt`.
   - Wired all `Fx` events in `src/client/client.cpp` and UI/order/selection/pause feedback in `src/client/controls.cpp`.
   - Added mute (`U`) and volume (`[` / `]`) hotkeys, help overlay entry, `--perf` active SFX voice readout (`src/client/hud.cpp`), and `--mute` CLI flag (`src/app/main.cpp`).
-- **Tests (`tests/audio_test.cpp`)**:
-  - Added 7 automated audio tests covering `sounds.txt` loading and required-sound coverage, spatial panning/attenuation, zoom-out loudness and high-frequency muffling, propagation delay/occlusion/reverb tails, ambient responsiveness and bounds, 64-voice stress testing, and WAV round-trip I/O.
+- **Tests (`tests/audio_test.cpp`, `tests/world_test.cpp`, `tests/game_test.cpp`)**:
+  - Added 7 automated audio tests (data loading, spatial panning/attenuation, zoom-out loudness & muffling, propagation delay/occlusion/reverb tails, ambient responsiveness & bounds, 64-voice stress testing, and WAV round-trip I/O), plus city prop geometry/navigation and utility-site chain-reaction tests.
 
 ### Fixed
 - Split `kBodyFS` raw string literal in `src/gfx/shaders.h` to stay under MSVC's 16 KB string literal limit.
@@ -33,6 +36,9 @@ All notable changes to **Neohumans** are documented in this file.
 ---
 
 ## Earlier History
+
+### `edbcb1a` / `6fbcbd8` — 2027-01-01
+- Started the multi-agent merge branch (`claude/project-thread-81s6oi`) combining Hero Creator, Creature Lair/Bestiary, wilderness biomes, shallow water simulation, traversal styles, and picking up & throwing.
 
 ### `d18c283` — 2027-01-01
 - Added the adjustable MakeHuman morphable body mesh (`assets/bodies/human.morph`, `tools/mhbake`), shader-driven costume painter, and voxel add-on parts (`src/client/parts.*`, `src/gfx/body.*`, `src/gfx/morph.*`).

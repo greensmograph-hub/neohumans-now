@@ -1,5 +1,6 @@
 #include "check.h"
 #include "world/terrain.h"
+#include "client/street_props.h"
 using namespace neo;
 
 TEST(city_is_the_same_for_the_same_seed) {
@@ -33,3 +34,38 @@ TEST(a_building_falls_when_its_ground_floor_goes) {
   CHECK(fell > b.voxels / 3);
 }
 
+TEST(city_set_pieces_have_geometry_and_clear_navigation_on_removal) {
+  for (int i=int(PropType::FreightCrate);i<int(PropType::Count);i++) {
+    auto t=PropType(i);
+    Volume v=streetProp(t);
+    CHECK(v.nx>0 && v.ny>0 && v.nz>0);
+    CHECK(v.ny*.125f==propDef(t).height);
+    bool top=false, bottom=false;
+    for (int z=0;z<v.nz;z++) for (int x=0;x<v.nx;x++) {
+      top |= v.get(x,v.ny-1,z)!=0;
+      bottom |= v.get(x,0,z)!=0;
+    }
+    CHECK(top && bottom);
+  }
+  World w;
+  w.generate(7);
+  bool seen[int(PropType::Count)]{};
+  for (float z=90;z<98;z+=.5f) CHECK(w.nav.walkable(Vec3{150,0,z},.45f));
+  for (size_t i=0;i<w.props.size();i++) {
+    const auto& p=w.props[i];
+    if (p.type<PropType::FreightCrate) continue;
+    seen[int(p.type)]=true;
+    const auto& d=propDef(p.type);
+    CHECK(p.alive && p.hp==d.hp && d.hp>0 && d.mass>0);
+    CHECK(!w.voxels.solid(p.pos+Vec3{0,.5f,0}));
+    for (size_t j=0;j<w.props.size();j++) if (i!=j) {
+      const auto& other=w.props[j];
+      CHECK(distXZ(p.pos,other.pos)>=d.radius+propDef(other.type).radius);
+    }
+    auto cell=w.nav.cell(p.pos);
+    CHECK((w.nav.cost(cell)==0)==d.blocks);
+    w.killProp(i);
+    CHECK(!p.alive && w.nav.cost(cell)>0);
+  }
+  for (int i=int(PropType::FreightCrate);i<int(PropType::Count);i++) CHECK(seen[i]);
+}
