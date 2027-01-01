@@ -32,6 +32,7 @@ static const char* kUsage =
     "  --beasts DIR      keep saved creatures in this folder\n"
     "  --heroes DIR      keep saved heroes in this folder\n"
     "  --perf            show timings\n"
+    "  --version         print the version\n"
     "  --mute            start with sound muted\n"
     "  --fight ID[:N],ID  creatures from beasts.txt to let loose at the start, N of each\n"
     "  --play ID,ID      fight as these creatures instead of the heroes\n"
@@ -121,11 +122,12 @@ int main(int argc, char** argv) {
     else if (a == "--focus") std::sscanf(next(), "%f,%f", &fx, &fz);
     else if (a == "--raw") { std::string s = next(); size_t c = s.find(':'); if (c != std::string::npos) { rawEvery = std::max(1, std::atoi(s.c_str())); raw = std::fopen(s.c_str() + c + 1, "wb"); } }
     else if (a == "--shot") { std::string s = next(); size_t c = s.find(':'); if (c != std::string::npos) { shots.push_back({std::atoi(s.c_str()), s.substr(c + 1)}); frames = std::max(frames, shots.back().first + 1); } }
+    else if (a == "--version") { std::puts("Neohumans " NEO_VERSION); return 0; }
     else { std::fputs(kUsage, a == "--help" ? stdout : stderr); return a == "--help" ? 0 : 2; }
   }
 
   std::string error;
-  std::unique_ptr<Window> win(createWindow("Neohumans", w, h, error));
+  std::unique_ptr<Window> win(createWindow("Neohumans " NEO_VERSION, w, h, error));
   if (!win) { showError("Could not open a window: " + error); return 1; }
   auto renderer = Renderer::create(error);
   if (!renderer) { showError("Could not start the renderer: " + error); return 1; }

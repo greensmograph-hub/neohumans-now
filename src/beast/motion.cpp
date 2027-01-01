@@ -322,10 +322,10 @@ void BeastMotion::step(const Beast& b, const Skeleton& sk, const BeastDoing& d) 
     }
     hang(r.head);
     const Quat neck = turn_[size_t(sk.bones[size_t(r.head)].parent)];
-    const float settle = h ? .3f : .55f;
+    const float settle = r.chest ? 0.f : h ? .3f : .55f, free = r.chest ? .2f : 1.f;
     // The head keeps its own level: part of whatever the neck does is taken back out.
     Quat level = nlerp(neck, body, settle);
-    turn_[size_t(r.head)] = level * rotY(headYaw + (h ? std::sin(t * .8f + own) * .15f : 0.f)) * rotX(headPitch + .03f * std::sin(t * 1.3f + own)) * rotZ(.06f * idle * std::sin(t * .41f + own));
+    turn_[size_t(r.head)] = level * rotY(headYaw * free + (h ? std::sin(t * .8f + own) * .15f : 0.f)) * rotX(headPitch * free + .03f * std::sin(t * 1.3f + own) * free) * rotZ(.06f * idle * free * std::sin(t * .41f + own));
     if (r.jaw >= 0) {
       hang(r.jaw);
       const float open = std::max(0.f, jaw + (h ? .05f * std::sin(t * 2 + own) : 0.f));

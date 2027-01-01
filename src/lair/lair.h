@@ -5,6 +5,7 @@
 #include <deque>
 #include <filesystem>
 #include <set>
+#include "beast/quick.h"
 #include "client/client.h"
 #include "creator/ui.h"
 
@@ -30,10 +31,11 @@ class Lair {
   int howMany = 1;
 
  private:
-  enum Page { Creatures, BodyPage, Limbs, HeadPage, Parts, Skin, Fighting, kPages };
+  enum Page { Creatures, Quick, BodyPage, Limbs, HeadPage, Parts, Skin, Fighting, kPages };
   // pages.cpp
   void pageRows(Rows& rows);
   void creaturesPage(Rows& rows);
+  void quickPage(Rows& rows);
   void bodyPage(Rows& rows);
   void limbsPage(Rows& rows);
   void headPage(Rows& rows);
@@ -58,6 +60,10 @@ class Lair {
   Vec3 toWorld(Vec3 recipe) const;
   Vec3 pull(Vec3 from) const;                  // where the mouse has dragged a point of the body to
 
+  void replace(Beast b);                       // one step that Undo takes back
+  void rollGroup(BeastGroup g);
+  void neighbour(int by);                      // the next creature in the list
+  void quickKey(Key k);
   void remember();
   void undo(bool redo);
   void save();
@@ -82,6 +88,9 @@ class Lair {
   Page page_ = Creatures;
   float scroll_[kPages] = {};
   int point_ = 0, limb_ = 0, part_ = 0;        // the one being worked on
+  std::vector<QuickTrait> traits_;             // made anew each frame the quick page is open
+  int trait_ = 0;
+  bool traitMoved_ = false;                    // by the keys, so the page scrolls along
   Color* picked_ = nullptr;                    // the color being mixed, inside beast_.paint
   std::string pickedName_, erase_;
   float hue_[3] = {};

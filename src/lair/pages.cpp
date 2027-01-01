@@ -56,6 +56,7 @@ void Lair::color(Rows& rows, const std::string& label, Color& c) {
 void Lair::pageRows(Rows& rows) {
   switch (page_) {
     case Creatures: creaturesPage(rows); break;
+    case Quick: quickPage(rows); break;
     case BodyPage: bodyPage(rows); break;
     case Limbs: limbsPage(rows); break;
     case HeadPage: headPage(rows); break;
@@ -90,6 +91,38 @@ void Lair::creaturesPage(Rows& rows) {
   };
   if (!own_.empty()) { heading(rows, "Yours"); list(true); }
   heading(rows, "From the game"); list(false);
+}
+
+// The whole creature as choices to step through, with dice for each group.
+void Lair::quickPage(Rows& rows) {
+  note(rows, "Up and Down pick a line, Left and Right change it, R rolls its group.");
+  note(rows, "[ and ] change the creature.");
+  traits_ = quickTraits(client_.bestiary().all());
+  trait_ = std::clamp(trait_, 0, int(traits_.size()) - 1);
+  for (int i = 0; i < int(traits_.size()); i++) {
+    const BeastGroup g = traits_[size_t(i)].group;
+    if (!i || traits_[size_t(i) - 1].group != g) rows.push_back({17, [this, g](Rect r) {
+      const Rect dice{r.x + r.w - 44, r.y + 2, 42, 13};
+      const std::string s = titled(groupNames()[size_t(g)]);
+      ui_.text(r.x, r.y + 6, s, ink::Gold);
+      ui_.rect({r.x + float(s.size()) * 6 + 4, r.y + 10, r.w - float(s.size()) * 6 - 52, .5f}, ink::Edge);
+      if (ui_.hover(dice)) ui_.tip("New dice for this group. The rest stays as it is.");
+      if (ui_.button(dice, "Random")) rollGroup(g);
+    }});
+    rows.push_back({14, [this, i](Rect r) {
+      const QuickTrait& t = traits_[size_t(i)];
+      if (trait_ == i) ui_.rect({r.x - 2, r.y, 1.5f, r.h}, ink::Gold);
+      const int now = t.now(beast_), hit = ui_.chooser(r, t.name, now == -2 ? "None" : now < 0 ? "Custom" : titled(t.options[size_t(now)]));
+      if (hit) { trait_ = i; stepTrait(t, beast_, hit < 0 ? -1 : 1); }
+    }});
+    if (trait_ == i && traitMoved_) {
+      float end = 0;
+      for (auto& row : rows) end += row.h;
+      const float room = ui_.height() - 70;
+      scroll_[Quick] = std::clamp(scroll_[Quick], std::max(0.f, end - room), std::max(0.f, end - 45));
+      traitMoved_ = false;
+    }
+  }
 }
 
 void Lair::bodyPage(Rows& rows) {
@@ -134,18 +167,7 @@ void Lair::limbsPage(Rows& rows) {
     const int from = row * 3, n = row ? 2 : 3;
     const float w = (r.w - float(n - 1) * 3) / float(n);
     for (int i = 0; i < n; i++) if (ui_.button({r.x + float(i) * (w + 3), r.y, w, 13}, add[from + i], false, beast_.limbs.size() < 8)) {
-      Limb l;
-      l.kind = LimbKind(from + i);
-      l.thick = L * .035f; l.endSize = L * .05f; l.at = .6f; l.out = L * .03f;
-      switch (l.kind) {
-        case LimbKind::Arm: l.length = L * .35f; l.at = .78f; l.out = .4f; l.fwd = .8f; l.up = -.5f; l.end = LimbEnd::Claw; l.knee = -1; l.joints = 2; break;
-        case LimbKind::Wing: l.length = L * .8f; l.chord = L * .45f; l.at = .7f; l.side = .85f; l.thick = L * .02f; break;
-        case LimbKind::Fin: l.length = L * .2f; l.chord = L * .14f; l.out = 1; l.up = -.2f; l.fwd = -.5f; l.thick = L * .012f; break;
-        case LimbKind::Tentacle: l.length = L * .7f; l.at = .85f; l.out = .5f; l.up = -.4f; l.fwd = .8f; l.taper = .2f; break;
-        default: break;
-      }
-      if (l.kind == LimbKind::Arm || l.kind == LimbKind::Fin || l.kind == LimbKind::Tentacle) { const float k = l.length / length(Vec3{l.out, l.up, l.fwd}); l.out *= k; l.up *= k; l.fwd *= k; }
-      beast_.limbs.push_back(l);
+      beast_.limbs.push_back(newLimb(LimbKind(from + i), L));
       limb_ = int(beast_.limbs.size()) - 1;
       return;
     }
@@ -189,15 +211,18 @@ void Lair::limbsPage(Rows& rows) {
 void Lair::headPage(Rows& rows) {
   BeastHead& h = beast_.head;
   const float L = bodyLength();
+  choice(rows, "Place", int(h.seat), seatNames(), [this](int n) { beast_.head.seat = Seat(n); });
+  if (h.seat == Seat::Chest) note(rows, "No head: the face is in the body.");
   choice(rows, "Mouth", int(h.mouth), mouthNames(), [this](int n) { beast_.head.mouth = Mouth(n); });
   number(rows, "Size", h.size, L * .01f, L * .25f, L * .06f);
   number(rows, "Snout", h.snout, 0, 4, 1); number(rows, "Width", h.wide, .4f, 2.5f, 1); number(rows, "Depth", h.tall, .4f, 2.5f, 1); number(rows, "Jaw", h.jaw, .2f, 2.5f, 1);
   number(rows, "Teeth", h.teeth, 0, 2, .5f); number(rows, "Nose down", h.pitch, -1.4f, 1.6f, .1f);
   heading(rows, "How many");
-  count(rows, "Heads", h.count, 1, 5);
+  if (h.seat == Seat::Neck) count(rows, "Heads", h.count, 1, 5);
   if (h.count > 1) number(rows, "Spread", h.spread, 0, 1, .5f);
   heading(rows, "Eyes and ears");
   count(rows, "Eyes", h.eyes, 0, 8);
+  choice(rows, "Kind", int(h.gaze), gazeNames(), [this](int n) { beast_.head.gaze = Gaze(n); });
   number(rows, "Eye size", h.eyeSize, .05f, .8f, .2f); number(rows, "To the side", h.eyeSide, 0, 1, .7f);
   note(rows, "Eyes ahead for hunters. Eyes at the side see nearly all round.");
   choice(rows, "Ears", int(h.ears), earNames(), [this](int n) { beast_.head.ears = Ears(n); });
@@ -231,8 +256,8 @@ void Lair::partsPage(Rows& rows) {
     for (int k = 0; k < 2 && i + k < int(names.size()); k++) if (ui_.button({r.x + float(k) * (w + 4), r.y, w, 13}, names[size_t(i + k)], false, beast_.parts.size() < 10)) {
       BeastPart p;
       p.kind = PartKind(i + k);
-      const bool head = p.kind == PartKind::Horns || p.kind == PartKind::Antlers || p.kind == PartKind::Tusks || p.kind == PartKind::NoseHorn || p.kind == PartKind::Crest;
-      p.size = head ? beast_.head.size * (p.kind == PartKind::Antlers ? 4.f : 2.f) : p.kind == PartKind::Shell ? .15f : L * (p.kind == PartKind::Glands ? .02f : .05f);
+      const bool head = p.kind == PartKind::Horns || p.kind == PartKind::Antlers || p.kind == PartKind::Tusks || p.kind == PartKind::NoseHorn || p.kind == PartKind::Crest || p.kind == PartKind::Antennae;
+      p.size = head ? beast_.head.size * (p.kind == PartKind::Antlers ? 4.f : p.kind == PartKind::Antennae ? 3.f : 2.f) : p.kind == PartKind::Shell ? .15f : L * (p.kind == PartKind::Glands ? .02f : .05f);
       if (head) p.count = 2;
       beast_.parts.push_back(p);
       part_ = int(beast_.parts.size()) - 1;
