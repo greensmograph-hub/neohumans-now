@@ -3,7 +3,8 @@
 ```
 app ── client ──┬── game ──┬── world ── nav, voxel
                 │          └── combat (rules boundary)
-                └── gfx ── platform                      everything uses core
+                ├── gfx ── platform
+                └── audio ── platform                    everything uses core
 ```
 
 | Module | Owns | Start reading at |
@@ -14,6 +15,7 @@ app ── client ──┬── game ──┬── world ── nav, voxel
 | `nav` | walkable grid and path finding | `nav_grid.h` |
 | `world` | terrain, river, city generator, buildings, props | `world.h` |
 | `gfx` | the renderer: pixel look, shadows, bodies, voxel models, particles, interface drawing | `renderer.h` |
+| `audio` | procedural SFX synthesizer, 3D spatial mixer, WAV I/O | `audio.h` |
 | `combat` | the boundary to the combat rules, and a placeholder behind it | `combat.h` |
 | `game` | the battle: units, movement, orders, powers, physics, AI, mission | `game.h` |
 | `client` | camera, controls, animation, costumes, effects, HUD | `client.h` |
@@ -36,6 +38,8 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 **A power:** a `[power id]` block in `assets/data/powers.txt`. Pick one of the shapes in `combat.h` (bolt, beam, cone, dash, storm, hurl and so on). A new shape needs a case in `game/powers.cpp`.
 
 **An effect:** an `[effect]` with `[layer]`s in `assets/data/effects.txt`, played by name with `fx_.play("name", ...)`. Powers pick theirs with `fx =`.
+
+**A sound:** a `[sound]` with `[layer]`s in `assets/data/sounds.txt` (synthesized in real time or backed by a `.wav` via `sample =`), played with `audio_.play("name", pos, ...)` or `audio_.playUi("name")`.
 
 **A way of moving** (vehicles, submarines, burrowing): a value in `enum class Move`, one function in `game/movement.cpp`, and a case in `moveUnit`. `steerTo` sends a unit somewhere whatever its mode. Flying and swimming already carry momentum, and are the ones to copy.
 

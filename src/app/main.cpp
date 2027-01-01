@@ -13,6 +13,7 @@ static const char* kUsage =
     "  --size WxH        window size (default 1280x720)\n"
     "  --demo            the battle plays itself\n"
     "  --perf            show timings\n"
+    "  --mute            start with sound muted\n"
     "For tests and screenshots, at a fixed 60 frames a second of game time:\n"
     "  --skip S          play the first S seconds without drawing them\n"
     "  --frames N        quit after N frames\n"
@@ -23,7 +24,7 @@ static const char* kUsage =
 int main(int argc, char** argv) {
   uint32_t seed = 7;
   int w = 1280, h = 720, frames = 0;
-  bool demo = false, perf = false, hud = true;
+  bool demo = false, perf = false, hud = true, mute = false;
   float skip = 0, zoom = 0, fx = -1, fz = -1, yaw = 1e9f;
   std::vector<std::pair<int, std::string>> shots;
   FILE* raw = nullptr;
@@ -35,6 +36,7 @@ int main(int argc, char** argv) {
     else if (a == "--size") std::sscanf(next(), "%dx%d", &w, &h);
     else if (a == "--demo") demo = true;
     else if (a == "--perf") perf = true;
+    else if (a == "--mute") mute = true;
     else if (a == "--no-hud") hud = false;
     else if (a == "--frames") frames = std::atoi(next());
     else if (a == "--skip") skip = float(std::atof(next()));
@@ -63,6 +65,8 @@ int main(int argc, char** argv) {
   client.showHud = hud;
   client.setDemo(demo);
   const bool scripted = frames > 0;
+  if (mute) client.setMuted(true);
+  if (!scripted) client.startAudio();
   if (scripted || demo) client.showHelp = false;
   client.skip(skip);
   if (zoom > 0) client.setZoom(zoom);

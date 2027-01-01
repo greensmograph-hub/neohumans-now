@@ -1,5 +1,6 @@
 // All GLSL. kCommon is pasted in front of every scene shader.
 #pragma once
+#include <string>
 namespace neo::shaders {
 
 inline const char* kCommon = R"(#version 330 core
@@ -277,7 +278,7 @@ void main() {
 // The costume painter. Everything is worked out from where a point lies on a middling body, so it
 // fits every shape. The choices are listed by name in assets/data/creator.txt, in this order, and
 // packed by gfx/costume.h.
-inline const char* kBodyFS = R"(
+inline const std::string kBodyFS = std::string(R"(
 in vec3 vPos; in vec3 vN; in vec2 vPaint; in float vAlong; flat in int vPart; flat in int vUnit;
 out vec4 oCol;
 uniform samplerBuffer uUnits;
@@ -402,7 +403,7 @@ void main() {
     bare = !covered;
     c = !covered ? skin : bits(e0.w, 0, 4) == 6 ? torso : mask;
     if (covered) finish = bits(e2.w, bits(e0.w, 0, 4) == 6 ? 0 : 12, 3);
-  } else if (vPart == 2) {                   // arm: shoulder to fingertip
+  })") + R"( else if (vPart == 2) {                   // arm: shoulder to fingertip
     int p = bits(e1.w, 5, 5), g = bits(e1.w, 10, 4);
     vec2 q = vec2((vPaint.y - .012) * 7.7, vAlong * 3.3);
     c = skin; bare = true;

@@ -5,6 +5,7 @@
 #include <map>
 #include <memory>
 #include <set>
+#include "audio/audio.h"
 #include "combat/data.h"
 #include "client/effects.h"
 #include "client/figure.h"
@@ -30,6 +31,9 @@ class Client {
   void input(const InputState& in, float dt, int fbW, int fbH, float uiScale);   // controls.cpp
   void frame(float dt, int fbW, int fbH);                         // steps the game and draws it
   void setDemo(bool on) { demo_ = on; }
+  void startAudio();
+  void setMuted(bool on) { audio_.setMuted(on); }
+  AudioEngine& audio() { return audio_; }
 
   Game& game() { return *game_; }
   Camera& camera() { return cam_; }
@@ -48,6 +52,8 @@ class Client {
   // client.cpp
   void step(float dt);
   void takeFx();
+  SpatialParams spatialFor(Vec3 pos, Vec3 vel = {}) const;
+  void updateAmbient(float dt);
   void drawWorld(float alpha, float dt);
   void drawUnit(const Unit& u, UnitView& v, float alpha, float dt);
   void drawGroundMarks(float alpha);
@@ -85,6 +91,7 @@ class Client {
   std::unique_ptr<Game> game_;
   Looks looks_;
   Effects fx_;
+  AudioEngine audio_;
   std::map<UnitId, UnitView> views_;
   std::map<int, ModelId> pieceModels_;
   std::vector<Popup> popups_;
@@ -93,7 +100,7 @@ class Client {
   Vec3 wantFocus_;
   int propsStanding_ = -1;
   float zoom_ = 10, wantZoom_ = 10, wantYaw_ = kPi * .25f;
-  float shake_ = 0, time_ = 0, accumulator_ = 0, hitStop_ = 0;
+  float shake_ = 0, time_ = 0, accumulator_ = 0, hitStop_ = 0, battleHeat_ = 0;
   Vec4 flash_;
   int w_ = 1280, h_ = 720;
   float ui_ = 2;             // pixels per interface unit

@@ -278,8 +278,8 @@ void Client::drawHud() {
         {"Left click, drag", "Select. Double click for everyone in view"}, {"Right click", "Move or attack"}, {"Right click twice", "Leap, dash or fly there"},
         {"Q W E", "Use a power at the mouse"}, {"Tab", "Switch whose powers Q W E use"}, {"1 2 3 4", "Pick a hero. Twice to jump there"}, {"F, then click", "Smash a wall, car or street (or Cmd/Ctrl + right click)"},
         {"A, then click", "Attack-move"}, {"Space", "Pause, and keep giving orders"}, {"Shift", "Queue orders"}, {"C", "Sneak. Flyers land"}, {"V", "Show where enemies are looking"}, {"S  D", "Stop, hold position"},
-        {"Scroll, M", "Zoom, from street to whole city"}, {"Arrows, edges", "Move the camera. Z X turn it"}};
-    const float w = 330 * u, h = (34 + 12 * 15) * u, px = (W - w) / 2, py = std::max((H - h) / 2, 40 * u);
+        {"Scroll, M", "Zoom, from street to whole city"}, {"Arrows, edges", "Move the camera. Z X turn it"}, {"[ ]  U", "Volume, mute sound"}};
+    const float w = 330 * u, h = (34 + 13 * 15) * u, px = (W - w) / 2, py = std::max((H - h) / 2, 40 * u);
     panel(px, py, w, h, true);
     label(px + 12 * u, py + 9 * u, "NEOHUMANS", kAmber);
     float ly = py + 25 * u;
@@ -289,7 +289,7 @@ void Client::drawHud() {
   if (showPerf) {
     const RenderStats& s = r_->stats();
     char buf[320];
-    std::snprintf(buf, sizeof buf, "%.0f fps  frame %.1f ms\nsim %.2f ms  draw %.2f ms\n%d draws  %dk triangles\n%d chunks  %zu particles\n%dx%d x%d  voxels %.0f MB", 1000 / std::max(double(frameMs), .1), double(frameMs), double(tickMs), double(drawMs), s.draws, s.triangles / 1000, s.chunksDrawn, fx_.count(), s.lowW, s.lowH, s.pixelScale, double(g.world.voxels.memoryBytes()) / 1e6);
+    std::snprintf(buf, sizeof buf, "%.0f fps  frame %.1f ms\nsim %.2f ms  draw %.2f ms\n%d draws  %dk triangles\n%d chunks  %zu particles  %d sfx\n%dx%d x%d  voxels %.0f MB", 1000 / std::max(double(frameMs), .1), double(frameMs), double(tickMs), double(drawMs), s.draws, s.triangles / 1000, s.chunksDrawn, fx_.count(), audio_.activeVoices(), s.lowW, s.lowH, s.pixelScale, double(g.world.voxels.memoryBytes()) / 1e6);
     panel(6 * u, 6 * u, 150 * u, 58 * u);
     label(11 * u, 11 * u, buf, kInk);
   }
