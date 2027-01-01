@@ -7,6 +7,7 @@ What changed in the code, by branch. The plain-language list with version number
 ### Added
 - **Procedural Humanoid Animation Upgrades (`src/client/animation.cpp`)**:
   - Extracted 3D bone rotation curves from `UAL1_Standard.glb` and `UAL2_Standard.glb` and modeled them directly into the 16-bone procedural posing system: staggered athletic idle (`Idle_Loop`), deep stealth crouch (`Crouch_Idle_Loop`), boxer combat guard (`Punch_Jab`/`Cross`), pelvis lateral roll + chest counter-twist + head stabilization + ankle push-off/heel-strike + dynamic elbow pump in `run()`, full hip-to-chest whip in 3-hit `Strike`/`Hurl`/`Swing`, muzzle recoil in `Shoot`, angled caster stance in `Cast`, two-stage `LayToIdle` `GetUp`, and reactive `Hit_Chest` flinch overlay on `Unit::hitFlash`.
+  - Connected weapon-aware combat stances and 3-hit melee combos directly to `UnitDef::look`'s `weapon` and `offhand` parts: 1H blades (`Sword_Regular_A/B/C` forehand/backhand/cleave), 2H heavy hammers/axes/mauls (`Sword_Heavy_Combo` sweep/crush/rising cleave), polearms/spears/staffs (thrust/sweep/smash), claws (alternating rakes + X-rend), and offhand shields (`Idle_Shield_Loop` guard + `Shield_OneShot` shield bash finisher).
   - Added `/assets/*.zip` to `.gitignore` so raw external animation zip packs stay out of git.
 - **Hybrid WAV + Procedural SFX Bank (`assets/sounds/`, `src/audio`)**:
   - Added multi-sample round-robin (`samples = ...`) and automatic full-length WAV playback (`autoLength`) to `src/audio/synth.*` and `src/audio/audio.cpp`.
