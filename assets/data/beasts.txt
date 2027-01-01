@@ -597,3 +597,208 @@ pattern=stripes
 surface=hide
 gloss=0.2
 gifts = wing_gale
+
+# ---- From Creature Lab ----
+# Nine monsters first drawn there, rebuilt as bodies of our own.
+[beast frostfang]
+name = Frostfang
+text = Hunts in the first snow, and brings the snow with it.
+size = 2.5
+temper = fierce
+spine = -0.95 0.95 0.03, -0.7 0.85 0.07, -0.4 0.95 0.1, -0.16 1.08 0.2, 0.02 1.34 0.21 1.1, 0.2 1.64 0.3 1.3, 0.38 1.86 0.18, 0.52 1.96 0.13
+head = jaws size=0.16 snout=1.3 wide=1.05 jaw=1.1 pitch=0.15 teeth=1.9 eye_size=0.2 eye_side=0.25 gaze=slit ears=point ear_size=1.5
+limb = leg at=0.43 side=0.4 out=0.1 fwd=0.08 thick=0.17 taper=0.34 muscle=0.7 bend=0.26 end=claw end_size=0.2
+limb = arm at=0.76 side=0.6 length=1.2 out=0.42 fwd=0.45 up=-0.85 thick=0.12 taper=0.65 muscle=0.7 bend=0.14 knee=-1 joints=2 end=claw end_size=0.2
+part = spikes at=0.45 to=0.95 size=0.3 count=11 curl=0.5
+part = stinger size=0.14
+base=#3c5078
+belly=#b4cadc
+mark=#1e2a48
+horn=#ffc850
+eye=#79fff3
+glow=#a0f0ff
+pattern=saddle
+pattern_strength=0.7
+surface=fur
+gifts = flash_freeze
+
+[beast crimson_ashwing]
+name = Crimson Ashwing
+text = Nests on the highest mast in the city and does not share it.
+size = 3.2
+temper = fierce
+spine = -0.9 0.9 0.04, -0.6 0.95 0.09, -0.3 1.05 0.14, -0.1 1.2 0.2, 0.06 1.5 0.24 1.1, 0.2 1.85 0.28 1.2, 0.32 2.12 0.17, 0.42 2.3 0.12
+head = beak size=0.17 snout=0.8 wide=0.95 jaw=1.1 pitch=0.2 teeth=0 eye_size=0.22 eye_side=0.35 gaze=slit
+limb = leg at=0.4 side=0.35 out=0.1 fwd=0.1 thick=0.17 taper=0.34 muscle=0.6 bend=0.26 end=talon end_size=0.32
+limb = arm at=0.75 side=0.55 length=0.95 out=0.45 fwd=0.5 up=-0.7 thick=0.085 taper=0.6 muscle=0.5 bend=0.18 knee=-1 joints=2 end=claw end_size=0.16
+limb = wing at=0.79 side=0.85 length=2.5 chord=1.25 thick=0.08 taper=0.4 style=bat
+part = crest size=0.42
+part = tail_fin size=0.3
+base=#9a2c40
+belly=#ffd89c
+mark=#4a1424
+horn=#ffc24c
+eye=#79fff3
+glow=#ffb040
+pattern=bands
+pattern_strength=0.45
+surface=scales
+gloss=0.25
+
+[beast glass_mantis]
+name = Glass Mantis
+text = Light goes through it. So does nothing else.
+size = 2.6
+temper = fierce
+spine = -0.55 1.05 0.05, -0.38 1.1 0.13, -0.18 1.2 0.14, 0 1.42 0.11, 0.1 1.72 0.15 1.1, 0.16 1.98 0.1, 0.22 2.2 0.065
+head = mandibles size=0.15 snout=0.9 wide=1.25 tall=0.9 jaw=1.1 pitch=0.25 eyes=6 eye_size=0.26 eye_side=0.55 gaze=compound
+limb = leg at=0.28 side=0.4 out=0.16 fwd=0.12 thick=0.085 taper=0.5 muscle=0.4 bend=0.28 end=talon end_size=0.2
+limb = arm at=0.74 side=0.55 length=1.15 out=0.5 fwd=0.8 up=-0.1 thick=0.07 taper=0.6 bend=0.3 knee=-1 joints=2 end=blade end_size=0.2
+limb = arm at=0.62 side=0.5 length=1.0 out=0.65 fwd=0.65 up=-0.45 thick=0.06 taper=0.6 bend=0.28 knee=-1 joints=2 end=blade end_size=0.16
+part = plates at=0.1 to=0.7 size=0.12 count=8
+part = antennae size=0.6 count=2 glow=yes
+base=#1c686c
+belly=#79d2bb
+mark=#0e3038
+horn=#8cf4e8
+eye=#ff4551
+glow=#ff4551
+pattern=bands
+pattern_strength=0.5
+surface=chitin
+gloss=0.8
+
+[beast iron_reef]
+name = Iron Reef
+text = A wreck it was sleeping in came up with it.
+size = 4.5
+temper = wild
+spine = -0.55 0.95 0.3, -0.35 1 0.62 1.1, -0.05 1.3 0.72 1.25, 0.25 1.7 0.7 1.3, 0.5 1.95 0.42 1.1, 0.64 2.05 0.3
+head = mandibles size=0.38 snout=0.8 wide=1.1 jaw=1.5 pitch=0.2 eye_size=0.26 eye_side=0.4 gaze=slit ears=fin ear_size=1.5
+limb = leg at=0.3 side=0.3 out=0.2 fwd=0.15 thick=0.34 taper=0.75 muscle=0.4 bend=0.1 joints=2 end=pad end_size=0.5
+limb = arm at=0.72 side=0.62 length=1.7 out=0.55 fwd=0.5 up=-0.75 thick=0.3 taper=0.8 muscle=0.6 bend=0.16 knee=-1 joints=2 end=pincer end_size=0.46
+part = shell at=0.1 to=0.84 size=0.16 count=5
+part = spikes at=0.25 to=0.75 size=0.3 count=6
+base=#a04c26
+belly=#ffd89c
+mark=#5c2412
+horn=#e7efe6
+eye=#79fff3
+pattern=patches
+surface=chitin
+gloss=0.45
+gifts = dense_body
+
+[beast night_choir]
+name = Night Choir
+text = Three voices. You hear the third one last.
+size = 5
+temper = fierce
+spine = -1.5 0.95 0.03, -1.1 0.75 0.07, -0.7 0.82 0.1, -0.35 1.05 0.15, -0.1 1.3 0.2, 0.04 1.62 0.2 1.1, 0.14 1.95 0.24 1.2, 0.22 2.25 0.13, 0.28 2.6 0.1
+head = maw count=3 spread=0.75 size=0.19 snout=0.6 wide=1 jaw=1 pitch=0.1 teeth=1.1 eyes=1 eye_size=0.34 eye_side=0 gaze=luminous
+limb = leg at=0.56 side=0.35 out=0.12 fwd=0.08 thick=0.17 taper=0.35 muscle=0.6 bend=0.22 end=claw end_size=0.22
+limb = tentacle at=0.84 side=0.75 length=1.5 out=0.9 up=0.75 fwd=-0.35 thick=0.065 taper=0.2 bend=0.14
+limb = tentacle at=0.8 side=0.7 length=1.5 out=1 up=0.2 fwd=-0.35 thick=0.065 taper=0.2 bend=0.14
+limb = tentacle at=0.75 side=0.62 length=1.3 out=1 up=-0.25 fwd=-0.3 thick=0.06 taper=0.2 bend=0.14
+limb = tentacle at=0.44 side=0.5 length=1.3 out=0.45 up=-0.1 fwd=-1 thick=0.1 taper=0.2 bend=0.12
+part = horns size=0.3 count=1 curl=0.1
+base=#3c2c50
+belly=#5a4270
+mark=#1a1028
+horn=#bc88ff
+eye=#ffdf56
+glow=#bc88ff
+glowing=0.25
+pattern=speckle
+pattern_strength=0.6
+surface=slime
+gloss=0.5
+gifts = psychic_scream
+
+[beast mire_king]
+name = Mire King
+text = Every drain in the city runs to its court.
+size = 6
+temper = fierce
+spine = -2.1 0.8 0.05, -1.5 0.7 0.13, -0.95 0.9 0.22, -0.5 1.1 0.38, -0.1 1.3 0.46 1.1, 0.35 1.55 0.5 1.15, 0.72 1.72 0.34, 0.95 1.78 0.28
+head = jaws size=0.34 snout=1.8 wide=1.15 tall=0.95 jaw=1.3 pitch=0.15 teeth=1.7 eye_size=0.2 eye_side=0.35 gaze=slit
+limb = leg at=0.51 side=0.35 out=0.16 fwd=0.15 thick=0.32 taper=0.4 muscle=0.6 bend=0.22 end=talon end_size=0.45
+limb = arm at=0.84 side=0.4 length=0.75 out=0.4 fwd=0.6 up=-0.7 thick=0.14 taper=0.6 muscle=0.5 bend=0.2 knee=-1 joints=2 end=claw end_size=0.2
+part = sail at=0.38 to=0.88 size=0.75 count=10
+part = tail_blade size=0.3
+base=#64803a
+belly=#ffd89c
+mark=#2e4018
+horn=#e84849
+eye=#79fff3
+pattern=stripes
+pattern_strength=0.6
+surface=scales
+gloss=0.35
+gifts = plague_wind
+
+[beast thorn_hart]
+name = Thorn Hart
+text = Walks upright only when it means to be seen.
+size = 2.9
+temper = wild
+spine = -0.42 1.12 0.03, -0.3 1.14 0.07, -0.18 1.18 0.17, -0.02 1.4 0.17 1.1, 0.1 1.72 0.24 1.2, 0.2 2 0.13, 0.3 2.2 0.1
+head = jaws size=0.145 snout=1.4 wide=0.9 jaw=0.75 pitch=0.2 teeth=0.1 eye_size=0.22 eye_side=0.6 ears=long ear_size=0.9
+limb = leg at=0.19 side=0.4 out=0.07 fwd=0.1 thick=0.16 taper=0.32 muscle=0.7 bend=0.26 end=hoof end_size=0.15
+limb = arm at=0.68 side=0.6 length=1.0 out=0.4 fwd=0.45 up=-0.8 thick=0.085 taper=0.6 muscle=0.5 bend=0.16 knee=-1 joints=2 end=claw end_size=0.15
+part = antlers size=0.75 count=4
+part = mane at=0.6 to=0.95 size=0.12 count=10
+base=#8c4a28
+belly=#ffdcaa
+mark=#48220e
+horn=#e7efe6
+eye=#79fff3
+pattern=speckle
+pattern_strength=0.5
+surface=fur
+gifts = leaper
+
+[beast void_walker]
+name = Void Walker
+text = It has no head. It did not need one to find you.
+size = 3.4
+temper = fierce
+spine = -0.25 1.05 0.16, -0.12 1.15 0.25 1.1, 0 1.45 0.29 1.15, 0.1 1.8 0.37 1.25, 0.14 2.08 0.3 1.2
+head = maw seat=chest size=0.27 snout=0.7 wide=1 jaw=1 teeth=1.3 eyes=4 eye_size=0.26 eye_side=0.35 gaze=luminous
+limb = leg at=0.16 side=0.4 out=0.1 fwd=0.1 thick=0.2 taper=0.45 muscle=0.5 bend=0.16 end=claw end_size=0.22
+limb = arm at=0.84 side=0.55 length=1.35 out=0.5 fwd=0.45 up=-0.8 thick=0.12 taper=0.65 muscle=0.5 bend=0.14 knee=-1 joints=2 end=tendrils end_size=0.2
+limb = arm at=0.72 side=0.55 length=1.3 out=0.8 fwd=0.25 up=-0.6 thick=0.1 taper=0.65 muscle=0.4 bend=0.14 knee=-1 joints=2 end=tendrils end_size=0.18
+limb = arm at=0.6 side=0.55 length=1.25 out=0.95 fwd=0 up=-0.45 thick=0.085 taper=0.65 muscle=0.4 bend=0.14 knee=-1 joints=2 end=tendrils end_size=0.16
+part = spikes at=0.3 to=1 size=0.38 count=8 curl=0.4
+base=#2c3138
+belly=#c0506c
+mark=#101318
+horn=#bc88ff
+eye=#79fff3
+glow=#bc88ff
+glowing=0.3
+pattern=patches
+surface=hide
+gloss=0.3
+gifts = teleporter
+
+[beast twin_tusk]
+name = Twin Tusk
+text = The left head remembers. The right head forgives.
+size = 5.5
+temper = wild
+spine = -0.75 1.15 0.06, -0.5 1.05 0.18, -0.25 1.15 0.42, 0 1.5 0.48 1.15, 0.15 1.95 0.55 1.25, 0.28 2.3 0.3, 0.38 2.5 0.24
+head = trunk count=2 spread=0.8 size=0.3 snout=0.7 wide=1 jaw=0.8 pitch=0.15 teeth=0 eye_size=0.17 eye_side=0.55 ears=floppy ear_size=1.1
+limb = leg at=0.26 side=0.35 out=0.14 fwd=0.1 thick=0.29 taper=0.75 muscle=0.3 bend=0.08 joints=2 end=pad end_size=0.42
+limb = arm at=0.68 side=0.62 length=1.5 out=0.45 fwd=0.4 up=-0.85 thick=0.2 taper=0.8 muscle=0.6 bend=0.12 knee=-1 joints=2 end=club end_size=0.34
+part = tusks size=0.5 curl=0.5
+part = plates at=0.25 to=0.8 size=0.34 count=9
+part = tail_club size=0.24 count=6
+base=#6c6688
+belly=#b4c3cc
+mark=#3a3654
+horn=#f2ead8
+eye=#79fff3
+pattern=patches
+pattern_strength=0.3
+surface=hide

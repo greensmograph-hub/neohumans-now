@@ -92,6 +92,7 @@ BeastNature natureOf(const nh::Database& db, const Beast& b, const BeastShape& s
     if (l.kind != LimbKind::Arm && l.kind != LimbKind::Leg) continue;
     if (l.end == LimbEnd::Claw || l.end == LimbEnd::Talon) weapon("beast_claws", BeastAct::Claw, arm ? armReach : nose, (arm ? .95f : .6f) + .2f * big);
     if (l.end == LimbEnd::Paw && !arm && b.paint.surface == 1 && b.temper == "fierce" && l.at > .5f) weapon("beast_claws", BeastAct::Claw, nose, .75f);
+    if (l.end == LimbEnd::Tendrils && !tentacle) { tentacle = true; weapon("beast_tentacles", BeastAct::Lash, armReach + l.endSize * k * 1.5f, 1.1f); }
     if (l.end == LimbEnd::Blade) weapon("beast_scythes", BeastAct::Claw, armReach + l.endSize * k * 2, 1.2f);
     if (l.end == LimbEnd::Pincer) weapon("beast_pincers", BeastAct::Claw, armReach, 1.05f + .1f * big);
     if (l.end == LimbEnd::Club || (l.end == LimbEnd::Hand && l.at > .5f)) weapon("beast_fists", arm || sk.legs < 4 ? BeastAct::Claw : BeastAct::Slam, arm ? armReach : nose, 1.15f);
