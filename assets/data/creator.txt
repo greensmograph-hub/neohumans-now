@@ -348,7 +348,7 @@ shoulders = -0.3
 
 # Whole outfits. Colours are left alone unless given.
 [outfit classic]
-name = Classic caped hero
+name = Classic cape
 mask_style = none
 pattern = plain
 cut = crew neck
@@ -421,7 +421,7 @@ boot_start = 0.6
 glow_eyes = true
 glow_emblem = true
 [outfit street]
-name = Street fighter
+name = Street
 mask_style = bandana
 pattern = plain
 cut = crew neck

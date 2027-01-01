@@ -64,6 +64,8 @@ void Client::drawPortrait(const Unit& u, float x, float y, float s) {
   const Look& l = looks_.forUnit(*r_, *u.def);
   const Costume& c = l.costume;
   const float k = s / 16;
+  const int m = c.maskStyle;
+  const bool covered = m == 2 || m == 3 || m == 6 || m == 7 || m == 10 || m == 11, closed = m == 3 || m == 6 || m == 7;
   auto b = [&](float a, float bb, float w, float h, Color col) { r_->rect(x + a * k, y + bb * k, w * k, h * k, col); };
   b(0, 0, 16, 16, mix(c.accent, rgb(0x182024), .78f));
   if (l.cape) b(1, 10, 14, 6, l.capeColor);
@@ -71,18 +73,24 @@ void Client::drawPortrait(const Unit& u, float x, float y, float s) {
   if (c.pattern == 1) { b(2, 11, 2, 5, c.legs); b(12, 11, 2, 5, c.legs); }
   if (c.pattern == 2) b(7, 11, 2, 5, c.accent);
   if (c.pattern == 3) b(8, 11, 6, 5, c.legs);
-  if (c.emblem) b(7, 13, 2, 2, c.accent);
-  b(6, 9, 4, 3, mix(c.skin, rgb(0), .2f));
+  b(7, 13, 2, 2, c.accent);
+  if (l.rig->body < 0) {   // a machine or a monster: a blunt head with lit eyes
+    b(3, 2, 10, 9, c.torso); b(4, 8, 8, 3, mix(c.torso, rgb(0), .35f));
+    b(4.5f, 5, 2.4f, 1.3f, c.accent); b(9.1f, 5, 2.4f, 1.3f, c.accent);
+    return;
+  }
+  b(6, 9, 4, 3, closed ? c.mask : mix(c.skin, rgb(0), .2f));
   const std::string hair = u.def->look.str("hair_style");
-  if (hair == "big") { b(2, 0, 12, 9, c.hair); b(1, 2, 14, 5, c.hair); }
-  if (hair == "long") b(3, 2, 10, 10, c.hair);
-  b(5, 3, 6, 7, c.maskStyle == 2 ? c.mask : c.skin);
-  if (!hair.empty()) b(4, 1, 8, 3, c.hair);
-  if (c.maskStyle == 1) b(4, 5, 8, 2, c.mask);
-  if (c.maskStyle == 2) { b(4, 2, 8, 5, c.mask); b(5, 7, 6, 3, c.skin); }
+  const bool bare = hair.empty() || hair == "none" || hair == "bald" || covered;
+  if (hair == "big" && !covered) { b(2, 0, 12, 9, c.hair); b(1, 2, 14, 5, c.hair); }
+  if (!covered && (hair == "long" || hair == "wavy" || hair == "bob" || hair == "locs" || hair == "braids" || hair == "twin tails")) b(3, 2, 10, 10, c.hair);
+  b(5, 3, 6, 7, covered ? c.mask : c.skin);
+  if (!bare) b(4, 1, 8, 3, c.hair);
+  if (m == 1 || m == 4 || m == 8 || m == 9) b(4, 5, 8, 2, c.mask);
+  if (covered && !closed) { b(4, 2, 8, 5, c.mask); b(5, 7, 6, 3, c.skin); }
   b(6, 5.5f, 1.4f, 1, c.maskStyle ? rgb(0xffffff) : rgb(0x181818));
   b(8.8f, 5.5f, 1.4f, 1, c.maskStyle ? rgb(0xffffff) : rgb(0x181818));
-  b(7, 8.4f, 2, .6f, mix(c.skin, rgb(0x601010), .5f));
+  if (m == 5) b(5, 7, 6, 3, c.mask); else if (!closed) b(7, 8.4f, 2, .6f, mix(c.skin, rgb(0x601010), .5f));
 }
 
 void Client::drawUnitTags() {

@@ -24,10 +24,11 @@ Rig& Looks::human(Renderer& r, const std::string& body, const DataBlock& look, b
   Garment g;
   g.length = clamp01(look.num("skirt_length", 0));
   g.flare = std::clamp(look.num("skirt_flare", .1f), 0.f, 1.f);
+  g.shod = look.num("boot_start", .62f) < .97f;
   const DataBlock* preset = catalog_.body(body);
   const bool crowd = preset && preset->str("detail") == "crowd" && !look.flag("hero");
   // Everyone with the same body shares one mesh.
-  std::string key = (fine ? "close" : crowd ? "crowd" : "") + std::to_string(int(g.length * 100)) + "," + std::to_string(int(g.flare * 100)) + "\n";
+  std::string key = (fine ? "close" : crowd ? "crowd" : "") + std::to_string(int(g.length * 100)) + "," + std::to_string(int(g.flare * 100)) + (g.shod ? ",shod\n" : "\n");
   shapes_.write(shape, key);
   Rig& rig = rigs_[fine ? "#close" : key];
   if (rig.made == key) return rig;

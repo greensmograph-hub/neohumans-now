@@ -619,7 +619,7 @@ void Creator::colorDetail(Rect r) {
     setValue(hero_.look, colorKey_, c);
     hueOf_ = colorKey_ + c;
   }
-  if (ui_.button({r.x, y + 60, r.w, 13}, "Use this on the whole costume")) for (const char* k : {"torso", "legs", "gloves", "boots", "mask", "second", "cape", "skirt"}) setValue(hero_.look, k, colorText(now));
+  if (ui_.button({r.x, y + 60, r.w, 13}, "Use on whole costume")) for (const char* k : {"torso", "legs", "gloves", "boots", "mask", "second", "cape", "skirt"}) setValue(hero_.look, k, colorText(now));
   if (ui_.button({r.x, r.y + r.h - 14, r.w, 13}, "Done")) colorKey_.clear();
 }
 
