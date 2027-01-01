@@ -262,6 +262,8 @@ class Client {
   bool showSight_ = false;
   float lastRight_ = -9;
   Vec2 lastRightAt_;
+  UnitId lastCard_ = -1;
+  float lastCardTime_ = -9;
   struct Ping { Vec3 pos; Color c; float age; };
   std::vector<Ping> pings_;
   UnitId hover_ = -1;

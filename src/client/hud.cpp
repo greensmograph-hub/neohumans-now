@@ -230,7 +230,22 @@ void Client::drawHud() {
     r_->rect(x + 4 * u, y + 36.5f * u, cw - 8 * u, 2 * u, rgb(0x20282e));
     r_->rect(x + 4 * u, y + 36.5f * u, (cw - 8 * u) * v.energy / v.maxEnergy, 2 * u, rgb(0x60b0e8));
     const UnitId id = t->id;
-    buttons_.push_back({x, y, cw, ch, [this, id](bool) { if (selected_.size() == 1 && selected_[0] == id) wantFocus_ = game_->unit(id)->pos; auto i = std::find(selected_.begin(), selected_.end(), id); if (i != selected_.end() && selected_.size() > 1) active_ = int(i - selected_.begin()); else { selected_ = {id}; active_ = 0; } }});
+    buttons_.push_back({x, y, cw, ch, [this, id](bool) {
+      const Unit* u = game_->unit(id);
+      if (!u || u->down) return;
+      const bool dbl = (id == lastCard_ && time_ - lastCardTime_ < .35f);
+      lastCard_ = id;
+      lastCardTime_ = time_;
+      if (dbl) {
+        if (selected_.size() == 1 && selected_[0] == id) wantFocus_ = u->pos;
+        else { selected_ = {id}; active_ = 0; }
+      } else {
+        auto i = std::find(selected_.begin(), selected_.end(), id);
+        if (i == selected_.end()) { selected_.push_back(id); active_ = int(selected_.size()) - 1; }
+        else active_ = int(i - selected_.begin());
+      }
+      audio_.playUi("ui_select");
+    }});
     x += cw + gap;
   }
 
