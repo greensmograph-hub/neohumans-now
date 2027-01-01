@@ -1,27 +1,23 @@
 #include "gfx/body.h"
-#include <cstring>
-#include "core/datafile.h"
 
 namespace neo {
 
-// File: "NHB1", vertex count, index count, 16 joints, then the arrays. Little endian.
-bool loadBody(const std::string& path, BodyMesh& m, std::string& error) {
-  std::string d;
-  if (!readFile(path, d)) { error = path + ": cannot open"; return false; }
-  uint32_t nv = 0, ni = 0;
-  const size_t head = 12 + sizeof(float) * 3 * kBones;
-  if (d.size() < head || std::memcmp(d.data(), "NHB1", 4) != 0) { error = path + ": not a body file"; return false; }
-  std::memcpy(&nv, &d[4], 4);
-  std::memcpy(&ni, &d[8], 4);
-  if (nv > 65535 || ni > 400000 || d.size() != head + nv * sizeof(BodyVertex) + ni * 2) { error = path + ": damaged body file"; return false; }
-  std::memcpy(m.joints, &d[12], sizeof m.joints);
-  m.vertices.resize(nv);
-  m.indices.resize(ni);
-  std::memcpy(m.vertices.data(), &d[head], nv * sizeof(BodyVertex));
-  std::memcpy(m.indices.data(), &d[head + nv * sizeof(BodyVertex)], ni * 2);
+static_assert(sizeof(BodyVertex) == 24, "the renderer and the files count on this");
+
+void finishBody(BodyMesh& m) {
+  std::vector<Vec3> n(m.vertices.size());
+  auto at = [&](uint16_t i) { const BodyVertex& v = m.vertices[i]; return Vec3{v.x, v.y, v.z}; };
+  for (size_t i = 0; i + 2 < m.indices.size(); i += 3) {
+    const Vec3 a = at(m.indices[i]), c = cross(at(m.indices[i + 1]) - a, at(m.indices[i + 2]) - a);
+    for (size_t k = 0; k < 3; k++) n[m.indices[i + k]] += c;
+  }
   m.height = 0;
-  for (auto& v : m.vertices) m.height = std::max(m.height, v.y);
-  for (uint16_t i : m.indices) if (i >= nv) { error = path + ": damaged body file"; return false; }
+  for (size_t i = 0; i < n.size(); i++) {
+    const Vec3 u = normalize(n[i]) * 127;
+    BodyVertex& v = m.vertices[i];
+    v.nx = int8_t(u.x); v.ny = int8_t(u.y); v.nz = int8_t(u.z);
+    m.height = std::max(m.height, v.y);
+  }
   // Arms rest spread out in MakeHuman. Turn them to hang straight down.
   for (auto& q : m.align) q = Quat{};
   for (int s : {ArmL, ArmR}) {
@@ -30,7 +26,6 @@ bool loadBody(const std::string& path, BodyMesh& m, std::string& error) {
     m.align[s] = upper;
     m.align[s + 1] = m.align[s + 2] = fore;
   }
-  return true;
 }
 
 void poseToMatrices(const Pose& p, const Vec3 j[kBones], const Quat* align, const Mat4& root, Mat4 out[kBones]) {

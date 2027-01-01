@@ -14,7 +14,7 @@ constexpr int kTargetLines = 360;     // height of the small buffer we aim for
 constexpr int kMargin = 2;            // spare small pixels round the edge for sub-pixel scrolling
 constexpr int kShadowSize[2] = {2048, 1024};  // scenery, things that move
 constexpr int kMaxLights = 12, kMaxReveals = 8;
-constexpr int kUnitTexels = 60;       // kStride in the body shader
+constexpr int kUnitTexels = 68;       // kStride in the body shader
 constexpr float kNear = 1, kFar = 260, kEyeDist = 130;
 
 struct Buffer {
@@ -41,7 +41,7 @@ struct FrameBlock {  // matches uniform block Frame
 struct VoxelMesh { uint vao = 0, vbo = 0; int quads = 0; std::array<int, 7> starts{}; };
 struct Model { VoxelMesh mesh[2];  // full and half detail
   float radius = 1; Vec3 centre; float voxel = .25f; Vec3 origin; bool used = true; };
-struct Body { uint vao = 0; int indices = 0; float height = 1.8f; };
+struct Body { uint vao = 0, buf[2] = {}; int indices = 0; };
 struct GpuInstance { float rows[12]; Color a, b; float param[4]; };
 struct UiVertex { float x, y, u, v; Color c; };
 
@@ -145,11 +145,17 @@ class GlRenderer final : public Renderer {
   }
   BodyId addBody(const BodyMesh& m) override {
     Body b;
-    uint buf[2];
     gl::GenVertexArrays(1, &b.vao);
-    gl::GenBuffers(2, buf);
+    gl::GenBuffers(2, b.buf);
+    bodies_.push_back(b);
+    bodyDraws_.emplace_back();
+    updateBody(BodyId(bodies_.size() - 1), m);
+    return BodyId(bodies_.size() - 1);
+  }
+  void updateBody(BodyId id, const BodyMesh& m) override {
+    Body& b = bodies_[size_t(id)];
     gl::BindVertexArray(b.vao);
-    gl::BindBuffer(gl::ARRAY_BUFFER, buf[0]);
+    gl::BindBuffer(gl::ARRAY_BUFFER, b.buf[0]);
     gl::BufferData(gl::ARRAY_BUFFER, gl::sizei(m.vertices.size() * sizeof(BodyVertex)), m.vertices.data(), gl::STATIC_DRAW);
     attrib(0, 3, gl::FLOAT, false, sizeof(BodyVertex), 0);
     attrib(1, 4, gl::BYTE, true, sizeof(BodyVertex), 12);
@@ -157,14 +163,11 @@ class GlRenderer final : public Renderer {
     gl::VertexAttribIPointer(2, 4, gl::UNSIGNED_BYTE, sizeof(BodyVertex), offset(16));
     gl::EnableVertexAttribArray(3);
     gl::VertexAttribIPointer(3, 1, gl::UNSIGNED_BYTE, sizeof(BodyVertex), offset(15));
-    gl::BindBuffer(gl::ELEMENT_ARRAY_BUFFER, buf[1]);
+    attrib(4, 2, gl::SHORT, true, sizeof(BodyVertex), 20);
+    gl::BindBuffer(gl::ELEMENT_ARRAY_BUFFER, b.buf[1]);
     gl::BufferData(gl::ELEMENT_ARRAY_BUFFER, gl::sizei(m.indices.size() * 2), m.indices.data(), gl::STATIC_DRAW);
     gl::BindVertexArray(0);
     b.indices = int(m.indices.size());
-    b.height = m.height;
-    bodies_.push_back(b);
-    bodyDraws_.emplace_back();
-    return BodyId(bodies_.size() - 1);
   }
 
   // ---- map ----
@@ -333,6 +336,7 @@ class GlRenderer final : public Renderer {
     *t++ = {c.sleeves, c.gloveStart, c.bootStart, b.flash};
     *t++ = col(b.glow, float(b.glow.a) / 255.f);
     *t++ = col(b.silhouette, float(b.silhouette.a) / 255.f);
+    for (const Vec4& e : c.extra) *t++ = e;
   }
   void solid(const Vertex3* v, int n) override { solid_.insert(solid_.end(), v, v + n); }
   void overlay(const Vertex3* v, int n) override { overlay_.insert(overlay_.end(), v, v + n); }
@@ -709,7 +713,6 @@ class GlRenderer final : public Renderer {
       const int n = int(bodyDraws_[i].size()) / kUnitTexels;
       if (!n) continue;
       gl::Uniform1i(loc(p, "uFirst"), bodyFirst_[i]);
-      if (p == pBody_) gl::Uniform1f(loc(p, "uHeightScale"), 1 / bodies_[i].height);
       gl::BindVertexArray(bodies_[i].vao);
       gl::DrawElementsInstanced(gl::TRIANGLES, bodies_[i].indices, gl::UNSIGNED_SHORT, nullptr, n);
       count(bodies_[i].indices / 3 * n);

@@ -7,6 +7,7 @@
 #include <set>
 #include "combat/data.h"
 #include "client/effects.h"
+#include "client/figure.h"
 #include "client/looks.h"
 #include "game/game.h"
 #include "gfx/renderer.h"
@@ -49,7 +50,6 @@ class Client {
   void takeFx();
   void drawWorld(float alpha, float dt);
   void drawUnit(const Unit& u, UnitView& v, float alpha, float dt);
-  void drawCape(const Unit& u, UnitView& v, const Look& l, const Mat4* bones, float dt);
   void drawGroundMarks(float alpha);
   void groundRing(Vec3 c, float radius, float width, Color col);
   void demoThink();

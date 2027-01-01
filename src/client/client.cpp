@@ -205,35 +205,6 @@ void Client::drawGroundMarks(float alpha) {
   }
 }
 
-void Client::drawCape(const Unit& u, UnitView& v, const Look& l, const Mat4* bones, float dt) {
-  const float s = u.height / 1.8f, seg = .24f * s;
-  const Vec3 j = l.rig->joints[Chest];
-  const Vec3 root = transform(bones[Chest], j + Vec3{0, l.rig->baseHeight * .115f, -.11f});
-  const Vec3 side = normalize(transform(bones[Chest], j + Vec3{1, 0, 0}) - transform(bones[Chest], j));
-  const Vec3 behind = yawDir(u.yaw) * -1.f;
-  if (v.fresh) for (int i = 0; i < 6; i++) v.cape[i] = root + Vec3{0, -seg * float(i), 0} + behind * .1f;
-  v.cape[0] = root;
-  const float speed = length(u.vel);
-  for (int i = 1; i < 6; i++) {
-    const float flap = std::sin(time_ * (5 + speed * .5f) - float(i) * 1.1f + float(u.id)) * (.3f + speed * .06f);
-    v.cape[i] += (Vec3{0, -7, 0} + behind * 1.3f + side * (flap * .5f) + Vec3{0, flap * std::min(speed * .1f, 1.f), 0}) * std::min(dt * (1.2f + float(i) * .2f), .1f);
-    Vec3 d = v.cape[i] - v.cape[i - 1];
-    v.cape[i] = v.cape[i - 1] + normalize(d) * seg;
-    // Keep it behind the legs.
-    const float front = dot(v.cape[i] - u.pos, behind);
-    if (front < .16f * s && u.move != Move::Thrown && u.move != Move::Air) v.cape[i] += behind * (.16f * s - front);
-  }
-  Vertex3 t[5 * 6];
-  int n = 0;
-  for (int i = 0; i < 5; i++) {
-    const float w0 = (.19f + .045f * float(i)) * s, w1 = (.19f + .045f * float(i + 1)) * s;
-    const Color c = i == 4 ? mix(l.capeColor, rgb(0), .25f) : l.capeColor;
-    const Vec3 a = v.cape[i] - side * w0, b = v.cape[i] + side * w0, c2 = v.cape[i + 1] + side * w1, d = v.cape[i + 1] - side * w1;
-    for (Vec3 p : {a, b, c2, a, c2, d}) t[n++] = {p, c};
-  }
-  r_->solid(t, n);
-}
-
 void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
   const Look& l = looks_.forUnit(*r_, *u.def);
   const Rig& g = *l.rig;
@@ -253,35 +224,17 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
   const Color sil = u.down ? rgb(0, 0) : u.team == Team::Heroes ? withAlpha(chosen ? rgb(0xffe070) : rgb(0x70d8ff), 1) : u.team == Team::Civilians ? rgb(0, 0) : withAlpha(rgb(0xff5040), u.alert == Alert::Fighting ? 1.f : 0.f);
   const float flash = u.hitFlash * .7f;
 
-  if (g.body >= 0) {
-    BodyInstance b;
-    b.body = g.body; b.bones = bones; b.costume = &l.costume; b.glow = glow; b.flash = flash; b.silhouette = sil;
-    r_->body(b);
+  FigureLight light;
+  light.glow = glow; light.flash = flash; light.silhouette = sil;
+  light.wingBeat = u.move == Move::Air ? .5f + length(u.vel) * .03f : 0;
+  light.tailSwing = u.act == Act::Slam ? std::sin(u.actTime * 9) * .3f : 0;
+  drawFigure(*r_, l, bones, light, time_, float(u.id));
+  if (l.cape) {
+    CapeMotion m;
+    m.vel = u.vel; m.behind = yawDir(u.yaw) * -1.f; m.feet = u.pos; m.scale = u.height / 1.8f; m.time = time_; m.dt = dt; m.seed = float(u.id);
+    m.loose = u.move == Move::Thrown || u.move == Move::Air; m.fresh = v.fresh;
+    drawCape(*r_, l, bones, v.cape, m);
   }
-  auto part = [&](const RigPart& p) {
-    ModelInstance m;
-    m.model = p.model;
-    const Quat a = g.body >= 0 ? g.align[p.bone] : Quat{};
-    // Bone matrices act on rest-pose points; parts are modelled in the neutral pose, so undo the alignment.
-    m.xform = bones[p.bone] * makeTransform(g.joints[p.bone], Quat{-a.x, -a.y, -a.z, a.w}) * translation(p.at);
-    m.tintA = l.partA; m.tintB = l.partB;
-    m.flash = flash;
-    m.emissive = float(glow.a) / 255.f * .35f;
-    r_->model(m);
-  };
-  for (auto& p : g.parts) part(p);
-  for (auto& p : l.extras) part(p);
-  if (!g.tail.empty()) {
-    Mat4 at = bones[Pelvis] * makeTransform(g.joints[Pelvis] + Vec3{0, -.6f, -2.2f}, rotX(-.35f));
-    for (size_t i = 0; i < g.tail.size(); i++) {
-      const float sway = std::sin(time_ * 1.5f - float(i) * .7f) * .22f + (u.act == Act::Slam ? std::sin(u.actTime * 9) * .3f : 0);
-      at = at * makeTransform({0, 0, i ? -g.tailStep : 0}, rotY(sway) * rotX(i < 3 ? -.10f : .16f));
-      ModelInstance m;
-      m.model = g.tail[i]; m.xform = at; m.tintA = l.partA; m.tintB = l.partB; m.flash = flash;
-      r_->model(m);
-    }
-  }
-  if (l.cape) drawCape(u, v, l, bones, dt);
   v.fresh = false;
   v.shield -= dt;
   // Streaks behind anything moving at superhero speed.
