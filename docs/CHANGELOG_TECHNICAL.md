@@ -5,6 +5,10 @@ What changed in the code, by branch. The plain-language list with version number
 ## [Unreleased] — `merge/integration`
 
 ### Added
+- **Custom Test Map Generator & Enemy Spawn Picker (`src/game/mission.cpp`, `src/client/client.*`, `src/creator/pages.cpp`, `src/app/main.cpp`)**:
+  - Added `Game::startCustom()` and `Game::tickCustom()` with `SpawnEntry` so test battles generate any biome (`City`, `Bay`, `Forest`, `Desert`, `Mountains`, `Coast`, with optional `cityEdge`) and spawn only the chosen enemies (or an empty free-roam sandbox when 0 enemies are picked), bypassing the default Bank Job / Scrapjack / Old Brine / Bay / Wilds waves.
+  - Added `Story` / `Custom test` toggle, `Map seed` stepper + `New` random seed button on the `Heroes` page, and a `Test enemies` side panel (`Creator::customDetail`) with `Clear`, `Quick squad`, and per-unit count steppers across Syndicate, Bosses, Water, and Creatures.
+  - Added `--custom` and `--spawn ID[:N],...` CLI flags in `src/app/main.cpp`.
 - **Procedural Humanoid Animation Upgrades (`src/client/animation.cpp`)**:
   - Extracted 3D bone rotation curves from `UAL1_Standard.glb` and `UAL2_Standard.glb` and modeled them directly into the 16-bone procedural posing system: staggered athletic idle (`Idle_Loop`), deep stealth crouch (`Crouch_Idle_Loop`), boxer combat guard (`Punch_Jab`/`Cross`), pelvis lateral roll + chest counter-twist + head stabilization + ankle push-off/heel-strike + dynamic elbow pump in `run()`, full hip-to-chest whip in 3-hit `Strike`/`Hurl`/`Swing`, muzzle recoil in `Shoot`, angled caster stance in `Cast`, two-stage `LayToIdle` `GetUp`, and reactive `Hit_Chest` flinch overlay on `Unit::hitFlash`.
   - Connected weapon-aware combat stances and 3-hit melee combos directly to `UnitDef::look`'s `weapon` and `offhand` parts: 1H blades (`Sword_Regular_A/B/C` forehand/backhand/cleave), 2H heavy hammers/axes/mauls (`Sword_Heavy_Combo` sweep/crush/rising cleave), polearms/spears/staffs (thrust/sweep/smash), claws (alternating rakes + X-rend), and offhand shields (`Idle_Shield_Loop` guard + `Shield_OneShot` shield bash finisher).
