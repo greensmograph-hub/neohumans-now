@@ -20,6 +20,7 @@ void Game::damageProp(size_t i, float amount, UnitId by) {
   const PropDef& d = propDef(p.type);
   const Vec3 at = p.pos + Vec3{0, d.height * .4f, 0};
   world.killProp(i);
+  if (p.type == PropType::Hydrant) world.water.addSpring(p.pos, .45f, 16);
   Fx f{Fx::PropGone, p.pos, {}, d.height, p.tint};
   f.unit = int(p.type);
   emit(std::move(f));
@@ -36,11 +37,12 @@ void Game::explode(Vec3 c, float radius, float force, const BlastOptions& o) {
     if (r.removed) emit(std::move(f));
     if (force > 24) emit({Fx::Explosion, c, {}, radius, o.power ? o.power->color : rgb(0xffa040), o.power ? o.power->fx : "fire", o.source});
   }
+  blastWater(c, radius, force);
   noise(c, radius * 6 + 10, o.source);
   for (auto& u : units) {
     if (!u.active || u.down || u.id == o.source) continue;
     if (!o.hurtsAll && src && !hostile(o.team, u.team)) continue;
-    const Vec3 d = u.chest() - c;
+    const Vec3 d = (u.def->aquatic ? u.nearest(c) : u.chest()) - c;
     const float reachR = radius + u.radius(), l = std::max(0.f, length(d) - u.height * .3f);
     if (l > reachR) continue;
     const float k = 1 - .6f * l / reachR;
@@ -78,12 +80,11 @@ void Game::tickProjectiles() {
     const float fat = b.prop >= 0 ? 1.1f : .18f;
     for (auto& u : units) {  // whoever is in the way takes it, intended or not
       if (!u.active || u.down || u.id == b.owner || !hostile(b.team, u.team)) continue;
-      const Vec3 lo = u.pos + Vec3{0, std::min(u.radius(), u.height * .5f), 0}, hi = u.pos + Vec3{0, u.height - u.radius() * .6f, 0};
-      // Nearest approach of this step to the body's upright axis.
-      const float t = std::clamp(dot(u.chest() - b.pos, dir), 0.f, len);
+      // Nearest approach of this step to the middle of the body.
+      float t = std::clamp(dot(u.chest() - b.pos, dir), 0.f, len);
+      if (u.def->length > 0) t = std::clamp(dot(u.nearest(b.pos + dir * t) - b.pos, dir), 0.f, len);
       const Vec3 p = b.pos + dir * t;
-      const float y = std::clamp(p.y, lo.y, std::max(lo.y, hi.y));
-      if (length(p - Vec3{u.pos.x, y, u.pos.z}) < u.radius() * 1.1f + fat && t < hitAt) { hitAt = t; struck = &u; }
+      if (length(p - u.nearest(p)) < u.radius() * 1.1f + fat && t < hitAt) { hitAt = t; struck = &u; }
     }
     RayHit wall = world.raycast(b.pos, dir, len + .05f);
     if (wall.hit && wall.dist < hitAt) { hitAt = wall.dist; struck = nullptr; }
@@ -116,6 +117,7 @@ void Game::tickProjectiles() {
       continue;
     }
     b.pos += step;
+    b.dead = shotMeetsWater(b);
     projectiles[i] = b;
   }
   projectiles.erase(std::remove_if(projectiles.begin(), projectiles.end(), [](const Projectile& p) { return p.dead; }), projectiles.end());
@@ -132,6 +134,7 @@ void Game::crumble(FallingPiece& f) {
       for (int y = y0 + stub; y <= f.piece.origin.y + 2; y++) world.voxels.set(ox + x, y, oz + z, 0);
     }
   }
+  blastWater(f.pos + Vec3{float(v.nx), 0, float(v.nz)} * (kVoxel * .5f), float(std::max(v.nx, v.nz)) * kVoxel * .5f, 80);
   world.depositRubble(f.piece, f.pos);
   world.refreshNav(f.pos - Vec3{1, 0, 1}, f.pos + Vec3{float(v.nx) * kVoxel + 1, 0, float(v.nz) * kVoxel + 1});
   world.paint(f.pos + Vec3{float(v.nx) * kVoxel * .5f, 0, float(v.nz) * kVoxel * .5f}, float(std::max(v.nx, v.nz)) * kVoxel * .62f, Ground::Dirt, .7f);

@@ -40,6 +40,7 @@ struct PowerDef {
   float windup = .12f;     // seconds before it takes effect
   float spread = 0;        // aiming error, radians
   int count = 1;           // shots per use, or strikes in a storm
+  bool torpedo = false;    // runs under water, and only there
   float arc = 0;           // 0 flies straight; more lobs
   std::string status;      // burn, stun, slow, shield
   float statusTime = 0;

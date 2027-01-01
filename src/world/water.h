@@ -5,6 +5,7 @@
 // Cheap because calm water sleeps: the map is cut into 8 m tiles and only tiles where something is
 // happening, plus their neighbours, are worked on.
 #pragma once
+#include <utility>
 #include <vector>
 #include "core/math.h"
 

@@ -9,6 +9,7 @@ bool Game::canSee(const Unit& u, const Unit& o) const {
   float range = u.def->sight * std::max(1.f, std::sqrt(o.scale.ratio));
   if (o.crouched) range *= .45f;
   if (u.alert == Alert::Calm) range *= .8f;
+  if (underWater(o) && !underWater(u)) range = std::min(range, 7.f);
   if (l > range) return false;
   const float angle = std::fabs(wrapAngle(dirYaw(d) - u.yaw));
   const float half = u.alert == Alert::Fighting ? kPi : u.def->sightAngle * .5f;

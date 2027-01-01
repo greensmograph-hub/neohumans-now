@@ -34,7 +34,7 @@ class Placeholder final : public CombatRules {
       p.damage = b.num("damage", p.damage); p.range = b.num("range", p.range); p.radius = b.num("radius", p.radius);
       p.cooldown = b.num("cooldown", p.cooldown); p.cost = b.num("cost", p.cost); p.knockback = b.num("knockback", p.knockback);
       p.force = b.num("force", p.force); p.speed = b.num("speed", p.speed); p.windup = b.num("windup", p.windup); p.spread = b.num("spread", p.spread);
-      p.count = b.integer("count", p.count); p.arc = b.num("arc", p.arc); p.status = b.str("status"); p.statusTime = b.num("status_time", 0);
+      p.count = b.integer("count", p.count); p.arc = b.num("arc", p.arc); p.torpedo = b.flag("torpedo"); p.status = b.str("status"); p.statusTime = b.num("status_time", 0);
       p.color = b.color("color", p.color); p.fx = b.str("fx"); p.shout = b.str("shout");
       powers_[p.id] = p;
     }

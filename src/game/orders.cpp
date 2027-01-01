@@ -13,6 +13,7 @@ UnitId Game::nearestEnemy(const Unit& u, float range, bool needSight) const {
   for (auto& o : units) {
     if (!o.active || o.down || !hostile(u.team, o.team)) continue;
     const float d = length(o.pos - u.pos) - o.radius();
+    if (needSight && d > 9 && underWater(o) && !underWater(u)) continue;
     if (d >= bd || (needSight && !world.lineOfSight(u.chest(), o.chest()))) continue;
     bd = d;
     best = o.id;
@@ -30,7 +31,7 @@ bool Game::tryPower(Unit& u, const PowerDef& p, Vec3 at, UnitId target) {
   u.pendingIn = p.windup;
   u.pendingPos = at;
   u.pendingTarget = target;
-  u.yaw = lerp(0, 1, 1) * dirYaw(length(xz(at - u.pos)) > .2f ? at - u.pos : yawDir(u.yaw));  // snap round: hits should feel instant
+  if (!u.def->aquatic) u.yaw = lerp(0, 1, 1) * dirYaw(length(xz(at - u.pos)) > .2f ? at - u.pos : yawDir(u.yaw));  // snap round: hits should feel instant
   Act a = Act::Cast;
   float len = p.windup + .3f;
   switch (p.shape) {
@@ -46,7 +47,7 @@ bool Game::tryPower(Unit& u, const PowerDef& p, Vec3 at, UnitId target) {
 }
 
 bool Game::travel(Unit& u, Vec3 to) {
-  if (u.pending || u.dazed > 0 || (u.move != Move::Ground && u.move != Move::Air)) return false;
+  if (u.pending || u.dazed > 0 || (u.move != Move::Ground && u.move != Move::Air && u.move != Move::Water) || u.def->aquatic) return false;
   const float d = distXZ(u.pos, to);
   const float hop = u.def->travel == Travel::Leap ? 26.f : 20.f;
   if (d < 2) return false;
@@ -54,13 +55,14 @@ bool Game::travel(Unit& u, Vec3 to) {
   switch (u.def->travel) {
     case Travel::Leap:
       at.y = std::max(world.groundHeight(at.x, at.z), world.voxels.topBelow(at.x, u.pos.y + 14, at.z));
-      if (kWaterLevel - at.y > 1) return false;
+      if (world.waterDepth(at.x, at.z) > 1 && at.y < world.waterSurface(at.x, at.z)) return false;
       u.leapFrom = u.pos; u.leapTo = at; u.leapTime = 0; u.leapLength = .28f + distXZ(u.pos, at) * .02f;
       u.moving = nullptr;
       setMove(u, Move::Leap);
       emit({Fx::Dashed, u.pos, {}, 1.5f, rgb(0xb0a890), {}, u.id});
       return true;
     case Travel::Dash: {
+      if (u.move == Move::Water && !u.def->waterRun) return false;
       // Stop short of walls. If one is right in front, walk round it instead.
       const Vec3 way = normalize(Vec3{at.x - u.pos.x, 0, at.z - u.pos.z});
       const RayHit wall = world.voxels.raycast(u.pos + Vec3{0, u.height * .5f, 0}, way, distXZ(u.pos, at) + 1);
@@ -92,7 +94,7 @@ bool Game::engage(Unit& u, UnitId id) {
     if (distXZ(u.pos, t->pos) > r) { setMove(u, Move::Dash); return true; }
   }
   if (d <= r && sight) {
-    if (u.move == Move::Air) u.pathGoal = u.pos; else moveGround(u, {});
+    if (u.move == Move::Air) u.pathGoal = u.pos; else if (u.def->aquatic && !u.held) circleWater(u, t->pos, r); else moveGround(u, {});
     if (u.act == Act::None) faceTowards(u, t->pos, 1.5f);
     tryPower(u, *p, t->chest(), id);
   } else if (!u.held) {
@@ -109,7 +111,7 @@ bool Game::engage(Unit& u, UnitId id) {
 void Game::runOrders(Unit& u) {
   if (u.move == Move::Thrown || u.move == Move::Leap || u.move == Move::Dash || u.dazed > 0 || vitals(u).stunned) { if (u.move == Move::Air) u.pathGoal = u.pos; return; }
   if (u.orders.empty()) {
-    if (u.move == Move::Water) {  // make for the bank
+    if (u.move == Move::Water && !u.def->aquatic && u.team != Team::Heroes) {  // make for the bank
       Vec3 shore = world.nav.nearestWalkable(u.pos, .3f, 30);
       moveWater(u, normalize(Vec3{shore.x - u.pos.x, 0, shore.z - u.pos.z}) * u.def->swimSpeed);
       return;
@@ -156,7 +158,7 @@ void Game::runOrders(Unit& u) {
     case Order::TravelTo:
       if (u.def->travel == Travel::Run || u.def->travel == Travel::Fly) { if (steerTo(u, o.pos, .35f)) finishOrder(u); }
       else if (distXZ(u.pos, o.pos) < 2.5f) o.type = Order::Move;
-      else if (u.move == Move::Ground && !travel(u, o.pos)) { if (steerTo(u, o.pos, .35f)) finishOrder(u); }
+      else if ((u.move == Move::Ground || u.move == Move::Water) && !travel(u, o.pos)) { if (steerTo(u, o.pos, .35f)) finishOrder(u); }
       break;
   }
 }

@@ -6,7 +6,7 @@ namespace {
 constexpr float kDt = 1 / 30.f;
 constexpr float kG = 14;           // brisker than real, to go with the rest of the game
 constexpr float kDeepest = 7.5f;   // deeper water carries waves no faster, which keeps the step stable
-constexpr float kDrag = .9965f;    // open water forgets its waves in about ten seconds
+constexpr float kDrag = .992f;    // open water forgets its waves in some ten seconds
 constexpr int kEdge = 8;           // cells at the map's edge that soak waves up and keep the river full
 }
 
@@ -130,7 +130,7 @@ void WaterSim::tick() {
           depth_[i] += (want - depth_[i]) * soak;
           vx_[i] *= 1 - soak; vz_[i] *= 1 - soak;
         }
-    const bool stays = busy > .012f || foamy > .02f;
+    const bool stays = busy > .025f || foamy > .02f;
     if (!stays && awake_[size_t(t)])
       for (int z = z0; z < z0 + kTile; z++) for (int x = x0; x < x0 + kTile; x++) { const size_t i = at(x, z); vx_[i] = vz_[i] = qx_[i] = qz_[i] = foam_[i] = 0; }
     awake_[size_t(t)] = stays;
@@ -183,7 +183,7 @@ void WaterSim::push(Vec3 c, float radius, float draught, Vec3 v) {
   radius = std::max(radius, kWaterCell * 1.1f);
   disc(c, radius, [&](size_t i, float r) {
     if (depth_[i] <= kDry) return;
-    const float hold = std::min(draught / depth_[i], 1.f) * (1 - r * r) * .5f;   // a deep column hardly notices a small keel
+    const float hold = std::min(draught / depth_[i], 1.f) * (1 - r * r) * .28f;   // a deep column hardly notices a small keel
     vx_[i] += (v.x - vx_[i]) * hold;
     vz_[i] += (v.z - vz_[i]) * hold;
   });

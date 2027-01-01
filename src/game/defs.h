@@ -20,9 +20,16 @@ struct UnitDef {
   // Air. A flyer that cannot hover keeps moving and circles, like a plane.
   bool flies = false, hover = true;
   float flySpeed = 22, flyAccel = 26, flyTurn = 2.6f, cruise = 9;
-  // Water.
-  bool swims = true;
-  float swimSpeed = 3;
+  // Water. See game/water.cpp.
+  bool swims = true;                        // false sinks
+  bool aquatic = false;                     // cannot come ashore
+  bool hull = false;                        // a vessel: aquatic, and its rudder needs way on
+  bool waterRun = false;                    // fast enough to cross water on foot
+  float swimSpeed = 3, swimAccel = 0, swimTurn = 0;   // 0 picks something that suits the speed
+  float draught = .78f;                     // share of the height under water at rest
+  float dive = 4;                           // how far under it can go, in metres; 0 for never
+  float length = 0, beam = 0;               // for long bodies; 0 means as wide as the height suggests
+  int spine = 0;                            // joints of a serpent's trailing body
   // Senses.
   float sight = 26, sightAngle = 1.9f;      // radians, full width of the cone when calm
   // Handed to the combat rules.
