@@ -57,12 +57,8 @@ int main(int argc, char** argv) {
   std::string assets = executableDir() + "/assets", probe;
   if (!readFile(assets + "/data/units.txt", probe)) assets = NEO_SOURCE_ASSETS;
   Client client;
-<<<<<<< HEAD
-  if (!client.init(*renderer, assets, error)) { std::fprintf(stderr, "Could not load the game files: %s\n", error.c_str()); return 1; }
-  client.harbour = harbour;
-=======
   if (!client.init(*renderer, assets, error)) { showError("Could not load the game files: " + error); return 1; }
->>>>>>> 81aeebe473405de7cc5416ab68dead90c669d430
+  client.harbour = harbour;
   const double t0 = timeSeconds();
   client.newBattle(seed);
   std::printf("City ready in %.2f s\n", timeSeconds() - t0);

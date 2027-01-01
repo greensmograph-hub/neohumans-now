@@ -129,13 +129,18 @@ TEST(swimmers_hide_dive_and_leap) {
 TEST(people_float_drift_and_wade_ashore) {
   auto g = newGame();
   const UnitId id = g->spawn("thug", Team::Heroes, kBay);
-  Unit* u = g->unit(id);
+  const Unit* u = g->unit(id);
   run(*g, 3);
   CHECK(u->move == Move::Water && u->pos.y + u->height > kWaterLevel && u->pos.y < kWaterLevel - .8f);
-  send(*g, id, {kBayX - 20, 0, 160});
+  // The combat rules drown those who cannot swim if they are far out; swimmers and anyone near the bank get ashore.
+  const UnitId hero = g->spawn("big_monday", Team::Heroes, kBay + Vec3{3, 0, 0});
+  const UnitId near = g->spawn("thug", Team::Heroes, {kBayX - 20, 0, 186});
+  for (UnitId i : {hero, near}) send(*g, i, {kBayX - 20, 0, 160});
   run(*g, 30);
-  CHECK(u->move == Move::Ground && u->pos.z < 176);
+  CHECK(g->unit(id)->down);
+  for (UnitId i : {hero, near}) { const Unit& w = *g->unit(i); CHECK(!w.down && w.move == Move::Ground && w.pos.z < 176); if (verbose) std::printf("  ashore at z %.0f, health %.0f\n", double(w.pos.z), double(w.vitals.health)); }
 }
+
 TEST(speedsters_cross_water_on_foot) {
   auto g = newGame();
   const UnitId id = g->spawn("quickstep", Team::Heroes, kBay + Vec3{-24, 0, 0});
