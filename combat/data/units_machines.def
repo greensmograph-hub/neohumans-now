@@ -1,0 +1,240 @@
+# Vehicles and mecha are ordinary units with seats. The pilot's skill, nerve
+# and power sources flow into the machine; lose the pilot and it goes dead.
+[unit base_vehicle : base_human]
+body = car
+flags = vehicle, needs_pilot
+hp = 60
+might = 20
+fight = 8
+evade = 5
+armor = 7
+head_armor = 7
+resolve = 12
+will = 10
+aim = 10
+speed = 180
+strain = 0
+recover = 6
+size = 5
+height = 1.6
+radius = 1.6
+sight = 70
+crew = 4
+traits = armored_hull
+wreck_field = flames
+value = 25
+
+[unit getaway_car : base_vehicle]
+name = Getaway Car
+pilot = goon_driver
+speed = 260
+flags = trample
+mods = size +1
+[unit gang_truck : base_vehicle]
+name = Gun Truck
+pilot = goon_driver
+hp = 90
+size = 6
+height = 2.4
+radius = 2
+crew = 6
+weapons = heavy_mg
+flags = trample
+value = 45
+[unit police_cruiser : base_vehicle]
+name = Police Cruiser
+pilot = beat_cop
+speed = 240
+[unit motorcycle : base_vehicle]
+name = Motorcycle
+hp = 25
+armor = 2
+size = 4
+height = 1.2
+radius = 0.8
+speed = 320
+evade = 10
+crew = 2
+value = 12
+[unit hero_cruiser : base_vehicle]
+name = The Long Bonnet
+lore = Nobody agrees who built it. Every hero team that owned it has left one modification and one apology note.
+hp = 180
+armor = 16
+head_armor = 14
+speed = 380
+crew = 5
+weapons = heavy_mg, rocket_launcher
+flags = trample
+traits = danger_sense
+value = 90
+[unit battle_tank : base_vehicle]
+name = Battle Tank
+body = tank
+pilot = soldier
+hp = 260
+might = 40
+armor = 30
+head_armor = 28
+speed = 130
+size = 6
+height = 2.5
+radius = 2.6
+crew = 4
+flags = trample
+weapons = tank_cannon, heavy_mg
+traits = volatile
+value = 180
+[unit troop_carrier : base_vehicle]
+name = Troop Carrier
+body = tank
+pilot = soldier
+hp = 160
+armor = 18
+head_armor = 18
+speed = 170
+size = 6
+height = 2.6
+radius = 2.4
+crew = 10
+flags = trample
+weapons = autocannon
+value = 90
+[unit attack_helicopter : base_vehicle]
+name = Attack Helicopter
+body = aircraft
+pilot = soldier
+flags = flyer
+hp = 110
+armor = 9
+evade = 9
+fly_speed = 550
+speed = 0
+size = 6
+height = 3.5
+radius = 3
+crew = 2
+weapons = autocannon, rocket_launcher
+traits = volatile
+value = 130
+[unit fighter_jet : base_vehicle]
+name = Interceptor Jet
+body = aircraft
+pilot = soldier
+flags = flyer, winged
+hp = 90
+armor = 7
+evade = 10
+aim = 13
+fly_speed = 1400
+speed = 0
+size = 7
+height = 4
+radius = 4
+crew = 1
+sight = 260
+weapons = air_missile, strafing_cannon
+traits = volatile
+value = 170
+[unit bomber_jet : fighter_jet]
+name = Strike Bomber
+hp = 130
+fly_speed = 900
+!weapons =
+weapons = bombs
+value = 200
+[unit patrol_boat : base_vehicle]
+name = Patrol Boat
+body = ship
+pilot = beat_cop
+flags = swimmer
+hp = 110
+speed = 0
+swim_speed = 200
+size = 6
+height = 4
+radius = 3
+crew = 6
+weapons = heavy_mg
+value = 50
+[unit attack_submarine : base_vehicle]
+name = Attack Submarine
+body = ship
+pilot = soldier
+flags = swimmer, submersible
+hp = 350
+armor = 20
+speed = 0
+swim_speed = 130
+stealth = 20
+size = 9
+height = 9
+radius = 8
+crew = 10
+weapons = torpedo
+value = 220
+
+# ---------------------------------------------------------------- walking machines
+[unit base_mecha : base_vehicle]
+body = mecha
+hp = 480
+might = 44
+fight = 12
+evade = 7
+armor = 18
+head_armor = 14
+hide = 2
+recover = 4
+strain = 2
+size = 7
+height = 9
+radius = 2
+speed = 110
+crew = 1
+sight = 110
+flags = trample
+weapons = mecha_fist, shoulder_lasers
+powers = mecha_grab, vent_heat
+traits = volatile
+value = 320
+[unit rescue_frame : base_mecha]
+name = Rescue Frame "Sunday"
+lore = Fire brigade issue. It was built to hold up buildings, which turns out to be most of what fighting monsters is.
+pilot = soldier
+powers = field_repair, shoulder_charge
+traits = inspiring
+machine = 2
+[unit strake_enforcer : base_mecha]
+name = Strake Enforcer
+pilot = contractor
+hp = 260
+size = 6
+height = 6
+radius = 1.6
+!weapons =
+weapons = plasma_cutter, autocannon
+powers = micro_missiles
+machine = 2
+value = 260
+[unit titan_frame : base_mecha]
+name = Titan Frame "Overtime"
+lore = Three countries, nine unions and one very tired engineer. The only machine on Earth rated for Old King Ruin.
+pilot = soldier
+hp = 1500
+might = 70
+hide = 10
+armor = 24
+head_armor = 20
+size = 11
+height = 46
+radius = 7
+speed = 100
+machine = 3
+weapons = kaiju_tail
+powers = mecha_barrage, orbital_lance, haymaker, overclock
+traits = jet_boost
+value = 1500
+[trait jet_boost]
+name = Booster Pack
+powers = shoulder_charge
+mods = stability +20, status_resist +30

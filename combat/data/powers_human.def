@@ -1,0 +1,706 @@
+# ---------------------------------------------------------------- BLOOD
+[power red_lash]
+name = Red Lash
+source = blood 1
+delivery = strike
+range = 6
+exertion = 6
+cast = 0
+cooldown = 1.5
+effect = damage 20+3L slash
+effect = status bleeding
+[power transfusion]
+name = Hostile Transfusion
+source = blood 2
+delivery = touch
+range = 2.5
+exertion = 8
+cooldown = 4
+effect = drain 22+4L slash ap not=machine,construct,undead
+effect = status bleeding
+[power blood_price]
+name = Blood Price
+text = It always costs. Tonight it costs you.
+source = blood 2
+delivery = self
+target = self
+ai = buff
+exertion = 0
+cast = 0
+cooldown = 14
+effect = damage 10 slash an
+effect = refresh 40
+effect = status surging
+[power puppet_veins]
+name = Puppet Veins
+source = blood 4
+delivery = bolt
+range = 30
+speed = 200
+ai = control
+exertion = 20
+cooldown = 16
+effect = status dominated for=7+1L save=will
+[power boil]
+name = Boil
+source = blood 3
+delivery = bolt
+range = 35
+speed = 200
+exertion = 14
+cooldown = 7
+effect = damage 26+4L fire an not=machine,construct,undead
+effect = status exposed
+[power crimson_spear]
+name = Crimson Spears
+source = blood 3
+delivery = beam
+range = 35
+count = 4
+exertion = 14
+cooldown = 6
+effect = damage 24+3L pierce ap
+effect = status bleeding
+[power blood_mire]
+name = Blood Mire
+source = blood 3
+delivery = burst
+range = 35
+radius = 5
+ai = control
+exertion = 14
+cooldown = 12
+effect = status slowed for=4
+effect = field blood_pool
+[power leech_brood]
+name = Leech Brood
+source = blood 3
+delivery = self
+target = self
+ai = summon
+exertion = 18
+cooldown = 22
+effect = summon blood_leech 4+1L for=30
+[power red_moon]
+name = Red Moon
+source = blood 6
+delivery = battlefield
+ai = control
+exertion = 38
+cast = 0.6
+cooldown = 70
+charges = 1
+effect = scene blood_moon
+effect = drain 14+2L entropy an save=might half not=machine,construct,undead
+
+# ---------------------------------------------------------------- BEACON
+[power dawn_ray]
+name = Dawn Ray
+source = beacon 1
+delivery = beam
+range = 45
+count = 2
+exertion = 8
+cast = 0.1
+cooldown = 1.8
+effect = damage 16+3L radiant
+effect = damage 6+1L radiant an only=undead,otherworldly
+[power rallying_cry]
+name = Rallying Cry
+source = beacon 1
+delivery = nova
+target = ally
+radius = 20
+exertion = 9
+cast = 0
+cooldown = 14
+effect = rally 4
+effect = status inspired
+effect = refresh 15
+[power mend]
+name = Mending Light
+source = beacon 2
+delivery = touch
+target = ally
+range = 30
+exertion = 12
+cast = 0.2
+cooldown = 5
+effect = heal 42+8L
+effect = cleanse curse,decay,poison
+[power aegis]
+name = Aegis
+source = beacon 2
+delivery = touch
+target = ally
+range = 35
+exertion = 12
+cast = 0
+cooldown = 9
+effect = status force_field for=8+1L
+[power untouchable]
+name = Not Today
+text = Two and a half seconds is a long time in this business.
+source = beacon 4
+delivery = touch
+target = ally
+range = 40
+exertion = 18
+cast = 0
+cooldown = 25
+effect = status bubble
+effect = cleanse all
+[power judgement]
+name = Judgement
+source = beacon 4
+delivery = burst
+range = 50
+radius = 5+0.5L
+exertion = 24
+cast = 0.4
+cooldown = 11
+effect = damage 32+4L radiant ap
+effect = damage 10 radiant an only=undead,otherworldly
+effect = status blinded for=2 save=will
+effect = structure 60
+[power back_on_your_feet]
+name = Back on Your Feet
+source = beacon 3
+delivery = touch
+target = fallen
+range = 15
+exertion = 20
+cast = 0.3
+cooldown = 15
+effect = revive 50
+[power hallow]
+name = Hallow
+source = beacon 3
+delivery = burst
+target = any
+range = 30
+radius = 7
+ai = never
+exertion = 14
+cooldown = 15
+effect = field holy_ground
+[power shield_wall]
+name = Hold the Line
+source = beacon 2
+delivery = nova
+target = ally
+radius = 12
+exertion = 12
+cast = 0
+cooldown = 14
+effect = status guarded
+[power golden_hour]
+name = Golden Hour
+source = beacon 6
+delivery = battlefield
+ai = control
+exertion = 38
+cast = 0.5
+cooldown = 70
+charges = 1
+effect = scene golden_hour
+effect = field holy_ground
+
+# ---------------------------------------------------------------- MACHINE
+[power repulse]
+name = Repulse Blast
+source = machine 1
+delivery = bolt
+range = 50
+speed = 100
+aim = 2
+exertion = 8
+cast = 0.1
+cooldown = 1.4
+effect = damage 18+3L sonic
+effect = knock 9+1L
+[power micro_missiles]
+name = Micro-missiles
+source = machine 2
+delivery = bolt
+count = 4+0.5L
+range = 60
+speed = 60
+radius = 2
+aim = 3
+exertion = 16
+cast = 0.2
+cooldown = 7
+effect = damage 11+1L blunt ap
+effect = knock 8
+effect = structure 25
+[power field_repair]
+name = Field Repair
+source = machine 1
+delivery = touch
+target = ally
+range = 12
+exertion = 9
+cast = 0.2
+cooldown = 5
+effect = repair 45+8L
+effect = cleanse tech
+[power drone_swarm]
+name = Drone Swarm
+source = machine 2
+delivery = self
+target = self
+ai = summon
+exertion = 16
+cast = 0.2
+cooldown = 20
+effect = summon hunter_drone 3+1L for=45
+[power sentry_drop]
+name = Sentry Drop
+source = machine 2
+delivery = self
+target = self
+ai = summon
+exertion = 14
+cast = 0.3
+cooldown = 20
+effect = summon sentry_gun 1+0.5L for=60
+[power emp]
+name = Kill Switch
+source = machine 3
+delivery = burst
+range = 45
+radius = 8
+ai = control
+exertion = 16
+cooldown = 13
+effect = status stunned for=3+0.5L only=machine
+effect = damage 22+4L shock an only=machine
+effect = strip only=machine
+[power hijack]
+name = Hijack
+source = machine 4
+delivery = bolt
+range = 50
+speed = 300
+ai = control
+exertion = 18
+cooldown = 18
+effect = status hijacked for=10+2L save=will only=machine
+[power oil_slick]
+name = Slick
+source = machine 1
+delivery = burst
+range = 30
+radius = 5
+ai = control
+exertion = 6
+cooldown = 12
+effect = status oiled
+effect = field oil_slick
+[power overclock]
+name = Overclock
+source = machine 2
+delivery = nova
+target = ally
+radius = 15
+exertion = 10
+cast = 0
+cooldown = 16
+effect = status exo_boost
+effect = repair 8+2L
+[power orbital_lance]
+name = Orbital Lance
+text = Paid for by a shell company that no longer exists.
+source = machine 5
+delivery = burst
+range = 120
+radius = 6
+exertion = 30
+cast = 0.8
+cooldown = 30
+charges = 1
+effect = damage 75+8L fire ap
+effect = knock 26
+effect = structure 400+40L
+effect = field flames for=10 radius=6
+[power uprising]
+name = Uprising Protocol
+source = machine 6
+delivery = battlefield
+ai = control
+exertion = 36
+cast = 0.6
+cooldown = 70
+charges = 1
+effect = scene machine_uprising
+effect = scene blackout
+
+# ---------------------------------------------------------------- PSYCHE
+[power mind_spike]
+name = Mind Spike
+source = psyche 1
+delivery = bolt
+range = 45
+speed = 300
+aim = 4
+exertion = 9
+cast = 0.1
+cooldown = 2
+effect = damage 20+3L mind save=will half not=mindless,machine,construct
+effect = status dazed chance=40 save=will
+[power telekinetic_throw]
+name = Telekinetic Throw
+source = psyche 2
+delivery = bolt
+range = 40
+speed = 300
+aim = 4
+ai = attack
+exertion = 12
+cooldown = 4
+effect = damage 12+2L blunt
+effect = throw 30+3L
+[power force_wall]
+name = Force Shove
+source = psyche 2
+delivery = cone
+range = 15
+arc = 90
+ai = attack
+exertion = 12
+cooldown = 6
+effect = damage 10+2L blunt
+effect = knock 24+2L
+[power sleep_now]
+name = Sleep Now
+source = psyche 2
+delivery = burst
+range = 40
+radius = 4+0.5L
+ai = control
+exertion = 12
+cooldown = 9
+effect = status asleep save=will not=machine,mindless
+[power domination]
+name = Strings
+source = psyche 4
+delivery = bolt
+range = 40
+speed = 300
+aim = 6
+ai = control
+exertion = 20
+cooldown = 16
+effect = status dominated for=8+1L save=will
+[power mind_link]
+name = Mind Link
+text = One thought, many hands. Helpers share the strain and raise the leader's ceiling.
+source = psyche 2
+delivery = touch
+target = ally
+range = 20
+exertion = 4
+cast = 0
+cooldown = 2
+effect = link
+[power mental_ward]
+name = Mental Ward
+source = psyche 2
+delivery = nova
+target = ally
+radius = 15
+exertion = 10
+cooldown = 20
+effect = status shielded_mind
+effect = cleanse mind
+[power provoke]
+name = Provoke
+source = psyche 1
+delivery = bolt
+range = 35
+speed = 300
+ai = control
+exertion = 6
+cooldown = 8
+effect = status provoked save=will
+[power bullet_time]
+name = Bullet Time
+source = psyche 3
+delivery = self
+target = self
+exertion = 14
+cast = 0
+cooldown = 16
+effect = status bullet_time for=5+0.5L
+[power psychic_scream]
+name = Psychic Scream
+source = psyche 4
+delivery = nova
+radius = 12+1L
+exertion = 24
+cast = 0.3
+cooldown = 14
+effect = damage 28+4L mind save=will half not=mindless,machine
+effect = status stunned for=1.5 save=will not=mindless,machine
+[power city_wide_whisper]
+name = City-Wide Whisper
+source = psyche 6
+delivery = battlefield
+ai = control
+exertion = 40
+cast = 0.8
+cooldown = 70
+charges = 1
+effect = scene panic_signal
+effect = fear 10+1L save=will
+
+# ---------------------------------------------------------------- SKILL
+# No source needed: training, muscle and nerve. Level comes from experience.
+[power help_up]
+name = Help Up
+text = Any headliner can haul a fallen friend to their feet.
+delivery = touch
+target = fallen
+range = 2.5
+exertion = 10
+cast = 1
+cooldown = 8
+cost = 1
+effect = revive 35
+[power haymaker]
+name = Haymaker
+text = Telegraphed, unwise, magnificent.
+delivery = strike
+range = 2.5
+exertion = 10
+cast = 0.25
+cooldown = 4
+cost = 5
+effect = damage 32+4L blunt
+effect = knock 26
+effect = structure 50
+[power shoulder_charge]
+name = Shoulder Charge
+delivery = charge
+range = 25
+exertion = 12
+cast = 0
+cooldown = 6
+cost = 6
+effect = damage 24+3L blunt
+effect = knock 24
+effect = structure 60
+[power ground_slam]
+name = Ground Slam
+delivery = nova
+radius = 7
+exertion = 14
+cast = 0.15
+cooldown = 7
+cost = 7
+effect = damage 20+3L blunt not=flyer
+effect = launch 14 not=flyer
+effect = structure 90
+[power flurry]
+name = Flurry
+delivery = strike
+count = 5
+range = 2
+exertion = 12
+cast = 0
+cooldown = 5
+cost = 6
+effect = damage 14+2L blunt
+[power leap]
+name = Mighty Leap
+delivery = nova
+range = 40
+radius = 4
+ai = escape
+exertion = 7
+cast = 0
+cooldown = 4
+cost = 4
+effect = blink
+effect = damage 12 blunt
+effect = knock 12
+[power nerve_strike]
+name = Nerve Strike
+delivery = strike
+range = 2
+aim = 2
+ai = control
+exertion = 6
+cooldown = 7
+cost = 5
+effect = damage 10+1L blunt ap
+effect = status stunned for=1.5 save=might
+[power smoke_bomb]
+name = Smoke Bomb
+delivery = self
+target = self
+ai = never
+exertion = 4
+cast = 0
+cooldown = 15
+cost = 3
+effect = field smoke
+effect = status invisible for=4
+[power grapple_line]
+name = Grapple Line
+delivery = bolt
+range = 30
+speed = 80
+aim = 4
+ai = control
+exertion = 6
+cooldown = 6
+cost = 4
+effect = pull 22
+effect = status staggered
+[power pep_talk]
+name = Pep Talk
+delivery = nova
+target = ally
+radius = 15
+exertion = 6
+cast = 0
+cooldown = 16
+cost = 4
+effect = rally 3
+effect = refresh 12
+effect = status inspired for=8
+[power second_wind]
+name = Second Wind
+delivery = self
+target = self
+ai = heal
+exertion = 0
+cast = 0
+cooldown = 35
+cost = 5
+effect = heal 60
+effect = refresh 50
+effect = cleanse wound,daze
+
+# ---------------------------------------------------------------- CREATURES
+[power kaiju_roar]
+name = Roar
+delivery = nova
+radius = 45
+ai = control
+exertion = 8
+cast = 0.3
+cooldown = 18
+cost = 20
+effect = fear 12
+effect = status dazed for=1.5 save=resolve
+[power atomic_exhale]
+name = Reactor Exhale
+text = A river of blue fire with a city at the far end.
+delivery = beam
+range = 120
+radius = 4
+count = 40
+aim = 8
+exertion = 24
+cast = 0.8
+cooldown = 14
+cost = 40
+effect = damage 60+5L fire ap
+effect = knock 24
+effect = structure 500
+effect = field flames for=10 radius=6
+[power seismic_stomp]
+name = Seismic Stomp
+delivery = nova
+radius = 26
+exertion = 12
+cast = 0.3
+cooldown = 9
+cost = 30
+effect = damage 26 blunt not=flyer
+effect = launch 18 not=flyer
+effect = structure 300
+[power swat]
+name = Swat
+text = Flies, to a thing this size.
+delivery = bolt
+range = 40
+speed = 120
+aim = 3
+exertion = 8
+cooldown = 5
+cost = 20
+effect = damage 40 blunt only=flyer
+effect = throw 60 only=flyer
+[power brood_drop]
+name = Shed Brood
+delivery = self
+target = self
+ai = summon
+exertion = 14
+cast = 0.5
+cooldown = 25
+cost = 25
+effect = summon skitterling 6
+[power ink_flood]
+name = Ink Flood
+delivery = nova
+radius = 25
+ai = control
+exertion = 10
+cooldown = 18
+cost = 15
+effect = status blinded for=4 save=evade
+effect = field smoke radius=18
+[power wing_gale]
+name = Wing Gale
+delivery = cone
+range = 60
+arc = 80
+exertion = 12
+cast = 0.3
+cooldown = 9
+cost = 25
+effect = damage 10 blunt
+effect = knock 40
+effect = structure 120
+[power mecha_barrage]
+name = Full Barrage
+delivery = bolt
+count = 10
+range = 120
+speed = 80
+radius = 4
+aim = 3
+exertion = 20
+cast = 0.2
+cooldown = 12
+cost = 30
+effect = damage 32+3L blunt ap
+effect = knock 18
+effect = structure 90
+[power mecha_grab]
+name = Grab and Hurl
+delivery = strike
+range = 5
+aim = 3
+exertion = 12
+cooldown = 8
+cost = 15
+effect = damage 30 blunt
+effect = throw 90
+[power vent_heat]
+name = Emergency Vent
+delivery = nova
+radius = 10
+ai = buff
+exertion = 0
+cast = 0
+cooldown = 25
+cost = 10
+effect = damage 16 fire
+effect = refresh 60 self
+effect = field steam radius=8
