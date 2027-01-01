@@ -330,7 +330,8 @@ void Client::takeFx() {
         fx_.play("footfall", f.pos, f.size * .5f);
         const Unit* u = game_->unit(f.unit);
         const bool mech = u && u->def->body == "mecha";
-        audio_.play(mech ? "mech_step" : "footfall", f.pos, std::clamp(0.35f + f.size * 0.1f, 0.3f, 1.4f), std::clamp(1.25f - f.size * 0.06f, 0.45f, 1.2f), spatialFor(f.pos));
+        const char* stepSfx = !mech ? "footfall" : (f.size > 3.5f ? "heavy_mech_step" : "mech_step");
+        audio_.play(stepSfx, f.pos, std::clamp(0.35f + f.size * 0.1f, 0.3f, 1.4f), std::clamp(1.25f - f.size * 0.06f, 0.45f, 1.2f), spatialFor(f.pos));
         shake_ = std::max(shake_, std::min(.04f * f.size, .55f) * near);
         break;
       }

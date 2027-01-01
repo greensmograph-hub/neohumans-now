@@ -2,7 +2,8 @@
 /out/
 .DS_Store
 *.exe
-# Raw external SFX packs (curated mono 16-bit WAVs live in assets/sounds/)
+# Raw external SFX packs & loose source clips (curated mono 16-bit WAVs live in assets/sounds/)
+/assets/*.wav
 /assets/Beasts/
 /assets/Deadly Combat/
 /assets/Fantasy Monsters/
