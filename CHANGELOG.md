@@ -5,7 +5,8 @@ The newest version comes first. The game and the Windows download take their num
 ## 0.2.3 (not handed out yet)
 
 - Fixed metallic mecha footstep sounds playing for giant organic/flesh characters and monsters; `mech_step` now plays
-  only for mecha/robot units (from Antigravity)
+  only for mecha/robot units, using the new 3-clip `mech_step` set for standard mechs and the 2-clip `heavy_mech_step`
+  set for massive mechs like Scrapjack (from Antigravity)
 
 ## 0.2.2 (2027-01-01)
 
