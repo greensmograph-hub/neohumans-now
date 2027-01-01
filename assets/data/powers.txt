@@ -354,7 +354,7 @@ rule = thrown_object
 name = Swing it
 shape = strike
 color = #ffb060
-fx = thud
+fx = brawl
 shout = WHAM!
 
 [power throw_object]
@@ -363,7 +363,7 @@ name = Throw it
 shape = hurl
 windup = 0.14
 color = #d8c8a8
-fx = thud
+fx = earth
 shout = KRUNCH!
 
 # ---- On and under the water ----

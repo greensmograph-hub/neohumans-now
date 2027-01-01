@@ -158,6 +158,7 @@ struct Range {
     static UnitDef still = *t.def;
     still = *t.def; still.id = "still"; still.powers = {"none"}; still.speed = 0; still.height = 2.4f; still.basic = "bat"; still.sight = 0;
     t.def = &still; g->setHeight(t, 2.4f);
+    t.nextGrab = 1e9f;   // and does not throw the street back
     Order o; o.type = Order::Attack; o.target = target;
     order(*g, shooter, o);
   }
