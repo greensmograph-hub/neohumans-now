@@ -1,0 +1,109 @@
+# Battlefield-wide conditions. Upheld scenes end when their caster falls.
+[scene thunderstorm]
+name = Thunderstorm
+text = Lightning picks its own targets. Flyers without storm training are forced down.
+seconds = 45
+mods = aim -2, resist_shock -3, resist_fire +3
+grounds_flyers = yes
+strikes = 2
+strike_radius = 2
+strike = damage 22 shock ap
+strike = structure 20
+[scene blackout]
+name = Blackout
+text = Every light in the district dies.
+seconds = 40
+mods = aim -4, perceive -4
+side = enemy
+dark = 0.6
+[scene blizzard]
+name = Blizzard
+seconds = 40
+mods = speed_pct -25, aim -4
+side = enemy
+on_round = status chilled for=2 chance=40 self
+[scene heatwave]
+name = Killing heat
+seconds = 40
+side = enemy
+not = machine, undead
+on_round = exert 4 self
+mods = resist_fire -4
+[scene downpour]
+name = Downpour
+text = Everything is wet. Fire gutters, current jumps.
+seconds = 45
+on_round = status soaked for=3 self
+[scene quake_swarm]
+name = Quake swarm
+seconds = 25
+strikes = 3
+strike_radius = 4
+strike = damage 10 blunt
+strike = launch 12
+strike = structure 60 radius=4
+[scene meteor_shower]
+name = Meteor shower
+seconds = 20
+side = enemy
+strikes = 2
+strike_radius = 4
+strike = damage 34 fire ap
+strike = knock 22
+strike = structure 80 radius=4
+strike = field flames for=5
+[scene night_of_the_dead]
+name = Night of the restless dead
+seconds = 40
+only = undead
+side = ally
+mods = might +3, fight +3, regen +4, speed_pct +20
+[scene golden_hour]
+name = Golden hour
+text = The whole city is watching, and for once it believes.
+seconds = 40
+side = ally
+mods = resolve +6, recover +4, luck +15
+[scene null_field]
+name = Null field
+text = Powers sputter for everyone.
+seconds = 25
+mods = power_damage -40, cast_haste -30
+[scene overgrowth]
+name = Overgrowth
+seconds = 40
+side = enemy
+mods = speed_pct -20
+strikes = 2
+strike_radius = 3
+strike = status rooted for=3 save=might
+strike = damage 6 pierce
+[scene panic_signal]
+name = Panic broadcast
+seconds = 25
+side = enemy
+not = machine, mindless
+mods = resolve -5, will -2
+[scene dreamscape]
+name = Dreamscape
+seconds = 30
+side = enemy
+mods = blur -3, aim -3
+on_round = status confused for=2 chance=5 save=will self
+[scene blood_moon]
+name = Blood moon
+seconds = 40
+mods = lifesteal +15, fight +1, resolve -2
+[scene machine_uprising]
+name = Machine uprising
+seconds = 40
+side = ally
+only = machine
+mods = fight +3, aim +3, haste +25, regen +2
+[scene starfall_silence]
+name = The Beyond leans in
+seconds = 30
+side = enemy
+not = otherworldly
+on_round = status marked_by_beyond chance=6 self
+mods = will -2, resolve -2

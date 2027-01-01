@@ -25,12 +25,12 @@ void Game::releasePower(Unit& u) {
     case PowerShape::Strike: {
       const bool finisher = u.combo % 3 == 0;
       Vec3 push = normalize(Vec3{dir.x, 0, dir.z}) + Vec3{0, finisher ? .55f : .3f, 0};
-      emit({Fx::Slash, from + dir * (p.range * .5f), dir, u.scale.ratio, p.color, {}, u.id});
+      emit({Fx::Slash, from + dir * (p.range * .5f), dir, u.scale.ratio, p.color, p.fx, u.id});
       if (t && !t->down && distXZ(u.pos, t->pos) < reach(u, p, t) * 1.5f) {
         PowerDef q = p;
         q.knockback *= finisher ? 1.f : .25f;
         hitUnit(&u, *t, q, normalize(push), finisher ? 1.35f : .9f);
-        emit({Fx::Impact, lerp(t->chest(), from, .25f), dir, u.scale.ratio * (finisher ? 1.6f : .9f), p.color});
+        emit({Fx::Impact, lerp(t->chest(), from, .25f), dir, u.scale.ratio * (finisher ? 1.6f : .9f), p.color, p.fx});
         if (finisher) shout(t->chest() + Vec3{0, 1, 0}, p.shout, p.color, 1 + .15f * u.scale.ratio);
       }
       if (p.force > 0 && (u.scale.ratio > 1.9f || !t)) explode(at, std::max(p.radius, .8f), p.force, {nullptr, u.id, u.team, false, t ? 0 : p.damage});
@@ -68,7 +68,7 @@ void Game::releasePower(Unit& u) {
         if (h.mat == 0 || force < material(h.mat).strength) { end = h.pos; explode(h.pos, p.radius * 1.2f, force, {nullptr, u.id, u.team, false, p.damage * .3f}); break; }
         BlastResult r = world.blast(h.pos + dir * .3f, p.radius, force * 1.6f);
         Fx f{Fx::WallBreak, h.pos, dir * 10, 1};
-        f.voxels = std::move(r.sample);
+        f.voxels = std::move(r.sample); f.count = r.removed;
         emit(std::move(f));
         force *= .88f;
         end = h.pos;
@@ -125,7 +125,7 @@ void Game::releasePower(Unit& u) {
       u.moving = &p;
       u.dashHit.clear();
       setMove(u, Move::Dash);
-      emit({Fx::Dashed, u.pos, {}, 1.4f, p.color, {}, u.id});
+      emit({Fx::Dashed, u.pos, {}, 1.4f, p.color, p.fx, u.id});
       break;
     }
     case PowerShape::LeapSlam:
@@ -133,7 +133,7 @@ void Game::releasePower(Unit& u) {
       u.leapFrom = u.pos; u.leapTo = at; u.leapTime = 0; u.leapLength = (.25f + distXZ(u.pos, at) / p.speed) * std::sqrt(std::sqrt(u.scale.ratio));
       u.moving = &p;
       setMove(u, Move::Leap);
-      emit({Fx::Dashed, u.pos, {}, 1.6f * u.scale.ratio, rgb(0xb0a890), {}, u.id});
+      emit({Fx::Dashed, u.pos, {}, 1.6f * u.scale.ratio, rgb(0xb0a890), p.fx, u.id});
       break;
     case PowerShape::Hurl: {
       // Take whatever is nearest to hand; failing that, tear up a slab of street.

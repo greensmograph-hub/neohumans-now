@@ -1,0 +1,442 @@
+# The rank and file. They drop fast and come in numbers.
+# ---------------------------------------------------------------- civilians and law
+[unit civilian : base_human]
+name = Civilian
+flags = civilian
+resolve = 4
+weapons = fists
+value = 1
+[unit beat_cop : base_human]
+name = Patrol Officer
+flags = minion
+hp = 14
+fight = 9
+aim = 10
+armor = 3
+resolve = 11
+weapons = pistol, stun_baton
+value = 7
+[unit riot_cop : beat_cop]
+name = Riot Officer
+armor = 8
+head_armor = 8
+resolve = 13
+!weapons =
+weapons = stun_baton, riot_shield
+value = 10
+[unit soldier : base_human]
+name = Soldier
+flags = minion
+hp = 16
+might = 12
+fight = 10
+aim = 12
+armor = 7
+head_armor = 7
+resolve = 13
+weapons = rifle, knife
+value = 11
+[unit soldier_rocket : soldier]
+name = Rocket Trooper
+!weapons =
+weapons = rocket_launcher, knife
+value = 20
+[unit cape_hunter : soldier]
+name = Cape Hunter
+lore = Government marksmen with a budget line nobody will explain.
+aim = 15
+hp = 22
+stealth = 16
+!weapons =
+weapons = sniper_rifle, knife
+value = 32
+[unit medic : soldier]
+name = Field Medic
+!weapons =
+weapons = pistol
+beacon = 2
+powers = mend
+value = 18
+
+# ---------------------------------------------------------------- street crews
+[unit thug : base_human]
+name = Street Tough
+flags = minion
+hp = 13
+might = 11
+fight = 9
+armor = 1
+resolve = 9
+weapons = crowbar
+bark = It's that cape!
+value = 5
+[unit thug_gunner : thug]
+name = Gunner
+!weapons =
+weapons = smg, fists
+aim = 9
+value = 8
+[unit thug_knife : thug]
+name = Blade
+evade = 11
+!weapons =
+weapons = knife
+[unit bruiser : thug]
+name = Bruiser
+hp = 34
+might = 17
+fight = 10
+size = 4
+height = 2.1
+radius = 0.55
+resolve = 12
+!weapons =
+weapons = war_hammer
+value = 18
+[unit goon_driver : thug]
+name = Wheelman
+fight = 11
+aim = 11
+!weapons =
+weapons = pistol
+value = 6
+[unit demolitionist : thug]
+name = Demolitionist
+!weapons =
+weapons = grenade, pistol
+traits = volatile
+value = 14
+
+# ---------------------------------------------------------------- Strake Industrial (machines and contractors)
+[unit contractor : soldier]
+name = Strake Contractor
+!weapons =
+weapons = laser_rifle, stun_baton
+value = 15
+[unit contractor_cryo : contractor]
+name = Cryo Contractor
+!weapons =
+weapons = freeze_gun
+traits = frozen_heart
+value = 18
+[unit contractor_flame : contractor]
+name = Burn Crew
+!weapons =
+weapons = flamethrower
+traits = volatile
+value = 18
+[unit contractor_sonic : contractor]
+name = Sonic Crew
+!weapons =
+weapons = sonic_cannon
+value = 18
+[unit contractor_jet : contractor]
+name = Jump Contractor
+flags = flyer
+fly_speed = 170
+value = 20
+[unit loader_bot : base_human]
+name = Loader
+flags = minion, construct
+hp = 45
+might = 20
+fight = 9
+evade = 6
+armor = 10
+head_armor = 10
+size = 4
+height = 2.6
+radius = 0.8
+speed = 45
+weapons = giant_fists
+traits = mindless, armored_hull
+value = 26
+[unit hunter_drone : base_human]
+name = Hunter Drone
+body = drone
+flags = minion, flyer
+hp = 12
+evade = 14
+armor = 3
+aim = 11
+size = 1
+height = 0.4
+radius = 0.3
+fly_speed = 190
+weapons = drone_laser
+traits = mindless, armored_hull
+value = 7
+[unit sentry_gun : base_human]
+name = Sentry Gun
+body = tank
+flags = minion, anchored
+hp = 40
+armor = 9
+aim = 13
+evade = 0
+speed = 0
+size = 2
+height = 1.3
+radius = 0.5
+weapons = heavy_mg
+traits = mindless, armored_hull
+value = 20
+
+# ---------------------------------------------------------------- the quiet side (undead)
+[unit shambler : base_human]
+name = Shambler
+flags = minion, undead
+hp = 14
+might = 12
+fight = 7
+evade = 5
+speed = 30
+strain = 0
+weapons = claws
+traits = mindless
+mods = resist_cold +10, resist_poison +30, resist_radiant -8, resist_fire -4
+value = 4
+[unit pallbearer : shambler]
+name = Pallbearer
+hp = 50
+might = 20
+fight = 10
+size = 4
+height = 2.3
+radius = 0.6
+speed = 40
+!weapons =
+weapons = giant_fists
+value = 24
+[unit mourner : base_human]
+name = Mourner
+lore = They attend every funeral. Nobody ever knows whose side of the family.
+flags = minion, undead, spirit, flyer
+hp = 18
+evade = 13
+phase = 60
+fly_speed = 90
+dread = 3
+grave = 2
+weapons = ghost_touch
+powers = grave_chill
+traits = fearless
+value = 20
+
+# ---------------------------------------------------------------- cults, mutants, things
+[unit thrall : base_human]
+name = Clinic Thrall
+flags = minion
+hp = 18
+might = 13
+fight = 10
+resolve = 18
+regen = 4
+weapons = claws
+traits = pack_tactics
+value = 9
+[unit blood_leech : base_human]
+name = Blood Leech
+body = serpent
+flags = minion, animal
+hp = 10
+might = 9
+fight = 11
+size = 1
+height = 0.3
+radius = 0.3
+speed = 60
+lifesteal = 60
+weapons = fangs
+traits = mindless
+value = 4
+[unit choir_adept : base_human]
+name = Choir Adept
+lore = The Actuary's interns. They share one calendar and, increasingly, one voice.
+flags = minion
+hp = 16
+will = 15
+psyche = 2
+weapons = pistol
+powers = mind_spike, mind_link
+value = 20
+[unit ember_acolyte : base_human]
+name = Ember Acolyte
+flags = minion
+hp = 18
+blaze = 1
+weapons = knife
+powers = cinder_lance
+traits = burning_body
+value = 18
+[unit storm_acolyte : base_human]
+name = Storm Chaser
+flags = minion
+hp = 18
+storm = 1
+weapons = knife
+powers = static_bolt
+value = 18
+[unit gutter_mutant : base_human]
+name = Gutter Mutant
+flags = minion
+hp = 40
+might = 19
+fight = 11
+hide = 6
+size = 4
+height = 2.2
+radius = 0.6
+regen = 5
+weapons = claws
+traits = fury, death_spores
+value = 26
+[unit city_wolf : base_human]
+name = City Wolf
+body = beast
+flags = minion, animal
+hp = 18
+might = 13
+fight = 12
+evade = 12
+speed = 120
+size = 2
+height = 0.9
+radius = 0.4
+weapons = fangs
+traits = pack_tactics
+value = 8
+[unit rubble_golem : base_human]
+name = Rubble Golem
+flags = construct
+hp = 90
+might = 26
+fight = 11
+evade = 5
+hide = 12
+size = 5
+height = 4
+radius = 1.1
+speed = 45
+weapons = giant_fists
+traits = mindless
+value = 45
+[unit phantom_double : base_human]
+name = Phantom Double
+flags = spirit
+hp = 1
+fight = 12
+evade = 14
+phase = 50
+speed = 75
+weapons = ghost_touch
+traits = mindless
+value = 2
+[unit rift_stalker : base_human]
+name = Rift Stalker
+lore = It is not chasing you. It is remembering where you will be.
+body = beast
+flags = otherworldly
+hp = 55
+might = 22
+fight = 14
+evade = 14
+hide = 5
+phase = 30
+dread = 4
+size = 4
+height = 2.2
+radius = 0.8
+speed = 110
+weapons = claws, fangs
+traits = fearless
+mods = resist_radiant -6, resist_cosmic +12
+value = 40
+[unit skitterling : base_human]
+name = Skitterling
+body = beast
+flags = minion, animal
+hp = 20
+might = 14
+fight = 10
+evade = 11
+hide = 5
+size = 3
+height = 1
+radius = 0.6
+speed = 90
+weapons = claws
+traits = mindless
+value = 9
+[unit gnat_swarm : base_human]
+name = Needle Swarm
+body = blob
+flags = minion, animal, flyer
+hp = 12
+might = 3
+fight = 13
+evade = 18
+size = -2
+height = 0.05
+radius = 0.3
+fly_speed = 100
+weapons = fangs
+traits = mindless
+value = 5
+
+# ---------------------------------------------------------------- under the harbour
+[unit drowned_diver : shambler]
+name = Drowned Diver
+flags = gills, swimmer
+swim_speed = 35
+armor = 5
+!weapons =
+weapons = harpoon, claws
+value = 12
+[unit reef_guard : base_human]
+name = Reef Guard
+lore = The sea floor has a border, and it is patrolled.
+flags = minion, gills, swimmer
+hp = 26
+might = 15
+fight = 12
+hide = 5
+swim_speed = 75
+speed = 35
+tide = 1
+weapons = harpoon, claws
+powers = pressure_jet
+value = 20
+[unit harbor_shark : base_human]
+name = Harbour Shark
+body = aquatic
+flags = animal, gills, swimmer
+hp = 50
+might = 22
+fight = 13
+hide = 4
+size = 4
+height = 1.2
+radius = 1.2
+speed = 2
+swim_speed = 130
+weapons = fangs
+traits = blood_drinker
+value = 24
+[unit trench_squid : base_human]
+name = Trench Squid
+body = aquatic
+flags = animal, gills, swimmer
+hp = 160
+might = 30
+fight = 12
+hide = 8
+size = 7
+height = 6
+radius = 3
+speed = 8
+swim_speed = 90
+weapons = tentacles
+powers = ink_flood
+traits = fearless
+value = 90

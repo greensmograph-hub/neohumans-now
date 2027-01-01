@@ -134,7 +134,7 @@ void Game::bargeTowards(Unit& u, Vec3 dir) {
   BlastResult r = world.carve(next + dir * .35f + Vec3{0, .1f, 0}, u.radius() + .35f, u.height + .15f, 400);
   if (r.removed > 0) {
     Fx f{Fx::WallBreak, next + dir * .5f + Vec3{0, u.height * .5f, 0}, u.vel * 1.5f, 1.2f};
-    f.voxels = std::move(r.sample);
+    f.voxels = std::move(r.sample); f.count = r.removed;
     emit(std::move(f));
     noise(u.pos, 18, u.id);
   }
@@ -152,7 +152,7 @@ void Game::treadThrough(Unit& u) {
   if (r.removed > 0) {
     u.vel = u.vel * std::max(.55f, 1 - float(r.removed) / (60 * u.scale.ratio * u.scale.ratio));
     Fx f{Fx::WallBreak, ahead + Vec3{0, u.height * .4f, 0}, u.vel, u.scale.ratio};
-    f.voxels = std::move(r.sample);
+    f.voxels = std::move(r.sample); f.count = r.removed;
     emit(std::move(f));
   }
   for (size_t i = 0; i < world.props.size(); i++) {
@@ -259,7 +259,7 @@ void Game::moveThrown(Unit& u) {
       if (breaks) {
         BlastResult r = world.carve(next + yawDir(dirYaw(u.vel)) * .2f, u.radius() + .45f, u.height + .25f, punch);
         Fx f{Fx::WallBreak, lead, u.vel, u.scale.ratio};
-        f.voxels = std::move(r.sample);
+        f.voxels = std::move(r.sample); f.count = r.removed;
         emit(std::move(f));
         u.vel = u.vel * .8f;
         next = u.pos + u.vel * h;
@@ -343,7 +343,7 @@ void Game::moveDash(Unit& u) {
       if (p && p->force > material(world.voxels.at(mid)).strength) {
         BlastResult r = world.carve(next + dir * .3f, u.radius() + .4f, u.height + .2f, p->force);
         Fx f{Fx::WallBreak, mid, u.vel, 1};
-        f.voxels = std::move(r.sample);
+        f.voxels = std::move(r.sample); f.count = r.removed;
         emit(std::move(f));
       } else { blocked = true; break; }
     }

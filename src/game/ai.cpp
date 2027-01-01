@@ -64,7 +64,9 @@ void Game::think(Unit& u) {
     if (u.sinceSeen < 3 && u.orders.empty()) {  // run from the noise
       Vec3 away = normalize(Vec3{u.pos.x - u.lastSeen.x + .01f, 0, u.pos.z - u.lastSeen.z});
       Order o;
-      o.pos = world.nav.nearestWalkable(u.pos + away * rng.range(14.f, 26.f) + Vec3{rng.range(-8.f, 8.f), 0, rng.range(-8.f, 8.f)}, .4f);
+      const float far = rng.range(14.f, 26.f);
+      const Vec3 stray{rng.range(-8.f, 8.f), 0, rng.range(-8.f, 8.f)};
+      o.pos = world.nav.nearestWalkable(u.pos + away * far + stray, .4f);
       if (world.inBounds(o.pos, 6)) u.orders.push_back(o);
       u.alert = Alert::Fighting;
     } else if (u.orders.empty() && rng.chance(.006f)) {

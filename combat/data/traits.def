@@ -1,0 +1,335 @@
+# Traits shape a character for good. cost is in creator points; a negative
+# cost is a flaw and pays you back.
+
+# --- getting around
+[trait flight]
+name = Flight
+cost = 14
+flags = flyer
+[trait jet_flight]
+name = Jet Flight
+text = Faster than anyone, but you cannot hover.
+cost = 12
+flags = flyer, winged
+mods = fly_speed +220
+excludes = flight
+[trait storm_proof]
+name = Storm-Proof
+cost = 3
+flags = storm_proof
+mods = resist_shock +4
+[trait amphibious]
+name = Amphibious
+cost = 6
+flags = gills, swimmer
+mods = swim_speed +70
+[trait strong_swimmer]
+name = Strong Swimmer
+cost = 2
+flags = swimmer
+mods = swim_speed +30
+[trait super_speed]
+name = Super Speed
+cost = 20
+mods = speed +130, evade +3, haste +25, crowd_sense +2
+[trait leaper]
+name = Leaper
+cost = 4
+powers = leap
+[trait wall_crawler]
+name = Wall-Crawler
+cost = 6
+mods = evade +2, stealth +4, stability +4
+
+# --- muscle and hide
+[trait super_strength]
+name = Super Strength
+cost = 16
+mods = might +14, stability +4
+flags = power_strikes
+[trait titanic_strength]
+name = Titanic Strength
+cost = 32
+mods = might +26, stability +8
+flags = power_strikes
+excludes = super_strength
+powers = ground_slam
+[trait dense_body]
+name = Dense Body
+cost = 8
+mods = hide +4, stability +8, speed -10
+[trait bulletproof]
+name = Bulletproof
+cost = 16
+mods = invuln +16, resist_pierce +25
+[trait invulnerable]
+name = Nigh-Invulnerable
+cost = 34
+mods = invuln +26, hide +6, resist_physical +20, toughness +40
+excludes = bulletproof
+[trait healing_factor]
+name = Healing Factor
+cost = 14
+mods = regen +2, toughness +50
+[trait hyper_regeneration]
+name = Hyper-Regeneration
+cost = 30
+mods = regen +5, toughness +80
+excludes = healing_factor
+[trait unkillable]
+name = Too Stubborn to Die
+cost = 18
+mods = luck +50
+on_low_health = heal 60 self
+on_low_health = status surging self
+[trait iron_lungs]
+name = Iron Lungs
+cost = 8
+mods = recover +3
+[trait four_arms]
+name = Four Arms
+cost = 12
+mods = haste +40, strain +1, fight +1
+
+# --- reflexes and skill
+[trait danger_sense]
+name = Danger Sense
+cost = 12
+mods = evade +4, crowd_sense +3, perceive +6
+[trait martial_artist]
+name = Martial Artist
+cost = 10
+mods = fight +3, parry +2
+on_dodge = damage 14 blunt chance=35
+[trait weapon_master]
+name = Weapon Master
+cost = 10
+mods = fight +3, parry +3, might +2
+[trait sharpshooter]
+name = Sharpshooter
+cost = 9
+mods = aim +5
+[trait shadow]
+name = Shadow
+cost = 8
+mods = stealth +8
+powers = smoke_bomb
+[trait true_sight]
+name = Sees Through It
+cost = 6
+flags = true_sight
+mods = perceive +4
+[trait fury]
+name = Fury
+text = Hurting them makes it worse.
+cost = 8
+mods = fury +5
+[trait lucky]
+name = Lucky
+cost = 12
+mods = luck +40
+[trait afterimage_style]
+name = Afterimage Style
+cost = 8
+mods = afterimages +4
+on_kill = afterimages 2 self
+
+# --- presence
+[trait inspiring]
+name = Inspiring
+cost = 8
+flags = inspiring
+mods = lead +15, resolve +2
+aura = 15 ally rally 1
+[trait daunting]
+name = Living Legend
+text = Ordinary crooks have to steel themselves to swing at you.
+cost = 12
+mods = daunt +5
+[trait terrifying]
+name = Terrifying
+cost = 12
+mods = dread +5
+[trait fearless]
+name = Fearless
+cost = 6
+flags = fearless
+[trait iron_will]
+name = Iron Will
+cost = 8
+mods = will +5, resist_mind +5
+[trait tactician]
+name = Tactician
+cost = 8
+mods = lead +20, charges +1
+powers = pep_talk
+[trait protective]
+name = Protective
+text = Hurt my friends and see what happens.
+cost = 6
+on_ally_down = status avenging self
+
+# --- power
+[trait wellspring]
+name = Wellspring
+cost = 12
+mods = power_damage +20, charges +2
+[trait focused_mind]
+name = Focused
+cost = 7
+mods = penetration +3, cast_haste +20
+[trait cosmic_awareness]
+name = Cosmic Awareness
+cost = 8
+mods = penetration +2, will +2, perceive +6
+[trait phasing]
+name = Half a Step Sideways
+cost = 18
+mods = phase +35
+[trait overflow]
+name = Overflow
+text = Powers spill when you let loose.
+cost = 9
+on_cast = damage 8 cosmic radius=4 chance=40
+[trait adaptive]
+name = Adaptive
+cost = 12
+mods = status_resist +30, resist_energy +4
+[trait energy_vampire]
+name = Energy Vampire
+cost = 9
+on_strike = exert 6
+on_strike = refresh 3 self
+[trait burning_body]
+name = Burning Body
+cost = 9
+source = blaze 1
+mods = resist_fire +15, resist_cold -4
+on_struck = damage 6 fire ap
+on_strike = status burning chance=40
+[trait frozen_heart]
+name = Frozen Heart
+cost = 7
+source = tide 1
+mods = resist_cold +15, resist_fire -4
+on_strike = status chilled chance=50
+[trait living_battery]
+name = Living Battery
+cost = 8
+source = storm 1
+mods = resist_shock +20
+on_strike = status charged
+[trait living_stone]
+name = Living Stone
+cost = 14
+source = stone 1
+flags = construct
+mods = hide +8, speed -15, stability +10, resist_slash +25
+[trait undead]
+name = Undead
+cost = 10
+flags = undead
+mods = resist_cold +10, resist_poison +30, resist_radiant -4, resist_fire -3, toughness +30
+[trait blood_drinker]
+name = Blood Drinker
+cost = 9
+mods = lifesteal +20
+on_kill = status bloodlust self
+[trait android]
+name = Android
+cost = 10
+flags = machine
+mods = resist_mind +15, resist_poison +30, resist_shock -6, armor +4
+[trait otherworldly]
+name = Not From Here
+cost = 7
+flags = otherworldly
+mods = will +3, resist_radiant -5, resist_cosmic +8
+[trait momentum]
+name = Momentum
+text = Every one you drop makes the next one easier.
+cost = 8
+on_kill = refresh 10 self
+on_kill = status hasted for=3 self
+
+# --- flaws
+[trait glass_jaw]
+name = Glass Jaw
+cost = -6
+mods = toughness -50, hp -20
+[trait hot_headed]
+name = Hot-Headed
+cost = -4
+mods = will -3
+on_hurt = status provoked for=3 chance=15 self
+[trait weak_to_cold]
+name = Hates the Cold
+cost = -4
+mods = resist_cold -10
+[trait weak_to_fire]
+name = Hates the Heat
+cost = -4
+mods = resist_fire -10
+[trait weak_to_sonic]
+name = Sensitive Hearing
+cost = -4
+mods = resist_sonic -10
+[trait frail]
+name = Frail
+cost = -6
+mods = hp -60
+[trait slow]
+name = Slow
+cost = -4
+mods = speed -25
+[trait short_winded]
+name = Short-Winded
+cost = -6
+mods = recover -2, strain +2
+[trait notorious]
+name = Bad Luck Charm
+cost = -6
+mods = luck -20
+on_round = status staggered for=1 chance=3 self
+[trait pacifist]
+name = Pulls Every Punch
+cost = -6
+mods = might -5
+[trait haunted]
+name = Haunted
+cost = -5
+on_low_health = status marked_by_beyond self
+
+# --- creature and machine traits, free because only templates use them
+[trait mindless]
+name = Mindless
+flags = mindless, fearless
+[trait pack_tactics]
+name = Pack Tactics
+mods = fight +1
+on_ally_down = status battle_rage self chance=25
+[trait colossal]
+name = Colossal
+text = Ordinary weapons are weather.
+flags = trample, fearless
+mods = stability +30, status_resist +50, toughness +40, dread +8
+[trait armored_hull]
+name = Armoured Hull
+flags = machine, fearless
+mods = resist_poison +40, resist_mind +40, resist_shock -3
+[trait volatile]
+name = Volatile
+on_down = damage 24 fire ap radius=5
+on_down = knock 18 radius=5
+on_down = structure 60 radius=5
+[trait death_spores]
+name = Death Spores
+on_down = field toxic_cloud
+[trait loyal]
+name = Loyal
+text = Stands over its fallen friend and will not be moved.
+on_ally_down = status avenging self
+mods = resolve +5
+[trait photosynthetic]
+name = Photosynthetic
+mods = recover +3, resist_radiant +10

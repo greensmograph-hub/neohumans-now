@@ -54,7 +54,8 @@ void rooms(Volume& v, Rect r, int y0, int y1, Rng& rng, uint8_t m) {
   // A little furniture.
   for (int i = 0; i < 4; i++) {
     int x = rng.range(r.x0 + 2, r.x1 - 6), z = rng.range(r.z0 + 2, r.z1 - 5);
-    v.box(x, y0, z, x + rng.range(2, 4), y0 + rng.range(1, 3), z + rng.range(1, 3), rng.chance(.5f) ? WoodDark : rng.chance(.5f) ? AwningBlue : WoodLight);
+    const int sx = rng.range(2, 4), sy = rng.range(1, 3), sz = rng.range(1, 3);
+    v.box(x, y0, z, x + sx, y0 + sy, z + sz, rng.chance(.5f) ? WoodDark : rng.chance(.5f) ? AwningBlue : WoodLight);
   }
 }
 void roofClutter(Volume& v, Rect r, int y, Rng& rng) {
@@ -141,6 +142,7 @@ Volume makeShop(Rng& rng, int w, int d) {
   const uint8_t aw = rng.chance(.5f) ? Awning : AwningBlue;
   for (int i = 0; i < front; i++)
     for (int x = r.x0 + 1; x <= r.x1 - 1; x++) v.set(x, 11 - (front - i) / 3, i, x / 3 % 2 ? aw : uint8_t(White));
+  v.box(r.x0 + 1, 10, front - 2, r.x1 - 1, 10, front - 2, aw);  // joins the two steps, or the lower one would hang in the air
   v.box(r.x0 + 4, 12, r.z0 - 1, r.x1 - 4, 14, r.z0 - 1, aw);
   for (int s = 1; s < storeys; s++) {
     const int y = h1 + (s - 1) * kStorey;
@@ -259,7 +261,7 @@ Volume makeWarehouse(Rng& rng, int w, int d) {
     if (k == 15) v.box(0, H + 1, z, w - 1, y, z, Glass);
   }
   for (int z = 8; z < d - 4; z += 16) for (int x = w / 4; x < w - 2; x += w / 4) v.box(x, 1, z, x, H, z, Steel);
-  for (int i = 0; i < 9; i++) { int x = rng.range(4, w - 12), z = rng.range(10, d - 10), s = rng.range(4, 7); v.box(x, 1, z, x + s, rng.range(4, 9), z + s, rng.chance(.6f) ? WoodLight : Metal); }
+  for (int i = 0; i < 9; i++) { int x = rng.range(4, w - 12), z = rng.range(10, d - 10), s = rng.range(4, 7); const int top = rng.range(4, 9); v.box(x, 1, z, x + s, top, z + s, rng.chance(.6f) ? WoodLight : Metal); }
   v.box(w / 2 - 9, 1, 0, w / 2 + 8, 14, 0, Air);
   for (int side = 1; side < 4; side++) windowRow(v, r, side, 13, 6, 4, 8, rng, MetalDark, .1f);
   return v;

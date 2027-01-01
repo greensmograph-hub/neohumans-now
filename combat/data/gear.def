@@ -1,0 +1,193 @@
+# Gear is a kit you wear. Hand gear usually names a weapon.
+[gear brass_knuckles]
+name = Loaded Gloves
+slot = hand
+cost = 3
+mods = might +3
+[gear energy_blade]
+name = Energy Blade
+slot = hand
+weapon = energy_blade
+cost = 8
+[gear war_hammer]
+name = Breaker Maul
+slot = hand
+weapon = war_hammer
+cost = 8
+[gear bo_staff]
+name = Fighting Staff
+slot = hand
+weapon = bo_staff
+cost = 6
+[gear monofilament_whip]
+name = Monofilament Whip
+slot = hand
+weapon = monofilament_whip
+cost = 7
+[gear twin_pistols]
+name = Custom Pistol
+slot = hand
+weapon = pistol
+cost = 4
+mods = aim +1
+[gear cryo_projector]
+name = Cryo Projector
+slot = hand
+weapon = freeze_gun
+cost = 7
+[gear long_rifle]
+name = Anti-Cape Rifle
+slot = hand
+weapon = sniper_rifle
+cost = 10
+[gear net_launcher]
+name = Net Launcher
+slot = hand
+weapon = net_gun
+cost = 5
+[gear tower_shield]
+name = Star-Steel Shield
+slot = hand
+cost = 9
+mods = parry +5, ward +18, evade -1
+on_struck = knock 10 chance=20
+[gear cowl]
+name = Armoured Cowl
+slot = head
+cost = 3
+mods = head_armor +6, perceive +2
+[gear psi_helm]
+name = Psi-Dampening Helm
+slot = head
+cost = 7
+mods = will +5, resist_mind +10
+[gear targeting_visor]
+name = Targeting Visor
+slot = head
+cost = 6
+mods = aim +4
+flags = true_sight
+[gear crown_of_thought]
+name = Resonance Circlet
+slot = head
+cost = 9
+mods = psyche +1, penetration +1
+[gear weave_suit]
+name = Weave Suit
+slot = body
+cost = 6
+mods = armor +6, resist_slash +10
+[gear plated_suit]
+name = Plated Suit
+slot = body
+cost = 10
+mods = armor +11, head_armor +8, strain +1, evade -1
+[gear exo_frame]
+name = Exo-Frame
+slot = body
+cost = 14
+mods = armor +9, might +8, strain +1
+[gear insulated_suit]
+name = Insulated Suit
+slot = body
+cost = 7
+mods = armor +3, resist_shock +10, resist_fire +6, resist_cold +6
+[gear cape]
+name = Dramatic Cape
+text = It does help, actually.
+slot = back
+cost = 2
+mods = lead +5, daunt +1
+[gear jetpack]
+name = Jetpack
+slot = back
+cost = 10
+flags = flyer
+mods = fly_speed +20, strain +1
+[gear glider_wings]
+name = Glider Wings
+slot = back
+cost = 9
+flags = flyer, winged
+mods = fly_speed +60
+[gear grapple_rig]
+name = Grapple Rig
+slot = trinket
+cost = 5
+powers = grapple_line, leap
+[gear medkit]
+name = Field Medkit
+slot = trinket
+cost = 4
+powers = second_wind
+[gear surge_cell]
+name = Surge Cell
+slot = trinket
+cost = 6
+mods = charges +3
+[gear ember_core]
+name = Ember Core
+slot = trinket
+cost = 8
+mods = blaze +1, resist_fire +4
+[gear storm_coil]
+name = Storm Coil
+slot = trinket
+cost = 8
+mods = storm +1, resist_shock +4
+[gear tide_pearl]
+name = Tide Pearl
+slot = trinket
+cost = 8
+mods = tide +1, resist_cold +4
+[gear keystone]
+name = Keystone
+slot = trinket
+cost = 8
+mods = stone +1, stability +3
+[gear star_map]
+name = Star Map
+slot = trinket
+cost = 8
+mods = cosmos +1
+[gear grave_dirt]
+name = Jar of Grave Dirt
+slot = trinket
+cost = 8
+mods = grave +1
+[gear old_seed]
+name = The Old Seed
+slot = trinket
+cost = 8
+mods = wild +1
+[gear cracked_mirror]
+name = Cracked Mirror
+slot = trinket
+cost = 8
+mods = mirage +1
+[gear red_vial]
+name = Red Vial
+slot = trinket
+cost = 8
+mods = blood +1
+[gear first_light]
+name = Shard of First Light
+slot = trinket
+cost = 8
+mods = beacon +1
+[gear black_box]
+name = Black Box
+slot = trinket
+cost = 8
+mods = machine +1
+[gear lucky_coin]
+name = Two-Headed Coin
+slot = trinket
+cost = 6
+mods = luck +20
+[gear rebreather]
+name = Rebreather
+slot = trinket
+cost = 4
+flags = gills, swimmer
+mods = swim_speed +30, resist_poison +6

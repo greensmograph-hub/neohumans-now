@@ -1,0 +1,151 @@
+# Elemental chemistry: what happens when an element meets a state. This is
+# where unplanned combinations come from, so add freely.
+[reaction conduct]
+text = Water carries the current
+status = soaked
+element = shock
+mult = 1.5
+effect = status stunned for=1 chance=50
+effect = damage 8 shock an radius=5
+[reaction flash_freeze]
+text = Soaked and then frozen
+status = soaked
+element = cold
+mult = 1.2
+effect = status frozen for=3 save=might
+[reaction deep_freeze]
+text = Chilled to the core
+status = chilled
+element = cold
+mult = 1.1
+consume = no
+effect = status frozen for=2 chance=20 save=might
+[reaction shatter]
+text = Shattered
+status = frozen
+element = blunt
+mult = 2
+[reaction shatter_sonic]
+text = Shattered by sound
+status = frozen
+element = sonic
+mult = 2.2
+[reaction thaw]
+text = Thermal shock
+status = frozen
+element = fire
+mult = 1.5
+effect = field steam for=3 radius=3
+[reaction ignite_oil]
+text = Up in flames
+status = oiled
+element = fire
+mult = 1.5
+effect = status burning for=6
+effect = field flames for=5 radius=2
+[reaction overload]
+text = Overload
+status = charged
+element = shock
+mult = 1.3
+effect = knock 9
+effect = interrupt
+[reaction plasma]
+text = Plasma burst
+status = burning
+element = shock
+mult = 1.3
+effect = damage 10 fire ap radius=3
+effect = knock 10 radius=3
+[reaction gas_fire]
+text = The venom burns off
+status = poisoned
+element = fire
+mult = 1.3
+effect = damage 8 fire an radius=3
+[reaction stone_crack]
+text = Cracked like a statue
+status = petrified
+element = sonic
+mult = 2
+[reaction stone_hammer]
+text = Chipped to pieces
+status = petrified
+element = blunt
+mult = 1.5
+[reaction sear_wound]
+text = Cauterised
+status = bleeding
+element = fire
+mult = 1
+[reaction acid_quench]
+text = Brittle armour gives way
+status = corroded
+element = cold
+mult = 1.3
+effect = status exposed for=6
+[reaction unmake]
+text = Unstable matter comes apart
+status = unstable
+element = cosmic
+mult = 1.8
+effect = damage 12 cosmic an radius=3
+[reaction dream_break]
+text = Nightmare
+status = asleep
+element = mind
+mult = 1.8
+effect = fear 8
+# ground
+[reaction oil_field_fire]
+text = The slick goes up
+field = oil_slick
+element = fire
+becomes = flames
+effect = damage 14 fire ap
+effect = knock 8
+[reaction water_field_shock]
+text = The water goes live
+field = water_pool
+element = shock
+becomes = live_water
+[reaction water_field_cold]
+text = The flood freezes over
+field = water_pool
+element = cold
+becomes = ice_sheet
+effect = status frozen for=1.5 save=evade
+[reaction ice_field_fire]
+text = Ice to steam
+field = ice_sheet
+element = fire
+becomes = steam
+[reaction gas_field_fire]
+text = Gas explosion
+field = toxic_cloud
+element = fire
+becomes = flames
+effect = damage 18 fire ap
+effect = knock 16
+effect = structure 30 radius=5
+[reaction spore_fire]
+text = Spores burn
+field = spore_bed
+element = fire
+becomes = smoke
+[reaction bramble_fire]
+text = Brambles burn
+field = brambles
+element = fire
+becomes = flames
+[reaction fire_out]
+text = Doused
+field = flames
+element = cold
+becomes = steam
+[reaction gravity_collapse]
+text = Singularity
+field = gravity_well
+element = cosmic
+effect = damage 26 cosmic an
+effect = structure 60 radius=7

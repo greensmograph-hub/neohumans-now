@@ -130,9 +130,10 @@ struct Fx {
   Vec3 pos, to;
   float size = 1;
   Color color;
-  std::string text;
+  std::string text;             // lettering, a name, or the look of the power behind it
   UnitId unit = -1;
-  std::vector<RemovedVoxel> voxels;
+  std::vector<RemovedVoxel> voxels;  // WallBreak: an even sample of what came out
+  int count = 0;                // WallBreak: how many voxels came out
 };
 
 enum class Outcome { Playing, Won, Lost };
@@ -166,7 +167,7 @@ class Game {
   int tickCount = 0;
 
   // mission.cpp
-  void startMission();
+  void startMission(const std::vector<std::string>& heroes = {});  // unit ids; empty for the usual four
   Outcome outcome = Outcome::Playing;
   std::string objective;
   int stage = 0;

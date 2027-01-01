@@ -5,6 +5,7 @@
 #include <map>
 #include <memory>
 #include <set>
+#include "combat/data.h"
 #include "client/effects.h"
 #include "client/looks.h"
 #include "game/game.h"
@@ -19,7 +20,11 @@ class Client {
  public:
   // assets: the folder holding bodies/ and data/.
   bool init(Renderer& r, const std::string& assets, std::string& error);
-  void newBattle(uint32_t seed);
+  // heroes: unit ids to play as; empty for the usual four. They are kept for the next battle too.
+  void newBattle(uint32_t seed, const std::vector<std::string>& heroes = {});
+  // Loaded by init(). The hero creator adds finished heroes to both before a battle starts.
+  nh::combat::Database& combatData() { return combatData_; }
+  Defs& unitDefs() { return defs_; }
 
   void input(const InputState& in, float dt, int fbW, int fbH, float uiScale);   // controls.cpp
   void frame(float dt, int fbW, int fbH);                         // steps the game and draws it
@@ -37,6 +42,8 @@ class Client {
   void select(std::vector<UnitId> ids) { selected_ = std::move(ids); active_ = 0; }
 
  private:
+  nh::combat::Database combatData_;
+  std::vector<std::string> heroes_;
   // client.cpp
   void step(float dt);
   void takeFx();
