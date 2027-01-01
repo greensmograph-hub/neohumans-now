@@ -198,6 +198,7 @@ class CityBuilder {
   }
   void along(float px, float pz, float cx, float cz, float carYaw, float face) {
     const float r = rng.unit();
+    if (r > .55f && r < .66f) prop(PropType::TrashCan, px, pz, face, 1, rgb(0x5d6668));
     if (r < .22f) prop(PropType::Lamp, px, pz, face);
     else if (r < .42f) plant(rng.chance(.5f) ? PropType::Palm : PropType::Tree, px, pz, .85f, .85f);
     else if (r < .47f) prop(PropType::Hydrant, px, pz, face, 1, rgb(0xc03a2b));

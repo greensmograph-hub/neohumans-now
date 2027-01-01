@@ -41,6 +41,7 @@ bool Game::tryPower(Unit& u, const PowerDef& p, Vec3 at, UnitId target) {
     case PowerShape::Hurl: a = Act::Hurl; len = p.windup + .35f; break;
     default: break;
   }
+  if (const Object* o = held(u); o && &p == &o->swing) { a = Act::Swing; len = p.windup + .3f; }
   startAct(u, a, len * std::sqrt(std::max(u.scale.ratio, 1.f)), at);
   return true;
 }
@@ -153,6 +154,8 @@ void Game::runOrders(Unit& u) {
       else steerTo(u, at, reach(u, *p, t) * .92f);
       break;
     }
+    case Order::Grab: if (grabOrder(u, o)) finishOrder(u); break;
+    case Order::Throw: if (throwOrder(u, o)) finishOrder(u); break;
     case Order::TravelTo:
       if (u.def->travel == Travel::Run || u.def->travel == Travel::Fly) { if (steerTo(u, o.pos, .35f)) finishOrder(u); }
       else if (distXZ(u.pos, o.pos) < 2.5f) o.type = Order::Move;

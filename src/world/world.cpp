@@ -4,21 +4,22 @@
 namespace neo {
 
 static const PropDef kProps[int(PropType::Count)] = {
-    //  name      radius height mass  hp  blocks throwable blast
-    {"sedan",    1.5f, 1.45f, 1300, 90,  true,  true,  4.0f, 55},
-    {"van",      1.7f, 2.1f,  2100, 130, true,  true,  4.5f, 65},
-    {"pickup",   1.6f, 1.8f,  1800, 110, true,  true,  4.2f, 60},
-    {"tree",     .45f, 7.f,   900,  60,  true,  true,  0, 0},
-    {"pine",     .45f, 9.f,   1100, 60,  true,  true,  0, 0},
-    {"palm",     .35f, 8.f,   700,  50,  true,  true,  0, 0},
-    {"bush",     .5f,  1.f,   30,   8,   false, false, 0, 0},
-    {"lamp",     .25f, 6.f,   180,  30,  false, true,  0, 0},
-    {"hydrant",  .3f,  .9f,   120,  30,  false, true,  0, 0},
-    {"bench",    .8f,  .9f,   60,   15,  false, true,  0, 0},
-    {"dumpster", 1.1f, 1.5f,  600,  80,  true,  true,  0, 0},
-    {"mailbox",  .35f, 1.2f,  70,   20,  false, true,  0, 0},
-    {"barrel",   .4f,  1.f,   90,   12,  false, true,  3.6f, 75},
-    {"rock",     1.1f, 1.3f,  2500, 200, true,  true,  0, 0},
+    //  name      radius height mass  hp  blocks throwable blast  box  material  rooted
+    {"sedan",    1.5f, 1.45f, 1300, 90,  true,  true,  4.0f, 55, {1.9f, 1.45f, 4.5f}, "vehicle", false},
+    {"van",      1.7f, 2.1f,  2100, 130, true,  true,  4.5f, 65, {2.f, 2.1f, 4.75f}, "vehicle", false},
+    {"pickup",   1.6f, 1.8f,  1800, 110, true,  true,  4.2f, 60, {2.f, 1.75f, 5.f}, "vehicle", false},
+    {"tree",     .45f, 7.f,   900,  60,  true,  true,  0, 0, {4.f, 6.8f, 4.f}, "timber", true},
+    {"pine",     .45f, 9.f,   1100, 60,  true,  true,  0, 0, {3.f, 9.f, 3.f}, "timber", true},
+    {"palm",     .35f, 8.f,   700,  50,  true,  true,  0, 0, {3.f, 8.f, 3.f}, "timber", true},
+    {"bush",     .5f,  1.f,   30,   8,   false, false, 0, 0, {1.2f, 1.f, 1.2f}, "timber", true},
+    {"lamp",     .25f, 6.f,   180,  30,  false, true,  0, 0, {.5f, 6.f, .6f}, "steel", true},
+    {"hydrant",  .3f,  .9f,   120,  30,  false, true,  0, 0, {.6f, .9f, .6f}, "steel", true},
+    {"bench",    .8f,  .9f,   60,   15,  false, true,  0, 0, {1.7f, .9f, .7f}, "timber", false},
+    {"dumpster", 1.1f, 1.5f,  600,  80,  true,  true,  0, 0, {2.2f, 1.4f, 1.4f}, "steel", false},
+    {"mailbox",  .35f, 1.2f,  70,   20,  false, true,  0, 0, {.6f, 1.25f, .6f}, "steel", true},
+    {"barrel",   .4f,  1.f,   90,   12,  false, true,  3.6f, 75, {.75f, 1.f, .75f}, "fuel", false},
+    {"rock",     1.1f, 1.3f,  2500, 200, true,  true,  0, 0, {2.4f, 1.6f, 2.1f}, "rock", false},
+    {"trash can", .35f, 1.f,  25,   10,  false, true,  0, 0, {.65f, 1.f, .65f}, "steel", false},
 };
 const PropDef& propDef(PropType t) { return kProps[int(t)]; }
 
@@ -146,6 +147,36 @@ BlastResult World::carve(Vec3 feet, float radius, float height, float maxStrengt
   return r;
 }
 
+LoosePiece World::tearOut(IVec3 lo, IVec3 hi, bool round) {
+  lo = {std::max(lo.x, 0), std::max(lo.y, 0), std::max(lo.z, 0)};
+  hi = {std::min(hi.x, voxels.sizeX() - 1), std::min(hi.y, voxels.sizeY() - 1), std::min(hi.z, voxels.sizeZ() - 1)};
+  LoosePiece p;
+  if (lo.x > hi.x || lo.y > hi.y || lo.z > hi.z) return p;
+  const Vec3 mid = Vec3{float(lo.x + hi.x), float(lo.y + hi.y), float(lo.z + hi.z)} * .5f;
+  const Vec3 r{float(hi.x - lo.x) * .5f + .5f, float(hi.y - lo.y) * .5f + .5f, float(hi.z - lo.z) * .5f + .5f};
+  auto inside = [&](int x, int y, int z) {
+    if (!round) return true;
+    const Vec3 d{(float(x) - mid.x) / r.x, (float(y) - mid.y) / r.y, (float(z) - mid.z) / r.z};
+    return dot(d, d) < 1 - .25f * hash2f(x + y * 7, z + y * 3, seed);   // a ragged edge
+  };
+  BlastResult b;
+  b.lo = hi; b.hi = lo;
+  for (int y = lo.y; y <= hi.y; y++) for (int z = lo.z; z <= hi.z; z++) for (int x = lo.x; x <= hi.x; x++) {
+    if (!voxels.get(x, y, z) || !inside(x, y, z)) continue;
+    b.lo = {std::min(b.lo.x, x), std::min(b.lo.y, y), std::min(b.lo.z, z)};
+    b.hi = {std::max(b.hi.x, x), std::max(b.hi.y, y), std::max(b.hi.z, z)};
+    p.voxels++;
+  }
+  if (!p.voxels) return p;
+  p.origin = b.lo;
+  p.volume = Volume(b.hi.x - b.lo.x + 1, b.hi.y - b.lo.y + 1, b.hi.z - b.lo.z + 1);
+  for (int y = b.lo.y; y <= b.hi.y; y++) for (int z = b.lo.z; z <= b.hi.z; z++) for (int x = b.lo.x; x <= b.hi.x; x++)
+    if (const uint8_t m = voxels.get(x, y, z); m && inside(x, y, z)) { p.volume.set(x - b.lo.x, y - b.lo.y, z - b.lo.z, m); voxels.set(x, y, z, 0); }
+  b.removed = p.voxels;
+  afterVoxelChange(b);
+  return p;
+}
+
 std::vector<LoosePiece> World::updateStructures() {
   if (checkQueue_.empty()) return {};
   Building& b = buildings[size_t(checkQueue_.front())];
@@ -219,6 +250,14 @@ void World::killProp(size_t i) {
   if (!p.alive) return;
   p.alive = false;
   float r = propDef(p.type).radius + 1;
+  refreshNav(p.pos - Vec3{r, 0, r}, p.pos + Vec3{r, 0, r});
+}
+
+void World::addProp(Prop p) {
+  p.pos.y = floorHeight(p.pos.x, p.pos.y, p.pos.z);
+  p.alive = true;
+  props.push_back(p);
+  const float r = propDef(p.type).radius + 2;
   refreshNav(p.pos - Vec3{r, 0, r}, p.pos + Vec3{r, 0, r});
 }
 

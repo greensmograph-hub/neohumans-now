@@ -332,3 +332,23 @@ force = 85
 windup = 0.5
 color = #c0b090
 shout = RRRUMBLE!
+
+# ---- Whatever is to hand ----
+# The attacks of anyone holding something (src/game/carry.cpp). Reach, pace and force are worked
+# out from the object; its weight and material decide the damage (combat/data/materials.def).
+[power swing_object]
+rule = thrown_object
+name = Swing it
+shape = strike
+color = #ffb060
+fx = thud
+shout = WHAM!
+
+[power throw_object]
+rule = thrown_object
+name = Throw it
+shape = hurl
+windup = 0.14
+color = #d8c8a8
+fx = thud
+shout = KRUNCH!

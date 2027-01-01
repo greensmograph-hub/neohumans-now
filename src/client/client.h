@@ -40,6 +40,7 @@ class Client {
   void undercutTallest();
   void skip(float seconds);  // plays on without drawing
   void setZoom(float z) { zoom_ = wantZoom_ = z; }
+  void give(const std::vector<UnitId>& who, const Order& o) { Command c; c.units = who; c.order = o; game_->command(c); }
   void select(std::vector<UnitId> ids) { selected_ = std::move(ids); active_ = 0; }
 
  private:
@@ -51,6 +52,7 @@ class Client {
   void drawWorld(float alpha, float dt);
   void drawUnit(const Unit& u, UnitView& v, float alpha, float dt);
   void drawCape(const Unit& u, UnitView& v, const Look& l, const Mat4* bones, float dt);
+  void drawObject(const Object& o, const Mat4& at);
   void drawGroundMarks(float alpha);
   void groundRing(Vec3 c, float radius, float width, Color col);
   void demoThink();
@@ -63,6 +65,8 @@ class Client {
   void castPower(int slot, bool queue);
   UnitId unitAt(float x, float y, bool enemiesOnly) const;
   int propAt(Vec3 p) const;
+  int propUnder(float x, float y) const;   // by its picture on screen, so a tall tree can be clicked anywhere
+  void grabOrThrow(bool queue);
   bool groundAt(float x, float y, Vec3& out) const;
   void give(Order o, bool queue);
   void clampCamera();
@@ -87,7 +91,7 @@ class Client {
   Looks looks_;
   Effects fx_;
   std::map<UnitId, UnitView> views_;
-  std::map<int, ModelId> pieceModels_;
+  std::map<int, ModelId> pieceModels_, chunkModels_;   // falling masonry; lumps of map being carried or thrown
   std::vector<Popup> popups_;
 
   Camera cam_;
@@ -112,6 +116,7 @@ class Client {
   struct Ping { Vec3 pos; Color c; float age; };
   std::vector<Ping> pings_;
   UnitId hover_ = -1;
+  int hoverProp_ = -1;       // something the active hero could pick up
 
   struct Button { float x, y, w, h; std::function<void(bool)> press; };
   std::vector<Button> buttons_;

@@ -38,6 +38,51 @@ int Client::propAt(Vec3 p) const {
   return best;
 }
 
+int Client::propUnder(float x, float y) const {
+  int best = -1;
+  float bd = 1e9f;
+  const auto& props = game_->world.props;
+  for (size_t i = 0; i < props.size(); i++) {
+    const Prop& p = props[i];
+    const PropDef& d = propDef(p.type);
+    if (!p.alive || !d.throwable || distXZ(p.pos, cam_.focus) > 90) continue;
+    const Vec2 m{x, y}, a = r_->project(p.pos), b = r_->project(p.pos + (p.lean != 0 ? yawDir(p.yaw) : Vec3{0, 1, 0}) * (d.box.y * p.scale)), ab = b - a;
+    const float t = clamp01(dot(m - a, ab) / std::max(dot(ab, ab), 1.f)), wide = std::max(d.box.x, d.box.z) * .35f * p.scale * zoom_ * float(r_->stats().pixelScale);
+    const float away = length(m - (a + ab * t));
+    if (away < wide + 3 * ui_ && away - wide < bd) { bd = away - wide; best = int(i); }
+  }
+  return best;
+}
+
+// T: whoever has their hands full throws at the mouse. Otherwise the active hero, or whoever in the
+// group is strong enough, picks up what is under it: a prop, a lump of wall, or the street itself.
+void Client::grabOrThrow(bool queue) {
+  Unit* who = lead();
+  if (!who) return;
+  if (!game_->held(*who)) for (UnitId id : selected_) if (Unit* u = game_->unit(id); u && game_->held(*u)) { who = u; break; }
+  Order o;
+  Vec3 g;
+  const bool ground = groundAt(mx_, my_, g);
+  if (game_->held(*who)) {
+    o.type = Order::Throw;
+    o.target = unitAt(mx_, my_, true);
+    if (o.target < 0 && !ground) return;
+    o.pos = g;
+  } else {
+    o.type = Order::Grab;
+    o.prop = propUnder(mx_, my_);
+    if (o.prop < 0 && !ground) return;
+    o.pos = o.prop >= 0 ? game_->world.props[size_t(o.prop)].pos : g;
+    if (o.prop >= 0 && !game_->canLift(*who, game_->world.props[size_t(o.prop)]))
+      for (UnitId id : selected_) if (Unit* u = game_->unit(id); u && !game_->held(*u) && game_->canLift(*u, game_->world.props[size_t(o.prop)])) { who = u; break; }
+  }
+  Command c;
+  c.units = {who->id}; c.order = o; c.queue = queue;
+  game_->command(c);
+  const Unit* t = game_->unit(o.target);
+  pings_.push_back({t ? t->pos : o.pos, rgb(0xffe080), 0});
+}
+
 void Client::give(Order o, bool queue) {
   if (selected_.empty()) return;
   Command c;
@@ -88,6 +133,8 @@ void Client::keyDown(const InputEvent& e) {
     case Key::R: castPower(3, e.shift); break;
     case Key::A: if (e.ctrl) { selected_.clear(); for (auto& u : game_->units) if (u.team == Team::Heroes && !u.down) selected_.push_back(u.id); active_ = 0; } else mode_ = Mode::AttackMove; break;
     case Key::F: mode_ = Mode::ForceFire; break;
+    case Key::T: grabOrThrow(e.shift); break;
+    case Key::B: simple(Command::PutDown); break;
     case Key::S: simple(Command::Stop); break;
     case Key::D: simple(Command::Hold); break;
     case Key::C: {
@@ -235,6 +282,9 @@ void Client::input(const InputState& in, float dt, int fbW, int fbH, float uiSca
   }
   clampCamera();
   hover_ = unitAt(mx_, my_, true);
+  const Unit* a = lead();
+  hoverProp_ = a && hover_ < 0 && !strategic() && !game_->held(*a) ? propUnder(mx_, my_) : -1;
+  if (hoverProp_ >= 0 && !game_->canLift(*a, game_->world.props[size_t(hoverProp_)])) hoverProp_ = -1;
 }
 
 }  // namespace neo

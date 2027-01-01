@@ -24,6 +24,8 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   std::vector<std::string> errors;
   for (auto& p : pieceModels_) r_->removeModel(p.second);
   pieceModels_.clear();
+  for (auto& p : chunkModels_) r_->removeModel(p.second);
+  chunkModels_.clear();
   views_.clear();
   popups_.clear();
   fx_.clear();
@@ -139,7 +141,10 @@ void Client::takeFx() {
         const int n = green ? 26 : propDef(t).mass > 500 ? 34 : 12;
         for (int i = 0; i < n; i++) { const float a = hash2f(i, int(f.pos.x * 8)) * kTau, h = hash2f(i, int(f.pos.z * 8), 3); bits.push_back({f.pos + Vec3{std::cos(a) * .8f, .3f + h * f.size, std::sin(a) * .8f}, uint8_t(green ? (h > .35f ? (i % 2 ? mat::Leaf : mat::LeafDark) : mat::Trunk) : i % 3 ? mat::MetalDark : mat::Steel)}); }
         fx_.debris(bits, f.pos, f.to * .3f);
-        if (!green && propDef(t).mass > 500) { fx_.play("fire", f.pos + Vec3{0, .8f, 0}, 2.2f); }
+        const bool rock = std::string(propDef(t).material) == "rock";
+        if (rock) for (auto& b : bits) b.mat = mat::Rubble;
+        if (rock) fx_.play("thud", f.pos + Vec3{0, .8f, 0}, 2.2f);
+        else if (!green && propDef(t).blastRadius > 0) { fx_.play("fire", f.pos + Vec3{0, .8f, 0}, 2.2f); }
         break;
       }
       case Fx::Roar: shake_ = std::max(shake_, std::min(.1f * f.size, .9f)); fx_.ring(f.pos, f.size * 1.6f, rgb(0xffffff), .6f); break;
@@ -199,6 +204,7 @@ void Client::drawGroundMarks(float alpha) {
     }
   }
   if (const Unit* h = g.unit(hover_); h && !h->down) groundRing(h->pos, h->radius() + .5f, .1f, withAlpha(hostile(Team::Heroes, h->team) ? rgb(0xff5040) : rgb(0xffffff), .8f));
+  if (hoverProp_ >= 0 && hoverProp_ < int(w.props.size()) && w.props[size_t(hoverProp_)].alive) { const Prop& p = w.props[size_t(hoverProp_)]; groundRing(p.pos, std::max(propDef(p.type).radius, .5f) * p.scale + .5f, .12f, withAlpha(rgb(0xffe080), .7f)); }
   for (auto& p : pings_) { const float t = p.age / .45f; groundRing(p.pos, 1.3f * (1 - t) + .2f, .16f, withAlpha(p.c, 1 - t)); }
 
   // Cones of sight, cut off by walls.
@@ -255,7 +261,8 @@ void Client::drawCape(const Unit& u, UnitView& v, const Look& l, const Mat4* bon
 void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
   const Look& l = looks_.forUnit(*r_, *u.def);
   const Rig& g = *l.rig;
-  const Pose want = targetPose(u, game_->time);
+  const Object* inHand = game_->held(u);
+  const Pose want = targetPose(u, game_->time, inHand);
   if (v.fresh) v.pose = want; else blendPose(v.pose, want, dt, u.scale.ratio);
   const Mat4 root = rootTransform(u, alpha, g.baseHeight);
   Mat4 bones[kBones];
@@ -288,7 +295,8 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
     r_->model(m);
   };
   for (auto& p : g.parts) part(p);
-  for (auto& p : l.extras) part(p);
+  for (auto& p : l.extras) if (!inHand || p.bone != HandR) part(p);   // hands full
+  if (inHand) drawObject(*inHand, heldTransform(u, *inHand, transform(bones[HandL], g.joints[HandL]), transform(bones[HandR], g.joints[HandR]), u.prevYaw + wrapAngle(u.yaw - u.prevYaw) * alpha));
   if (!g.tail.empty()) {
     Mat4 at = bones[Pelvis] * makeTransform(g.joints[Pelvis] + Vec3{0, -.6f, -2.2f}, rotX(-.35f));
     for (size_t i = 0; i < g.tail.size(); i++) {
@@ -310,6 +318,21 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
     fx_.trail(u.chest() - u.vel * .02f, energy ? .34f : .28f, energy ? l.costume.accent : rgb(0xb0a898), !energy);
   }
   if (vit.burning && dt > 0 && hash2f(int(time_ * 60), u.id) < .3f) fx_.play("muzzle", u.chest(), 1, {0, 1, 0});
+}
+
+void Client::drawObject(const Object& o, const Mat4& at) {
+  ModelInstance m;
+  if (o.chunk) {
+    auto it = chunkModels_.find(o.id);
+    if (it == chunkModels_.end()) it = chunkModels_.emplace(o.id, r_->addModel(o.volume, kVoxel, {float(o.volume.nx) * .5f, 0, float(o.volume.nz) * .5f})).first;
+    m.model = it->second;
+    m.xform = at;
+  } else {
+    m.model = looks_.prop(o.type);
+    m.xform = at * makeTransform({}, {}, {o.scale, o.scale, o.scale});
+  }
+  m.tintA = o.tint; m.tintB = rgb(0xd0ccc0);
+  r_->model(m);
 }
 
 void Client::drawWorld(float alpha, float dt) {
@@ -343,8 +366,9 @@ void Client::drawWorld(float alpha, float dt) {
     ModelInstance m;
     m.model = looks_.prop(p.type);
     Quat q = rotY(p.yaw);
-    if (p.type == PropType::Tree || p.type == PropType::Palm) q = rotX(.012f * std::sin(time_ * 1.3f + p.pos.x)) * q;
-    m.xform = makeTransform(p.pos, q, {p.scale, p.scale, p.scale});
+    if (p.lean != 0) q = q * rotX(p.lean);
+    else if (p.type == PropType::Tree || p.type == PropType::Palm) q = rotX(.012f * std::sin(time_ * 1.3f + p.pos.x)) * q;
+    m.xform = makeTransform(p.pos + Vec3{0, p.lean != 0 ? std::min(d.box.x * .3f, .8f) * p.scale : 0, 0}, q, {p.scale, p.scale, p.scale});
     m.tintA = p.tint; m.tintB = rgb(0xd0ccc0);
     m.fixed = true;
     r_->model(m);
@@ -380,6 +404,17 @@ void Client::drawWorld(float alpha, float dt) {
     if (fx != "bullet") r_->light({p, 5, toVec3(b.power->color) * .9f});
     if (dt > 0 && fx == "rocket") fx_.trail(a, .22f, rgb(0xb8b2a8), true);
     if (dt > 0 && fx == "energy") fx_.trail(a, wid * .8f, b.power->color, false);
+  }
+
+  for (auto& o : game_->objects) {
+    if (o->dead || o->holder >= 0) continue;
+    drawObject(*o, thrownTransform(*o, alpha));
+    if (dt > 0 && length(o->vel) > 8) fx_.trail(lerp(o->prevPos, o->pos, alpha), std::min(.3f + o->radius * .5f, 2.f), rgb(0xa09888), true);
+  }
+  for (auto it = chunkModels_.begin(); it != chunkModels_.end();) {
+    bool there = false;
+    for (auto& o : game_->objects) there |= o->id == it->first;
+    if (there) ++it; else { r_->removeModel(it->second); it = chunkModels_.erase(it); }
   }
 
   // Falling masonry. Each piece gets a mesh of its own while it lasts.

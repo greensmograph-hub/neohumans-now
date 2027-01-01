@@ -224,6 +224,14 @@ void Client::drawHud() {
   if (Unit* a = lead()) {
     const float pw = 92 * u, ph = 25 * u, px = 6 * u;
     float py = H - 6 * u - ph * 4 - 14 * u - 3 * 3 * u;
+    if (const Object* o = g.held(*a)) {
+      char buf[96];
+      const std::string what = o->chunk ? "Lump of " + o->lump.material : propDef(o->type).name;
+      if (o->lump.tonnes < 1) std::snprintf(buf, sizeof buf, "%s, %d kg", upper(what).c_str(), int(o->lump.tonnes * 1000)); else std::snprintf(buf, sizeof buf, "%s, %.1f tonnes", upper(what).c_str(), double(o->lump.tonnes));
+      panel(px, py - 30 * u, pw * 1.25f, 25 * u, true);
+      label(px + 5 * u, py - 27 * u, buf, kInk);
+      label(px + 5 * u, py - 16 * u, "T throw  B put down  D hide behind", kDim, .75f);
+    }
     panel(px, py - 2 * u, pw * 1.25f, 14 * u);
     label(px + 5 * u, py + 1 * u, upper(a->def->name), kAmber);
     py += 15 * u;
@@ -277,9 +285,9 @@ void Client::drawHud() {
     static const char* lines[][2] = {
         {"Left click, drag", "Select. Double click for everyone"}, {"Right click", "Move or attack"}, {"Right click twice", "Leap, dash or fly there"},
         {"Q W E", "Use a power at the mouse"}, {"Tab", "Switch whose powers Q W E use"}, {"1 2 3 4", "Pick a hero. Twice to jump there"}, {"F, then click", "Smash a wall, car or street"},
-        {"A, then click", "Attack-move"}, {"Space", "Pause, and keep giving orders"}, {"Shift", "Queue orders"}, {"C", "Sneak. Flyers land"}, {"V", "Show where enemies are looking"}, {"S  D", "Stop, hold position"},
+        {"A, then click", "Attack-move"}, {"T", "Pick up what's at the mouse, then throw"}, {"B", "Put it down. D hides behind it"}, {"Space", "Pause, and keep giving orders"}, {"Shift", "Queue orders"}, {"C", "Sneak. Flyers land"}, {"V", "Show where enemies are looking"}, {"S  D", "Stop, hold position"},
         {"Scroll, M", "Zoom, from street to whole city"}, {"Arrows, edges", "Move the camera. Z X turn it"}};
-    const float w = 330 * u, h = (34 + 12 * 15) * u, px = (W - w) / 2, py = std::max((H - h) / 2, 40 * u);
+    const float w = 330 * u, h = (34 + 12 * 17) * u, px = (W - w) / 2, py = std::max((H - h) / 2, 40 * u);
     panel(px, py, w, h, true);
     label(px + 12 * u, py + 9 * u, "NEOHUMANS", kAmber);
     float ly = py + 25 * u;

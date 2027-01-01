@@ -19,7 +19,7 @@ constexpr float kCityLevel = 8.f;
 
 enum class Ground : uint8_t { Grass, DryGrass, Dirt, Sand, Rock, Asphalt, Sidewalk, LineWhite, LineYellow, Plaza, Concrete, Scorch, Count };
 
-enum class PropType : uint8_t { Sedan, Van, Pickup, Tree, Pine, Palm, Bush, Lamp, Hydrant, Bench, Dumpster, Mailbox, Barrel, Rock, Count };
+enum class PropType : uint8_t { Sedan, Van, Pickup, Tree, Pine, Palm, Bush, Lamp, Hydrant, Bench, Dumpster, Mailbox, Barrel, Rock, TrashCan, Count };
 
 struct PropDef {
   const char* name;
@@ -27,6 +27,9 @@ struct PropDef {
   bool blocks;         // stops people walking through
   bool throwable;      // strong characters can pick it up
   float blastRadius, blastForce;  // explodes when destroyed, if radius > 0
+  Vec3 box;            // width, height, length in metres, as modelled
+  const char* material;  // in combat/data/materials.def: how it hits and breaks as a weapon
+  bool rooted;         // has to be torn out of the ground first
 };
 const PropDef& propDef(PropType t);
 
@@ -38,6 +41,7 @@ struct Prop {
   float hp = 1;
   Color tint{};
   bool alive = true;
+  float lean = 0;      // radians from upright, for what has been thrown down
 };
 
 struct Building {
@@ -77,6 +81,9 @@ class World {
   // Breaks voxels and digs the ground. Does not touch props or units: the game does that.
   BlastResult blast(Vec3 centre, float radius, float force);
   BlastResult gust(Vec3 center, float radius, float force);   // breaks walls without burning or digging
+  // Takes a lump out of a building in one piece: everything in the box, or only the ellipsoid that
+  // fills it. lo and hi are inclusive voxel bounds. What was resting on it may then come down.
+  LoosePiece tearOut(IVec3 lo, IVec3 hi, bool round);
   BlastResult carve(Vec3 feet, float radius, float height, float maxStrength);
   // Checks one queued building for collapse. Call once a tick.
   std::vector<LoosePiece> updateStructures();
@@ -86,6 +93,7 @@ class World {
   void paint(Vec3 centre, float radius, Ground g, float raggedness = .35f);
   void setHeight(int ix, int iz, float h);
   void killProp(size_t index);
+  void addProp(Prop p);               // put on the ground below p.pos
   void refreshNav(Vec3 lo, Vec3 hi);
 
   const std::vector<float>& heights() const { return height_; }

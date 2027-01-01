@@ -166,6 +166,12 @@ void Looks::buildProps(Renderer& r) {
     props_[int(PropType::Barrel)] = r.addModel(v, .125f, {3, 0, 3});
   }
   {
+    Volume v(7, 9, 7);
+    v.ellipsoid({3.5f, 3.5f, 3.5f}, {3.4f, 9, 3.4f}, TintA); v.box(0, 7, 0, 6, 7, 6, MetalDark); v.box(1, 8, 1, 5, 8, 5, Steel);
+    for (int y : {2, 5}) for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) if (v.get(x, y, z)) v.set(x, y, z, MetalDark);
+    props_[int(PropType::TrashCan)] = r.addModel(v, .11f, {3.5f, 0, 3.5f});
+  }
+  {
     Volume v(16, 11, 14);
     v.ellipsoid({8, 3, 7}, {7.5f, 7, 6.5f}, Concrete, 11, .5f);
     props_[int(PropType::Rock)] = r.addModel(v, .16f, {8, 0, 7});

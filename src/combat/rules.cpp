@@ -146,6 +146,12 @@ class Rules final : public CombatRules {
   }
   void worldDamage(CombatId dst, CombatId src, float amount) override { world_.damageFromWorld(unitOf(dst), amount, nh::Element::Blunt, unitOf(src)); collect(); }
 
+  Grip grip(CombatId id, const Lump& l) const override { const nh::Grip g = world_.grip(unitOf(id), prop(l)); return {g.can, g.load, g.throwSpeed}; }
+  bool hold(CombatId id, const Lump& l) override { const bool ok = world_.hold(unitOf(id), prop(l), false); collect(); return ok; }
+  void drop(CombatId id) override { world_.drop(unitOf(id)); }
+  void lumpHits(CombatId src, CombatId dst, const Lump& l, Vec3 from, float speed, bool thrown, float strength, bool surprise) override { world_.propHits(unitOf(src), prop(l), unitOf(dst), out(from), speed, thrown, strength, surprise); collect(); }
+  void lumpLands(CombatId src, const Lump& l, Vec3 at) override { world_.propLands(unitOf(src), prop(l), out(at)); collect(); }
+
   void place(CombatId id, Vec3 pos, float yaw, bool flying, bool diving, float depth) override {
     const nh::UnitId n = bodies_[size_t(id)].unit;
     const nh::Unit* u = world_.get(n);
@@ -181,6 +187,7 @@ class Rules final : public CombatRules {
   static Vec3 in(nh::Vec3 p) { return {p.x + 128, p.z, p.y + 128}; }
   static Vec3 direction(nh::Vec3 v) { return {v.x, v.z, v.y}; }
 
+  nh::Prop prop(const Lump& l) const { return {l.tonnes, l.metres, db_.materials.find(l.material)}; }
   nh::UnitId unitOf(CombatId id) const { return id < 0 ? 0 : bodies_[size_t(id)].unit; }
   CombatId bodyOf(nh::UnitId u) const { auto i = ids_.find(u); return i == ids_.end() ? -1 : i->second; }
   const Link& link(const PowerDef& p) const { return looks_.at(p.id); }
