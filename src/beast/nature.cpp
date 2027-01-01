@@ -203,6 +203,8 @@ std::string enlistBeast(nh::Database& db, Defs& defs, std::vector<DataBlock>& lo
     looks.push_back(std::move(look));
     u.powers.push_back(put(db.powers, p));
   }
+  nh::Flags able = 0;
+  for (auto id : u.traits) able |= db.traits[id].grants;
   const nh::DefId rules = db.addUnit(std::move(u));
 
   UnitDef d;
@@ -217,6 +219,14 @@ std::string enlistBeast(nh::Database& db, Defs& defs, std::vector<DataBlock>& lo
   d.swimSpeed = n.swimSpeed; d.aquatic = n.waterOnly;
   if (n.waterOnly) { d.length = n.length; d.beam = n.beam; d.draught = .8f; }
   d.dive = n.gills || n.waterOnly ? 10.f : n.flies ? 0.f : std::clamp(b.size * .8f, 1.f, 6.f);
+  // Gifts such as leaper and super_speed bring their way of crossing the map. Only those that suit any
+  // body: lines, boards and jets want hands or a back to strap things to.
+  for (auto& [name, style] : defs.styles) {
+    if (n.waterOnly || (style.motion != Motion::Leap && style.motion != Motion::Sprint && style.motion != Motion::Teleport)) continue;
+    const nh::DefId t = db.travels.find(style.rule);
+    if (t == nh::kNone || !db.travels[t].needs || (db.travels[t].needs & able) != db.travels[t].needs) continue;
+    if (std::none_of(d.travel.begin(), d.travel.end(), [&](auto& x) { return x.rule == style.rule; })) d.travel.push_back(style);
+  }
   d.sight = n.size >= 8 ? 200.f : 30.f; d.sightAngle = b.head.eyeSide > .7f ? 4.4f : 2.4f;   // eyes at the sides see nearly all round
   defs.units[d.id] = d;
   return d.id;

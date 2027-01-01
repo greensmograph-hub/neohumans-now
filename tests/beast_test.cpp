@@ -155,3 +155,25 @@ TEST(beasts_fight_by_the_rules) {
   CHECK(hurt > 10);
   CHECK(a->checksum() == battle(3)->checksum());
 }
+TEST(leaping_beasts_cross_the_map_in_bounds) {
+  std::vector<std::string> e;
+  Defs defs = loadDefs(kData, e);
+  std::vector<DataBlock> looks = loadData(kData + "powers.txt", e);
+  auto time = [&](const char* gift) {
+    Beast b = named("wolf");
+    b.id = std::string("runner_") + gift; b.gifts = {gift};
+    const std::string unit = enlistBeast(rules(), defs, looks, b, natureOf(rules(), b, buildShape(b)));
+    auto g = std::make_unique<Game>(defs, makeRules(rules(), looks, 5, e), 5);
+    const Vec3 from{Layout::streetX[1], 0, 130}, to{Layout::streetX[1], 0, 60};
+    const UnitId id = g->spawn(unit, Team::Heroes, from);
+    Command c; c.units = {id}; c.order.pos = to;
+    g->command(c);
+    bool flew = false;
+    int t = 0;
+    for (; t < 30 * 20 && distXZ(g->unit(id)->pos, to) > 4; t++) { g->tick(); g->takeFx(); flew |= g->unit(id)->move == Move::Travel && g->unit(id)->trip.airborne; }
+    CHECK(flew == (std::string(gift) == "leaper"));
+    return t;
+  };
+  const int running = time("danger_sense"), leaping = time("leaper");
+  CHECK(running < 30 * 20 && leaping < running);
+}

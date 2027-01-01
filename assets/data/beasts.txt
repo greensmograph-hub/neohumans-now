@@ -68,7 +68,7 @@ pattern=spots
 pattern_size=0.8
 surface=fur
 gloss=0.35
-gifts = danger_sense
+gifts = danger_sense, leaper
 
 [beast tiger]
 like = panther
@@ -299,6 +299,7 @@ pattern=stripes
 pattern_strength=0.9
 surface=scales
 gloss=0.25
+gifts = leaper
 
 [beast snapper]
 name = Armored Snapper
@@ -482,7 +483,7 @@ horn=#e8e0cc
 eye=#f0c020
 pattern=saddle
 surface=fur
-gifts = healing_factor
+gifts = healing_factor, leaper
 
 [beast dragon]
 name = Ember Dragon

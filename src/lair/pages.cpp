@@ -257,7 +257,7 @@ void Lair::fightingPage(Rows& rows) {
   note(rows, "Claws, horns, tails, wings and weight already give it ways to fight. Gifts are for what no body can do.");
   heading(rows, "Gifts");
   const auto& db = client_.combatData();
-  for (const char* id : {"venom", "furnace_breath", "flash_freeze", "atomic_exhale", "static_bolt", "plague_wind", "psychic_scream", "earthshaker", "mend", "healing_factor", "hyper_regeneration", "super_strength", "dense_body", "invulnerable", "danger_sense", "burning_body", "storm_proof", "terrifying"}) {
+  for (const char* id : {"venom", "leaper", "super_speed", "teleporter", "furnace_breath", "flash_freeze", "atomic_exhale", "static_bolt", "plague_wind", "psychic_scream", "earthshaker", "mend", "healing_factor", "hyper_regeneration", "super_strength", "dense_body", "invulnerable", "danger_sense", "burning_body", "storm_proof", "terrifying"}) {
     const std::string g = id;
     const auto t = db.traits.find(g), p = db.powers.find(g);
     const bool trait = t != nh::combat::kNone, power = p != nh::combat::kNone;
