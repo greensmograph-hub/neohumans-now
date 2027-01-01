@@ -3,6 +3,12 @@
 `claude/project-thread-81s6oi` combines the work of three agents. Work lands on their own branches; this one only
 collects it. The source branches are never changed from here.
 
+An agent may also merge its own work straight into this branch. Then:
+
+- Pull first, merge rather than rebase, and never force-push: others push here too.
+- Follow [CLAUDE.md](../CLAUDE.md), above all no outside libraries, and operating-system calls only in `src/platform`.
+- Run the tests, and update your row in the table below.
+
 | Branch | Taken up to | What came in | What was left out |
 |---|---|---|---|
 | `claude/project-thread-68oy9e` | 82c07af | Everything | Nothing |
