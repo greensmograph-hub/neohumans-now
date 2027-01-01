@@ -59,8 +59,9 @@ class Stage {
       if (b.type == "look") items.push_back({"powers", b.id});
       else if (b.type == "effect") {
         const bool world = b.where.find("world") != std::string::npos;
+        const bool once = b.id.ends_with("_start") || b.id.ends_with("_end");
         if (world && starts("field_")) items.push_back({"ground", b.id});
-        else if (starts("status_")) items.push_back({"status", b.id});
+        else if (starts("status_") || (starts("travel_") && !once) || b.id == "event_lock_on") items.push_back({"status", b.id});
         else if (starts("scene_")) items.push_back({"weather", b.id});
         else if (!starts("p_") && b.where.find("powers") == std::string::npos) items.push_back({"other", b.id});
       }
