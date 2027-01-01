@@ -71,6 +71,8 @@ class World {
   Ground groundType(float x, float z) const;
   float waterDepth(float x, float z) const { return water.depth(x, z); }        // as it is now, waves and floods included
   float waterSurface(float x, float z) const { return water.surface(x, z); }    // the ground where it is dry
+  // The ground, or the top of the water where there is any. Unlike waterSurface it never counts a building.
+  float openHeight(float x, float z) const { return waterDepth(x, z) > .02f ? std::max(groundHeight(x, z), waterSurface(x, z)) : groundHeight(x, z); }
   // The surface something standing at height y rests on: ground, floor, rubble or roof.
   float floorHeight(float x, float y, float z, float stepUp = .55f) const;
   // True if neither terrain nor voxels are between a and b.

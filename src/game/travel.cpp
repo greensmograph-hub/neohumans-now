@@ -114,7 +114,7 @@ void Game::moveTravel(Unit& u) {
 }
 
 // ---------------------------------------------------------------- finding the way
-float Game::topAt(Vec3 p) const { return std::max({world.groundHeight(p.x, p.z), world.voxels.topBelow(p.x, 63, p.z), world.waterSurface(p.x, p.z)}); }
+float Game::topAt(Vec3 p) const { return std::max({world.groundHeight(p.x, p.z), world.voxels.topBelow(p.x, 63, p.z), world.openHeight(p.x, p.z)}); }
 
 bool Game::roofed(const Unit& u, Vec3 p) const { return world.voxels.topBelow(p.x, 63, p.z) > p.y + u.height; }
 
@@ -577,7 +577,7 @@ void Game::travelSurf(Unit& u, const TravelStyle& s) {
   const float want = std::min(top * std::max(.4f, std::cos(off)), t.ending ? 0.f : std::sqrt(1.4f * accel * left) + 2);
   t.speed = approach(t.speed, want, accel * (want < t.speed ? 1.4f : 1.f) * kTick);
   // The crest lifts over whatever is coming.
-  float crest = std::max(world.floorHeight(u.pos.x, u.pos.y, u.pos.z, u.scale.stepUp), world.waterSurface(u.pos.x, u.pos.z));
+  float crest = std::max(world.floorHeight(u.pos.x, u.pos.y, u.pos.z, u.scale.stepUp), world.openHeight(u.pos.x, u.pos.z));
   const Vec3 on = yawDir(t.heading);
   for (float k : {.15f, .35f, .6f, .9f, 1.2f}) if (const float x = t.speed * k; x < left + 1) crest = std::max(crest, topAt(u.pos + on * x));
   const float ride = s.height * u.scale.span * clamp01(.25f + left / (12 * u.scale.span)), up = crest + ride - u.pos.y;
@@ -615,7 +615,7 @@ void Game::travelTeleport(Unit& u, const TravelStyle& s) {
   const Vec3 was = u.chest();
   u.pos = u.prevPos = at;   // not a movement: nothing in between notices, and no wind blows
   u.yaw = u.prevYaw = t.heading = dirYaw(dir);
-  emit({Fx::Lightning, was, u.chest(), .5f, s.color, "", u.id});
+  if (s.start == "lightning") emit({Fx::Lightning, was, u.chest(), .5f, s.color, "", u.id});
   emit({Fx::Show, u.chest(), {}, u.scale.ratio, s.color, s.land, u.id});
   emit({Fx::Ring, u.pos, {}, 2.4f * u.scale.ratio, s.color});
   // The air it lands in has to go somewhere, and so do the walls.
@@ -694,7 +694,7 @@ void Game::travelJet(Unit& u, const TravelStyle& s) {
   const Vitals& v = vitals(u);
   const float top = s.speed * u.scale.pace * std::clamp(std::min(v.speed, std::max(v.flySpeed, v.speed)), .25f, 1.f), push = s.accel * u.scale.pace;
   const float left = std::max(0.f, distXZ(u.pos, t.goal) - t.closeEnough), fuel = s.rule.empty() ? 1 : rules->fuel(u.combat);
-  const float floor = std::max(world.floorHeight(u.pos.x, u.pos.y, u.pos.z), world.waterSurface(u.pos.x, u.pos.z)), above = u.pos.y - floor;
+  const float floor = std::max(world.floorHeight(u.pos.x, u.pos.y, u.pos.z), world.openHeight(u.pos.x, u.pos.z)), above = u.pos.y - floor;
   if (t.phase == Trip::Ready) {
     t.thrust = clamp01(t.phaseTime / .12f);   // light them, then go
     u.vel *= .8f;

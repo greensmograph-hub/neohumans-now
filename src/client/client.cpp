@@ -184,7 +184,7 @@ void Client::groundRing(Vec3 c, float radius, float width, Color col) {
   const World& w = game_->world;
   const int n = std::clamp(int(radius * 8), 18, 56);
   std::vector<Vertex3> v;
-  auto at = [&](float a, float q) { Vec3 p = c + yawDir(a) * q; p.y = std::max({w.groundHeight(p.x, p.z), w.waterSurface(p.x, p.z), c.y}) + .08f; return p; };
+  auto at = [&](float a, float q) { Vec3 p = c + yawDir(a) * q; p.y = std::max(w.openHeight(p.x, p.z), c.y) + .08f; return p; };
   for (int i = 0; i < n; i++) {
     const float a = kTau * float(i) / float(n), b = kTau * float(i + 1) / float(n);
     Vec3 p0 = at(a, radius - width), p1 = at(b, radius - width), q0 = at(a, radius), q1 = at(b, radius);
@@ -201,7 +201,7 @@ void Client::drawGroundMarks(float alpha) {
     if (!u) continue;
     Vec3 p = lerp(u->prevPos, u->pos, alpha);
     if (u->move == Move::Air || u->move == Move::Leap || u->move == Move::Travel) {  // show the spot below a flyer
-      const float floor = std::max(w.floorHeight(p.x, p.y, p.z), w.waterSurface(p.x, p.z));
+      const float floor = std::max(w.floorHeight(p.x, p.y, p.z), w.openHeight(p.x, p.z));
       std::vector<Vertex3> stalk;
       const Color c = withAlpha(rgb(0xffe080), .35f);
       const Vec3 s = cam_.right * .05f, a{p.x, floor, p.z};
@@ -223,7 +223,7 @@ void Client::drawGroundMarks(float alpha) {
       std::vector<Vertex3> v;
       for (int i = 0; i < n; i++) {
         Vec3 a = lerp(from, to, float(i) / float(n)), b = lerp(from, to, (float(i) + .5f) / float(n));
-        a.y = w.waterSurface(a.x, a.z) + .1f; b.y = w.waterSurface(b.x, b.z) + .1f;
+        a.y = w.openHeight(a.x, a.z) + .1f; b.y = w.openHeight(b.x, b.z) + .1f;
         v.insert(v.end(), {{a - s, c}, {a + s, c}, {b + s, c}, {a - s, c}, {b + s, c}, {b - s, c}});
       }
       r_->overlay(v.data(), int(v.size()));

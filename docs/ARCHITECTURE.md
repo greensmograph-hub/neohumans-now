@@ -39,6 +39,8 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 
 **A way of moving** (vehicles, submarines, burrowing): a value in `enum class Move`, one function in `game/movement.cpp`, and a case in `moveUnit`. `steerTo` sends a unit somewhere whatever its mode. Flying and swimming already carry momentum, and are the ones to copy.
 
+**A way of crossing the city** (swinging, leaping, free running, surfing, teleporting, super speed, jets): a `[style id]` block in `assets/data/travel.txt`, then `travel = id` on a unit. List several and it uses the first that works where it stands. A plain move order is enough to set it off when there is far to go. Speeds are for a person; `span` and `pace` in `scale.h` stretch them to any size. A new kind of motion is a value in `Motion` (`game/travel.h`), one function in `game/travel.cpp` that moves the unit for a tick, and a pose in `client/travel_look.cpp`. Breaking things is not its business: `wake.cpp` does that from size and speed. Watch one with `neohumans --team guywire --tour 0`.
+
 **A boat, submarine or sea creature:** a `[unit]` with water keys (`hull`, `aquatic`, `length`, `beam`, `draught`, `dive`, `swim_*`, `spine`; see `game/defs.h`) and a model in `client/sea.cpp`. `gunboat`, `brass_pike` and `mother_eel` are the ones to copy.
 
 **A gun, missile or thrown weapon:** a `[weapon]` in `combat/data` or `battle.def`. Its flight keys (burst_gap, homing, curve, fuse, gravity, pierce, bounces, returns, indirect) are flown by `game/flight.cpp`, which needs no change; ranges are halved to fit the city.
