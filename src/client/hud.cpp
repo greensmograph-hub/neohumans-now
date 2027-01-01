@@ -272,6 +272,18 @@ void Client::drawHud() {
   const float ms = 104 * u;
   drawMinimap(W - ms - 9 * u, H - ms - 9 * u, ms);
   { const std::string t = "H help  M map  Space pause"; label(W - 6 * u - Renderer::textWidth(t, std::max(1.f, std::round(u * .75f))), H - ms - 23 * u, t, kInk, .75f); }
+  // The game speed, over the map: press - or +, or the comma and full stop keys.
+  {
+    const float bw = 15 * u, bh = 13 * u, y = H - ms - 39 * u, minus = W - ms - 9 * u, plus = W - 9 * u - bw;
+    for (int side = 0; side < 2; side++) {
+      const float x = side ? plus : minus;
+      panel(x, y, bw, bh);
+      label(x + 5 * u, y + 3 * u, side ? "+" : "-", kAmber);
+      buttons_.push_back({x, y, bw, bh, [this, side](bool) { changeSpeed(side ? .1f : -.1f); }});
+    }
+    const std::string t = "Speed " + std::to_string(int(std::lround(speed_ * 100))) + "%";
+    label((minus + bw + plus) / 2 - Renderer::textWidth(t, std::max(1.f, std::round(u))) / 2, y + 3 * u, t, speed_ == 1 ? kInk : kAmber);
+  }
 
   if (mode_ != Mode::Normal) { const char* s = mode_ == Mode::AttackMove ? "ATTACK-MOVE" : "SMASH"; label(mx_ + 10 * u, my_ + 8 * u, s, rgb(0xff8060)); }
   if (mode_ != Mode::Normal || hover_ >= 0) { const Color c = rgb(0xff6048); const float r = 7 * u; r_->line({mx_ - r, my_}, {mx_ - r * .4f, my_}, u, c); r_->line({mx_ + r * .4f, my_}, {mx_ + r, my_}, u, c); r_->line({mx_, my_ - r}, {mx_, my_ - r * .4f}, u, c); r_->line({mx_, my_ + r * .4f}, {mx_, my_ + r}, u, c); }
@@ -300,8 +312,8 @@ void Client::drawHud() {
         {"Left click, drag", "Select. Double click for everyone"}, {"Right click", "Move or attack"}, {"Right click twice", "Cross town in style"},
         {"Q W E", "Use a power at the mouse"}, {"Tab", "Switch whose powers Q W E use"}, {"1 2 3 4", "Pick a hero. Twice to jump there"}, {"F, then click", "Smash a wall, car or street"},
         {"A, then click", "Attack-move"}, {"T", "Pick up what's at the mouse, then throw"}, {"B", "Put it down. D hides behind it"}, {"Space", "Pause, and keep giving orders"}, {"Shift", "Queue orders"}, {"C", "Sneak, land or dive"}, {"V", "Show where enemies are looking"}, {"S  D", "Stop, hold position"},
-        {"Scroll, M", "Zoom, from street to whole city"}, {"Arrows, edges", "Move the camera. Z X turn it"}, {"[ ]  U", "Volume, mute sound"}, {"F2", "Menu: heroes, battles, speed test"}, {"F4  P", "Picture quality, frame rate"}};
-    const float w = 330 * u, h = (34 + 12 * 20) * u, px = (W - w) / 2, py = std::max((H - h) / 2, 40 * u);
+        {"Scroll, M", "Zoom, from street to whole city"}, {"Arrows, edges", "Move the camera. Z X turn it"}, {"[ ]  U", "Volume, mute sound"}, {"F2", "Menu: heroes, battles, speed test"}, {"F4  P", "Picture quality, frame rate"}, {",  .", "Game slower, faster"}};
+    const float w = 330 * u, h = (34 + 12 * 21) * u, px = (W - w) / 2, py = std::max((H - h) / 2, 40 * u);
     panel(px, py, w, h, true);
     label(px + 12 * u, py + 9 * u, "NEOHUMANS", kAmber);
     float ly = py + 25 * u;

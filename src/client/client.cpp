@@ -162,7 +162,7 @@ void Client::frame(float dt, int fbW, int fbH) {
   takeFx();
   updateAmbient(dt);
   const double t1 = timeSeconds();
-  drawWorld(paused ? 1.f : clamp01(accumulator_ / kTick), paused ? 0 : dt);
+  drawWorld(paused ? 1.f : clamp01(accumulator_ / kTick), paused ? 0 : dt * speed_);   // effects and poses keep the battle's pace
   if (showHud) drawHud();
   r_->flushUi();
   const double t2 = timeSeconds();
@@ -177,12 +177,17 @@ void Client::step(float dt) {
   breath_ = std::min(breath_ + dt * .05f, .12f);
   float scale = 1;
   if (hitStop_ > 0) { hitStop_ -= dt; scale = .12f; }
-  accumulator_ += dt * scale;
+  accumulator_ += dt * scale * speed_;
   int n = 0;
   while (accumulator_ >= kTick && n < 4) { if (tour_) tourThink(); else if (demo_) demoThink(); game_->tick(); accumulator_ -= kTick; n++; }
   if (n == 4) accumulator_ = 0;  // too slow to keep up: run slower rather than spiral
   selected_.erase(std::remove_if(selected_.begin(), selected_.end(), [&](UnitId id) { const Unit* u = game_->unit(id); return !u || u->down; }), selected_.end());
   if (active_ >= int(selected_.size())) active_ = 0;
+}
+
+void Client::changeSpeed(float by) {
+  setSpeed(speed_ + by);
+  message("GAME SPEED " + std::to_string(int(std::lround(speed_ * 100))) + "%");
 }
 
 // An empty street with one of each way of holding things, for looking at poses.
@@ -629,7 +634,7 @@ void Client::drawWorld(float alpha, float dt) {
   syncWater();
 
   // Camera.
-  const float k = 1 - std::exp(-dt * 16), real = dt > 0 ? k : .25f;
+  const float k = 1 - std::exp(-dt / speed_ * 16), real = dt > 0 ? k : .25f;
   zoom_ = lerp(zoom_, wantZoom_, real);
   const Unit* star = tour_ ? game_->unit(follow_) : nullptr;
   if (star) wantFocus_ = lerp(star->prevPos, star->pos, alpha) + Vec3{0, star->height * .5f, 0};

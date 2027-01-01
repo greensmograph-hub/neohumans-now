@@ -181,6 +181,7 @@ int main(int argc, char** argv) {
       for (auto& b : std::filesystem::exists(settingsFile()) ? loadData(settingsFile().string(), ignored) : std::vector<DataBlock>{}) if (b.type == "settings") {
         if (const int q = qualityNamed(b.str("quality")); q >= 0) level = q;
         automatic = b.flag("automatic", true);
+        client.setSpeed(b.num("speed", 1));
       }
     }
     if (!quality.empty()) { automatic = quality == "auto"; if (!automatic) level = qualityNamed(quality); }
@@ -315,7 +316,7 @@ int main(int argc, char** argv) {
     std::printf("%d frames, %.1f ms average, %.1f ms worst; sim %.2f ms, draw %.2f ms; last frame %d draws, %dk triangles; checksum %016llx\n", frames, total / frames * 1000, simMax * 1000, double(client.tickMs), double(client.drawMs), s.draws,
                 s.triangles / 1000, static_cast<unsigned long long>(client.hasBattle() ? client.game().checksum() : 0));
   }
-  if (!scripted) writeText(settingsFile(), "[settings picture]\nquality = " + qualityName(client.quality()) + "\nautomatic = " + (client.autoQuality() ? "true" : "false") + "\n");
+  if (!scripted) writeText(settingsFile(), "[settings picture]\nquality = " + qualityName(client.quality()) + "\nautomatic = " + (client.autoQuality() ? "true" : "false") + "\nspeed = " + std::to_string(client.speed()) + "\n");
   if (raw) std::fclose(raw);
   renderer.reset();
   return 0;
