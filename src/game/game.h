@@ -25,7 +25,7 @@ enum class Team : uint8_t { Heroes, Villains, Monsters, Civilians };
 inline bool hostile(Team a, Team b) { return a != b && a != Team::Civilians && b != Team::Civilians; }
 
 struct Order {
-  enum Type { Move, AttackMove, Attack, AttackGround, UsePower, TravelTo, Patrol } type = Move;
+  enum Type { Move, AttackMove, Attack, AttackGround, UsePower, TravelTo, Patrol, Grab, Throw } type = Move;
   Vec3 pos;
   UnitId target = -1;
   int prop = -1;
@@ -33,7 +33,7 @@ struct Order {
 };
 
 struct Command {
-  enum Type { Give, Stop, Hold, Crouch, Land } type = Give;
+  enum Type { Give, Stop, Hold, Crouch, Land, PutDown } type = Give;
   std::vector<UnitId> units;
   Order order;
   bool queue = false;  // add after the current orders
@@ -43,7 +43,7 @@ struct Command {
 // How the body is moving right now. Each mode has one function in movement.cpp.
 enum class Move : uint8_t { Ground, Air, Water, Thrown, Leap, Dash, Travel };   // Travel: see travel.h
 // What the body is doing, for the animation.
-enum class Act : uint8_t { None, Strike, Shoot, Beam, Cast, Slam, Hurl, GetUp };
+enum class Act : uint8_t { None, Strike, Shoot, Beam, Cast, Slam, Hurl, GetUp, Lift, Swing };
 enum class Alert : uint8_t { Calm, Curious, Fighting };
 
 struct Unit {
@@ -71,6 +71,8 @@ struct Unit {
 
   float stridePhase = 0;        // in paces
   UnitId carrier = -1;
+  int holding = -1;             // id of an Object in both hands
+  float nextGrab = 0;           // when an enemy next looks round for something to throw
 
   std::deque<Order> orders;
   std::vector<Vec3> path;
@@ -157,6 +159,37 @@ struct FallingPiece {
   UnitId cause = -1;
 };
 
+// Something somebody is holding or has thrown: a car, a tree, half a house. See carry.cpp.
+struct Object {
+  int id = 0;
+  bool chunk = false;           // a piece of the map, with its own blocks, rather than a prop
+  PropType type{};
+  Volume volume;
+  float scale = 1;
+  Color tint{};
+  Lump lump;                    // weight, length and material, for the rules
+  Vec3 box;                     // width, height, length in metres
+  float hp = 1, radius = .5f;   // radius: how wide a hole it makes
+  bool club = false;            // long and thin: held by one end and swung like a bat
+  PowerDef swing, hurl;         // the holder's attacks with it
+  // Held.
+  UnitId holder = -1;
+  float since = 0;              // seconds since it was picked up
+  Vec3 from;                    // where it was then
+  float fromYaw = 0, fromLean = 0;
+  // In flight.
+  const PowerDef* power = nullptr;   // thrown by a power with its own damage, such as Car Toss
+  UnitId owner = -1;
+  Team team{};
+  bool gentle = false;          // put down, not thrown
+  Vec3 pos, prevPos, vel;
+  float yaw = 0, tumble = 0, prevTumble = 0, spin = 0, life = 6;
+  std::vector<UnitId> hit;
+  bool dead = false;
+};
+// What a shot would strike before reaching someone: a raised object, or a prop on the ground.
+struct Cover { Object* object = nullptr; int prop = -1; Vec3 at; explicit operator bool() const { return object || prop >= 0; } };
+
 struct Storm { const PowerDef* power = nullptr; Vec3 pos; UnitId owner = -1; int left = 0; float next = 0; };
 
 // Things that happened, for the client to show and sound out. The simulation never reads these.
@@ -198,6 +231,7 @@ class Game {
   std::vector<Projectile> projectiles;
   std::vector<FallingPiece> falling;
   std::vector<Storm> storms;
+  std::vector<std::unique_ptr<Object>> objects;   // held or in flight
   std::vector<Volley> volleys;
   Rng rng;
   float time = 0;
@@ -213,11 +247,17 @@ class Game {
   float stageTime = 0;
 
   // physics.cpp
-  struct BlastOptions { const PowerDef* power = nullptr; UnitId source = -1; Team team = Team::Villains; bool hurtsAll = false; float damage = 0; float strength = 1; };
+  struct BlastOptions { const PowerDef* power = nullptr; UnitId source = -1; Team team = Team::Villains; bool hurtsAll = false; float damage = 0; float strength = 1; const Object* with = nullptr; };
   void explode(Vec3 pos, float radius, float force, const BlastOptions& o);
   void launch(Unit& u, Vec3 velocity);
   void noise(Vec3 pos, float radius, UnitId by);
   bool underWater(const Unit& u) const;   // all of it: hard to see, and out of reach of most shots
+
+  // carry.cpp
+  Object* held(const Unit& u) const;
+  bool canLift(const Unit& u, const Prop& p) const;
+  int nearestLiftable(const Unit& u, float range, float minTonnes = 0) const;   // index of a prop, or -1
+  float throwRange(const Object& o) const;
 
  private:
   friend struct TestAccess;
@@ -283,7 +323,7 @@ class Game {
 
   // powers.cpp
   void releasePower(Unit& u);
-  void hitUnit(Unit* source, Unit& target, const PowerDef& p, Vec3 from, float strength);
+  void hitUnit(Unit* source, Unit& target, const PowerDef& p, Vec3 from, float strength, const Object* with = nullptr);
   void startAct(Unit& u, Act a, float length, Vec3 at);
   void applyCombatEvents();
   void tellRules();             // where everyone is, and back what state they are in
@@ -306,6 +346,25 @@ class Game {
   bool topple(FallingPiece& f);              // true when it is all down
   void crumble(FallingPiece& f);
 
+  // carry.cpp
+  bool grabProp(Unit& u, size_t i);
+  bool grabWall(Unit& u, Vec3 at);               // a lump of a building or, if it is within reach and strength, its whole top
+  bool grabStreet(Unit& u);
+  Object& take(Unit& u, std::unique_ptr<Object> o);
+  bool grabOrder(Unit& u, Order& o);             // true when finished
+  bool throwOrder(Unit& u, Order& o);
+  void letGo(Unit& u);
+  void hurl(Unit& u, const PowerDef& p, Vec3 at);
+  void swing(Unit& u, const PowerDef& p, Unit* target, Vec3 at);
+  void smash(Vec3 at, float radius, float force, UnitId by);
+  void tickObjects();
+  void flyObject(Object& o);
+  void land(Object& o);
+  void wear(Object& o, float amount, UnitId by);
+  Cover coverFor(Vec3 from, const Unit& target) const;
+  void wearCover(const Cover& c, float force, UnitId by);
+  bool useSurroundings(Unit& u, Unit& target);   // enemies reach for cars and walls too
+
   // wake.cpp
   void disturb(Unit& u);        // wind, water, broken glass and torn streets behind anything big or fast
 
@@ -320,7 +379,7 @@ class Game {
   std::map<std::string, UnitDef> summoned_;   // creatures the rules call up that units.txt does not describe
   std::vector<Fx> fx_;
   std::vector<int> cellHead_, cellNext_;
-  int nextPiece_ = 1;
+  int nextPiece_ = 1, nextObject_ = 1;
   int pathsThisTick_ = 0, wakesThisTick_ = 0;
   std::vector<std::pair<size_t, UnitId>> propQueue_;
 };

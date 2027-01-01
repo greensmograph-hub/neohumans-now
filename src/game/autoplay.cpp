@@ -17,6 +17,11 @@ bool autoplay(Game& g, float& next) {
     c.order.target = best->id;
     c.order.pos = best->pos;
     c.order.type = Order::Attack;
+    // Strong ones use what the street offers.
+    const int lift = g.held(u) || g.time < u.nextGrab || bd < 9 ? -1 : g.nearestLiftable(u, 3.5f + u.radius(), .5f);
+    if (!u.orders.empty() && u.orders.front().type == Order::Grab) continue;
+    if (lift >= 0) { u.nextGrab = g.time + 25; c.order.type = Order::Grab; c.order.prop = lift; c.order.target = -1; c.order.pos = g.world.props[size_t(lift)].pos; g.command(c); continue; }
+    if (const Object* o = g.held(u); o && bd > 3 && bd < g.throwRange(*o)) { c.order.type = Order::Throw; g.command(c); continue; }
     for (int s = 0; s < kPowerSlots; s++) {
       const PowerDef* p = g.slotPower(u, s);
       if (!p || !g.rules->canUse(u.combat, *p) || bd > p->range + 2 || (p->shape == PowerShape::Ward && g.vitals(u).health > g.vitals(u).maxHealth * .7f)) continue;

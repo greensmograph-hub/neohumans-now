@@ -75,6 +75,14 @@ struct Vitals {
   bool down = false, stunned = false, shielded = false, burning = false, fleeing = false;
 };
 
+// Something picked up, as the rules see it. material is in combat/data/materials.def.
+struct Lump { float tonnes = 0, metres = 1; std::string material = "rock"; };
+struct Grip {
+  bool can = false;
+  float load = 0;          // share of the most they can lift
+  float throwSpeed = 0;    // metres a second
+};
+
 struct CombatEvent {
   enum Type { Damage, Heal, Status, Down, Revived, Knockback, Miss, Fall, Summoned, Message, Reaction, Cue, TravelCut } type;
   CombatId target = -1, source = -1;
@@ -124,6 +132,14 @@ class CombatRules {
   // Harm from the world itself: a falling building, a car blast, a fall.
   virtual void worldDamage(CombatId target, CombatId source, float amount) = 0;
 
+  // Picking things up. Holding something slows the holder through Vitals::speed. What a held object
+  // stops and how it wears is the engine's business (game/carry.cpp).
+  virtual Grip grip(CombatId id, const Lump& l) const = 0;
+  virtual bool hold(CombatId id, const Lump& l) = 0;
+  virtual void drop(CombatId id) = 0;
+  // One contact with something swung (or thrown, at speed).
+  virtual void lumpHits(CombatId source, CombatId target, const Lump& l, Vec3 from, float speed, bool thrown, float strength, bool surprise) = 0;
+  virtual void lumpLands(CombatId source, const Lump& l, Vec3 at) = 0;  // once, where it breaks: burning petrol and so on
   // Ways of getting about: [travel] in the rules' data. Once per journey; a TravelCut event means a
   // blow, a hold, exhaustion or an empty tank ended it.
   virtual bool startTravel(CombatId id, const std::string& travel) = 0;

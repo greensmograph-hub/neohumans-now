@@ -40,6 +40,7 @@ static const char* kUsage =
     "  --shot F:PATH     save frame F as a PNG (repeatable)\n"
     "  --raw N:PATH      write every Nth frame as raw rgb24 video\n"
     "  --undercut         cut the legs off the tallest building first\n"
+    "  --lift            heroes, a mecha and a kaiju hold something up, to look at\n"
     "  --zoom Z --focus X,Z --yaw DEG --no-hud\n"
     "  --hero ID         the saved hero to show in the creator, or to fight with\n"
     "  --random N        a random hero instead, always the same for one N\n"
@@ -54,7 +55,7 @@ int main(int argc, char** argv) {
   uint32_t seed = 7;
   MapSpec map;
   int w = 1280, h = 720, frames = 0;
-  bool harbour = false, demo = false, perf = false, hud = true, undercut = false;
+  bool lift = false, harbour = false, demo = false, perf = false, hud = true, undercut = false;
   float skip = 0, zoom = 0, fx = -1, fz = -1, yaw = 1e9f;
   int tour = -1;
   std::vector<std::string> team;
@@ -84,6 +85,7 @@ int main(int argc, char** argv) {
     else if (a == "--map") { const std::string n = next(); if (!biomeFromName(n, map.biome)) { std::fprintf(stderr, "no such map: %s\n", n.c_str()); return 2; } }
     else if (a == "--city-edge") map.cityEdge = true;
     else if (a == "--perf") perf = true;
+    else if (a == "--lift") lift = true;
     else if (a == "--battle") battle = true;
     else if (a == "--creator") { creating = true; page = next(); }
     else if (a == "--lair") { lurking = true; page = next(); }
@@ -164,7 +166,7 @@ int main(int argc, char** argv) {
   client.showHud = hud;
   client.setDemo(demo);
   if (scripted || demo) client.showHelp = false;
-  if (screen == Screen::Battle) { if (undercut) client.undercutTallest(); client.skip(skip); }
+  if (screen == Screen::Battle) { if (undercut) client.undercutTallest(); if (lift) client.stageLifting(); client.skip(skip); }
   if (zoom > 0) client.setZoom(zoom);
   if (fx >= 0) client.focusOn({fx, screen == Screen::Battle ? client.focusHeight(fx, fz) : kCityLevel, fz});
   if (yaw < 1e8f) { client.setYaw(yaw); creator.turn(yaw); lair.turn(yaw); }

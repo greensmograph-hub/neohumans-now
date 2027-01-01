@@ -13,6 +13,9 @@ Then press INTO BATTLE. Press F2 in a battle to come back to the menu.
 Creatures, at the top right, is where you make animals and monsters. You can
 fight them or play as them.
 
+Press T to pick up what is at the mouse, a car or a tree say, and T again to
+throw it.
+
 Press H in a battle for the controls.
 Press P to see the frame rate.
 

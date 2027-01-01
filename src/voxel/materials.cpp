@@ -70,4 +70,17 @@ static const Material kTable[mat::Count] = {
     {"cyan_glow", rgb(0x60e0ff), P::Glow, 20, mat::Char},
 };
 const Material& material(uint8_t id) { return kTable[id < mat::Count ? id : 0]; }
+float voxelKg(uint8_t id) {
+  if (!id) return 0;
+  switch (material(id).pattern) {
+    case P::Brick: case P::Tiles: return 15;
+    case P::Concrete: return 18;
+    case P::Planks: case P::Shingles: return 5;
+    case P::Metal: return 28;
+    case P::Foliage: return 1;
+    case P::Glass: case P::Glow: return 5;
+    case P::Plain: return 8;
+  }
+  return 8;
+}
 }  // namespace neo

@@ -133,12 +133,92 @@ void act(Pose& p, const Unit& u) {
       break;
     }
     case Act::GetUp: p.offset.y -= .6f * (1 - t); p.r[Spine] = rotX(1.0f * (1 - t)); p.r[ThighL] = rotX(-1.6f * (1 - t)); p.r[ShinL] = rotX(2.0f * (1 - t)); p.r[ShinR] = rotX(1.6f * (1 - t)); break;
+    case Act::Lift: {   // down for it, then up with a heave
+      const float up = smoothstep(.25f, .8f, t);
+      p.r[Spine] = rotX(lerp(1.0f, -.15f, up));
+      p.r[ArmR] = rotZ(-.2f) * rotX(lerp(-.9f, -2.9f, up)); p.r[ArmL] = rotZ(.2f) * rotX(lerp(-.9f, -2.9f, up));
+      p.r[ThighL] = rotX(lerp(-1.3f, -.2f, up)); p.r[ThighR] = rotX(lerp(-1.1f, .1f, up)); p.r[ShinL] = rotX(lerp(1.6f, .25f, up)); p.r[ShinR] = rotX(lerp(1.5f, .15f, up));
+      p.offset.y -= .35f * (1 - up);
+      break;
+    }
+    case Act::Swing: {  // both hands, from behind one shoulder to past the other
+      p.r[Spine] = rotY(lerp(-.9f, 1.0f, hit) * back) * rotX(.15f + .2f * hit);
+      p.r[ArmR] = rotY(lerp(-.7f, .5f, hit)) * rotX(lerp(-2.0f, -1.35f, hit)); p.r[ArmL] = rotY(lerp(-.9f, .3f, hit)) * rotX(lerp(-1.8f, -1.35f, hit));
+      p.r[ForearmL] = p.r[ForearmR] = rotX(-.5f * wind - .1f);
+      p.r[ThighL] = rotX(-.6f); p.r[ThighR] = rotX(.45f); p.r[ShinL] = rotX(.5f); p.r[ShinR] = rotX(.25f);
+      break;
+    }
     case Act::None: break;
+  }
+}
+
+// Arms only, so that legs go on walking, flying or leaping underneath.
+void carry(Pose& p, const Unit& u, const Object& o) {
+  if (u.held && !o.club) {        // braced behind it
+    p.r[Spine] = rotX(.3f); p.r[Head] = rotX(-.15f);
+    p.r[ArmR] = rotZ(-.25f) * rotX(-1.35f); p.r[ArmL] = rotZ(.25f) * rotX(-1.35f);
+    p.r[ForearmL] = p.r[ForearmR] = rotX(-.35f);
+    if (length(xz(u.vel)) < .4f) { p.r[ThighL] = rotX(-.8f); p.r[ShinL] = rotX(.9f); p.r[ThighR] = rotX(.5f); p.r[ShinR] = rotX(.3f); p.offset.y = -.1f; }
+  } else if (o.club) {            // over the shoulder
+    p.r[ArmR] = rotZ(-.25f) * rotX(-.9f); p.r[ForearmR] = rotX(-1.7f);
+    p.r[ArmL] = rotY(-.5f) * rotX(-1.1f); p.r[ForearmL] = rotX(-1.3f);
+  } else {                        // overhead
+    p.r[Spine] = rotX(-.06f);
+    p.r[ArmR] = rotZ(-.22f) * rotX(-2.95f); p.r[ArmL] = rotZ(.22f) * rotX(-2.95f);
+    p.r[ForearmL] = p.r[ForearmR] = rotX(-.18f);
   }
 }
 }  // namespace
 
-Pose targetPose(const Unit& u, float time) {
+// Turns the thing so that its broad side faces forward.
+static Quat broadside(const Object& o) {
+  Quat q = o.box.x < o.box.z ? rotY(kPi / 2) : Quat{};
+  if (o.chunk && o.box.y < std::min(o.box.x, o.box.z) * .7f) q = rotX(-kPi / 2) * q;   // a slab is stood on its edge
+  return q;
+}
+
+Mat4 heldTransform(const Unit& u, const Object& o, Vec3 handL, Vec3 handR, float yaw) {
+  const Vec3 fwd = yawDir(yaw), mid = (handL + handR) * .5f, half{0, o.box.y * .5f, 0};
+  const float t = clamp01(u.actTime / std::max(u.actLength, .01f));
+  Vec3 at;    // of the object's middle
+  Quat q;
+  if (o.club) {
+    // Gripped a little way up the trunk.
+    Vec3 dir = normalize(Vec3{0, 1, 0} - fwd * .75f);
+    if (u.act == Act::Swing) {
+      const float hit = smoothstep(.1f, .42f, t), a = lerp(1.9f, -1.5f, hit);
+      dir = normalize(yawDir(yaw - a) + Vec3{0, lerp(.6f, .1f, hit), 0});
+    } else if (u.act == Act::Lift) dir = normalize(Vec3{0, 1, 0} - fwd * (.75f * t));
+    q = fromTo({0, 1, 0}, dir) * rotY(yaw);
+    at = handR + dir * (o.box.y * .5f - std::min(o.box.y * .12f, u.height * .35f));
+  } else if (u.act == Act::Swing) {
+    // Overhead and down in front, like a hammer.
+    const float hit = smoothstep(.1f, .42f, t), a = lerp(-.3f, 1.75f, hit), arm = u.height * .45f + o.box.y * .4f;
+    at = u.pos + Vec3{0, u.height * .6f, 0} + Vec3{0, std::cos(a) * arm, 0} + fwd * (std::sin(a) * (arm + u.radius()));
+    at.y = std::max(at.y, u.pos.y + o.box.y * .4f);
+    q = rotY(yaw) * rotX(a);
+  } else if (u.held) {
+    q = rotY(yaw) * broadside(o);
+    const float deep = std::min({o.box.x, o.box.z, o.chunk ? o.box.y : 99.f});
+    const float tall = o.chunk && o.box.y < std::min(o.box.x, o.box.z) * .7f ? std::min(o.box.x, o.box.z) : o.box.y;
+    at = u.pos + fwd * (u.radius() + .3f * u.scale.ratio + deep * .5f) + Vec3{0, tall * .5f + .1f, 0};
+  } else {
+    q = rotY(yaw);
+    at = mid + half + Vec3{0, .02f, 0} - fwd * (o.box.z > 3 ? .15f * u.scale.ratio : 0);
+  }
+  // On its way up from where it stood.
+  const float k = smoothstep(0, .24f * std::sqrt(std::max(u.scale.ratio, .6f)), o.since);
+  if (k < 1) { q = nlerp(rotY(o.fromYaw) * rotX(o.fromLean), q, k); at = lerp(o.from + half, at, k); }
+  return makeTransform(at, q) * translation(half * -1.f);
+}
+
+Mat4 thrownTransform(const Object& o, float alpha) {
+  const Vec3 v = normalize(Vec3{o.vel.x, 0, o.vel.z});
+  const Quat q = axisAngle(length(v) > .1f ? normalize(Vec3{v.z, .25f, -v.x}) : Vec3{1, 0, 0}, lerp(o.prevTumble, o.tumble, alpha)) * rotY(o.yaw);
+  return makeTransform(lerp(o.prevPos, o.pos, alpha), q) * translation({0, -o.box.y * .5f, 0});
+}
+
+Pose targetPose(const Unit& u, float time, const Object* held) {
   Pose p;
   const float seed = float(u.id) * 1.7f, speed = length(xz(u.vel));
   const float natural = 7 * std::sqrt(u.scale.ratio);  // speed at which this size is flat out
@@ -184,6 +264,7 @@ Pose targetPose(const Unit& u, float time) {
     case Move::Travel: break;   // below
   }
   if (u.move == Move::Travel) { run(p, u.stridePhase, 1, false); poseTravel(p, u, time); }
+  if (held) carry(p, u, *held);
   if (u.act != Act::None) act(p, u);
   return p;
 }

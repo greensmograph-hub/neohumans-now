@@ -40,7 +40,7 @@ const PowerDef* Game::slotPower(const Unit& u, int slot) const {
   if (u.def->powers.empty()) return rules->arsenal(u.combat, slot);
   return slot < int(u.def->powers.size()) ? rules->power(u.def->powers[size_t(slot)]) : nullptr;
 }
-const PowerDef* Game::basicPower(const Unit& u) const { return u.def->basic.empty() ? rules->arsenal(u.combat, -1) : rules->power(u.def->basic); }
+const PowerDef* Game::basicPower(const Unit& u) const { if (const Object* o = held(u)) return &o->swing; return u.def->basic.empty() ? rules->arsenal(u.combat, -1) : rules->power(u.def->basic); }
 
 void Game::tellRules() {
   for (auto& u : units) {
@@ -78,6 +78,7 @@ void Game::command(const Command& c) {
       case Command::Hold: u->orders.clear(); u->path.clear(); u->held = true; break;
       case Command::Crouch: if (u->move == Move::Water) { u->diving = u->crouched = c.on && u->def->dive > 0; break; } u->crouched = c.on && u->scale.usesPaths; break;
       case Command::Land: if (u->move == Move::Air) { u->orders.clear(); u->pathGoal = u->pos; u->held = false; u->crouched = true; } break;
+      case Command::PutDown: letGo(*u); break;
       case Command::Give: {
         Order o = c.order;
         if (spread) { float gap = std::max(1.6f, u->radius() * 2.6f); int row = k / 4, col = k % 4; o.pos += side * ((float(col) - float(std::min(n, 4) - 1) * .5f) * gap) - fwd * (float(row) * gap); }
@@ -118,6 +119,7 @@ void Game::tick() {
   tickStorms();
   tickVolleys();
   tickProjectiles();
+  tickObjects();
   while (!propQueue_.empty()) { auto q = std::exchange(propQueue_, {}); for (auto& [i, by] : q) damageProp(i, 1e9f, by); }
   for (auto& p : world.updateStructures()) startFall(std::move(p));
   tickFalling();

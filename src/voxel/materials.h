@@ -30,5 +30,6 @@ enum : uint8_t {
 }
 
 const Material& material(uint8_t id);
+float voxelKg(uint8_t id);   // what one 25 cm block weighs, allowing for hollow walls
 
 }  // namespace neo

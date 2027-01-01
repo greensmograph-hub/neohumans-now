@@ -44,6 +44,7 @@ bool Game::startTrip(Unit& u, Vec3 goal, float closeEnough, bool anyDistance) {
     if (u.move == Move::Air && s.motion != Motion::Jet) continue;
     if (u.move == Move::Water && (s.motion == Motion::Flip || s.motion == Motion::Sprint)) continue;   // nothing to push off
     if (indoors && s.motion != Motion::Sprint && s.motion != Motion::Teleport) continue;   // walk out first
+    if (u.holding >= 0 && (s.motion == Motion::Swing || s.motion == Motion::Flip)) continue;   // no free hand
     if (s.motion == Motion::Leap && !planLeap(u, s)) continue;
     if (s.motion == Motion::Swing && !findAnchor(u, s, u.pos + Vec3{0, u.height * .9f + 3 * u.scale.span, 0})) continue;
     if (s.motion == Motion::Jet && !s.rule.empty() && rules->fuel(u.combat) < .35f) continue;

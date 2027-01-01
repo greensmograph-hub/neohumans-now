@@ -27,6 +27,8 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   std::vector<std::string> errors;
   for (auto& p : pieceModels_) r_->removeModel(p.second);
   pieceModels_.clear();
+  for (auto& p : chunkModels_) r_->removeModel(p.second);
+  chunkModels_.clear();
   views_.clear();
   popups_.clear();
   fx_.clear();
@@ -77,6 +79,36 @@ void Client::step(float dt) {
   if (n == 4) accumulator_ = 0;  // too slow to keep up: run slower rather than spiral
   selected_.erase(std::remove_if(selected_.begin(), selected_.end(), [&](UnitId id) { const Unit* u = game_->unit(id); return !u || u->down; }), selected_.end());
   if (active_ >= int(selected_.size())) active_ = 0;
+}
+
+// An empty street with one of each way of holding things, for looking at poses.
+void Client::stageLifting() {
+  newBattle(game_->world.seed);
+  Game& g = *game_;
+  for (auto& u : g.units) u.active = false;
+  const float x = 76, z = 138;
+  struct Show { const char* who; PropType what; float dx, dz; bool brace; };
+  for (const Show& s : {Show{"big_monday", PropType::Sedan, 0, 0, false}, {"big_monday", PropType::Tree, 4.5f, 2, false}, {"big_monday", PropType::Van, -4.5f, 2, true},
+                        {"enforcer", PropType::Lamp, 2.5f, 6, false}, {"thug", PropType::TrashCan, -1, 5, false}, {"scrapjack", PropType::Pickup, 2, -9, false}}) {
+    const Vec3 at{x + s.dx, kCityLevel + .5f, z + s.dz};
+    const UnitId id = g.spawn(s.who, Team::Heroes, at, 0);
+    Prop p;
+    p.type = s.what; p.pos = at + Vec3{0, 0, 2}; p.tint = rgb(0xb83a2a); p.hp = propDef(s.what).hp;
+    g.world.addProp(p);
+    Order o;
+    o.type = Order::Grab; o.prop = int(g.world.props.size()) - 1; o.pos = p.pos;
+    give({id}, o);
+    if (Unit* u = g.unit(id); s.brace && u) { for (int i = 0; i < 3; i++) g.tick(); Command c; c.type = Command::Hold; c.units = {id}; g.command(c); }
+  }
+  for (auto& b : g.world.buildings) {
+    const Vec3 lo = Vec3{float(b.lo.x), 0, float(b.lo.z)} * kVoxel, hi = Vec3{float(b.hi.x), 0, float(b.hi.z)} * kVoxel, mid = (lo + hi) * .5f;
+    if (b.kind != "house") continue;
+    const UnitId id = g.spawn("old_brine", Team::Heroes, {mid.x, 0, hi.z + 8}, kPi);
+    Order o;
+    o.type = Order::Grab; o.pos = {mid.x, g.world.voxels.topBelow(mid.x, 60, mid.z), mid.z};
+    give({id}, o);
+    break;
+  }
 }
 
 void Client::undercutTallest() {
@@ -238,6 +270,7 @@ void Client::drawGroundMarks(float alpha) {
     }
   }
   if (const Unit* h = g.unit(hover_); h && !h->down) groundRing(h->pos, h->radius() + .5f, .1f, withAlpha(hostile(Team::Heroes, h->team) ? rgb(0xff5040) : rgb(0xffffff), .8f));
+  if (hoverProp_ >= 0 && hoverProp_ < int(w.props.size()) && w.props[size_t(hoverProp_)].alive) { const Prop& p = w.props[size_t(hoverProp_)]; groundRing(p.pos, std::max(propDef(p.type).radius, .5f) * p.scale + .5f, .12f, withAlpha(rgb(0xffe080), .7f)); }
   for (auto& p : pings_) { const float t = p.age / .45f; groundRing(p.pos, 1.3f * (1 - t) + .2f, .16f, withAlpha(p.c, 1 - t)); }
 
   // Cones of sight, cut off by walls.
@@ -263,6 +296,7 @@ void Client::drawGroundMarks(float alpha) {
 }
 
 void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
+  const Object* inHand = game_->held(u);
   if (travelHidden(u)) { v.fresh = true; return; }
   const Vitals vit = game_->vitals(u);
   Color glow = rgb(0, 0);
@@ -277,11 +311,12 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
 
   const BeastKind* creature = creatureOf(*u.def);
   Color streak = rgb(0xffe0a0);
-  if (creature) { drawCreature(u, v, *creature, {glow, sil, flash}, alpha, dt); streak = creature->recipe.paint.base; }
+  if (creature) { drawCreature(u, v, *creature, {glow, sil, flash}, alpha, dt); streak = creature->recipe.paint.base; if (inHand) { const Vec3 bite = v.beast.mouth() + (inHand->club ? Vec3{} : yawDir(u.yaw) * (inHand->box.z * .4f) - Vec3{0, inHand->box.y * .5f, 0});   // in its jaws
+      drawObject(*inHand, heldTransform(u, *inHand, bite, bite, u.prevYaw + wrapAngle(u.yaw - u.prevYaw) * alpha)); } }
   else {
     const Look& l = looks_.forUnit(*r_, *u.def);
     const Rig& g = *l.rig;
-    const Pose want = targetPose(u, game_->time);
+    const Pose want = targetPose(u, game_->time, inHand);
     if (v.fresh) v.pose = want; else blendPose(v.pose, want, dt, u.scale.ratio);
     const Mat4 root = rootTransform(u, alpha, g.baseHeight);
     Mat4 bones[kBones];
@@ -290,7 +325,9 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
     light.glow = glow; light.flash = flash; light.silhouette = sil;
     light.wingBeat = u.move == Move::Air ? .5f + length(u.vel) * .03f : 0;
     light.tailSwing = u.act == Act::Slam ? std::sin(u.actTime * 9) * .3f : 0;
+    light.handsFull = inHand != nullptr;
     drawFigure(*r_, l, bones, light, time_, float(u.id));
+    if (inHand) drawObject(*inHand, heldTransform(u, *inHand, transform(bones[HandL], g.joints[HandL]), transform(bones[HandR], g.joints[HandR]), u.prevYaw + wrapAngle(u.yaw - u.prevYaw) * alpha));
     if (l.cape) {
       CapeMotion m;
       m.vel = u.vel; m.behind = yawDir(u.yaw) * -1.f; m.feet = u.pos; m.scale = u.height / 1.8f; m.time = time_; m.dt = dt; m.seed = float(u.id);
@@ -332,6 +369,21 @@ void Client::drawConditions(float dt) {
 // Stone is mottled with a darker shade of itself; on everything else the second colour is plain trim.
 static Color propTrim(PropType t, Color tint) { return t == PropType::Rock || t == PropType::Boulder ? mix(tint, rgb(0x1c1814), .24f) : rgb(0xd0ccc0); }
 
+void Client::drawObject(const Object& o, const Mat4& at) {
+  ModelInstance m;
+  if (o.chunk) {
+    auto it = chunkModels_.find(o.id);
+    if (it == chunkModels_.end()) it = chunkModels_.emplace(o.id, r_->addModel(o.volume, kVoxel, {float(o.volume.nx) * .5f, 0, float(o.volume.nz) * .5f})).first;
+    m.model = it->second;
+    m.xform = at;
+  } else {
+    m.model = looks_.prop(o.type);
+    m.xform = at * makeTransform({}, {}, {o.scale, o.scale, o.scale});
+  }
+  m.tintA = o.tint; m.tintB = propTrim(o.type, o.tint);
+  r_->model(m);
+}
+
 // The camera rides over the land in the country. The city is level, so there it keeps still.
 float Client::focusHeight(float x, float z) const { const World& w = game_->world; return w.map.biome == Biome::City ? kCityLevel : w.broadHeight(x, z); }
 
@@ -369,8 +421,9 @@ void Client::drawWorld(float alpha, float dt) {
     ModelInstance m;
     m.model = looks_.prop(p.type);
     Quat q = rotY(p.yaw);
-    if (p.type == PropType::Tree || p.type == PropType::Palm || p.type == PropType::Birch) q = rotX(.012f * std::sin(time_ * 1.3f + p.pos.x)) * q;
-    m.xform = makeTransform(p.pos, q, {p.scale, p.scale, p.scale});
+    if (p.lean != 0) q = q * rotX(p.lean);
+    else if (p.type == PropType::Tree || p.type == PropType::Palm || p.type == PropType::Birch) q = rotX(.012f * std::sin(time_ * 1.3f + p.pos.x)) * q;
+    m.xform = makeTransform(p.pos + Vec3{0, p.lean != 0 ? std::min(d.box.x * .3f, .8f) * p.scale : 0, 0}, q, {p.scale, p.scale, p.scale});
     m.tintA = p.tint; m.tintB = propTrim(p.type, p.tint);
     m.fixed = true;
     r_->model(m);
@@ -397,6 +450,17 @@ void Client::drawWorld(float alpha, float dt) {
       continue;
     }
     fx_.powerBolt(b.power->fx, p, b.vel, b.power->radius, b.power->color, dt);
+  }
+
+  for (auto& o : game_->objects) {
+    if (o->dead || o->holder >= 0) continue;
+    drawObject(*o, thrownTransform(*o, alpha));
+    if (dt > 0 && length(o->vel) > 8) fx_.trail(lerp(o->prevPos, o->pos, alpha), std::min(.3f + o->radius * .5f, 2.f), rgb(0xa09888), true);
+  }
+  for (auto it = chunkModels_.begin(); it != chunkModels_.end();) {
+    bool there = false;
+    for (auto& o : game_->objects) there |= o->id == it->first;
+    if (there) ++it; else { r_->removeModel(it->second); it = chunkModels_.erase(it); }
   }
 
   // Falling masonry. Each piece gets a mesh of its own while it lasts.

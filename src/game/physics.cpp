@@ -47,7 +47,7 @@ void Game::explode(Vec3 c, float radius, float force, const BlastOptions& o) {
     if (l > reachR) continue;
     const float k = (1 - .6f * l / reachR) * o.strength;
     const Vec3 dir = normalize(Vec3{d.x, 0, d.z} + Vec3{0, .55f * length(Vec3{d.x, 0, d.z}) + .3f, 0});
-    if (o.power) hitUnit(src, u, *o.power, c, k);
+    if (o.power) hitUnit(src, u, *o.power, c, k, o.with);
     else if (o.damage > 0) {
       if (src) u.lastHitBy = src->id;
       rules->worldDamage(u.combat, src ? src->combat : -1, o.damage * k);
@@ -96,6 +96,12 @@ void Game::tickProjectiles() {
     RayHit wall = world.raycast(b.pos, dir, len + .05f);
     if (wall.hit && wall.dist < hitAt) { hitAt = wall.dist; struck = nullptr; }
     b.life -= kTick;
+    if (struck) if (const Cover k = coverFor(b.pos - dir * 3.f, *struck)) {   // stopped by a raised car, or a parked one
+      struck = nullptr;
+      b.pos = k.at;
+      hitAt = 0;
+      wearCover(k, std::max(b.power->force, 5.f), b.owner);
+    }
     if (b.life <= 0 && hitAt > 1e8f && b.power->returns && !b.returning) { comeBack(b); projectiles[i] = b; continue; }
     if (hitAt < 1e8f || b.life <= 0) {
       b.pos += dir * std::min(hitAt, len);

@@ -3,12 +3,14 @@
 
 namespace neo {
 
-void Game::hitUnit(Unit* src, Unit& t, const PowerDef& p, Vec3 from, float strength) {
+void Game::hitUnit(Unit* src, Unit& t, const PowerDef& p, Vec3 from, float strength, const Object* with) {
   const bool friendly = src && !hostile(src->team, t.team);
   const bool ambush = src && !friendly && t.alert == Alert::Calm && t.team != Team::Heroes && !t.def->boss;
+  if (!friendly) if (const Cover c = coverFor(p.shape == PowerShape::Beam && src ? src->chest() : from, t); c && (c.object || p.shape != PowerShape::Strike)) { wearCover(c, std::max(p.force, 5.f) * strength, src ? src->id : -1); return; }
   if (src) t.lastHitBy = src->id;
   if (ambush) shout(t.chest() + Vec3{0, 1.6f, 0}, "AMBUSH!", rgb(0xfff070), 1);
-  rules->hit(src ? src->combat : -1, t.combat, p, from, strength, ambush);
+  if (with && !with->power) rules->lumpHits(src ? src->combat : -1, t.combat, with->lump, from, std::max(length(with->vel), 20.f), with->holder < 0, strength, ambush);
+  else rules->hit(src ? src->combat : -1, t.combat, p, from, strength, ambush);
   if (friendly) return;
   t.hitFlash = 1;
   t.sinceHit = 0;
@@ -25,6 +27,7 @@ void Game::releasePower(Unit& u) {
 
   switch (p.shape) {
     case PowerShape::Strike: {
+      if (const Object* o = held(u); o && &p == &o->swing) { swing(u, p, t, at); break; }
       const bool finisher = u.combo % 3 == 0;
       emit({Fx::Slash, from + dir * (p.range * .5f), dir, u.scale.ratio, p.color, p.fx, u.id});
       if (t && !t->down && distXZ(u.pos, t->pos) < reach(u, p, t) * 1.5f) {
@@ -144,31 +147,11 @@ void Game::releasePower(Unit& u) {
       setMove(u, Move::Leap);
       emit({Fx::Dashed, u.pos, {}, 1.6f * u.scale.ratio, rgb(0xb0a890), p.fx, u.id});
       break;
-    case PowerShape::Hurl: {
-      // Take whatever is nearest to hand; failing that, tear up a slab of street.
-      int best = -1;
-      float bd = 7 + u.radius();
-      for (size_t i = 0; i < world.props.size(); i++) {
-        const Prop& q = world.props[i];
-        if (!q.alive || !propDef(q.type).throwable) continue;
-        const float d = distXZ(q.pos, u.pos) - (propDef(q.type).mass > 500 ? 2.5f : 0);
-        if (d < bd) { bd = d; best = int(i); }
-      }
-      Projectile b;
-      b.power = &p; b.owner = u.id; b.team = u.team;
-      b.propType = PropType::Rock; b.tint = rgb(0x8a867e); b.mass = 800; b.prop = 0;
-      if (best >= 0) { const Prop& q = world.props[size_t(best)]; b.propType = q.type; b.tint = q.tint; b.mass = propDef(q.type).mass; world.killProp(size_t(best)); }
-      else { BlastResult r = world.blast(u.pos + yawDir(u.yaw) * 1.5f, 1.3f, 60); (void)r; emit({Fx::Impact, u.pos, {}, 1.5f, rgb(0x8a867e)}); }
-      b.pos = b.prev = u.pos + Vec3{0, u.height + .8f, 0};
-      Vec3 d = at - b.pos;
-      const float time = std::max(length(xz(d)) / p.speed, .15f);
-      b.vel = {d.x / time, d.y / time + .5f * kGravity * time, d.z / time};
-      b.gravity = kGravity;
-      b.spin = rng.range(3.f, 7.f);
-      b.life = 5;
-      projectiles.push_back(b);
+    case PowerShape::Hurl:
+      // Whatever is in hand, or else nearest to hand; failing that, a slab of the street.
+      if (!held(u)) { int i = nearestLiftable(u, 7 + u.radius(), .5f); if (i < 0 && !grabStreet(u)) i = nearestLiftable(u, 7 + u.radius()); if (i >= 0) grabProp(u, size_t(i)); }
+      hurl(u, p, at);
       break;
-    }
     case PowerShape::Ward: {
       auto help = [&](Unit& o) { hitUnit(&u, o, p, u.pos, 1); emit({Fx::Shield, o.pos, {}, 6, p.color, p.fx, o.id}); };
       if (p.radius > 0) { for (size_t i = 0; i < units.size(); i++) if (Unit& o = units[i]; o.active && o.down == p.fallen && o.team == u.team && distXZ(o.pos, u.pos) < p.radius) help(o); }

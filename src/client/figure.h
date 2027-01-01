@@ -9,6 +9,7 @@ struct FigureLight {
   float flash = 0;
   float wingBeat = 0;    // 0 folded and breathing, 1 beating hard
   float tailSwing = 0;
+  bool handsFull = false;   // put their own weapon away
 };
 void drawFigure(Renderer& r, const Look& l, const Mat4 bones[kBones], const FigureLight& f, float time, float seed);
 

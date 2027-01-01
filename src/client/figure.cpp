@@ -25,7 +25,7 @@ void drawFigure(Renderer& r, const Look& l, const Mat4 bones[kBones], const Figu
     r.model(m);
   };
   for (auto& p : g.parts) part(p);
-  for (auto& p : l.extras) part(p);
+  for (auto& p : l.extras) if (!f.handsFull || p.bone != HandR) part(p);
   auto tail = [&](const TailShape& t, Color a, Color b) {
     Mat4 at = bones[Pelvis] * makeTransform(g.joints[Pelvis] + t.root, rotX(-t.droop));
     for (size_t i = 0; i < t.pieces.size(); i++) {
