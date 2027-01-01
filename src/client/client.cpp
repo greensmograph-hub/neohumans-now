@@ -9,12 +9,17 @@ bool Client::init(Renderer& r, const std::string& assets, std::string& error) {
   powerData_ = loadData(assets + "/data/powers.txt", errors);
   defs_ = loadDefs(loadData(assets + "/data/units.txt", errors), errors);
   fx_.load(loadData(assets + "/data/effects.txt", errors), errors);
+  std::string probe;
+  const std::string rules = readFile(assets + "/combat/00_rules.def", probe) ? assets + "/combat" : assets + "/../combat/data";
+  combatData_.addFolder(rules);
+  if (!combatData_.link()) errors.insert(errors.end(), combatData_.errors().begin(), combatData_.errors().end());
   if (!looks_.load(r, assets, error)) return false;
   if (!errors.empty()) { error = errors[0]; return false; }
   return true;
 }
 
-void Client::newBattle(uint32_t seed) {
+void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
+  if (!heroes.empty()) heroes_ = heroes;
   std::vector<std::string> errors;
   for (auto& p : pieceModels_) r_->removeModel(p.second);
   pieceModels_.clear();
@@ -22,7 +27,7 @@ void Client::newBattle(uint32_t seed) {
   popups_.clear();
   fx_.clear();
   game_ = std::make_unique<Game>(defs_, makePlaceholderRules(powerData_, seed, errors), seed);
-  game_->startMission();
+  game_->startMission(heroes_);
   World& w = game_->world;
   r_->setTerrain(w.heights(), kTerrainN, kTerrainStep, w.groundTypes(), kGroundN, kWaterLevel);
   r_->syncVoxels(w.voxels, 1 << 30);

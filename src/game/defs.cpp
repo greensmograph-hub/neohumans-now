@@ -26,6 +26,7 @@ Defs loadDefs(const std::vector<DataBlock>& data, std::vector<std::string>& erro
     u.swims = b.flag("swims", u.swims); u.swimSpeed = b.num("swim_speed", u.swimSpeed);
     u.sight = b.num("sight", u.sight); u.sightAngle = b.num("sight_angle", u.sightAngle);
     u.health = b.num("health", u.health); u.energy = b.num("energy", u.energy); u.armor = b.num("armor", u.armor); u.regen = b.num("regen", u.regen);
+    u.rules = b.str("rules", u.rules);
     u.basic = b.str("basic", u.basic);
     if (b.find("powers")) u.powers = b.list("powers");
     if (u.powers.size() > 4) { errors.push_back(b.where + ": at most four powers"); u.powers.resize(4); }
