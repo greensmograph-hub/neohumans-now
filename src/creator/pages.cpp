@@ -133,6 +133,19 @@ void Creator::heroesPage(Rows& rows) {
     if (ui_.button({r.x, r.y + 1, w, 14}, "New hero")) { edit(newHero(book())); saved_.clear(); open("origin"); }
     if (ui_.button({r.x + w + 4, r.y + 1, w, 14}, "Surprise me")) { edit(randomHero(book(), ++dice_, hero_.build.budget, hero_.build.villain)); saved_.clear(); }
   }});
+  heading(rows, "Story: The Clockwork Night");
+  const auto& chapters = client_.unitDefs().story;
+  const int at = client_.saved.chapter;
+  if (at >= 0 && at < int(chapters.size())) rows.push_back({18, [this, at](Rect r) {
+    const Rect b{r.x, r.y + 1, r.w, 15};
+    if (ui_.hover(b)) ui_.tip("Goes on from the start of this chapter, with the heroes ticked below.");
+    if (ui_.button(b, "Continue: " + std::to_string(at + 1) + ". " + client_.unitDefs().story[size_t(at)].title, true)) startStory(true);
+  }});
+  rows.push_back({18, [this, at](Rect r) {
+    const Rect b{r.x, r.y + 1, r.w, 15};
+    if (ui_.hover(b)) ui_.tip("From a street shakedown to a war machine to a kaiju. Saves at every chapter. Plays the heroes ticked below.");
+    if (ui_.button(b, startOver_ ? "Sure? This replaces your save" : "New story", at < 0)) { if (at > 0 && !startOver_) startOver_ = true; else startStory(false); }
+  }});
   // Every battle the game has, so that nobody needs to know a key for it.
   heading(rows, "Battle");
   struct Place { const char* name; bool bay; Biome biome; const char* tip; };
@@ -158,7 +171,7 @@ void Creator::heroesPage(Rows& rows) {
     const Rect story{r.x, r.y + 1, w, 14}, custom{r.x + w + 4, r.y + 1, w, 14};
     if (ui_.hover(story)) ui_.tip("The default staged mission (bank job, bay fleet, or wilds ambush).");
     if (ui_.hover(custom)) ui_.tip("Sandbox test mode: generate any map type and pick your own enemy spawns on the right.");
-    if (ui_.button(story, "Story", !client_.customBattle)) client_.customBattle = false;
+    if (ui_.button(story, "Staged", !client_.customBattle)) client_.customBattle = false;
     if (ui_.button(custom, "Custom test", client_.customBattle)) { client_.customBattle = true; sideScroll_ = 0; }
   }});
   if (client_.customBattle) rows.push_back({16, [this](Rect r) {
@@ -711,6 +724,18 @@ void Creator::rosterDetail(Rect r) {
     }
   }
   if (!e || erase_ != e->id) erase_.clear();
+}
+
+void Creator::startStory(bool goOn) {
+  std::string error;
+  remember();
+  travelTeam_ = false;
+  if (!enlistTeam(error)) { say(error, true); return; }
+  startOver_ = false;
+  client_.story = {true, 0, 0, 7};
+  if (goOn) client_.story = {true, client_.saved.chapter, client_.saved.time, client_.saved.seed};
+  else client_.saved.chapter = -1;
+  wantBattle = true;
 }
 
 void Creator::customDetail(Rect r) {

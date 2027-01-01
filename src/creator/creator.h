@@ -51,6 +51,8 @@ class Creator {
   void listDetail(Rect r);
   void rosterDetail(Rect r);
   void customDetail(Rect r);
+  void startStory(bool goOn);
+  bool startOver_ = false;   // asked once already whether to drop the saved story
   void summary(Rect r);
 
   // Rows that several pages use.

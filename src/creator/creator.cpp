@@ -287,7 +287,7 @@ void Creator::bottomBar(Rect r) {
     picked_ = -1; fresh_ = true;
   }
   if (press("Save", 36, now_ != saved_, true, "Ctrl+S")) save();
-  if (press("Options", 46, false, true, "Display, audio, mouse and keybinding settings (F10)")) wantOptions = true;
+  if (press("Options", 52, false, true, "Display, audio, mouse and keybinding settings (F10)")) wantOptions = true;
   const Rect go{r.x + r.w - 88, r.y + 4, 82, 27};
   // Down here because the tabs fill the top row.
   ui_.textIn({go.x - 48, r.y + 20, 42, 11}, "v" NEO_VERSION, ink::Dim, 1);
@@ -296,7 +296,7 @@ void Creator::bottomBar(Rect r) {
   if (ui_.button(go, "INTO BATTLE", true)) {
     std::string error;
     remember();
-    if (enlistTeam(error)) wantBattle = true; else say(error, true);
+    if (enlistTeam(error)) { client_.story.on = false; wantBattle = true; } else say(error, true);
   }
 }
 

@@ -57,6 +57,11 @@ void Client::drawMinimap(float x, float y, float s) {
     const Color c = u.team == Team::Heroes ? rgb(0x70e8ff) : u.def->boss && std::fmod(time_, .75f) < .3f ? rgb(0xffffff) : rgb(0xff4a38);
     r_->rect(x + u.pos.x * k - d / 2, y + u.pos.z * k - d / 2, d, d, c);
   }
+  for (auto& m : game_->markers) {
+    const float d = (3.5f + 1.5f * std::sin(time_ * 5)) * ui_, px = x + m.at.x * k, py = y + m.at.z * k;
+    const Color c = m.guard ? rgb(0x70e8ff) : rgb(0xffc040);
+    for (auto& e : {Vec4{px - d, py - d, 2 * d, ui_}, Vec4{px - d, py + d - ui_, 2 * d, ui_}, Vec4{px - d, py - d, ui_, 2 * d}, Vec4{px + d - ui_, py - d, ui_, 2 * d}}) r_->rect(e.x, e.y, e.z, e.w, c);
+  }
   // What the camera sees.
   const Vec3 fwd = normalize(Vec3{-cam_.back.x, 0, -cam_.back.z}) * (cam_.halfH / std::sin(cam_.pitch)), side = cam_.right * cam_.halfW;
   const Vec3 c[4] = {cam_.focus - side + fwd, cam_.focus + side + fwd, cam_.focus + side - fwd, cam_.focus - side - fwd};
@@ -179,19 +184,39 @@ void Client::drawHud() {
     for (auto& e : {Vec4{x0, y0, x1 - x0, u}, Vec4{x0, y1 - u, x1 - x0, u}, Vec4{x0, y0, u, y1 - y0}, Vec4{x1 - u, y0, u, y1 - y0}}) r_->rect(e.x, e.y, e.z, e.w, kAmber);
   }
 
+  // Arrows at the edge of the screen for markers out of view.
+  for (auto& m : g.markers) {
+    const Vec2 p = r_->project({m.at.x, g.world.openHeight(m.at.x, m.at.z) + 1, m.at.z});
+    const float side = 130 * u, top = 70 * u, bottom = H - 70 * u;
+    if (p.x > 0 && p.x < W && p.y > 0 && p.y < H) continue;
+    const Vec2 mid{W / 2, H / 2}, d{p.x - mid.x, p.y - mid.y};
+    const float fit = std::min((W / 2 - side) / std::max(std::fabs(d.x), 1.f), (d.y < 0 ? mid.y - top : bottom - mid.y) / std::max(std::fabs(d.y), 1.f));
+    const Vec2 at{mid.x + d.x * fit, mid.y + d.y * fit}, n = d * (1 / std::max(length(d), 1.f)), s{-n.y, n.x};
+    const Color c = m.guard ? rgb(0x70e8ff) : rgb(0xffc040);
+    auto arrow = [&](float z, Color col) { r_->triangle(at + n * z, at - n * (z * .6f) + s * (z * .7f), at - n * (z * .6f) - s * (z * .7f), col); };
+    arrow(11 * u, rgb(0x081014, 220));
+    arrow(8 * u, c);
+  }
+
   // Objective.
+  const bool story = g.inStory();
   {
-    const float w = std::max(Renderer::textWidth(g.objective, u) + 24 * u, 150 * u), x = (W - w) / 2, y = 6 * u;
-    panel(x, y, w, 28 * u, true);
+    std::string progress = g.progress;
+    if (const size_t at = progress.find("{smash}"); at != std::string::npos) progress.replace(at, 7, keyOf(Action::ForceFire));
+    const float w = std::max(std::max(Renderer::textWidth(g.objective, u), Renderer::textWidth(progress, u)) + 24 * u, 150 * u), x = (W - w) / 2, y = 6 * u;
+    panel(x, y, w, (progress.empty() ? 28 : 39) * u, true);
+    if (!progress.empty()) label(x + 12 * u, y + 28 * u, progress, kAmber);
     label(x + 12 * u, y + 6 * u, g.objective, kInk);
     int foes = 0;
     for (auto& o : g.units) foes += o.active && !o.down && hostile(Team::Heroes, o.team);
     char buf[64];
-    std::snprintf(buf, sizeof buf, "%02d:%02d   Hostiles %d%s", int(g.time) / 60, int(g.time) % 60, foes, paused ? "   PAUSED" : "");
+    const int clock = int(story ? g.storyTime : g.time);
+    if (story) std::snprintf(buf, sizeof buf, "Chapter %d of %d   %02d:%02d%s", std::min(g.stage + 1, int(g.defs.story.size())), int(g.defs.story.size()), clock / 60, clock % 60, paused ? "   PAUSED" : "");
+    else std::snprintf(buf, sizeof buf, "%02d:%02d   Hostiles %d%s", clock / 60, clock % 60, foes, paused ? "   PAUSED" : "");
     label(x + 12 * u, y + 17 * u, buf, paused ? kAmber : kDim);
   }
   // Boss bar.
-  float by = 42 * u;
+  float by = (g.progress.empty() ? 42 : 53) * u;
   for (auto& o : g.units) {
     if (!o.active || o.down || !o.def->boss) continue;
     const Vitals v = g.vitals(o);
@@ -201,6 +226,17 @@ void Client::drawHud() {
     r_->rect(x + 5 * u, by + 12 * u, w - 10 * u, 3 * u, rgb(0x301814));
     r_->rect(x + 5 * u, by + 12 * u, (w - 10 * u) * v.health / v.maxHealth, 3 * u, rgb(0xe05840));
     by += 21 * u;
+  }
+
+  // The radio, over the team cards.
+  if (story && !g.radio.empty() && g.outcome == Outcome::Playing) {
+    if (g.radio != heard_) { heard_ = g.radio; audio_.playUi("ui_select"); }
+    if (g.radioAge < 5 + float(g.radio.size()) * .05f) {
+      const float w = Renderer::textWidth(g.radio, u) + 20 * u, x = (W - w) / 2, y = H - 72 * u;
+      panel(x, y, w, 18 * u);
+      r_->rect(x, y, 2 * u, 18 * u, kAmber);
+      label(x + 10 * u, y + 5 * u, g.radio, kInk);
+    }
   }
 
   // Team cards.
@@ -244,12 +280,11 @@ void Client::drawHud() {
       if (o->lump.tonnes < 1) std::snprintf(buf, sizeof buf, "%s, %d kg", upper(what).c_str(), int(o->lump.tonnes * 1000)); else std::snprintf(buf, sizeof buf, "%s, %.1f tonnes", upper(what).c_str(), double(o->lump.tonnes));
       panel(px, py - 30 * u, pw * 1.25f, 25 * u, true);
       label(px + 5 * u, py - 27 * u, buf, kInk);
-      label(px + 5 * u, py - 16 * u, "T throw  B put down  D hide behind", kDim, .75f);
+      label(px + 5 * u, py - 16 * u, keyOf(Action::GrabThrow) + " throw  " + keyOf(Action::PutDown) + " put down  " + keyOf(Action::Hold) + " hide behind", kDim, .75f);
     }
     panel(px, py - 2 * u, pw * 1.25f, 14 * u);
     label(px + 5 * u, py + 1 * u, upper(a->def->name), kAmber);
     py += 15 * u;
-    static const char* keys[] = {"Q", "W", "E", "R"};
     for (int i = 0; i < 4; i++) {
       const PowerDef* p = g.slotPower(*a, i);
       if (!p) continue;
@@ -258,7 +293,12 @@ void Client::drawHud() {
       panel(px, py, w, ph);
       if (cd > 0) r_->rect(px, py, w * clamp01(cd / p->cooldown), ph, rgb(0x000000, 130));
       r_->rect(px + 3 * u, py + 4 * u, 16 * u, 16 * u, mix(p->color, rgb(0x101010), ready ? .35f : .75f));
-      r_->text(px + 6 * u, py + 5 * u, std::round(u * 2), keys[i], ready ? rgb(0xffffff) : kDim);
+      {
+        // A long key name such as Space gets smaller letters, to stay in its square.
+        const std::string k = keyOf(Action(int(Action::Power1) + i));
+        const float ks = k.size() > 1 ? std::max(1.f, std::round(u * .75f)) : std::round(u * 2);
+        r_->text(k.size() > 1 ? px + 3 * u + (16 * u - Renderer::textWidth(k, ks)) / 2 : px + 6 * u, py + (k.size() > 1 ? 9 : 5) * u, ks, k, ready ? rgb(0xffffff) : kDim);
+      }
       label(px + 23 * u, py + 4 * u, p->name, ready ? kInk : kDim);
       char buf[48];
       if (cd > 0) std::snprintf(buf, sizeof buf, "%.1fs", double(cd)); else std::snprintf(buf, sizeof buf, "%d energy", int(p->cost));
@@ -271,7 +311,7 @@ void Client::drawHud() {
 
   const float ms = 104 * u;
   drawMinimap(W - ms - 9 * u, H - ms - 9 * u, ms);
-  { const std::string t = "H help  F10 options  Space pause"; label(W - 6 * u - Renderer::textWidth(t, std::max(1.f, std::round(u * .75f))), H - ms - 23 * u, t, kInk, .75f); }
+  { const std::string t = keyOf(Action::Help) + " help  " + keyOf(Action::Options) + " options  " + keyOf(Action::Pause) + " pause"; label(W - 6 * u - Renderer::textWidth(t, std::max(1.f, std::round(u * .75f))), H - ms - 23 * u, t, kInk, .75f); }
   // The game speed, over the map: press - or +, or the comma and full stop keys.
   {
     const float bw = 15 * u, bh = 13 * u, y = H - ms - 39 * u, minus = W - ms - 9 * u, plus = W - 9 * u - bw;
@@ -300,24 +340,34 @@ void Client::drawHud() {
   }
   if (g.outcome != Outcome::Playing && bannerAge_ > 2.6f) {
     const std::string s = g.outcome == Outcome::Won ? "VICTORY" : g.world.map.biome == Biome::City ? "THE CITY FALLS" : "LOST IN THE WILD";
-    const float k = std::round(u * 5), w = 260 * u, px = (W - w) / 2, py = H * .32f;
+    const std::string why = !story ? "" : g.outcome == Outcome::Lost ? g.defeat : "The Clockwork Night, in " + std::to_string(int(g.storyTime) / 60) + " min " + std::to_string(int(g.storyTime) % 60) + " s";
+    const float k = std::round(u * 5), w = std::max(260 * u, Renderer::textWidth(why, u) + 24 * u), px = (W - w) / 2, py = H * .32f;
     panel(px, py, w, 74 * u, true);
     r_->text(px + (w - Renderer::textWidth(s, k * .6f)) / 2, py + 14 * u, k * .6f, s, g.outcome == Outcome::Won ? kAmber : kBad);
-    const std::string t = "Enter: fight again on a new map    F2: menu";
-    label(px + (w - Renderer::textWidth(t, u)) / 2, py + 50 * u, t, kInk);
+    if (!why.empty()) label(px + (w - Renderer::textWidth(why, u)) / 2, py + 43 * u, why, kInk);
+    const std::string t = !story ? "Enter: fight again on a new map    F2: menu" : g.outcome == Outcome::Lost ? "Enter: try this chapter again    F2: menu" : "Enter: play it again    F2: menu";
+    label(px + (w - Renderer::textWidth(t, u)) / 2, py + (why.empty() ? 50 : 58) * u, t, kInk);
   }
 
   if (showHelp) {
-    static const char* lines[][2] = {
-        {"Left click, drag", "Select. Double click for everyone"}, {"Right click", "Move or attack"}, {"Right click twice", "Cross town in style"},
-        {"Q W E", "Use a power at the mouse"}, {"Tab", "Switch whose powers Q W E use"}, {"1 2 3 4", "Pick a hero. Twice to jump there"}, {"F, then click", "Smash a wall, car or street"},
-        {"A, then click", "Attack-move"}, {"T", "Pick up what's at the mouse, then throw"}, {"B", "Put it down. D hides behind it"}, {"Space", "Pause, and keep giving orders"}, {"Shift", "Queue orders"}, {"C", "Sneak, land or dive"}, {"V", "Show where enemies are looking"}, {"S  D", "Stop, hold position"},
-        {"Scroll, M", "Zoom, from street to whole city"}, {"Arrows, edges", "Move the camera. Z X turn it"}, {"[ ]  U", "Volume, mute sound"}, {"F2", "Menu: heroes, battles, speed test"}, {"F4  P", "Picture quality, frame rate"}, {",  .", "Game slower, faster"}};
-    const float w = 330 * u, h = (34 + 12 * 21) * u, px = (W - w) / 2, py = std::max((H - h) / 2, 40 * u);
+    auto k = [&](Action x) { return keyOf(x); };
+    const bool swap = controls.swapMouseButtons;
+    const std::string select = swap ? "Right" : "Left", order = swap ? "Left" : "Right", p1 = k(Action::Power1), p2 = k(Action::Power2), p3 = k(Action::Power3), p4 = k(Action::Power4);
+    const std::string powers = p1 + " " + p2 + " " + p3 + " " + p4;
+    const bool arrows = controls.key[int(Action::CamLeft)] == Key::Left && controls.key[int(Action::CamRight)] == Key::Right && controls.key[int(Action::CamUp)] == Key::Up && controls.key[int(Action::CamDown)] == Key::Down;
+    const std::string camera = arrows ? "Arrows" : k(Action::CamUp) + " " + k(Action::CamLeft) + " " + k(Action::CamDown) + " " + k(Action::CamRight);
+    const std::string lines[][2] = {
+        {select + " click, drag", "Select. Double click for everyone"}, {order + " click", "Move or attack"}, {order + " click twice", "Cross town in style"},
+        {powers, "Use a power at the mouse"}, {k(Action::NextHero), "Switch whose powers you use"}, {"1 2 3 4", "Pick a hero. Twice to jump there"}, {k(Action::ForceFire) + ", then click", "Smash a wall, car or street"},
+        {k(Action::AttackMove) + ", then click", "Attack-move"}, {k(Action::GrabThrow), "Pick up at the mouse, then throw"}, {k(Action::PutDown), "Put it down. " + k(Action::Hold) + " hides behind it"}, {k(Action::Pause), "Pause, and keep giving orders"}, {"Shift", "Queue orders"},
+        {k(Action::CrouchLand), "Sneak, land or dive"}, {k(Action::SightCones), "Show where enemies are looking"}, {k(Action::Stop) + "  " + k(Action::Hold), "Stop, hold position"},
+        {"Scroll, " + k(Action::ToggleMap), "Zoom, from street to whole city"}, {camera + (controls.edgeScroll ? ", edges" : ""), "Move the camera. " + k(Action::RotateLeft) + " " + k(Action::RotateRight) + " turn it"},
+        {k(Action::VolDown) + " " + k(Action::VolUp) + "  " + k(Action::Mute), "Volume, mute sound"}, {"F2", "Menu: heroes, battles, speed test"}, {k(Action::Options), "Options: keys, mouse, sound"}, {"F4  P", "Picture quality, frame rate"}, {k(Action::SpeedDown) + "  " + k(Action::SpeedUp), "Game slower, faster"}};
+    const float w = 330 * u, h = (34 + 12 * 22) * u, px = (W - w) / 2, py = std::max((H - h) / 2, 40 * u);
     panel(px, py, w, h, true);
     label(px + 12 * u, py + 9 * u, "NEOHUMANS", kAmber);
     float ly = py + 25 * u;
-    for (auto& l : lines) { label(px + 12 * u, ly, l[0], kInk); label(px + 118 * u, ly, l[1], kDim, l[1] && std::string(l[1]).size() > 34 ? .75f : 1); ly += 12 * u; }
+    for (auto& l : lines) { label(px + 12 * u, ly, l[0], kInk); label(px + 118 * u, ly, l[1], kDim, l[1].size() > 34 ? .75f : 1); ly += 12 * u; }
   }
 
   if (showPerf) {
