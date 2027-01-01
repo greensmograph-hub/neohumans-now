@@ -87,12 +87,12 @@ gear = line_launcher, grapple_rig
 text = Crosses a city one line at a time.
 [travel dash]
 name = Super speed
-engine = sprint, dash
+engine = super_speed, dash
 traits = super_speed
 text = A blur at street level that knocks people flying.
 [travel teleport]
 name = Teleport
-engine = teleport, dash
+engine = blink, dash
 traits = teleporter
 gear = jump_belt
 text = Here, then there, with nothing in between.
@@ -105,7 +105,7 @@ gear = glider_wings
 text = Takes to the air and fights from there.
 [travel thrust]
 name = Thrusters
-engine = thrust, fly
+engine = suit_jets, boot_jets, fly
 flies = true
 traits = thrusters
 gear = jetpack
