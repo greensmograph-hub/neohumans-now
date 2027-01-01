@@ -552,6 +552,8 @@ void World::applyTo(const Effect& e, Unit* src, Unit& t, Vec3 pos, float level, 
     float v = e.amount.at(level) * scale;
     const StatBlock& s = st(t);
     bool machine = t.flags & (bit(Flag::Machine) | bit(Flag::Construct));
+    // Shoves go away from the user, or from wherever the engine says it came from.
+    Vec3 away = contact_ && !depth_ ? contact_->from : src ? src->pos : pos;
     switch (e.op) {
     case Op::Damage: case Op::Drain: {
         Blow b;
@@ -562,6 +564,7 @@ void World::applyTo(const Effect& e, Unit* src, Unit& t, Vec3 pos, float level, 
         b.magic = true;
         b.area = true;
         b.scale = scale;
+        b.crit = contact_ && contact_->surprise && !depth_;
         b.flat = flat_;
         float dealt = strike(src, t, b, level);
         if (e.op == Op::Drain && dealt > 0 && !machine)
@@ -593,10 +596,10 @@ void World::applyTo(const Effect& e, Unit* src, Unit& t, Vec3 pos, float level, 
             i = nx;
         }
         break;
-    case Op::Knock: knock(t, src && !e.onSelf ? src->pos : pos, v, 0.45f, sid); break;
+    case Op::Knock: knock(t, e.onSelf ? pos : away, v, 0.45f, sid); break;
     case Op::Launch: knock(t, t.pos, v, 1.0f, sid); break;
-    case Op::Pull: knock(t, src ? src->pos : pos, -v, 0.25f, sid); break;
-    case Op::Throw: knock(t, src ? src->pos : pos, v, 0.6f, sid); break;
+    case Op::Pull: knock(t, away, -v, 0.25f, sid); break;
+    case Op::Throw: knock(t, away, v, 0.6f, sid); break;
     case Op::Fear: case Op::Frighten:
         if (t.flags & (bit(Flag::Mindless) | bit(Flag::Fearless) | bit(Flag::Berserk))) break;
         t.moraleMod = int8_t(std::max(-10, int(t.moraleMod) - std::max(1, int(v) / (e.op == Op::Fear ? 3 : 1))));
@@ -694,13 +697,15 @@ void World::damageFromWorld(UnitId id, float amount, Element e, UnitId blame) {
 }
 
 // ---------------------------------------------------------------- weapons
-void World::meleeAttack(Unit& a, Unit& t0, DefId wid) {
+bool World::meleeAttack(Unit& a, Unit& t0, DefId wid) {
     const WeaponDef& w = db_.weapons[wid];
     UnitId aid = a.id, tid = t0.id;
-    emit(EventType::Attack, aid, tid, 0, a.pos, wid, w.element);
+    const Contact* c = contact_;
+    bool landed = false;
+    if (!c) emit(EventType::Attack, aid, tid, 0, a.pos, wid, w.element);
     if (explain_) why_.clear();
     Unit* t = &t0;
-    bool sneak = (a.flags & bit(Flag::Hidden)) || (t->flags & bit(Flag::Asleep));
+    bool sneak = (c && c->surprise) || (a.flags & bit(Flag::Hidden)) || (t->flags & bit(Flag::Asleep));
     // Longer reach can keep an attacker at bay.
     const UnitDef& td = def(*t);
     if (!sneak && canAct(*t) && t->target && td.meleeReach > w.reach + 0.4f && std::abs(st(a)[Stat::Size] - st(*t)[Stat::Size]) <= 2) {
@@ -709,7 +714,7 @@ void World::meleeAttack(Unit& a, Unit& t0, DefId wid) {
             ++t->harassed;
             if (st(a)[Stat::Resolve] + a.moraleMod + rng_.swing() <= 10 + margin + rng_.swing() && !(a.flags & (bit(Flag::Fearless) | bit(Flag::Berserk) | bit(Flag::Mindless)))) {
                 emit(EventType::Miss, aid, tid, 2, t->pos, wid);
-                return;
+                return false;
             }
         }
     }
@@ -717,13 +722,13 @@ void World::meleeAttack(Unit& a, Unit& t0, DefId wid) {
     int daunt = st(*t)[Stat::Daunt];
     if (daunt > 0 && !(a.flags & (bit(Flag::Fearless) | bit(Flag::Berserk) | bit(Flag::Mindless))) && st(a)[Stat::Resolve] + a.moraleMod + rng_.swing() < 8 + daunt + rng_.swing()) {
         emit(EventType::Miss, aid, tid, 3, t->pos, wid);
-        return;
+        return false;
     }
     const StatBlock& as = st(a);
     int sizeGap = as[Stat::Size] - st(*t)[Stat::Size];
     for (int shot = 0; shot < w.shots; ++shot) {
         t = find(tid);
-        if (!t || t->life != Life::Active || !usable(a)) return;
+        if (!t || t->life != Life::Active || !usable(a)) return landed;
         int atk = attackScore(a, w.fight) + (sneak ? 6 : 0);
         if (!(a.flags & bit(Flag::TrueSight))) atk -= st(*t)[Stat::Blur] + ((t->flags & bit(Flag::Hidden)) ? 8 : 0);
         if (t->airborne && !a.airborne) atk -= 2;
@@ -742,8 +747,10 @@ void World::meleeAttack(Unit& a, Unit& t0, DefId wid) {
             if (t->triggerMask & 1u << int(Trigger::Dodge)) fire(Trigger::Dodge, *t, aid, t->pos);
             continue;
         }
+        landed = true;
         Blow b;
         b.melee = true;
+        if (c) b.scale = c->scale;
         b.zone = pickZone(a, *t, true);
         b.element = w.element;
         b.armour = w.armour;
@@ -762,16 +769,17 @@ void World::meleeAttack(Unit& a, Unit& t0, DefId wid) {
         if (t) {
             // Super-strength: whatever the armour did not need goes into the throw.
             float force = w.knock + (w.element == Element::Blunt ? std::max(0.0f, power - float(st(*t)[Stat::Might]) - 12) * 0.5f : 0) + rush * 0.4f;
-            if (dealt > 0 || force > 12) knock(*t, a.pos, force, 0.45f, aid);
+            if (dealt > 0 || force > 12) knock(*t, c ? c->from : a.pos, force * b.scale, 0.45f, aid);
         }
         if (dealt > 0 && (a.triggerMask & 1u << int(Trigger::Strike)) && usable(a)) fire(Trigger::Strike, a, tid, a.pos);
         t = find(tid);
         if (t && t->life == Life::Active && (t->triggerMask & 1u << int(Trigger::Struck))) fire(Trigger::Struck, *t, aid, t->pos);
+        if (c) continue;  // the engine finds the others and breaks the walls
         // Giants do not punch one person, they punch a crowd.
         if (sizeGap >= 4 && usable(a)) {
             std::vector<UnitId> ids;
-            Vec3 c = t ? t->pos : a.pos;
-            forNear(c, a.height * 0.12f, [&](Unit& v) { if (v.id != tid && v.id != aid && hostileTo(a, v) && as[Stat::Size] - st(v)[Stat::Size] >= 4 && std::fabs(v.pos.z - c.z) < a.height * 0.2f) ids.push_back(v.id); });
+            Vec3 mid = t ? t->pos : a.pos;
+            forNear(mid, a.height * 0.12f, [&](Unit& v) { if (v.id != tid && v.id != aid && hostileTo(a, v) && as[Stat::Size] - st(v)[Stat::Size] >= 4 && std::fabs(v.pos.z - mid.z) < a.height * 0.2f) ids.push_back(v.id); });
             for (UnitId id : ids) {
                 Unit* v = find(id);
                 if (!v || rng_.below(6) + rng_.below(6) + rng_.below(6) + 3 <= evadeScore(*v)) continue;
@@ -782,9 +790,10 @@ void World::meleeAttack(Unit& a, Unit& t0, DefId wid) {
                 strike(&a, *v, s, 0);
                 if ((v = find(id))) knock(*v, a.pos, power * 0.3f, 0.5f, aid);
             }
-            emit(EventType::Structure, aid, 0, power * db_.rules.structure_scale, c, wid, w.element, a.height * 0.12f);
+            emit(EventType::Structure, aid, 0, power * db_.rules.structure_scale, mid, wid, w.element, a.height * 0.12f);
         } else if (w.structure > 0) emit(EventType::Structure, aid, 0, w.structure, t ? t->pos : a.pos, wid, w.element, 1);
     }
+    return landed;
 }
 
 bool World::rangedRoll(Unit& a, Unit& t, int aim, float distance, bool) {
@@ -792,6 +801,10 @@ bool World::rangedRoll(Unit& a, Unit& t, int aim, float distance, bool) {
     int atk = st(a)[Stat::Aim] + aim - fatigued(a, 20) - (a.moving ? 2 : 0);
     if (!(a.flags & bit(Flag::TrueSight))) atk -= s[Stat::Blur];
     bool helpless = t.flags & (bit(Flag::Helpless) | bit(Flag::NoAct));
+    if (contact_) {  // the round really flew there: only skill against reflexes is left
+        int d = 6 + (helpless ? 0 : std::max(0, evadeScore(t) - 10) / 2 + s[Stat::Parry]);
+        return atk + (contact_->surprise ? 6 : 0) + rng_.swing() > d + rng_.swing();
+    }
     int d = 6 + int(distance / db_.rules.missile_step) - (s[Stat::Size] - 3) * 2;
     // Fast movers outrun the gunner's aim: +1 for every 12 m/s across the sights.
     if (!helpless) d += (t.moving ? 1 : 0) + std::min(6, int(t.motion.len2d() / db_.rules.speed_dodge)) + (t.airborne ? 1 : 0) + std::max(0, evadeScore(t) - 10) / 2 + s[Stat::Parry];
@@ -825,35 +838,69 @@ void World::rangedAttack(Unit& a, Unit& t, DefId wid) {
         } else landWeapon(&a, a.team, wid, hit ? aimed : 0, at, 0, hit);
     }
 }
-void World::landWeapon(Unit* a, uint8_t team, DefId wid, UnitId aimed, Vec3 pos, float bonus, bool hit) {
+// One round, or one blast, against one victim.
+float World::shotHurts(Unit* a, uint8_t team, DefId wid, UnitId id, Vec3 from, float bonus, float scale) {
     const WeaponDef& w = db_.weapons[wid];
+    Unit* t = find(id);
+    if (!t || t->life != Life::Active) return 0;
+    UnitId aid = a ? a->id : 0;
     Blow b;
     b.amount = float(w.damage) + bonus + (a ? float(st(*a)[Stat::Might]) * w.mightScale : 0);
     b.element = w.element;
     b.armour = w.armour;
     b.magic = a && (a->flags & bit(Flag::MagicStrikes));
-    b.crit = a && (a->flags & bit(Flag::Hidden));
+    b.crit = (a && (a->flags & bit(Flag::Hidden))) || (contact_ && contact_->surprise);
+    b.scale = scale;
+    b.zone = w.blast > 0 || !a ? -1 : pickZone(*a, *t, false);
+    b.area = w.blast > 0;
+    float dealt = strike(a, *t, b, 0);
+    if (dealt > 0) for (auto& e : w.effects) if (e.op != Op::MakeField) apply(e, find(aid), id, from, 0, team);
+    if ((t = find(id)) && w.knock > 0) knock(*t, from, w.knock * scale, 0.5f, aid);
+    if (dealt > 0) if (Unit* s = find(aid)) if (usable(*s) && (s->triggerMask & 1u << int(Trigger::Strike))) fire(Trigger::Strike, *s, id, s->pos);
+    return dealt;
+}
+void World::landWeapon(Unit* a, uint8_t team, DefId wid, UnitId aimed, Vec3 pos, float bonus, bool hit) {
+    const WeaponDef& w = db_.weapons[wid];
     UnitId aid = a ? a->id : 0;
-    auto one = [&](UnitId id, float scale) {
-        Unit* t = find(id);
-        if (!t || t->life != Life::Active) return;
-        Blow x = b;
-        x.scale = scale;
-        x.zone = w.blast > 0 || !a ? -1 : pickZone(*a, *t, false);
-        x.area = w.blast > 0;
-        float dealt = strike(find(aid), *t, x, 0);
-        if (dealt > 0) for (auto& e : w.effects) if (e.op != Op::MakeField) apply(e, find(aid), id, pos, 0, team);
-        if ((t = find(id)) && w.knock > 0) knock(*t, pos, w.knock * scale, 0.5f, aid);
-        if (dealt > 0) if (Unit* s = find(aid)) if (usable(*s) && (s->triggerMask & 1u << int(Trigger::Strike))) fire(Trigger::Strike, *s, id, s->pos);
-    };
     if (w.blast > 0) {
         std::vector<UnitId> ids;
         forNear(pos, w.blast, [&](Unit& t) { if (std::fabs(t.pos.z - pos.z) < w.blast + t.height) ids.push_back(t.id); });
-        for (UnitId id : ids) if (id != aid) one(id, id == aimed ? 1.0f : 0.7f);
+        for (UnitId id : ids) if (id != aid) shotHurts(find(aid), team, wid, id, pos, bonus, id == aimed ? 1.0f : 0.7f);
         reactFields(find(aid), pos, w.blast, w.element, 0);
-    } else if (hit && aimed) one(aimed, 1);
+    } else if (hit && aimed) shotHurts(a, team, wid, aimed, pos, bonus, 1);
     for (auto& e : w.effects) if (e.op == Op::MakeField) apply(e, find(aid), 0, pos, 0, team);
     if (w.structure > 0) emit(EventType::Structure, aid, 0, w.structure, pos, wid, w.element, std::max(0.5f, w.blast));
+}
+bool World::weaponHits(UnitId who, DefId wid, UnitId target, Vec3 from, float scale, bool surprise) {
+    Unit *a = find(who), *t = find(target);
+    if (!a || !t || wid >= db_.weapons.size() || t->life != Life::Active || scale <= 0) return false;
+    const WeaponDef& w = db_.weapons[wid];
+    if (a->dirty) refresh(*a);
+    if (t->dirty) refresh(*t);
+    Contact c{from, scale, surprise};
+    contact_ = &c;
+    bool hit;
+    if (w.range > 0) {
+        hit = w.blast > 0 || rangedRoll(*a, *t, w.aim, 0, false);
+        if (hit) shotHurts(a, a->team, wid, target, from, 0, scale);
+        else emit(EventType::Miss, who, target, 0, t->pos, wid);
+    } else {
+        hit = canAct(*a) && meleeAttack(*a, *t, wid);
+        if ((a = find(who))) {
+            a->exertion = std::min(db_.rules.exertion_max, a->exertion + float(std::max(0, st(*a)[Stat::Strain]) + w.strain));
+            a->lastAct = tick_;
+            reveal(*a);
+        }
+    }
+    contact_ = nullptr;
+    return hit;
+}
+void World::weaponLands(UnitId who, DefId wid, Vec3 pos) {
+    if (wid >= db_.weapons.size()) return;
+    const WeaponDef& w = db_.weapons[wid];
+    Unit* a = find(who);
+    for (auto& e : w.effects) if (e.op == Op::MakeField) apply(e, find(who), 0, pos, 0, a ? a->team : uint8_t(31));
+    if (w.blast > 0) reactFields(find(who), pos, w.blast, w.element, 0);
 }
 bool World::hurlObject(UnitId who, UnitId target, Vec3 pos, float tonnes) {
     Unit* u = find(who);

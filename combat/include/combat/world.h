@@ -181,6 +181,26 @@ public:
     void damageFromWorld(UnitId, float amount, Element, UnitId blame = 0);
     void addField(DefId field, Vec3 pos, float radius, float seconds, UnitId source = 0);
 
+    // --- contact: for an engine that works out for itself who a punch, beam or
+    // blast touches. Each call judges one contact: no targeting, movement,
+    // projectiles or Structure events of ours. All of them work whatever the
+    // unit's stance, and between steps.
+    static constexpr float kRefused = -1, kSwitchedOff = -2;
+    bool canUsePower(UnitId, DefId power) const;
+    // Pays for a power and starts its cooldown. Effects on the user happen here,
+    // so powers that only touch their user are finished. Returns the level to
+    // pass on, kRefused, or kSwitchedOff when it turned a running toggle off.
+    float payForPower(UnitId, DefId power, int spendCharges = 0);
+    // True if it landed; false if it was dodged or does not apply to them. One
+    // call is one blow or bolt of the power's `count`. Knockback goes away from
+    // `from`. `scale` is blast falloff, 0 to 1. `surprise` is a sneak attack.
+    bool powerHits(UnitId who, DefId power, UnitId target, Vec3 from, float level, float scale = 1, bool surprise = false);
+    void powerLands(UnitId who, DefId power, Vec3 pos, float level);  // once a cast: fields, summons, scenes
+    // Melee: one use of the weapon, exertion included. Ranged: one round or one
+    // blast victim; the trigger pull itself is paid for elsewhere.
+    bool weaponHits(UnitId who, DefId weapon, UnitId target, Vec3 from, float scale = 1, bool surprise = false);
+    void weaponLands(UnitId who, DefId weapon, Vec3 pos);  // once a round: fires and pools it leaves
+
     // --- queries
     const Unit* get(UnitId) const;
     const StatBlock& stats(UnitId) const;
@@ -229,6 +249,8 @@ private:
     int roundTicks_ = 30, tps_ = 30, think_ = 9;
     int depth_ = 0;
     bool flat_ = false;   // damage over time skips the swings
+    struct Contact { Vec3 from; float scale; bool surprise; };
+    const Contact* contact_ = nullptr;  // set while the engine reports a contact
     float dark_ = 0;
     std::vector<uint32_t> big_;  // units too wide for the grid
     bool explain_ = false;
@@ -317,7 +339,7 @@ private:
     int fatigued(const Unit& u, int perPoint) const { return int(u.exertion) / perPoint; }
     int attackScore(const Unit& u, int weapon) const;
     int evadeScore(const Unit& u) const;
-    void meleeAttack(Unit& a, Unit& t, DefId weapon);
+    bool meleeAttack(Unit& a, Unit& t, DefId weapon);
     void rangedAttack(Unit& a, Unit& t, DefId weapon);
     bool rangedRoll(Unit& a, Unit& t, int aim, float distance, bool area);
     int pickZone(const Unit& a, const Unit& t, bool melee);
@@ -341,17 +363,22 @@ private:
     void eject(Unit& vehicle);
     void changeForm(Unit& u, DefId form, float seconds);
 
+    float shotHurts(Unit* a, uint8_t team, DefId w, UnitId target, Vec3 from, float bonus, float scale);
     void landWeapon(Unit* a, uint8_t team, DefId w, UnitId aimed, Vec3 pos, float bonus, bool hit);
     bool enemyOf(uint8_t team, const Unit& t) const { return hostile(team, t.team); }
 
     // powers.cpp
     int powerSlot(const Unit& u, DefId p) const;
     bool ready(const Unit& u, DefId p) const;
+    float pay(Unit& u, DefId p, int charges);
+    void reveal(Unit& u);
+    bool swingAt(Unit& u, Unit& v, const PowerDef& p, DefId pid);
+    void selfEffects(Unit& u, const PowerDef& p, float level);
     bool beginCast(Unit& u, DefId p, UnitId target, Vec3 pos, int charges);
     void release(Unit& u);
     void deliver(Unit& u, DefId p, UnitId target, Vec3 pos, float level);
     void land(Unit* u, uint8_t team, DefId p, UnitId target, Vec3 pos, float level);
-    void hitWith(Unit* u, const PowerDef& p, UnitId target, Vec3 pos, float level, uint8_t team);
+    void hitWith(Unit* u, const PowerDef& p, UnitId target, Vec3 pos, float level, uint8_t team, float scale = 1);
     bool wants(const PowerDef& p, const Unit* u, uint8_t team, const Unit& t) const;
     bool choosePower(Unit& u);
     float scorePower(Unit& u, const PowerDef& p, UnitId& target, Vec3& pos);
