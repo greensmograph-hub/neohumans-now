@@ -5,6 +5,7 @@ using namespace mat;
 
 bool Looks::load(Renderer& r, const std::string& assets, std::string& error) {
   if (!catalog_.load(assets + "/data/creator.txt", error) || !shapes_.load(assets + "/bodies/human.morph", error)) return false;
+  if (!bestiary_.load(assets + "/data/creatures.txt", error)) return false;
   parts_.reference(shapes_.build({}, Detail::Close));
   buildProps(r);
   buildMecha(r);
@@ -43,6 +44,18 @@ Rig& Looks::human(Renderer& r, const std::string& body, const DataBlock& look, b
 
 Look Looks::make(Renderer& r, const std::string& body, const DataBlock& k, bool fine) {
   Look l;
+  if (k.find("creature")) {
+    auto traits = bestiary_.resolve(k);
+    std::string key = "#creature";
+    for (auto& [name, value] : traits.values) key += "/" + value;
+    Rig& rig = rigs_[fine ? "#creature-preview" : key];
+    if (rig.made != key) {
+      growCreature(rig, traits, fine);
+      rig.made = key;
+    }
+    l.rig = &rig;
+    return l;
+  }
   const Catalog& cat = catalog_;
   auto g = rigs_.find(body);
   l.rig = g == rigs_.end() || body[0] == '#' ? &human(r, body, k, fine) : &g->second;

@@ -5,6 +5,10 @@ namespace neo {
 
 void drawFigure(Renderer& r, const Look& l, const Mat4 bones[kBones], const FigureLight& f, float time, float seed) {
   const Rig& g = *l.rig;
+  if (!g.creature.surfaces.empty()) {
+    g.creature.draw(r, bones, time + seed, f.wingBeat, f.tailSwing, f.flash);
+    return;
+  }
   if (g.body >= 0) {
     BodyInstance b;
     b.body = g.body; b.bones = bones; b.costume = &l.costume; b.glow = f.glow; b.flash = f.flash; b.silhouette = f.silhouette;

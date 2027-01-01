@@ -25,6 +25,7 @@ class Client {
   void newBattle(uint32_t seed, const std::vector<std::string>& heroes = {});
   // Loaded by init(). The hero creator adds finished heroes to both before a battle starts.
   nh::combat::Database& combatData() { return combatData_; }
+  Looks& looks() { return looks_; }
   Defs& unitDefs() { return defs_; }
 
   void input(const InputState& in, float dt, int fbW, int fbH, float uiScale);   // controls.cpp

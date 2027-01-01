@@ -1,4 +1,5 @@
 /build*/
 /out/
+/creature-[1-9].txt
 .DS_Store
 *.exe

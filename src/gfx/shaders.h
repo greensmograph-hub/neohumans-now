@@ -378,7 +378,7 @@ void main() {
     if (m == 10) on = !(front && vAlong < .74 - x * 4.5 && x < .037);                 // open hood
     if (m == 11) on = !(front && eye < .0135);                                       // full mask, eyes showing
     if (on) { c = mask; bare = false; if (finish == 0) finish = bits(e2.w, 12, 3); }
-    bool lens = m == 1 || m == 2 || m == 7 || m == 8 || m == 11;
+)" R"(    bool lens = m == 1 || m == 2 || m == 7 || m == 8 || m == 11;
     if (front && !closed && bits(e2.w, 23, 1) == 0) {                                 // painted eyes, for the distance
       if (eye < .0100 && abs((vAlong - .51) * .13) < .0060) c = lens ? vec3(.95) : x > .012 && x < .0225 ? vec3(.07) : vec3(.85);
       if (eye < .0100 && bits(e2.w, 18, 1) == 1) { c = e1.rgb; lamp = 1.; }

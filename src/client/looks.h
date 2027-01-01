@@ -7,6 +7,7 @@
 #include "client/animation.h"
 #include "client/catalog.h"
 #include "client/parts.h"
+#include "client/creature.h"
 #include "gfx/morph.h"
 #include "gfx/renderer.h"
 
@@ -18,6 +19,7 @@ struct Rig {
   Vec3 joints[kBones];
   Quat align[kBones];
   Fit fit;
+  Creature creature;
   std::vector<RigPart> parts;
   TailShape tail;
   std::string made;              // what it was made from
@@ -43,6 +45,7 @@ class Looks {
   void forget(const std::string& unitId) { looks_.erase(unitId); }   // after the unit's look has changed
   // The hero creator's preview: the detailed body, reshaped in place. Good until the next call.
   Look closeUp(Renderer& r, const std::string& body, const DataBlock& look);
+  const Bestiary& bestiary() const { return bestiary_; }
   const Catalog& catalog() const { return catalog_; }
   const MorphSet& shapes() const { return shapes_; }
   // A body preset with the look's own "shape." keys on top.
@@ -51,6 +54,7 @@ class Looks {
  private:
   Look make(Renderer& r, const std::string& body, const DataBlock& look, bool fine);
   Rig& human(Renderer& r, const std::string& body, const DataBlock& look, bool fine);
+  Bestiary bestiary_;
   Catalog catalog_;
   MorphSet shapes_;
   Parts parts_;

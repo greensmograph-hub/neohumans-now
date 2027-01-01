@@ -1,0 +1,156 @@
+# First value of each trait is its default. Numeric traits are percentages unless counts.
+[page Frame]
+bulk = 100, 60, 75, 85, 120, 140, 165
+stride = 100, 60, 75, 85, 120, 145
+reach = 100, 45, 65, 80, 125, 150
+hunch = 15, 0, 35, 55, 75, 95
+hock = 0, 25, 50, 75, 100
+neck = 100, 35, 65, 150, 220, 300
+arms = 2, 4, 6, 0
+hands = claws, scythes, clubs, pincers, tendrils
+feet = paws, hooves, talons, pads
+
+[page Skull]
+heads = 1, 2, 3, 0
+skull = 100, 70, 85, 120, 150, 180
+eyes = 2, 4, 6, 1, 0
+gaze = round, hunter, luminous, compound
+jaw = muzzle, beak, fang, mandibles, maw, trunk, blank
+snout = 100, 50, 75, 130, 165
+crown = ears, horns, antlers, crest, antennae, fins, none
+
+[page Hide]
+back = none, sail, plates, spines, shell, wings, tendrils
+tails = 1, 2, 3, 0
+tip = taper, mace, barb, fan
+length = 100, 50, 75, 125, 165
+hide = #364561, #862c42, #18585b, #934725, #30233d, #687e40, #625c80, #b4c3cc, #272c32, #175184
+belly = #a7bece, #ffd89c, #79d2bb, #ab4860, #4b355c, #ec8749, #22273e
+trim = #ffc24c, #e7efe6, #e84849, #72fce7, #bc88ff, #ff8055, #272334
+iris = #79fff3, #ffdf56, #ff4551, #ffffff, #b8ff51
+
+[creature Frostfang]
+gaze = hunter
+hock = 75
+hunch = 35
+reach = 125
+jaw = fang
+back = spines
+tip = barb
+
+[creature Ashwing]
+gaze = hunter
+stride = 120
+hock = 100
+jaw = beak
+crown = crest
+back = wings
+feet = talons
+tip = fan
+hide = #862c42
+belly = #ffd89c
+
+[creature Glass mantis]
+gaze = compound
+bulk = 60
+stride = 145
+neck = 150
+hock = 100
+arms = 4
+hands = scythes
+feet = talons
+eyes = 6
+jaw = mandibles
+crown = antennae
+back = plates
+tails = 0
+hide = #18585b
+belly = #79d2bb
+trim = #72fce7
+iris = #ff4551
+
+[creature Iron reef]
+bulk = 165
+stride = 75
+hunch = 55
+neck = 35
+hands = pincers
+feet = pads
+skull = 120
+jaw = mandibles
+crown = fins
+back = shell
+tails = 0
+hide = #934725
+belly = #ffd89c
+trim = #e7efe6
+
+[creature Night choir]
+gaze = luminous
+heads = 3
+neck = 220
+arms = 0
+hock = 50
+eyes = 1
+jaw = maw
+crown = horns
+back = tendrils
+tails = 3
+hide = #30233d
+belly = #4b355c
+trim = #bc88ff
+iris = #ffdf56
+
+[creature Mire king]
+gaze = hunter
+bulk = 140
+hunch = 95
+hock = 75
+reach = 45
+skull = 150
+snout = 165
+jaw = fang
+crown = none
+back = sail
+length = 165
+feet = talons
+hide = #687e40
+belly = #ffd89c
+trim = #e84849
+
+[creature Thorn hart]
+stride = 120
+hock = 75
+neck = 150
+crown = antlers
+feet = hooves
+length = 50
+hide = #934725
+belly = #ffd89c
+trim = #e7efe6
+
+[creature Void walker]
+gaze = luminous
+heads = 0
+arms = 6
+hands = tendrils
+eyes = 4
+jaw = maw
+crown = none
+tails = 0
+back = spines
+hide = #272c32
+belly = #ab4860
+trim = #bc88ff
+
+[creature Twin tusk]
+bulk = 140
+heads = 2
+hands = clubs
+jaw = trunk
+feet = pads
+crown = fins
+back = plates
+tip = mace
+hide = #625c80
+trim = #e7efe6
