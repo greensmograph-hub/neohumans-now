@@ -107,16 +107,7 @@ void Game::tick() {
   tickStorms();
   tickProjectiles();
   while (!propQueue_.empty()) { auto q = std::exchange(propQueue_, {}); for (auto& [i, by] : q) damageProp(i, 1e9f, by); }
-  for (auto& p : world.updateStructures()) {
-    FallingPiece f;
-    f.id = nextPiece_++;
-    f.pos = f.prevPos = Vec3{float(p.origin.x), float(p.origin.y), float(p.origin.z)} * kVoxel;
-    const float cx = f.pos.x + float(p.volume.nx) * kVoxel * .5f, cz = f.pos.z + float(p.volume.nz) * kVoxel * .5f;
-    f.bottom = world.groundHeight(cx, cz);
-    if (p.voxels > 400) emit({Fx::Collapse, {cx, f.pos.y, cz}, {}, std::sqrt(float(p.voxels)) * .1f});
-    f.piece = std::move(p);
-    falling.push_back(std::move(f));
-  }
+  for (auto& p : world.updateStructures()) startFall(std::move(p));
   tickFalling();
   applyCombatEvents();
   tickMission();

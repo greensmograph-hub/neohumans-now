@@ -120,9 +120,88 @@ void Game::tickProjectiles() {
   projectiles.erase(std::remove_if(projectiles.begin(), projectiles.end(), [](const Projectile& p) { return p.dead; }), projectiles.end());
 }
 
+Mat4 FallingPiece::placed(Vec3 at, float angle) const {
+  const Vec3 d = lean();
+  return makeTransform(at + hinge, axisAngle(Vec3{d.z, 0, -d.x}, angle)) * translation(hinge * -1.f);
+}
+
+void Game::startFall(LoosePiece&& p) {
+  FallingPiece f;
+  f.id = nextPiece_++;
+  f.pos = f.prevPos = Vec3{float(p.origin.x), float(p.origin.y), float(p.origin.z)} * kVoxel;
+  const float w = float(p.volume.nx) * kVoxel, h = float(p.volume.ny) * kVoxel, d = float(p.volume.nz) * kVoxel;
+  const Vec3 centre{f.pos.x + w * .5f, f.pos.y, f.pos.z + d * .5f};
+  f.bottom = world.groundHeight(centre.x, centre.z);
+  f.hinge = {w * .5f, 0, d * .5f};
+  const Vec3 way = length(p.tipDirection) > .02f ? normalize(p.tipDirection) : Vec3{};
+  const float across = std::fabs(way.x) * w + std::fabs(way.z) * d;
+  if (p.voxels > 1500 && length(p.tipDirection) > .1f && h > across * 1.15f) {
+    f.topples = true;
+    f.hinge += way * (across * .5f);   // turns over its bottom edge
+    f.spin = .12f;
+  }
+  if (p.voxels > 400) emit({Fx::Collapse, centre, {}, std::sqrt(float(p.voxels)) * .1f});
+  f.piece = std::move(p);
+  falling.push_back(std::move(f));
+}
+
+// Goes over on its edge, faster and faster, and takes whatever stands in the way with it: the
+// building next door, which may then fall in turn, and anyone or anything on the street.
+bool Game::topple(FallingPiece& f) {
+  const Volume& v = f.piece.volume;
+  const float w = float(v.nx) * kVoxel, h = float(v.ny) * kVoxel, d = float(v.nz) * kVoxel;
+  const Vec3 way = f.lean(), side{way.z, 0, -way.x}, lo = f.pos;
+  f.spin += 1.5f * kGravity * 1.5f * std::sin(f.tilt + .05f) / h * kTick;
+  f.tilt += f.spin * kTick;
+  if (f.tilt > .5f && f.pos.y > f.bottom) { f.speed += kGravity * kTick; f.pos.y = std::max(f.pos.y - f.speed * kTick, f.bottom); }  // slides off its stump
+  const Mat4 m = f.placed(f.pos, f.tilt);
+  const float half = (std::fabs(side.x) * w + std::fabs(side.z) * d) * .5f;
+  const Vec3 up{0, 1, 0};
+  int blows = 0;
+  bool grounded = false;
+  for (float s = h; s > 2; s -= 2) {
+    const float speed = f.spin * s;
+    for (int k = -1; k <= 1; k++) {
+      const Vec3 p = transform(m, f.hinge + up * s + side * (float(k) * half * .7f));
+      if (!world.inBounds(p, 1) || (p.x > lo.x && p.z > lo.z && p.x < lo.x + w && p.z < lo.z + d)) continue;
+      const float ground = world.groundHeight(p.x, p.z);
+      grounded |= p.y < ground + .6f && s > h * .35f;
+      if (blows < 3 && speed > 3 && world.voxels.solid(p)) {
+        blows++;
+        BlastResult r = world.gust(p, std::min(2 + w * .08f, 3.5f), std::min(speed * 8, 130.f));
+        f.spin *= r.removed ? .95f : .7f;    // walls slow it down; what it cannot break stops it
+        if (r.removed) { Fx g{Fx::WallBreak, p, way * speed, 2.5f}; g.voxels = std::move(r.sample); g.count = r.removed; emit(std::move(g)); }
+      }
+      if (p.y > ground + 5) continue;
+      for (auto& u : units) {
+        if (!u.active || u.down || u.sinceHit < .25f || u.height > h * .6f || distXZ(u.pos, p) > half * .4f + 2 || u.pos.y + u.height < p.y - 1) continue;
+        rules->worldDamage(u.combat, f.cause >= 0 ? units[size_t(f.cause)].combat : -1, std::min(12 + speed * 1.5f, 60.f));
+        u.sinceHit = 0; u.hitFlash = 1;
+        launch(u, (way * 9.f + side * (k ? float(k) * 6 : 3.f) + up * 6.f) * std::min(u.scale.knockScale, 1.f));
+      }
+      for (size_t i = 0; i < world.props.size(); i++) if (world.props[i].alive && distXZ(world.props[i].pos, p) < half * .4f + 1.5f) propQueue_.push_back({i, f.cause});
+    }
+  }
+  const bool stuck = f.tilt > .25f && f.spin < .08f;   // came to rest against something
+  return grounded || stuck || f.tilt > 1.5f;
+}
+
 // The wreck has reached the ground: flatten what it fell on and leave rubble.
 void Game::crumble(FallingPiece& f) {
   const Volume& v = f.piece.volume;
+  if (f.topples) {
+    const float h = float(v.ny) * kVoxel, width = float(std::max(v.nx, v.nz)) * kVoxel;
+    world.depositRubble(f.piece, f.placed(f.pos, f.tilt));
+    for (float s = 0; s <= h; s += std::max(width * .6f, 3.f)) {
+      const Vec3 at = transform(f.placed(f.pos, std::max(f.tilt, 1.3f)), f.hinge + Vec3{0, s, 0});
+      if (!world.inBounds(at, 1)) break;
+      world.paint(at, width * .6f, Ground::Dirt, .7f);
+      emit({Fx::Collapse, {at.x, world.groundHeight(at.x, at.z), at.z}, {}, std::sqrt(float(f.piece.voxels)) * .05f});
+      emit({Fx::CollapseDust, at, {width, 0, width}, width});
+    }
+    noise(f.pos, 90, f.cause);
+    return;
+  }
   const int ox = int(f.pos.x / kVoxel), oz = int(f.pos.z / kVoxel);
   if (f.piece.voxels > 2500) {
     const int y0 = int(f.bottom / kVoxel);
@@ -131,7 +210,7 @@ void Game::crumble(FallingPiece& f) {
       for (int y = y0 + stub; y <= f.piece.origin.y + 2; y++) world.voxels.set(ox + x, y, oz + z, 0);
     }
   }
-  world.depositRubble(f.piece, f.pos);
+  world.depositRubble(f.piece, translation(f.pos));
   world.refreshNav(f.pos - Vec3{1, 0, 1}, f.pos + Vec3{float(v.nx) * kVoxel + 1, 0, float(v.nz) * kVoxel + 1});
   world.paint(f.pos + Vec3{float(v.nx) * kVoxel * .5f, 0, float(v.nz) * kVoxel * .5f}, float(std::max(v.nx, v.nz)) * kVoxel * .62f, Ground::Dirt, .7f);
 }
@@ -142,6 +221,10 @@ void Game::tickFalling() {
     const Volume& v = f.piece.volume;
     f.prevPos = f.pos;
     f.prevTilt = f.tilt;
+    if (f.topples) {
+      if (topple(f)) { crumble(f); falling.erase(falling.begin() + long(i)); i--; }
+      continue;
+    }
     const float height = float(v.ny) * kVoxel, w = float(v.nx) * kVoxel, d = float(v.nz) * kVoxel;
     const bool touching = f.pos.y <= f.bottom + (f.piece.voxels > 2500 ? 1.5f : .1f);
     if (!touching) f.speed = std::min(f.speed + kGravity * kTick, 26.f);
@@ -160,6 +243,7 @@ void Game::tickFalling() {
         }
         emit(std::move(g));
       }
+      for (size_t k = 0; k < world.props.size(); k++) if (const Prop& q = world.props[k]; q.alive && q.pos.x > f.pos.x - 2 && q.pos.z > f.pos.z - 2 && q.pos.x < f.pos.x + w + 2 && q.pos.z < f.pos.z + d + 2) propQueue_.push_back({k, f.cause});
       for (auto& u : units) {
         if (!u.active || u.down || u.sinceHit < .25f || u.height > height || u.pos.y > f.bottom + height - f.sunk || u.pos.x < f.pos.x - .5f || u.pos.z < f.pos.z - .5f || u.pos.x > f.pos.x + w + .5f || u.pos.z > f.pos.z + d + .5f) continue;
         rules->worldDamage(u.combat, -1, std::min(6 + float(f.piece.voxels) * .006f, 45.f));
