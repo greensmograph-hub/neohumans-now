@@ -1,0 +1,298 @@
+// The interface: dark translucent panels with thin amber corners, drawn at full resolution.
+#include <cstdio>
+#include "client/client.h"
+#include "world/terrain.h"
+
+namespace neo {
+namespace {
+const Color kInk = rgb(0xe8e6dc), kDim = rgb(0x98a09a), kAmber = rgb(0xe8b848), kBack = rgb(0x10161a, 214), kEdge = rgb(0x4a5456, 200);
+const Color kGood = rgb(0x78d878), kWarn = rgb(0xe8c040), kBad = rgb(0xe05840);
+Color healthColor(float f) { return f > .6f ? kGood : f > .3f ? kWarn : kBad; }
+std::string upper(std::string s) { for (char& c : s) c = char(std::toupper(static_cast<unsigned char>(c))); return s; }
+}  // namespace
+
+void Client::panel(float x, float y, float w, float h, bool accent) {
+  const float p = ui_ * .5f;
+  r_->rect(x, y, w, h, kBack);
+  for (auto& e : {Vec4{x, y, w, p}, Vec4{x, y + h - p, w, p}, Vec4{x, y, p, h}, Vec4{x + w - p, y, p, h}}) r_->rect(e.x, e.y, e.z, e.w, kEdge);
+  if (!accent) return;
+  const float c = 5 * ui_, t = ui_;
+  for (float sx : {0.f, 1.f}) for (float sy : {0.f, 1.f}) { r_->rect(x + sx * (w - c), y + sy * (h - t), c, t, kAmber); r_->rect(x + sx * (w - t), y + sy * (h - c), t, c, kAmber); }
+}
+void Client::label(float x, float y, const std::string& s, Color c, float scale) { const float k = std::max(1.f, std::round(ui_ * scale)); r_->text(x + k * .5f, y + k * .5f, k, s, rgb(0, 150)); r_->text(x, y, k, s, c); }
+
+void Client::refreshMinimap() {
+  constexpr int N = 128;
+  const World& w = game_->world;
+  std::vector<Color> px(N * N);
+  static const uint32_t ground[] = {0x4a5a30, 0x6a6840, 0x6a5638, 0xa8966a, 0x6a645c, 0x3a3c40, 0x8a867c, 0x8a867c, 0x8a867c, 0x8c8474, 0x76736c, 0x2a2624};
+  for (int z = 0; z < N; z++) for (int x = 0; x < N; x++) {
+    const float fx = (float(x) + .5f) * 2, fz = (float(z) + .5f) * 2;
+    const float h = w.groundHeight(fx, fz), top = w.voxels.topBelow(fx, 60, fz);
+    Color c = rgb(ground[int(w.groundType(fx, fz))]);
+    if (h < kWaterLevel) c = rgb(0x2f7f88);
+    else if (top > h + 1.2f) c = mix(rgb(0x9a9488), rgb(0xd8d2c4), clamp01((top - h) / 30));
+    else c = mix(c, rgb(0xffffff), clamp01((h - kCityLevel) / 60));
+    px[size_t(z * N + x)] = c;
+  }
+  r_->setMinimap(px, N, N);
+  miniAge_ = 0;
+}
+
+void Client::drawMinimap(float x, float y, float s) {
+  if ((miniAge_ += .016f) > 1.5f) refreshMinimap();
+  miniX_ = x; miniY_ = y; miniS_ = s;
+  panel(x - 3 * ui_, y - 3 * ui_, s + 6 * ui_, s + 6 * ui_, true);
+  Vec2 p[4] = {{x, y}, {x + s, y}, {x + s, y + s}, {x, y + s}}, uv[4] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+  r_->minimapQuad(p, uv);
+  const float k = s / kWorldSize;
+  for (auto& u : game_->units) {
+    if (!u.active || u.down || u.team == Team::Civilians) continue;
+    const float d = (u.def->boss ? 4.f : u.team == Team::Heroes ? 2.5f : 1.5f) * ui_;
+    const Color c = u.team == Team::Heroes ? rgb(0x70e8ff) : u.def->boss && std::fmod(time_, .75f) < .3f ? rgb(0xffffff) : rgb(0xff4a38);
+    r_->rect(x + u.pos.x * k - d / 2, y + u.pos.z * k - d / 2, d, d, c);
+  }
+  // What the camera sees.
+  const Vec3 fwd = normalize(Vec3{-cam_.back.x, 0, -cam_.back.z}) * (cam_.halfH / std::sin(cam_.pitch)), side = cam_.right * cam_.halfW;
+  const Vec3 c[4] = {cam_.focus - side + fwd, cam_.focus + side + fwd, cam_.focus + side - fwd, cam_.focus - side - fwd};
+  auto at = [&](Vec3 q) { return Vec2{x + std::clamp(q.x * k, 0.f, s), y + std::clamp(q.z * k, 0.f, s)}; };
+  for (int i = 0; i < 4; i++) r_->line(at(c[i]), at(c[(i + 1) & 3]), ui_ * .7f, rgb(0xffffff, 210));
+}
+
+// A small bust in the character's own colours.
+void Client::drawPortrait(const Unit& u, float x, float y, float s) {
+  const Look& l = looks_.forUnit(*r_, *u.def);
+  const Costume& c = l.costume;
+  const float k = s / 16;
+  auto b = [&](float a, float bb, float w, float h, Color col) { r_->rect(x + a * k, y + bb * k, w * k, h * k, col); };
+  b(0, 0, 16, 16, mix(c.accent, rgb(0x182024), .78f));
+  if (l.cape) b(1, 10, 14, 6, l.capeColor);
+  b(2, 11, 12, 5, c.torso);
+  if (c.pattern == 1) { b(2, 11, 2, 5, c.legs); b(12, 11, 2, 5, c.legs); }
+  if (c.pattern == 2) b(7, 11, 2, 5, c.accent);
+  if (c.pattern == 3) b(8, 11, 6, 5, c.legs);
+  if (c.emblem) b(7, 13, 2, 2, c.accent);
+  b(6, 9, 4, 3, mix(c.skin, rgb(0), .2f));
+  const std::string hair = u.def->look.str("hair_style");
+  if (hair == "big") { b(2, 0, 12, 9, c.hair); b(1, 2, 14, 5, c.hair); }
+  if (hair == "long") b(3, 2, 10, 10, c.hair);
+  b(5, 3, 6, 7, c.maskStyle == 2 ? c.mask : c.skin);
+  if (!hair.empty()) b(4, 1, 8, 3, c.hair);
+  if (c.maskStyle == 1) b(4, 5, 8, 2, c.mask);
+  if (c.maskStyle == 2) { b(4, 2, 8, 5, c.mask); b(5, 7, 6, 3, c.skin); }
+  b(6, 5.5f, 1.4f, 1, c.maskStyle ? rgb(0xffffff) : rgb(0x181818));
+  b(8.8f, 5.5f, 1.4f, 1, c.maskStyle ? rgb(0xffffff) : rgb(0x181818));
+  b(7, 8.4f, 2, .6f, mix(c.skin, rgb(0x601010), .5f));
+}
+
+void Client::drawUnitTags() {
+  const float u1 = ui_;
+  for (auto& u : game_->units) {
+    if (!u.active || u.down || u.team == Team::Civilians || !r_->visible(u.pos, 1)) continue;
+    UnitView& v = views_[u.id];
+    const Vitals vit = game_->vitals(u);
+    const float f = vit.health / vit.maxHealth;
+    v.shownHealth = lerp(v.shownHealth, f, .12f);
+    const Vec2 p = r_->project(u.pos + Vec3{0, u.height + .45f * u.scale.ratio, 0});
+    const bool hero = u.team == Team::Heroes, chosen = std::find(selected_.begin(), selected_.end(), u.id) != selected_.end();
+    if (hero || f < .999f || u.id == hover_) {
+      const float w = (hero ? 24.f : u.def->boss ? 46.f : 15.f) * u1, h = 2 * u1;
+      const float x = std::round(p.x - w / 2), y = std::round(p.y - h);
+      r_->rect(x - u1 * .5f, y - u1 * .5f, w + u1, h + u1, rgb(0x080c0e, 200));
+      r_->rect(x, y, w * v.shownHealth, h, rgb(0xfff0c0, 220));
+      r_->rect(x, y, w * f, h, hero ? healthColor(f) : rgb(0xe05840));
+      if (hero) {
+        r_->rect(x, y + h + u1 * .5f, w * vit.energy / vit.maxEnergy, u1, rgb(0x60b0e8));
+        if (chosen || zoom_ > 7) { const float k = std::max(1.f, std::round(u1 * .75f)); const std::string n = u.def->name; r_->text(std::round(p.x - Renderer::textWidth(n, k) / 2), y - 9 * k, k, n, chosen ? kAmber : kInk); }
+      }
+    }
+    if (v.alertAge < 1.1f) { const float k = std::round(u1 * (1.6f + std::max(0.f, .25f - v.alertAge) * 6)); r_->text(p.x - 3 * k, p.y - 14 * u1 - 6 * k, k, v.alertMark, v.alertMark == "!" ? rgb(0xff5040) : rgb(0xffe060)); }
+    else if (u.alert == Alert::Curious) r_->text(p.x - 3 * u1, p.y - 12 * u1, u1, "?", rgb(0xffe060));
+  }
+}
+
+// Supreme Commander style: far out, figures become symbols that stay the same size.
+void Client::drawIcons() {
+  const float fade = clamp01((4.6f - zoom_) / .8f);
+  if (fade <= 0) return;
+  for (auto& u : game_->units) {
+    if (!u.active || u.down || u.team == Team::Civilians || !r_->visible(u.pos, 1)) continue;
+    const Vec2 p = r_->project(u.chest());
+    const bool hero = u.team == Team::Heroes, chosen = std::find(selected_.begin(), selected_.end(), u.id) != selected_.end();
+    const Color c = withAlpha(hero ? rgb(0x70e0ff) : rgb(0xff5040), fade), e = withAlpha(chosen ? rgb(0xffe070) : rgb(0x081014), fade);
+    auto shape = [&](float s, Color col) {
+      if (u.def->boss) { r_->triangle({p.x - s, p.y}, {p.x - s * .5f, p.y - s}, {p.x + s * .5f, p.y - s}, col); r_->triangle({p.x - s, p.y}, {p.x + s * .5f, p.y - s}, {p.x + s, p.y}, col); r_->triangle({p.x - s, p.y}, {p.x + s, p.y}, {p.x + s * .5f, p.y + s}, col); r_->triangle({p.x - s, p.y}, {p.x + s * .5f, p.y + s}, {p.x - s * .5f, p.y + s}, col); }
+      else if (u.def->flies) r_->triangle({p.x, p.y - s}, {p.x + s, p.y + s * .8f}, {p.x - s, p.y + s * .8f}, col);
+      else if (hero) { r_->triangle({p.x - s, p.y}, {p.x, p.y - s}, {p.x + s, p.y}, col); r_->triangle({p.x - s, p.y}, {p.x + s, p.y}, {p.x, p.y + s}, col); }
+      else r_->rect(p.x - s * .7f, p.y - s * .7f, s * 1.4f, s * 1.4f, col);
+    };
+    const float s = (u.def->boss ? 11.f : hero ? 6.5f : 3.6f) * ui_;
+    shape(s + 1.5f * ui_, e);
+    shape(s, c);
+  }
+}
+
+void Client::drawHud() {
+  const float u = ui_, W = float(w_), H = float(h_);
+  buttons_.clear();
+  Game& g = *game_;
+  drawIcons();
+  if (!strategic()) drawUnitTags();
+
+  // Comic lettering and numbers.
+  const float dt = paused ? 0 : .0167f;
+  for (auto& p : popups_) {
+    p.age += dt;
+    Vec2 s = r_->project(p.pos);
+    const float t = p.age / p.life;
+    if (p.comic) {
+      const float pop = t < .12f ? .5f + t / .12f * .75f : 1.25f - std::min((t - .12f) * 2, .25f);
+      const float k = std::max(1.f, std::round(u * 1.7f * p.size * pop)), a = 1 - smoothstep(.7f, 1, t);
+      s.x -= Renderer::textWidth(p.text, k) / 2; s.y -= 8 * k + t * 10 * u;
+      const float o = std::max(1.f, std::round(k * .6f));
+      for (Vec2 d : {Vec2{-o, 0}, {o, 0}, {0, -o}, {0, o}, {-o, -o}, {o, o}, {o * 2, o * 2}}) r_->text(s.x + d.x, s.y + d.y, k, p.text, withAlpha(rgb(0x14100c), a), p.tilt * 3);
+      r_->text(s.x, s.y, k, p.text, withAlpha(mix(p.color, rgb(0xfff060), .35f), a), p.tilt * 3);
+    } else {
+      const float k = std::max(1.f, std::round(u * .75f * p.size));
+      r_->text(s.x + p.drift.x * t * u * .5f - Renderer::textWidth(p.text, k) / 2, s.y + (p.drift.y * t + 40 * t * t) * u * .5f, k, p.text, withAlpha(p.color, 1 - t * t));
+    }
+  }
+  popups_.erase(std::remove_if(popups_.begin(), popups_.end(), [](const Popup& p) { return p.age > p.life; }), popups_.end());
+
+  if (dragging_) {
+    const float x0 = std::min(dragFrom_.x, mx_), x1 = std::max(dragFrom_.x, mx_), y0 = std::min(dragFrom_.y, my_), y1 = std::max(dragFrom_.y, my_);
+    r_->rect(x0, y0, x1 - x0, y1 - y0, rgb(0xffe080, 34));
+    for (auto& e : {Vec4{x0, y0, x1 - x0, u}, Vec4{x0, y1 - u, x1 - x0, u}, Vec4{x0, y0, u, y1 - y0}, Vec4{x1 - u, y0, u, y1 - y0}}) r_->rect(e.x, e.y, e.z, e.w, kAmber);
+  }
+
+  // Objective.
+  {
+    const float w = std::max(Renderer::textWidth(g.objective, u) + 24 * u, 150 * u), x = (W - w) / 2, y = 6 * u;
+    panel(x, y, w, 28 * u, true);
+    label(x + 12 * u, y + 6 * u, g.objective, kInk);
+    int foes = 0;
+    for (auto& o : g.units) foes += o.active && !o.down && hostile(Team::Heroes, o.team);
+    char buf[64];
+    std::snprintf(buf, sizeof buf, "%02d:%02d   Hostiles %d%s", int(g.time) / 60, int(g.time) % 60, foes, paused ? "   PAUSED" : "");
+    label(x + 12 * u, y + 17 * u, buf, paused ? kAmber : kDim);
+  }
+  // Boss bar.
+  float by = 42 * u;
+  for (auto& o : g.units) {
+    if (!o.active || o.down || !o.def->boss) continue;
+    const Vitals v = g.vitals(o);
+    const float w = 220 * u, x = (W - w) / 2;
+    panel(x, by, w, 18 * u);
+    label(x + 5 * u, by + 3 * u, upper(o.def->name) + "  " + o.def->role, rgb(0xff9070));
+    r_->rect(x + 5 * u, by + 12 * u, w - 10 * u, 3 * u, rgb(0x301814));
+    r_->rect(x + 5 * u, by + 12 * u, (w - 10 * u) * v.health / v.maxHealth, 3 * u, rgb(0xe05840));
+    by += 21 * u;
+  }
+
+  // Team cards.
+  std::vector<const Unit*> team;
+  for (auto& o : g.units) if (o.active && o.team == Team::Heroes) team.push_back(&o);
+  const float cw = 86 * u, ch = 42 * u, gap = 4 * u, total = float(team.size()) * (cw + gap) - gap;
+  float x = (W - total) / 2;
+  const float y = H - ch - 6 * u;
+  int n = 0;
+  for (const Unit* t : team) {
+    n++;
+    const auto at = std::find(selected_.begin(), selected_.end(), t->id);
+    const bool chosen = at != selected_.end(), act = chosen && int(at - selected_.begin()) == active_;
+    panel(x, y, cw, ch, act);
+    if (chosen) r_->rect(x, y, cw, 1.5f * u, kAmber);
+    drawPortrait(*t, x + 4 * u, y + 5 * u, 24 * u);
+    if (t->down) r_->rect(x + 4 * u, y + 5 * u, 24 * u, 24 * u, rgb(0x400808, 170));
+    label(x + 31 * u, y + 5 * u, std::to_string(n), kAmber, .75f);
+    // Split long names over two lines.
+    std::string name = t->def->name;
+    if (size_t sp = name.find(' '); sp != std::string::npos) name[sp] = '\n';
+    label(x + 31 * u, y + 12 * u, name, t->down ? kBad : kInk, .75f);
+    const Vitals v = g.vitals(*t);
+    const float f = v.health / v.maxHealth;
+    r_->rect(x + 4 * u, y + 32 * u, cw - 8 * u, 3 * u, rgb(0x282c2e));
+    r_->rect(x + 4 * u, y + 32 * u, (cw - 8 * u) * f, 3 * u, healthColor(f));
+    r_->rect(x + 4 * u, y + 36.5f * u, cw - 8 * u, 2 * u, rgb(0x20282e));
+    r_->rect(x + 4 * u, y + 36.5f * u, (cw - 8 * u) * v.energy / v.maxEnergy, 2 * u, rgb(0x60b0e8));
+    const UnitId id = t->id;
+    buttons_.push_back({x, y, cw, ch, [this, id](bool) { if (selected_.size() == 1 && selected_[0] == id) wantFocus_ = game_->unit(id)->pos; auto i = std::find(selected_.begin(), selected_.end(), id); if (i != selected_.end() && selected_.size() > 1) active_ = int(i - selected_.begin()); else { selected_ = {id}; active_ = 0; } }});
+    x += cw + gap;
+  }
+
+  // Powers of the active hero.
+  if (Unit* a = lead()) {
+    const float pw = 92 * u, ph = 25 * u, px = 6 * u;
+    float py = H - 6 * u - ph * 4 - 14 * u - 3 * 3 * u;
+    panel(px, py - 2 * u, pw * 1.25f, 14 * u);
+    label(px + 5 * u, py + 1 * u, upper(a->def->name), kAmber);
+    py += 15 * u;
+    static const char* keys[] = {"Q", "W", "E", "R"};
+    for (int i = 0; i < 4; i++) {
+      const PowerDef* p = g.slotPower(*a, i);
+      if (!p) continue;
+      const float w = pw * 1.25f, cd = g.rules->cooldownLeft(a->combat, p->id), e = g.vitals(*a).energy;
+      const bool ready = cd <= 0 && e >= p->cost;
+      panel(px, py, w, ph);
+      if (cd > 0) r_->rect(px, py, w * clamp01(cd / p->cooldown), ph, rgb(0x000000, 130));
+      r_->rect(px + 3 * u, py + 4 * u, 16 * u, 16 * u, mix(p->color, rgb(0x101010), ready ? .35f : .75f));
+      r_->text(px + 6 * u, py + 5 * u, std::round(u * 2), keys[i], ready ? rgb(0xffffff) : kDim);
+      label(px + 23 * u, py + 4 * u, p->name, ready ? kInk : kDim);
+      char buf[48];
+      if (cd > 0) std::snprintf(buf, sizeof buf, "%.1fs", double(cd)); else std::snprintf(buf, sizeof buf, "%d energy", int(p->cost));
+      label(px + 23 * u, py + 14 * u, buf, e < p->cost ? kBad : kDim, .75f);
+      buttons_.push_back({px, py, w, ph, [this, i](bool) { castPower(i, false); }});
+      if (mx_ >= px && mx_ < px + w && my_ >= py && my_ < py + ph && !p->hint.empty()) { const float tw = Renderer::textWidth(p->hint, u) + 10 * u; panel(px + w + 4 * u, py, tw, 16 * u); label(px + w + 9 * u, py + 4 * u, p->hint, kInk); }
+      py += ph + 3 * u;
+    }
+  }
+
+  const float ms = 104 * u;
+  drawMinimap(W - ms - 9 * u, H - ms - 9 * u, ms);
+  { const std::string t = "H help  M map  Space pause"; label(W - 6 * u - Renderer::textWidth(t, std::max(1.f, std::round(u * .75f))), H - ms - 23 * u, t, kInk, .75f); }
+
+  if (mode_ != Mode::Normal) { const char* s = mode_ == Mode::AttackMove ? "ATTACK-MOVE" : "SMASH"; label(mx_ + 10 * u, my_ + 8 * u, s, rgb(0xff8060)); }
+  if (mode_ != Mode::Normal || hover_ >= 0) { const Color c = rgb(0xff6048); const float r = 7 * u; r_->line({mx_ - r, my_}, {mx_ - r * .4f, my_}, u, c); r_->line({mx_ + r * .4f, my_}, {mx_ + r, my_}, u, c); r_->line({mx_, my_ - r}, {mx_, my_ - r * .4f}, u, c); r_->line({mx_, my_ + r * .4f}, {mx_, my_ + r}, u, c); }
+
+  // Banner.
+  bannerAge_ += dt;
+  if (bannerAge_ < 2.6f && !banner_.empty()) {
+    const float k = std::round(u * 4), w = Renderer::textWidth(banner_, k), in = smoothstep(0, .18f, bannerAge_), out = 1 - smoothstep(2.1f, 2.6f, bannerAge_);
+    const float bx = (W - w) / 2 + (1 - in) * -W * .4f, byy = H * .24f;
+    r_->rect(0, byy - 6 * u, W, 8 * k + 12 * u, rgb(0x0c1014, uint8_t(150 * in * out)));
+    const float o = 2 * u;
+    r_->text(bx + o, byy + o, k, banner_, withAlpha(rgb(0x8a1c10), in * out), 2);
+    r_->text(bx, byy, k, banner_, withAlpha(rgb(0xffe070), in * out), 2);
+  }
+  if (g.outcome != Outcome::Playing && bannerAge_ > 2.6f) {
+    const std::string s = g.outcome == Outcome::Won ? "VICTORY" : "THE CITY FALLS";
+    const float k = std::round(u * 5), w = 260 * u, px = (W - w) / 2, py = H * .32f;
+    panel(px, py, w, 74 * u, true);
+    r_->text(px + (w - Renderer::textWidth(s, k * .6f)) / 2, py + 14 * u, k * .6f, s, g.outcome == Outcome::Won ? kAmber : kBad);
+    const std::string t = "Press Enter for a new city";
+    label(px + (w - Renderer::textWidth(t, u)) / 2, py + 50 * u, t, kInk);
+  }
+
+  if (showHelp) {
+    static const char* lines[][2] = {
+        {"Left click, drag", "Select. Double click for everyone in view"}, {"Right click", "Move or attack"}, {"Right click twice", "Leap, dash or fly there"},
+        {"Q W E", "Use a power at the mouse"}, {"Tab", "Switch whose powers Q W E use"}, {"1 2 3 4", "Pick a hero. Twice to jump there"}, {"F, then click", "Smash a wall, car or street (or Cmd/Ctrl + right click)"},
+        {"A, then click", "Attack-move"}, {"Space", "Pause, and keep giving orders"}, {"Shift", "Queue orders"}, {"C", "Sneak. Flyers land"}, {"V", "Show where enemies are looking"}, {"S  D", "Stop, hold position"},
+        {"Scroll, M", "Zoom, from street to whole city"}, {"Arrows, edges", "Move the camera. Z X turn it"}};
+    const float w = 330 * u, h = (34 + 12 * 15) * u, px = (W - w) / 2, py = std::max((H - h) / 2, 40 * u);
+    panel(px, py, w, h, true);
+    label(px + 12 * u, py + 9 * u, "NEOHUMANS", kAmber);
+    float ly = py + 25 * u;
+    for (auto& l : lines) { label(px + 12 * u, ly, l[0], kInk); label(px + 118 * u, ly, l[1], kDim, l[1] && std::string(l[1]).size() > 34 ? .75f : 1); ly += 12 * u; }
+  }
+
+  if (showPerf) {
+    const RenderStats& s = r_->stats();
+    char buf[320];
+    std::snprintf(buf, sizeof buf, "%.0f fps  frame %.1f ms\nsim %.2f ms  draw %.2f ms\n%d draws  %dk triangles\n%d chunks  %zu particles\n%dx%d x%d  voxels %.0f MB", 1000 / std::max(double(frameMs), .1), double(frameMs), double(tickMs), double(drawMs), s.draws, s.triangles / 1000, s.chunksDrawn, fx_.count(), s.lowW, s.lowH, s.pixelScale, double(g.world.voxels.memoryBytes()) / 1e6);
+    panel(6 * u, 6 * u, 150 * u, 58 * u);
+    label(11 * u, 11 * u, buf, kInk);
+  }
+}
+
+}  // namespace neo

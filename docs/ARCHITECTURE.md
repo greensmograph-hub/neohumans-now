@@ -1,0 +1,54 @@
+# How Neohumans is put together
+
+```
+app ── client ──┬── game ──┬── world ── nav, voxel
+                │          └── combat (rules boundary)
+                └── gfx ── platform                      everything uses core
+```
+
+| Module | Owns | Start reading at |
+|---|---|---|
+| `core` | maths, random numbers, the text data format, worker threads, PNG writing | `math.h` |
+| `platform` | window, input, OpenGL context, clock for macOS, Windows and Linux | `platform.h` |
+| `voxel` | materials, the destructible grid, meshing, finding what collapses | `voxel_world.h` |
+| `nav` | walkable grid and path finding | `nav_grid.h` |
+| `world` | terrain, river, city generator, buildings, props | `world.h` |
+| `gfx` | the renderer: pixel look, shadows, bodies, voxel models, particles, interface drawing | `renderer.h` |
+| `combat` | the boundary to the combat rules, and a placeholder behind it | `combat.h` |
+| `game` | the battle: units, movement, orders, powers, physics, AI, mission | `game.h` |
+| `client` | camera, controls, animation, costumes, effects, HUD | `client.h` |
+| `app` | `main()` and command-line options | `main.cpp` |
+
+Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists the only other modules it may include, and a test enforces that.
+
+## The rules that keep it in one piece
+
+1. **The simulation knows nothing about pictures.** `Game` advances in fixed steps of 1/30 s. Commands go in through `Game::command()`. What happened comes out as `Fx` events, which the client turns into particles, shake and lettering. Same seed and same commands give the same battle.
+2. **The engine owns where; the rules own what it means.** `game` decides who is touched, where things fly and what breaks. `CombatRules` decides damage, statuses and who is down. Replace the rules by implementing that interface.
+3. **Size is a number.** `scaleFor(height)` gives stride, mass, step height, what can be trodden flat, whether it walks round a building or through it. People, mecha and kaiju share all movement code. `Game::setHeight` changes it mid-fight.
+4. **Change the map only through `World`.** `blast`, `carve`, `paint`, `setHeight` and `killProp` keep navigation, collapse checks and meshes right.
+5. **Budgets.** Empty space costs nothing, dirty chunks are remeshed on worker threads, paths per tick are capped, particles come from a fixed pool.
+
+## How to add things
+
+**A unit:** a `[unit id]` block in `assets/data/units.txt`. `like = other` copies one first. Give it a `height` and the movement rules follow.
+
+**A power:** a `[power id]` block in `assets/data/powers.txt`. Pick one of the shapes in `combat.h` (bolt, beam, cone, dash, storm, hurl and so on). A new shape needs a case in `game/powers.cpp`.
+
+**An effect:** an `[effect]` with `[layer]`s in `assets/data/effects.txt`, played by name with `fx_.play("name", ...)`. Powers pick theirs with `fx =`.
+
+**A way of moving** (vehicles, submarines, burrowing): a value in `enum class Move`, one function in `game/movement.cpp`, and a case in `moveUnit`. `steerTo` sends a unit somewhere whatever its mode. Flying and swimming already carry momentum, and are the ones to copy.
+
+**A building:** a function in `world/buildings.cpp` that fills a `Volume`, then a line in `city.cpp` to place it. Collapse works by itself.
+
+**A prop:** a `PropType`, a row in `propDef()` and a model in `client/looks.cpp`.
+
+**A mission:** `game/mission.cpp` holds the only one so far. Moving missions into data is the next step there.
+
+## How a frame is drawn
+
+The scene is drawn at about 360 lines and enlarged with hard pixel edges, so a weak graphics chip fills few pixels. The interface goes on top at full resolution. The view is parallel, which lets three of the six voxel face directions be skipped outright. Scenery shadows are kept between frames and redrawn only when the view moves far enough or something breaks. Zoomed out, chunks, models and ground switch to half detail.
+
+## Testing
+
+`neo_tests` checks each module and plays whole battles with no window. `neohumans --demo --skip 20 --shot 30:a.png` saves a picture of any moment.

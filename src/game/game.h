@@ -1,0 +1,239 @@
+// The battle itself, with no graphics or input in it. Advances in fixed steps of kTick.
+// The only way in is command(); the only ways out are the public state and takeFx().
+// Same seed and same commands give the same battle.
+#pragma once
+#include <deque>
+#include <memory>
+#include <string>
+#include <vector>
+#include "combat/combat.h"
+#include "game/defs.h"
+#include "game/scale.h"
+#include "world/world.h"
+
+namespace neo {
+
+constexpr float kTick = 1.f / 30.f;
+constexpr float kGravity = 20.f;   // a little more than real, so landings are snappy
+
+using UnitId = int;
+enum class Team : uint8_t { Heroes, Villains, Monsters, Civilians };
+inline bool hostile(Team a, Team b) { return a != b && a != Team::Civilians && b != Team::Civilians; }
+
+struct Order {
+  enum Type { Move, AttackMove, Attack, AttackGround, UsePower, TravelTo, Patrol } type = Move;
+  Vec3 pos;
+  UnitId target = -1;
+  int prop = -1;
+  int power = -1;     // slot on Q W E R
+};
+
+struct Command {
+  enum Type { Give, Stop, Hold, Crouch, Land } type = Give;
+  std::vector<UnitId> units;
+  Order order;
+  bool queue = false;  // add after the current orders
+  bool on = true;
+};
+
+// How the body is moving right now. Each mode has one function in movement.cpp.
+enum class Move : uint8_t { Ground, Air, Water, Thrown, Leap, Dash };
+// What the body is doing, for the animation.
+enum class Act : uint8_t { None, Strike, Shoot, Beam, Cast, Slam, Hurl, GetUp };
+enum class Alert : uint8_t { Calm, Curious, Fighting };
+
+struct Unit {
+  UnitId id = -1;
+  const UnitDef* def = nullptr;
+  CombatId combat = -1;
+  Team team = Team::Villains;
+  bool active = true, down = false, held = false, crouched = false;
+  float height = 1.8f;          // live: characters may grow and shrink
+  ScaleRules scale{};
+
+  Vec3 pos, prevPos, vel;
+  float yaw = 0, prevYaw = 0, pitch = 0, bank = 0, prevPitch = 0, prevBank = 0;
+  Move move = Move::Ground;
+  float moveTime = 0;           // seconds in this mode
+  bool hardThrown = false;      // thrown by a blow, rather than stepping off a ledge
+  float dazed = 0;              // lying on the ground
+  float stridePhase = 0;        // in paces
+  UnitId carrier = -1;
+
+  std::deque<Order> orders;
+  std::vector<Vec3> path;
+  size_t pathAt = 0;
+  Vec3 pathGoal;
+  int repathIn = 0;
+  float stuck = 0;
+  float barge = 0;              // seconds left of going straight through whatever is in the way
+  Vec3 home;
+  float homeYaw = 0;
+
+  Act act = Act::None;
+  float actTime = 0, actLength = 0;
+  Vec3 actTarget;
+  int combo = 0;
+  // A power between button press and effect.
+  const PowerDef* pending = nullptr;
+  float pendingIn = 0;
+  Vec3 pendingPos;
+  UnitId pendingTarget = -1;
+  const PowerDef* moving = nullptr;    // the power behind a dash or leap
+  Vec3 leapFrom, leapTo;
+  float leapTime = 0, leapLength = 1;
+  std::vector<UnitId> dashHit;
+
+  Alert alert = Alert::Calm;
+  float suspicion = 0;
+  Vec3 lastSeen;
+  UnitId target = -1;
+  float think = 0, sinceSeen = 0;
+  float hitFlash = 0, sinceHit = 99;
+  UnitId lastHitBy = -1;
+  UnitId wall = -1;
+  int patrolStep = 0;
+  std::vector<Vec3> patrol;
+
+  Vec3 chest() const { return {pos.x, pos.y + height * .62f, pos.z}; }
+  float radius() const { return scale.radius; }
+};
+
+struct Projectile {
+  Vec3 pos, vel, prev;
+  const PowerDef* power = nullptr;
+  UnitId owner = -1;
+  Team team{};
+  float life = 3, gravity = 0;
+  int prop = -1;            // a thrown prop rather than an energy bolt
+  PropType propType{};
+  Color tint;
+  float spin = 0, mass = 0;
+  bool dead = false;
+};
+
+struct FallingPiece {
+  int id = 0;
+  LoosePiece piece;
+  Vec3 pos, prevPos;        // of the volume's corner
+  float speed = 0, tilt = 0, prevTilt = 0;
+  float bottom = 0;         // height of the ground below
+  float sunk = 0;
+  UnitId cause = -1;
+};
+
+struct Storm { const PowerDef* power = nullptr; Vec3 pos; UnitId owner = -1; int left = 0; float next = 0; };
+
+// Things that happened, for the client to show and sound out. The simulation never reads these.
+struct Fx {
+  enum Type { Explosion, Impact, WallBreak, Collapse, CollapseDust, Muzzle, BeamLine, Lightning, Slash, Wave, Ring, Footfall, Splash, Shout, Damage, Heal, Down, Dashed, Launch, Shield, Spark, PropGone, Roar, Message, Alerted } type;
+  Vec3 pos, to;
+  float size = 1;
+  Color color;
+  std::string text;             // lettering, a name, or the look of the power behind it
+  UnitId unit = -1;
+  std::vector<RemovedVoxel> voxels;  // WallBreak: an even sample of what came out
+  int count = 0;                // WallBreak: how many voxels came out
+};
+
+enum class Outcome { Playing, Won, Lost };
+
+class Game {
+ public:
+  Game(const Defs& defs, std::unique_ptr<CombatRules> rules, uint32_t seed);
+
+  void command(const Command& c);
+  void tick();
+
+  UnitId spawn(const std::string& defId, Team team, Vec3 pos, float yaw = 0);
+  Unit* unit(UnitId id) { return id >= 0 && id < int(units.size()) && units[size_t(id)].active ? &units[size_t(id)] : nullptr; }
+  const Unit* unit(UnitId id) const { return id >= 0 && id < int(units.size()) && units[size_t(id)].active ? &units[size_t(id)] : nullptr; }
+  Vitals vitals(const Unit& u) const { return rules->vitals(u.combat); }
+  const PowerDef* slotPower(const Unit& u, int slot) const;
+  bool canSee(const Unit& u, const Unit& other) const;
+  void setHeight(Unit& u, float height);
+  std::vector<Fx> takeFx() { return std::exchange(fx_, {}); }
+  uint64_t checksum() const;
+
+  World world;
+  const Defs& defs;
+  std::unique_ptr<CombatRules> rules;
+  std::vector<Unit> units;            // indexed by UnitId
+  std::vector<Projectile> projectiles;
+  std::vector<FallingPiece> falling;
+  std::vector<Storm> storms;
+  Rng rng;
+  float time = 0;
+  int tickCount = 0;
+
+  // mission.cpp
+  void startMission(const std::vector<std::string>& heroes = {});  // unit ids; empty for the usual four
+  Outcome outcome = Outcome::Playing;
+  std::string objective;
+  int stage = 0;
+  float stageTime = 0;
+
+  // physics.cpp
+  struct BlastOptions { const PowerDef* power = nullptr; UnitId source = -1; Team team = Team::Villains; bool hurtsAll = false; float damage = 0; };
+  void explode(Vec3 pos, float radius, float force, const BlastOptions& o);
+  void launch(Unit& u, Vec3 velocity);
+  void noise(Vec3 pos, float radius, UnitId by);
+
+ private:
+  friend struct TestAccess;
+  void emit(Fx f) { fx_.push_back(std::move(f)); }
+  void shout(Vec3 at, const std::string& s, Color c, float size = 1) { if (!s.empty()) emit({Fx::Shout, at, {}, size, c, s}); }
+
+  // movement.cpp
+  void moveUnit(Unit& u);
+  void moveGround(Unit& u, Vec3 wish);
+  void moveAir(Unit& u, Vec3 goal, bool arrive, float speedScale);
+  void moveWater(Unit& u, Vec3 wish);
+  void moveThrown(Unit& u);
+  void moveLeap(Unit& u);
+  void moveDash(Unit& u);
+  void separate();
+  bool steerTo(Unit& u, Vec3 goal, float closeEnough);   // true once there
+  void treadThrough(Unit& u);
+  void bargeTowards(Unit& u, Vec3 dir);
+  void faceTowards(Unit& u, Vec3 p, float rate = 1);
+  void setMove(Unit& u, Move m) { u.move = m; u.moveTime = 0; }
+
+  // orders.cpp
+  void runOrders(Unit& u);
+  void finishOrder(Unit& u) { if (!u.orders.empty()) u.orders.pop_front(); u.path.clear(); }
+  bool engage(Unit& u, UnitId target);           // closes in and uses the basic attack
+  bool tryPower(Unit& u, const PowerDef& p, Vec3 at, UnitId target);
+  bool travel(Unit& u, Vec3 to);
+  float reach(const Unit& u, const PowerDef& p, const Unit* target) const;
+  UnitId nearestEnemy(const Unit& u, float range, bool needSight) const;
+
+  // powers.cpp
+  void releasePower(Unit& u);
+  void hitUnit(Unit* source, Unit& target, const PowerDef& p, Vec3 dir, float strength);
+  void startAct(Unit& u, Act a, float length, Vec3 at);
+  void applyCombatEvents();
+  void tickStorms();
+
+  // physics.cpp
+  void tickProjectiles();
+  void tickFalling();
+  void damageProp(size_t i, float amount, UnitId by);
+  void crumble(FallingPiece& f);
+
+  // ai.cpp
+  void think(Unit& u);
+  void perceive(Unit& u);
+  void tickMission();
+
+  std::vector<Fx> fx_;
+  std::vector<int> cellHead_, cellNext_;
+  int nextPiece_ = 1;
+  int pathsThisTick_ = 0;
+  std::vector<std::pair<size_t, UnitId>> propQueue_;
+};
+
+// Gives the heroes orders by itself. Call once a tick; next starts at 0. True if it thought this tick.
+bool autoplay(Game& g, float& next);
+
+}  // namespace neo

@@ -1,0 +1,41 @@
+name: build
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libx11-dev libgl1 libgl1-mesa-dri libglx-mesa0 xvfb
+      - run: cmake -B build && cmake --build build -j4
+      - run: ctest --test-dir build --output-on-failure
+      - name: Play a few seconds
+        run: LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" build/src/app/neohumans --demo --skip 4 --shot 30:linux.png
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: linux.png }
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -B build && cmake --build build -j4
+      - run: ctest --test-dir build --output-on-failure
+      - name: Play a few seconds
+        run: build/src/app/neohumans --demo --skip 4 --shot 30:mac.png
+      - uses: actions/upload-artifact@v4
+        with: { name: mac, path: mac.png }
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -B build && cmake --build build --config Release -j4
+      - run: ctest --test-dir build -C Release --output-on-failure
