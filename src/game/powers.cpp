@@ -149,7 +149,7 @@ void Game::releasePower(Unit& u) {
       break;
     case PowerShape::Hurl:
       // Whatever is in hand, or else nearest to hand; failing that, a slab of the street.
-      if (!held(u)) { const int i = nearestLiftable(u, 7 + u.radius()); if (i < 0 || !grabProp(u, size_t(i))) grabStreet(u); }
+      if (!held(u)) { int i = nearestLiftable(u, 7 + u.radius(), .5f); if (i < 0 && !grabStreet(u)) i = nearestLiftable(u, 7 + u.radius()); if (i >= 0) grabProp(u, size_t(i)); }
       hurl(u, p, at);
       break;
     case PowerShape::Ward: {

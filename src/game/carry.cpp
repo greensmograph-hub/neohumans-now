@@ -77,6 +77,7 @@ int Game::nearestLiftable(const Unit& u, float range, float minTonnes) const {
 Object& Game::take(Unit& u, std::unique_ptr<Object> given) {
   Object& o = *given;
   const Grip g = rules->grip(u.combat, o.lump);
+  const PowerDef* fists = basicPower(u);
   rules->hold(u.combat, o.lump);
   const float wide = std::min(o.box.x, o.box.z), longest = std::max({o.box.x, o.box.y, o.box.z}), kg = o.lump.tonnes * 1000;
   o.id = nextObject_++;
@@ -91,7 +92,7 @@ Object& Game::take(Unit& u, std::unique_ptr<Object> given) {
   o.swing.radius = std::clamp(longest * .3f, .6f, 6.f);
   o.swing.force = std::min(22 * std::cbrt(kg / 85), 150.f);
   o.swing.windup = (.1f + .12f * g.load) * slow;
-  o.swing.cooldown = (.42f + .45f * g.load) * slow;
+  o.swing.cooldown = (fists ? std::max(fists->cooldown, .42f) : .5f) + .45f * g.load * slow;   // no faster than their own fists
   o.hurl.speed = g.throwSpeed;
   o.hurl.cooldown = .4f;
   o.hurl.radius = std::clamp(longest * .45f, 1.f, 7.f);
@@ -200,6 +201,7 @@ bool Game::grabStreet(Unit& u) {
     }
     p.origin = {int(at.x / kVoxel) - n / 2, int(at.y / kVoxel), int(at.z / kVoxel) - n / 2};
     auto o = fromPiece(std::move(p));
+    o->lump.tonnes *= 2;   // road is solid, unlike walls
     Lump torn = o->lump;
     torn.tonnes *= kTear;
     if (!rules->grip(u.combat, torn).can) continue;
@@ -319,6 +321,7 @@ void Game::wear(Object& o, float amount, UnitId by) {
   if (Unit* u = unit(o.holder)) {
     at = u->pos + yawDir(u->yaw) * (u->radius() + o.radius) + Vec3{0, u->height * .6f, 0};
     u->holding = -1;
+    u->nextGrab = std::max(u->nextGrab, time + 25);   // the computer players do not go straight for another
     rules->drop(u->combat);
     if (u->pending == &o.swing || u->pending == &o.hurl) u->pending = nullptr;
   }
@@ -412,10 +415,10 @@ void Game::land(Object& o) {
   const Unit* src = unit(o.owner);
   if (!o.gentle) {
     PowerDef p = o.power ? *o.power : o.hurl;
-    const float heavy = std::clamp(std::sqrt(o.lump.tonnes), .4f, 2.f);
+    const float heavy = std::clamp(std::sqrt(o.lump.tonnes), .95f, 2.f);
     if (o.power) { p.radius = std::max(std::min(p.radius, 3.5f), o.hurl.radius); p.force = std::max(p.force * heavy, o.hurl.force); if (p.fx.empty()) p.fx = o.hurl.fx; }
     shout(o.pos + Vec3{0, 2, 0}, p.shout, p.color, std::min(1.1f + .1f * o.lump.metres, 2.2f));
-    explode(o.pos, p.radius, p.force, {&p, o.owner, o.team, false, 0, o.power ? heavy : 1, &o});
+    explode(o.pos, p.radius, p.force, {&p, o.owner, o.team, false, 0, o.power ? heavy : .45f, &o});
     if (o.power && src) rules->landed(src->combat, *o.power, o.pos);
     if (d.blastRadius > 0 && !o.chunk) o.hp = 0;
     o.hp -= speed * 1.5f;
@@ -474,6 +477,7 @@ Cover Game::coverFor(Vec3 from, const Unit& t) const {
     const float before = -(dx * dir.x + dz * dir.z);   // metres in front of them, towards the shot
     if (before < .2f || before > l) continue;
     const PropDef& q = propDef(p.type);
+    if (p.pos.y + q.box.y * p.scale < t.pos.y + t.height * (t.crouched ? .45f : .85f)) continue;   // a car hides nobody twice its height
     const bool car = q.box.z > q.box.x * 1.5f;
     const Vec3 f = yawDir(p.yaw);
     const float wide = car ? std::fabs(dot(f, side)) * q.box.z * .5f + std::fabs(dot(f, dir)) * q.box.x * .5f : q.radius;
@@ -503,7 +507,7 @@ bool Game::useSurroundings(Unit& u, Unit& t) {
     if (o->since < .45f * std::sqrt(std::max(u.scale.ratio, 1.f))) { moveGround(u, {}); faceTowards(u, t.pos, 2); return true; }
     if (d < reach(u, o->swing, &t) * 1.3f || d > o->hurl.range || !rules->canUse(u.combat, o->hurl) || !world.lineOfSight(u.chest() + Vec3{0, u.height * .4f, 0}, t.chest())) return false;
     faceTowards(u, t.pos, 20);
-    u.nextGrab = time + rng.range(8.f, 14.f);
+    u.nextGrab = time + rng.range(22.f, 34.f) * std::min(std::sqrt(std::max(u.scale.ratio, 1.f)), 1.6f);   // giants less often: each of theirs is an event
     return tryPower(u, o->hurl, t.chest(), t.id);
   }
   const PowerDef* fists = basicPower(u);

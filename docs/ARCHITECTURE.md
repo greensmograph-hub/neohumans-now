@@ -49,6 +49,12 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 
 **A mission:** `game/mission.cpp` holds the only one so far. Moving missions into data is the next step there.
 
+## Picking things up
+
+`game/carry.cpp` is all of it. `Order::Grab` tears out a prop, a lump of wall or the top of a building; `Order::Throw` lets fly. What is held is an `Object` in `Game::objects`, `Unit::holding` is its id, and its `swing` and `hurl` are ordinary powers made for that object. Who can lift what, and how hard it hits, is decided by the rules library from strength, size, tonnes and material (`CombatRules::grip`, `hold`, `lumpHits`); tearing something out of the ground costs 1.3 times its weight. Cover, flight and wear are `coverFor`, `flyObject` and `wear`.
+
+**Something new to pick up:** give its `PropDef` in `world/world.cpp` a `mass`, a `box`, a `material` and `rooted`. Nothing else is needed: long thin things become clubs, wide ones are braced as shields, and petrol explodes. `neohumans --lift` shows one holder of each kind.
+
 ## Water
 
 `world/water.h` is a shallow-water simulation on half-metre cells, run once a tick. Calm tiles sleep and cost nothing. Ask `World::waterDepth` and `World::waterSurface` for the water as it is now; `kWaterLevel` is only where it rests. Anything may move it: `push` (a body passing through), `displace` (something fell in), `addWater` and `addSpring` (a burst main). Terrain and rubble reach it through `World::refreshNav`, so a new kind of map needs only heights below `kWaterLevel`. Floodwater above that level soaks away.

@@ -74,6 +74,36 @@ void Client::step(float dt) {
   if (active_ >= int(selected_.size())) active_ = 0;
 }
 
+// An empty street with one of each way of holding things, for looking at poses.
+void Client::stageLifting() {
+  newBattle(game_->world.seed);
+  Game& g = *game_;
+  for (auto& u : g.units) u.active = false;
+  const float x = 76, z = 138;
+  struct Show { const char* who; PropType what; float dx, dz; bool brace; };
+  for (const Show& s : {Show{"big_monday", PropType::Sedan, 0, 0, false}, {"big_monday", PropType::Tree, 4.5f, 2, false}, {"big_monday", PropType::Van, -4.5f, 2, true},
+                        {"enforcer", PropType::Lamp, 2.5f, 6, false}, {"thug", PropType::TrashCan, -1, 5, false}, {"scrapjack", PropType::Pickup, 2, -9, false}}) {
+    const Vec3 at{x + s.dx, kCityLevel + .5f, z + s.dz};
+    const UnitId id = g.spawn(s.who, Team::Heroes, at, 0);
+    Prop p;
+    p.type = s.what; p.pos = at + Vec3{0, 0, 2}; p.tint = rgb(0xb83a2a); p.hp = propDef(s.what).hp;
+    g.world.addProp(p);
+    Order o;
+    o.type = Order::Grab; o.prop = int(g.world.props.size()) - 1; o.pos = p.pos;
+    give({id}, o);
+    if (Unit* u = g.unit(id); s.brace && u) { for (int i = 0; i < 3; i++) g.tick(); Command c; c.type = Command::Hold; c.units = {id}; g.command(c); }
+  }
+  for (auto& b : g.world.buildings) {
+    const Vec3 lo = Vec3{float(b.lo.x), 0, float(b.lo.z)} * kVoxel, hi = Vec3{float(b.hi.x), 0, float(b.hi.z)} * kVoxel, mid = (lo + hi) * .5f;
+    if (b.kind != "house") continue;
+    const UnitId id = g.spawn("old_brine", Team::Heroes, {mid.x, 0, hi.z + 8}, kPi);
+    Order o;
+    o.type = Order::Grab; o.pos = {mid.x, g.world.voxels.topBelow(mid.x, 60, mid.z), mid.z};
+    give({id}, o);
+    break;
+  }
+}
+
 void Client::undercutTallest() {
   const auto& all = game_->world.buildings;
   auto it = std::max_element(all.begin(), all.end(), [](const Building& a, const Building& b) { return a.hi.y - a.lo.y < b.hi.y - b.lo.y; });

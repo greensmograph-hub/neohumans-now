@@ -39,6 +39,7 @@ class Client {
   void focusOn(Vec3 p) { cam_.focus = wantFocus_ = p; }
   void setYaw(float y) { cam_.yaw = wantYaw_ = y; }
   void undercutTallest();
+  void stageLifting();
   void skip(float seconds);  // plays on without drawing
   void setZoom(float z) { zoom_ = wantZoom_ = z; }
   void give(const std::vector<UnitId>& who, const Order& o) { Command c; c.units = who; c.order = o; game_->command(c); }
