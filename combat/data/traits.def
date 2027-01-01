@@ -32,10 +32,36 @@ mods = swim_speed +30
 name = Super Speed
 cost = 20
 mods = speed +130, evade +3, haste +25, crowd_sense +2
+flags = speedster
 [trait leaper]
 name = Leaper
 cost = 4
 powers = leap
+flags = leaper
+[trait line_swinger]
+name = Line Swinger
+text = Crosses a city one cable at a time.
+cost = 6
+flags = swinger
+mods = evade +1
+powers = swing_kick
+[trait acrobat]
+name = Acrobat
+cost = 5
+flags = acrobat
+mods = evade +2
+powers = tumble_strike
+[trait surfer]
+name = Surfer
+text = Ice, water or light: if it slides, they ride it.
+cost = 7
+flags = surfer
+powers = carve
+[trait teleporter]
+name = Teleporter
+cost = 10
+flags = teleporter
+powers = blindside
 [trait wall_crawler]
 name = Wall-Crawler
 cost = 6
@@ -101,6 +127,15 @@ name = Martial Artist
 cost = 10
 mods = fight +3, parry +2
 on_dodge = damage 14 blunt chance=35
+[trait gunslinger]
+name = Gunslinger
+cost = 8
+mods = aim +3, reload_haste +40, steady +3
+powers = trick_shot, fan_the_hammer
+[trait steady_hands]
+name = Steady Hands
+cost = 3
+mods = steady +3, aim +1
 [trait weapon_master]
 name = Weapon Master
 cost = 10
@@ -333,3 +368,15 @@ mods = resolve +5
 [trait photosynthetic]
 name = Photosynthetic
 mods = recover +3, resist_radiant +10
+[trait thrusters]
+name = Suit Thrusters
+text = Hovers on a whisper, leaves on a roar. Burns fuel.
+cost = 15
+flags = flyer, thruster
+powers = afterburner_blast
+[trait boot_jets]
+name = Boot Jets
+text = Short, loud hops over anything in the way.
+cost = 6
+flags = thruster
+powers = afterburner_blast

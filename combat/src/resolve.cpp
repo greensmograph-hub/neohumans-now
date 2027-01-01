@@ -147,13 +147,14 @@ int World::pickZone(const Unit& a, const Unit& t, bool melee) {
     }
     return 0;
 }
-float World::protection(const Unit& t, int zone, const Unit* from) const {
+float World::protection(const Unit& t, int zone, const Unit* from, bool top) const {
     const StatBlock& s = st(t);
     const BodyDef& b = db_.bodies[def(t).body];
     float worn;
     if (zone < 0) worn = 0.9f * float(s[Stat::Armor]) + 0.1f * float(s[Stat::HeadArmor]);
     else worn = float(b.zones[size_t(zone)].kind == ZoneKind::Head ? s[Stat::HeadArmor] : s[Stat::Armor]);
-    if (from && (b.front != 1 || b.side != 1 || b.rear != 1)) {
+    if (top) worn *= std::min(b.front, std::min(b.side, b.rear));
+    else if (from && (b.front != 1 || b.side != 1 || b.rear != 1)) {
         float c = std::cos(std::atan2(from->pos.y - t.pos.y, from->pos.x - t.pos.x) - t.facing);
         worn *= c > 0.6f ? b.front : c < -0.6f ? b.rear : b.side;
     }
@@ -195,10 +196,11 @@ float World::strike(Unit* a, Unit& t, Blow b, float level) {
     if (!phys) b.amount -= float(res);  // energy resistance blunts the blow first
     float prot = 0;
     if (b.armour != Armour::Ignore) {
-        prot = protection(t, b.zone, a) + b.ward;
+        prot = protection(t, b.zone, a, b.top) + b.ward;
         if (!b.magic) prot = std::max(prot, float(s[Stat::Invuln]));
         if (b.armour == Armour::Half) prot *= 0.5f;
         else if (b.element == Element::Pierce) prot *= 0.85f;
+        prot = std::max(0.0f, prot - b.pen);
     }
     int swingA = 0, swingD = 0;
     if (!b.flat) {
@@ -221,6 +223,11 @@ float World::strike(Unit* a, Unit& t, Blow b, float level) {
         char buf[256];
         std::snprintf(buf, sizeof buf, "%s %s: power %.0f + luck %d vs protection %.0f + luck %d = %.0f%s", def(t).name.c_str(), name(b.element), double(b.amount), swingA, double(prot), swingD, double(std::max(0.0f, dmg)), b.crit ? " (found a gap in the armour)" : "");
         why_ += (why_.empty() ? "" : "\n") + std::string(buf);
+    }
+    if (b.ward > 0 && t.held.material != kNone && !b.flat && b.amount + float(swingA) > db_.materials[t.held.material].toughness * std::cbrt(std::max(0.02f, t.held.tonnes))) {
+        Prop p = t.held;
+        drop(tid);
+        emit(EventType::PropBroke, tid, aid, p.tonnes, t.pos, p.material);
     }
     if (dmg < 0.5f) {
         emit(EventType::Blocked, aid, tid, 0, t.pos, kNone, b.element);
@@ -312,6 +319,7 @@ void World::fall(Unit& t, Unit* killer) {
     t.target = 0;
     t.routed = false;
     teamLost_[t.homeTeam] += float(st(t)[Stat::Hp]);
+    if (t.travel != kNone) endTravel(tid, true);
     loseSky(t);
     forgetLink(t);
     t.linkCount = 0;
@@ -370,6 +378,7 @@ void World::changeForm(Unit& u, DefId form, float seconds) {
     u.casting = u.queued = kNone;
     u.formUntil = seconds > 0 ? tick_ + uint32_t(seconds * float(tps_)) : 0;
     std::fill_n(cooldowns_.begin() + slot(u) * kMaxPowers, kMaxPowers, tick_);
+    std::fill_n(mounts_.begin() + slot(u) * kMaxGuns, kMaxGuns, Mount{});
     st(u).set(Stat::Hp, 0);  // tells refresh this is a new body
     refresh(u);
     u.hp = frac * float(st(u)[Stat::Hp]);
@@ -654,6 +663,7 @@ void World::knock(Unit& t, Vec3 from, float force, float up, UnitId by) {
     float sign = force < 0 ? -1.0f : 1.0f;
     if (force < 0) mag = std::min(mag, l * 1.5f + 2);
     Vec3 v{d.x / l * mag * sign, d.y / l * mag * sign, mag * up};
+    if (t.travel != kNone) endTravel(t.id, true);
     emit(EventType::Knockback, by, t.id, mag, t.pos, kNone, Element::Blunt, 0, v);
     t.airborne = false;
     if (cfg_.flingBodies) { t.vel = t.tumbling ? v : v + t.motion * 0.5f; t.tumbling = true; }
@@ -759,7 +769,7 @@ bool World::meleeAttack(Unit& a, Unit& t0, DefId wid) {
         b.amount = float(as[Stat::Might]) * w.mightScale + float(w.damage) + (sneak ? 6.0f : 0.0f) + ((a.flags & bit(Flag::Berserk)) ? float(as[Stat::Fury]) : 0.0f);
         // Momentum: a dive or a running start hits like one.
         float rush = std::min(db_.rules.momentum_cap, std::max(0.0f, closing(a, *t) - db_.rules.momentum_free));
-        b.amount += rush * db_.rules.momentum_damage;
+        b.amount += rush * db_.rules.momentum_damage * std::clamp(bodyScale(sizeGap + 3), 0.4f, 4.0f);  // and so does sheer weight
         int parry = canAct(*t) && !sneak ? st(*t)[Stat::Parry] : 0;
         if (margin <= parry) b.ward = float(st(*t)[Stat::Ward]);
         float power = b.amount;
@@ -802,41 +812,98 @@ bool World::rangedRoll(Unit& a, Unit& t, int aim, float distance, bool) {
     if (!(a.flags & bit(Flag::TrueSight))) atk -= s[Stat::Blur];
     bool helpless = t.flags & (bit(Flag::Helpless) | bit(Flag::NoAct));
     if (contact_) {  // the round really flew there: only skill against reflexes is left
-        int d = 6 + (helpless ? 0 : std::max(0, evadeScore(t) - 10) / 2 + s[Stat::Parry]);
+        int d = 6 + (helpless ? 0 : std::max(0, evadeScore(t) - 10) / 2 + s[Stat::Parry] + crossfire(t));
         return atk + (contact_->surprise ? 6 : 0) + rng_.swing() > d + rng_.swing();
     }
     int d = 6 + int(distance / db_.rules.missile_step) - (s[Stat::Size] - 3) * 2;
     // Fast movers outrun the gunner's aim: +1 for every 12 m/s across the sights.
-    if (!helpless) d += (t.moving ? 1 : 0) + std::min(6, int(t.motion.len2d() / db_.rules.speed_dodge)) + (t.airborne ? 1 : 0) + std::max(0, evadeScore(t) - 10) / 2 + s[Stat::Parry];
+    if (!helpless) d += crossfire(t) + (t.moving ? 1 : 0) + std::min(6, int(t.motion.len2d() / db_.rules.speed_dodge)) + (t.airborne ? 1 : 0) + std::max(0, evadeScore(t) - 10) / 2 + s[Stat::Parry];
     return atk + rng_.swing() > d + rng_.swing();
 }
 void World::rangedAttack(Unit& a, Unit& t, DefId wid) {
     const WeaponDef& w = db_.weapons[wid];
-    for (int i = 0; i < w.shots; ++i) {
+    int rounds = trigger(a, wid);
+    int steady = st(a)[Stat::Steady];
+    UnitId tid = t.id;
+    for (int i = 0; i < rounds; ++i) {
         if (!usable(a)) return;
         float dist = std::sqrt(dist2dSq(a.pos, t.pos));
-        UnitId aimed = t.id;
+        UnitId aimed = tid;
         Vec3 at = t.pos;
         at.z += t.height * 0.6f;
-        bool hit = rangedRoll(a, t, w.aim, dist, w.blast > 0);
+        // A guided missile has only its flight to worry about.
+        bool hit = w.homing > 0 || rangedRoll(a, t, w.aim - std::max(0, int(w.recoil * float(i)) - steady), dist, w.blast > 0);
         if (!hit) {
+            if (w.suppress > 0) press(t, w, 0.7f);
             float off = 1 + dist * 0.08f;
             at.x += (rng_.unit() - 0.5f) * off * 2;
             at.y += (rng_.unit() - 0.5f) * off * 2;
             // Stray rounds still go somewhere.
             if (w.blast <= 0 && rng_.pct(20)) {
                 UnitId other = 0;
-                forNear(at, 1.0f, [&](Unit& v) { if (v.id != aimed && v.id != a.id && !other) other = v.id; });
-                if (other && hostile(a.team, units_[other & ((1u << 18) - 1)].team)) { aimed = other; hit = true; }
+                forNear(at, 1.0f, [&](Unit& v) { if (v.id != aimed && v.id != a.id && !other && hostile(a.team, v.team)) other = v.id; });
+                if (other) { aimed = other; hit = true; }
             }
         }
         emit(EventType::Shot, a.id, aimed, hit ? 1.0f : 0.0f, a.pos, wid, w.element, w.speed, at);
-        if (w.speed > 0) {
-            Vec3 from = a.pos;
-            from.z += a.height * 0.75f;
-            launch({from, at, a.id, hit ? aimed : 0, kNone, wid, 0, w.speed, a.team, 0});
+        if (!w.instant()) {
+            Projectile p;
+            p.pos = a.pos;
+            p.pos.z += a.height * 0.75f;
+            p.target = at;
+            p.source = a.id;
+            p.aimed = hit ? aimed : 0;
+            p.weapon = wid;
+            p.speed = w.speed;
+            p.team = a.team;
+            Vec3 d = at - p.pos;
+            p.dir = d * (1 / std::max(0.01f, std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z)));
+            p.dies = tick_ + uint32_t(w.range * 1.5f / w.speed * float(tps_)) + 1;
+            launch(p);
         } else landWeapon(&a, a.team, wid, hit ? aimed : 0, at, 0, hit);
+        if (w.returns) {
+            Mount* m = mount(a, wid);
+            if (m) m->ready = std::max(m->ready, tick_ + uint32_t(2 * dist / std::max(5.0f, w.speed) * float(tps_)));
+        }
     }
+}
+// Where a round goes after its first victim: on through them, or off at an
+// angle to the next one, or past them again on its way home.
+void World::ricochet(UnitId aid, uint8_t team, DefId wid, UnitId first, Vec3 pos, float bonus) {
+    const WeaponDef& w = db_.weapons[wid];
+    if (!w.pierce && !w.bounces && !w.returns) return;
+    UnitId done[12] = {first};
+    int n = 1;
+    float scale = 1;
+    Vec3 at = pos;
+    auto fresh = [&](const Unit& v) {
+        if (v.id == aid || !hostile(team, v.team)) return false;
+        for (int i = 0; i < n; ++i) if (done[i] == v.id) return false;
+        return true;
+    };
+    if (Unit* a = find(aid); a && w.pierce) {
+        Vec3 d = pos - a->pos;
+        float l = std::max(0.1f, d.len2d());
+        for (float s = 1; s < 14 && n <= w.pierce && n < 12; s += 1.5f) {
+            UnitId next = 0;
+            forNear({pos.x + d.x / l * s, pos.y + d.y / l * s, pos.z}, 0.5f, [&](Unit& v) { if (!next && fresh(v) && std::fabs(v.pos.z - pos.z) < v.height + 1) next = v.id; });
+            if (next) { done[n++] = next; scale *= 0.75f; shotHurts(find(aid), team, wid, next, pos, bonus, scale); }
+        }
+    }
+    for (int i = 0; i < w.bounces && n < 12; ++i) {
+        UnitId next = 0;
+        float best = 1e9f;
+        forNear(at, 10, [&](Unit& v) { float q = dist2dSq(at, v.pos); if (q < best && fresh(v)) { best = q; next = v.id; } });
+        Unit* v = find(next);
+        if (!v) break;
+        emit(EventType::Shot, aid, next, 1, at, wid, w.element, w.speed, v->pos);
+        Vec3 from = at;
+        at = v->pos;
+        done[n++] = next;
+        scale *= 0.8f;
+        shotHurts(find(aid), team, wid, next, from, bonus, scale);
+    }
+    if (w.returns) if (Unit *a = find(aid), *v = find(first); a && v && v->life == Life::Active && rangedRoll(*a, *v, w.aim - 2, 0, false)) shotHurts(a, team, wid, first, pos + (pos - a->pos), bonus, 0.6f);
 }
 // One round, or one blast, against one victim.
 float World::shotHurts(Unit* a, uint8_t team, DefId wid, UnitId id, Vec3 from, float bonus, float scale) {
@@ -845,18 +912,28 @@ float World::shotHurts(Unit* a, uint8_t team, DefId wid, UnitId id, Vec3 from, f
     if (!t || t->life != Life::Active) return 0;
     UnitId aid = a ? a->id : 0;
     Blow b;
-    b.amount = float(w.damage) + bonus + (a ? float(st(*a)[Stat::Might]) * w.mightScale : 0);
+    b.pen = a && w.range > 0 ? float(st(*a)[Stat::ArmorPierce]) : 0;
+    b.top = w.topAttack;
+    b.amount = float(w.damage) + bonus + (a ? float(st(*a)[Stat::GunDamage]) : 0) + (a ? float(st(*a)[Stat::Might]) * w.mightScale : 0);
     b.element = w.element;
     b.armour = w.armour;
     b.magic = a && (a->flags & bit(Flag::MagicStrikes));
     b.crit = (a && (a->flags & bit(Flag::Hidden))) || (contact_ && contact_->surprise);
     b.scale = scale;
     b.zone = w.blast > 0 || !a ? -1 : pickZone(*a, *t, false);
+    if (a && w.falloff > 0) b.scale *= 1 - w.falloff * std::min(1.0f, std::sqrt(dist2dSq(a->pos, t->pos)) / w.range);
+    if (w.precise && rng_.pct(35)) {  // the head, or the weak seam
+        b.crit = true;
+        auto& zones = db_.bodies[def(*t).body].zones;
+        for (size_t i = 0; i < zones.size(); ++i) if (zones[i].kind == ZoneKind::Head || zones[i].kind == ZoneKind::Sensors) b.zone = int(i);
+    }
+    if (w.suppress > 0) press(*t, w, 1);
     b.area = w.blast > 0;
     float dealt = strike(a, *t, b, 0);
     if (dealt > 0) for (auto& e : w.effects) if (e.op != Op::MakeField) apply(e, find(aid), id, from, 0, team);
     if ((t = find(id)) && w.knock > 0) knock(*t, from, w.knock * scale, 0.5f, aid);
     if (dealt > 0) if (Unit* s = find(aid)) if (usable(*s) && (s->triggerMask & 1u << int(Trigger::Strike))) fire(Trigger::Strike, *s, id, s->pos);
+    if (dealt > 0) if (Unit* s = find(aid)) if (usable(*s) && (s->triggerMask & 1u << int(Trigger::Shoot))) fire(Trigger::Shoot, *s, id, s->pos);
     return dealt;
 }
 void World::landWeapon(Unit* a, uint8_t team, DefId wid, UnitId aimed, Vec3 pos, float bonus, bool hit) {
@@ -867,9 +944,13 @@ void World::landWeapon(Unit* a, uint8_t team, DefId wid, UnitId aimed, Vec3 pos,
         forNear(pos, w.blast, [&](Unit& t) { if (std::fabs(t.pos.z - pos.z) < w.blast + t.height) ids.push_back(t.id); });
         for (UnitId id : ids) if (id != aid) shotHurts(find(aid), team, wid, id, pos, bonus, id == aimed ? 1.0f : 0.7f);
         reactFields(find(aid), pos, w.blast, w.element, 0);
-    } else if (hit && aimed) shotHurts(a, team, wid, aimed, pos, bonus, 1);
+    } else if (hit && aimed) {
+        shotHurts(a, team, wid, aimed, pos, bonus, 1);
+        ricochet(aid, team, wid, aimed, pos, bonus);
+    }
     for (auto& e : w.effects) if (e.op == Op::MakeField) apply(e, find(aid), 0, pos, 0, team);
-    if (w.structure > 0) emit(EventType::Structure, aid, 0, w.structure, pos, wid, w.element, std::max(0.5f, w.blast));
+    // A bullet that found someone did not find the wall.
+    if (w.structure > 0 && (w.blast > 0 || !hit)) emit(EventType::Structure, aid, 0, w.structure, pos, wid, w.element, std::max(0.5f, w.blast));
 }
 bool World::weaponHits(UnitId who, DefId wid, UnitId target, Vec3 from, float scale, bool surprise) {
     Unit *a = find(who), *t = find(target);
@@ -883,7 +964,10 @@ bool World::weaponHits(UnitId who, DefId wid, UnitId target, Vec3 from, float sc
     if (w.range > 0) {
         hit = w.blast > 0 || rangedRoll(*a, *t, w.aim, 0, false);
         if (hit) shotHurts(a, a->team, wid, target, from, 0, scale);
-        else emit(EventType::Miss, who, target, 0, t->pos, wid);
+        else {
+            if (w.suppress > 0) press(*t, w, 0.7f);
+            emit(EventType::Miss, who, target, 0, t->pos, wid);
+        }
     } else {
         hit = canAct(*a) && meleeAttack(*a, *t, wid);
         if ((a = find(who))) {
@@ -902,26 +986,6 @@ void World::weaponLands(UnitId who, DefId wid, Vec3 pos) {
     for (auto& e : w.effects) if (e.op == Op::MakeField) apply(e, find(who), 0, pos, 0, a ? a->team : uint8_t(31));
     if (w.blast > 0) reactFields(find(who), pos, w.blast, w.element, 0);
 }
-bool World::hurlObject(UnitId who, UnitId target, Vec3 pos, float tonnes) {
-    Unit* u = find(who);
-    if (!u || !canAct(*u) || wObject_ == kNone || tonnes <= 0) return false;
-    // Might 10 lifts 100 kg, 20 lifts a small car, 40 lifts a loaded truck.
-    float m = float(st(*u)[Stat::Might]) * 0.1f;
-    if (m * m * m * 0.12f < tonnes) return false;
-    Unit* t = find(target);
-    if (t) pos = t->pos;
-    bool hit = t && rangedRoll(*u, *t, 2, std::sqrt(dist2dSq(u->pos, t->pos)), true);
-    Vec3 from = u->pos;
-    from.z += u->height;
-    float bonus = float(st(*u)[Stat::Might]) * 0.5f + 8 * std::cbrt(tonnes);
-    u->exertion += 4 + tonnes * 2;
-    u->lastAct = tick_;
-    u->busyUntil = tick_ + uint32_t(tps_ / 2);
-    emit(EventType::Projectile, who, target, tonnes, from, wObject_, Element::Blunt, 28, pos);
-    launch({from, pos, who, hit ? target : 0, kNone, wObject_, bonus, 28, u->team, 0});
-    return true;
-}
-
 Forecast World::forecastAttack(UnitId aid, UnitId tid) const {
     Forecast f;
     const Unit *a = find(aid), *t = find(tid);

@@ -102,7 +102,7 @@ mods = lead +5, daunt +1
 name = Jetpack
 slot = back
 cost = 10
-flags = flyer
+flags = flyer, thruster
 mods = fly_speed +20, strain +1
 [gear glider_wings]
 name = Glider Wings
@@ -191,3 +191,316 @@ slot = trinket
 cost = 4
 flags = gills, swimmer
 mods = swim_speed +30, resist_poison +6
+
+# ---------------------------------------------------------------- the armoury
+[gear silenced_pistol]
+name = Silenced Pistol
+slot = hand
+weapon = silenced_pistol
+cost = 5
+[gear hand_cannon]
+name = Hand Cannon
+slot = hand
+weapon = heavy_pistol
+cost = 6
+[gear long_revolver]
+name = Long Revolver
+slot = hand
+weapon = revolver
+cost = 6
+[gear paired_automatics]
+name = Paired Automatics
+slot = hand
+weapon = twin_automatics
+cost = 7
+[gear submachine_gun]
+name = Submachine Gun
+slot = hand
+weapon = smg
+cost = 5
+[gear assault_rifle]
+name = Assault Rifle
+slot = hand
+weapon = rifle
+cost = 7
+[gear battle_rifle]
+name = Battle Rifle
+slot = hand
+weapon = battle_rifle
+cost = 7
+[gear squad_machine_gun]
+name = Squad Machine Gun
+slot = hand
+weapon = light_mg
+cost = 9
+[gear rotary_gun]
+name = Carried Rotary Gun
+slot = hand
+weapon = carried_minigun
+cost = 13
+[gear shotgun]
+name = Shotgun
+slot = hand
+weapon = shotgun
+cost = 6
+[gear street_sweeper]
+name = Street Sweeper
+slot = hand
+weapon = auto_shotgun
+cost = 8
+[gear breaching_gun]
+name = Breaching Gun
+slot = hand
+weapon = breaching_shotgun
+cost = 7
+[gear whisper_rifle]
+name = Whisper Rifle
+slot = hand
+weapon = quiet_rifle
+cost = 10
+[gear antimateriel_rifle]
+name = Anti-Materiel Rifle
+slot = hand
+weapon = antimateriel_rifle
+cost = 13
+[gear rail_rifle]
+name = Rail Rifle
+slot = hand
+weapon = rail_rifle
+cost = 16
+[gear tranquilliser]
+name = Tranquilliser Rifle
+slot = hand
+weapon = tranq_gun
+cost = 5
+[gear stun_darts]
+name = Stun Darts
+slot = hand
+weapon = taser
+cost = 4
+[gear laser_rifle]
+name = Laser Rifle
+slot = hand
+weapon = laser_rifle
+cost = 7
+[gear plasma_rifle]
+name = Plasma Rifle
+slot = hand
+weapon = plasma_rifle
+cost = 10
+[gear arc_thrower]
+name = Arc Thrower
+slot = hand
+weapon = arc_gun
+cost = 9
+[gear graviton_gun]
+name = Graviton Gun
+slot = hand
+weapon = graviton_gun
+cost = 11
+[gear breaker_gun]
+name = Breaker Gun
+slot = hand
+weapon = emp_gun
+cost = 7
+[gear flamethrower]
+name = Flamethrower
+slot = hand
+weapon = flamethrower
+cost = 8
+[gear sonic_cannon]
+name = Sonic Cannon
+slot = hand
+weapon = sonic_cannon
+cost = 8
+[gear grenades]
+name = Grenades
+slot = hand
+weapon = grenade
+cost = 5
+[gear flash_grenades]
+name = Flash Grenades
+slot = hand
+weapon = flashbang
+cost = 4
+[gear grenade_launcher]
+name = Grenade Launcher
+slot = hand
+weapon = grenade_launcher
+cost = 9
+[gear rocket_launcher]
+name = Rocket Launcher
+slot = hand
+weapon = rocket_launcher
+cost = 11
+[gear shoulder_sam]
+name = Shoulder SAM
+slot = hand
+weapon = sky_lance
+cost = 8
+[gear tank_killer]
+name = Tank-Killer Missile
+slot = hand
+weapon = tank_killer
+cost = 12
+[gear boomerang]
+name = Boomerang
+slot = hand
+weapon = boomerang
+cost = 4
+[gear razor_boomerang]
+name = Razor Boomerang
+slot = hand
+weapon = razor_boomerang
+cost = 6
+[gear thunderclap_boomerang]
+name = Thunderclap Boomerang
+slot = hand
+weapon = thunder_boomerang
+cost = 6
+[gear great_boomerang]
+name = Great Boomerang
+slot = hand
+weapon = great_boomerang
+cost = 9
+[gear ricochet_disc]
+name = Ricochet Disc
+slot = hand
+weapon = throwing_disc
+cost = 6
+[gear saw_disc]
+name = Saw Discs
+slot = hand
+weapon = buzz_disc
+cost = 7
+[gear coil_disc]
+name = Coil Disc
+slot = hand
+weapon = shock_disc
+cost = 8
+[gear blast_disc]
+name = Blast Discs
+slot = hand
+weapon = blast_disc
+cost = 8
+[gear star_steel_disc]
+name = Star-Steel Disc
+slot = hand
+weapon = star_steel_disc
+cost = 11
+[gear edged_cards]
+name = Edged Cards
+slot = hand
+weapon = throwing_cards
+cost = 5
+[gear lasso]
+name = Lasso
+slot = hand
+weapon = lasso
+cost = 4
+[gear bolas]
+name = Bolas
+slot = hand
+weapon = bolas
+cost = 4
+[gear rope_dart]
+name = Rope Dart
+slot = hand
+weapon = rope_dart
+cost = 5
+[gear hook_line]
+name = Hook Line
+slot = hand
+weapon = hook_line
+cost = 5
+[gear chain_and_weight]
+name = Chain and Weight
+slot = hand
+weapon = chain_flail
+cost = 5
+[gear burning_lash]
+name = Burning Lash
+slot = hand
+weapon = fire_whip
+cost = 7
+
+# --- ammunition and fittings: they change every ranged weapon you carry
+[gear piercing_rounds]
+name = Piercing Rounds
+slot = trinket
+cost = 5
+mods = armor_pierce +6
+[gear incendiary_rounds]
+name = Incendiary Rounds
+slot = trinket
+cost = 6
+on_shoot = status burning chance=35
+[gear cryo_rounds]
+name = Cryo Rounds
+slot = trinket
+cost = 6
+on_shoot = status chilled chance=50
+[gear shock_rounds]
+name = Shock Rounds
+slot = trinket
+cost = 6
+on_shoot = damage 5 shock ap
+on_shoot = status charged chance=40
+[gear hollow_points]
+name = Expanding Rounds
+slot = trinket
+cost = 4
+mods = gun_damage +3, armor_pierce -4
+on_shoot = status bleeding chance=30
+[gear mercy_rounds]
+name = Mercy Rounds
+text = For heroes with a code.
+slot = trinket
+cost = 3
+mods = gun_damage -3
+on_shoot = status dazed for=1 chance=40
+on_shoot = exert 8
+[gear extended_magazines]
+name = Quick-Change Magazines
+slot = trinket
+cost = 3
+mods = reload_haste +60
+[gear gyro_grip]
+name = Gyro Grip
+slot = trinket
+cost = 3
+mods = steady +5
+[gear long_scope]
+name = Long Scope
+slot = trinket
+cost = 4
+mods = aim +3, perceive +2
+[gear flare_pack]
+name = Flare Pack
+slot = trinket
+cost = 3
+mods = flares +6
+powers = pop_flares
+[gear line_launcher]
+name = Line Launcher
+text = Wrist-mounted cable, good for most of a city block.
+slot = trinket
+cost = 6
+flags = swinger
+powers = lasso_yank
+[gear spring_boots]
+name = Spring Boots
+slot = trinket
+cost = 4
+flags = leaper
+[gear hover_board]
+name = Hover Board
+slot = back
+cost = 7
+flags = surfer
+powers = carve
+[gear jump_belt]
+name = Displacement Belt
+slot = trinket
+cost = 10
+flags = teleporter
