@@ -48,8 +48,14 @@ void VoxelWorld::fill(IVec3 lo, IVec3 hi, uint8_t m) {
 }
 
 Volume VoxelWorld::extract(IVec3 lo, IVec3 hi) const {
-  Volume v(hi.x - lo.x + 1, hi.y - lo.y + 1, hi.z - lo.z + 1);
-  for (int y = 0; y < v.ny; y++) for (int z = 0; z < v.nz; z++) for (int x = 0; x < v.nx; x++) v.v[v.idx(x, y, z)] = get(lo.x + x, lo.y + y, lo.z + z);
+  Volume v(hi.x - lo.x + 1, hi.y - lo.y + 1, hi.z - lo.z + 1);   // starts out empty
+  for (int y = std::max(0, -lo.y); y < v.ny && lo.y + y < sizeY(); y++)
+    for (int z = std::max(0, -lo.z); z < v.nz && lo.z + z < sizeZ(); z++)
+      for (int x = std::max(lo.x, 0); x <= std::min(hi.x, sizeX() - 1);) {   // a chunk's worth of the row at a time
+        const int n = std::min(std::min(hi.x, sizeX() - 1), x | 31) - x + 1;
+        if (const auto& c = chunks_[chunkIndex(x >> 5, (lo.y + y) >> 5, (lo.z + z) >> 5)]) std::memcpy(&v.v[v.idx(x - lo.x, y, z)], &(*c)[local(x & 31, (lo.y + y) & 31, (lo.z + z) & 31)], size_t(n));
+        x += n;
+      }
   return v;
 }
 
@@ -77,10 +83,18 @@ BlastResult VoxelWorld::blast(Vec3 c, float radius, float force, uint32_t seed, 
   const int x0 = int(std::floor((c.x - reach) / kVoxel)), x1 = int(std::floor((c.x + reach) / kVoxel));
   const int y0 = int(std::floor((c.y - reach) / kVoxel)), y1 = int(std::floor((c.y + reach) / kVoxel));
   const int z0 = int(std::floor((c.z - reach) / kVoxel)), z1 = int(std::floor((c.z + reach) / kVoxel));
-  for (int y = y0; y <= y1; y++)
-    for (int z = z0; z <= z1; z++)
-      for (int x = x0; x <= x1; x++) {
-        uint8_t m = get(x, y, z);
+  const float widest = radius * 1.35f / kVoxel + 1;   // in voxels, with one to spare for rounding
+  for (int y = std::max(y0, 0); y <= std::min(y1, sizeY() - 1); y++)
+    for (int z = std::max(z0, 0); z <= std::min(z1, sizeZ() - 1); z++) {
+      // Only the part of this row inside the ball, and nothing of it where a whole chunk is air.
+      const float dy = float(y) + .5f - c.y / kVoxel, dz = float(z) + .5f - c.z / kVoxel, left = widest * widest - dy * dy - dz * dz;
+      if (left < 0) continue;
+      const float half = std::sqrt(left) + 1, mid = c.x / kVoxel;
+      const int from = std::max({x0, 0, int(std::floor(mid - half))}), to = std::min({x1, sizeX() - 1, int(std::ceil(mid + half))});
+      for (int x = from; x <= to; x++) {
+        const auto& chunk = chunks_[chunkIndex(x >> 5, y >> 5, z >> 5)];
+        if (!chunk) { x |= 31; continue; }
+        const uint8_t m = (*chunk)[local(x & 31, y & 31, z & 31)];
         if (!m) continue;
         Vec3 p{(float(x) + .5f) * kVoxel, (float(y) + .5f) * kVoxel, (float(z) + .5f) * kVoxel};
         float d = length(p - c) / radius;
@@ -90,6 +104,7 @@ BlastResult VoxelWorld::blast(Vec3 c, float radius, float force, uint32_t seed, 
         if (f > material(m).strength) { set(x, y, z, 0); sampleRemoved(res, x, y, z, m); grow(res, x, y, z); }
         else if (scorch && d < .95f + .4f * valueNoise(float(x + y) * .28f, float(z - y) * .28f, seed) + .06f * ragged && material(m).charred != m) { set(x, y, z, material(m).charred); grow(res, x, y, z); }
       }
+    }
   return res;
 }
 

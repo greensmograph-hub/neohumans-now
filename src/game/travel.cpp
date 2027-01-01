@@ -139,7 +139,7 @@ void Game::takeAim(Unit& u, float swimmable) {
   if (u.def->travel[size_t(t.style)].motion == Motion::Swing && u.scale.usesPaths && followStreets(u)) return;
   if (swimmable > 1e8f || u.def->travel[size_t(t.style)].motion == Motion::Sprint) { if (t.route.empty()) t.aim = t.goal; return; }
   if (dryLine(u, u.pos, t.goal, swimmable)) { t.route.clear(); t.aim = t.goal; return; }
-  if (t.route.empty() && pathsThisTick_ < 6) { pathsThisTick_++; world.nav.findPath(u.pos, t.goal, std::min(u.radius(), .5f), t.route); }
+  if (t.route.empty() && pathsThisTick_ < 6) { findRoute(u, t.goal, t.route); }
   t.aim = t.goal;
   for (size_t i = t.route.size(); i-- > 0;) if (dryLine(u, u.pos, t.route[i], swimmable)) { if (distXZ(u.pos, t.route[i]) > 2) t.aim = t.route[i]; break; }
 }
@@ -150,9 +150,8 @@ bool Game::followStreets(Unit& u) {
   Trip& t = u.trip;
   if (distXZ(t.to, t.goal) > 2 || t.to.y < -1e8f) {
     if (pathsThisTick_ >= 6) return false;
-    pathsThisTick_++;
     t.to = t.goal;
-    if (!world.nav.findPath(u.pos, t.goal, std::min(u.radius(), .5f), t.route)) t.route.clear();
+    if (!findRoute(u, t.goal, t.route)) t.route.clear();
     else t.route.insert(t.route.begin(), u.pos);
   }
   if (t.route.size() < 2) return false;
@@ -634,14 +633,13 @@ void Game::travelSprint(Unit& u, const TravelStyle& s) {
   Trip& t = u.trip;
   const float top = s.speed * u.scale.pace * std::clamp(vitals(u).speed, .25f, 1.f), accel = s.accel, brake = s.accel / std::sqrt(std::max(u.scale.span, .5f));
   const float skims = 16 * u.scale.pace;   // fast enough to run on water
-  if (u.scale.usesPaths && (t.phase == Trip::Ready || distXZ(t.goal, t.to) > 2 || t.stall > .4f) && pathsThisTick_ < 6 && t.aimIn % 4 == 0) {
+  if (u.scale.usesPaths && (t.phase == Trip::Ready || distXZ(t.goal, t.to) > std::max(2.f, distXZ(u.pos, t.goal) * .15f) || t.stall > .4f) && pathsThisTick_ < 6 && t.aimIn % 4 == 0) {
     // Straight there if nothing solid is in the way, water or not. Otherwise through the streets.
-    pathsThisTick_++;
     t.to = t.goal; t.routeAt = 0; t.stall = 0;
     const Vec3 way = flat(t.goal - u.pos);
     bool open = true;
     for (float x = 0, d = length(way); x < d && open; x += .5f) { const Vec3 p = u.pos + way * (x / d); open = world.nav.walkable(p, .1f) || world.waterDepth(p.x, p.z) > .1f; }
-    if (open) t.route = {t.goal}; else if (!world.nav.findPath(u.pos, t.goal, std::min(u.radius(), .5f), t.route)) { endTrip(u, 3); return; }
+    if (open) t.route = {t.goal}; else if (!findRoute(u, t.goal, t.route)) { endTrip(u, 3); return; }
   } else if (!u.scale.usesPaths) { t.route = {t.goal}; t.routeAt = 0; }
   if (t.phase == Trip::Ready && t.route.empty()) return;
   t.phase = Trip::Running;

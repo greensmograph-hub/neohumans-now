@@ -1,0 +1,6 @@
+add_executable(balance balance.cpp)
+target_link_libraries(balance PRIVATE neo_game)
+target_compile_definitions(balance PRIVATE NEO_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+if(MINGW)
+  target_link_options(balance PRIVATE -static)
+endif()
