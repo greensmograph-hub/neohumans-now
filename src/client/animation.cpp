@@ -46,17 +46,37 @@ void crouchIdle(Pose& p, float t, float seed) {
   p.offset.y = -.44f + .01f * b;
 }
 
-void combatIdle(Pose& p, float t, float seed) {
-  // Boxer/brawler guard modeled on UAL1 Punch_Jab/Cross rest pose: angled hips, fists up, light bounce.
+enum class WeaponGrip { Unarmed, Blade1H, Heavy2H, Polearm, Claws };
+
+WeaponGrip weaponGripOf(const Unit& u) {
+  if (!u.def) return WeaponGrip::Unarmed;
+  const std::string w = u.def->look.str("weapon");
+  if (w.empty() || w == "none") return WeaponGrip::Unarmed;
+  if (w == "claws") return WeaponGrip::Claws;
+  if (w == "hammer" || w == "slag maul" || w == "axe") return WeaponGrip::Heavy2H;
+  if (w == "spear" || w == "split lance" || w == "prism pike" || w == "staff" || w == "beacon staff" ||
+      w == "arc rod" || w == "crescent crook" || w == "weather vane") return WeaponGrip::Polearm;
+  if (w == "sword" || w == "energy blade" || w == "reed sabre" || w == "cleaver" || w == "bat" ||
+      w == "ring baton" || w == "trail hook" || w == "frost pick" || w == "stone chisel" ||
+      w == "vault key" || w == "tuning fork" || w == "flare torch" || w == "signal paddle") return WeaponGrip::Blade1H;
+  return WeaponGrip::Unarmed;
+}
+
+bool hasShield(const Unit& u) {
+  if (!u.def) return false;
+  const std::string o = u.def->look.str("offhand");
+  return o == "shield" || o == "kite shield" || o == "heat shield" || o == "gate shield" ||
+         o == "facet shield" || o == "vector buckler" || o == "spire shield" ||
+         o == "petal guard" || o == "vent plate";
+}
+
+void combatIdle(Pose& p, float t, float seed, WeaponGrip grip, bool shield) {
+  // Weapon-aware fighting guard (modeled on UAL1/UAL2 Punch, Sword_Idle & Idle_Shield_Loop).
   const float b = std::sin(t * 4.2f + seed);
-  p.r[Pelvis] = rotY(-.22f) * rotX(.08f);
+  p.r[Pelvis] = rotY(-.24f) * rotX(.08f);
   p.r[Spine] = rotX(.16f + .02f * b);
   p.r[Chest] = rotY(.14f) * rotX(.08f);
   p.r[Head] = rotY(.16f) * rotX(-.12f);
-  p.r[ArmL] = rotZ(.28f) * rotX(-.78f + .04f * b);
-  p.r[ArmR] = rotZ(-.24f) * rotX(-.62f - .04f * b);
-  p.r[ForearmL] = rotX(-1.55f);
-  p.r[ForearmR] = rotX(-1.75f);
   p.r[ThighL] = rotZ(.10f) * rotX(-.36f);
   p.r[ThighR] = rotZ(-.10f) * rotX(.24f);
   p.r[ShinL] = rotX(.36f + .04f * b);
@@ -64,6 +84,55 @@ void combatIdle(Pose& p, float t, float seed) {
   p.r[FootL] = rotX(-.05f);
   p.r[FootR] = rotX(-.18f);
   p.offset.y = -.05f + .015f * b;
+
+  switch (grip) {
+    case WeaponGrip::Blade1H:
+      p.r[Pelvis] = rotY(-.32f) * rotX(.10f);
+      p.r[Chest] = rotY(.22f) * rotX(.08f);
+      p.r[Head] = rotY(.22f) * rotX(-.10f);
+      p.r[ArmR] = rotZ(-.34f) * rotX(-.52f + .04f * b);
+      p.r[ForearmR] = rotX(-.72f);
+      p.r[ArmL] = rotZ(.36f) * rotX(-.42f - .03f * b);
+      p.r[ForearmL] = rotX(-1.15f);
+      break;
+    case WeaponGrip::Heavy2H:
+      p.r[Pelvis] = rotY(-.28f) * rotX(.14f);
+      p.r[Spine] = rotX(.22f + .02f * b);
+      p.r[ArmR] = rotZ(-.28f) * rotX(-.68f + .03f * b);
+      p.r[ForearmR] = rotX(-1.05f);
+      p.r[ArmL] = rotY(-.42f) * rotX(-.82f);
+      p.r[ForearmL] = rotX(-1.15f);
+      p.offset.y = -.08f + .012f * b;
+      break;
+    case WeaponGrip::Polearm:
+      p.r[Pelvis] = rotY(-.38f) * rotX(.12f);
+      p.r[Chest] = rotY(.24f);
+      p.r[Head] = rotY(.26f) * rotX(-.10f);
+      p.r[ArmR] = rotZ(-.24f) * rotX(-.32f + .03f * b);
+      p.r[ForearmR] = rotX(-.85f);
+      p.r[ArmL] = rotZ(.22f) * rotX(-.92f - .03f * b);
+      p.r[ForearmL] = rotX(-.78f);
+      break;
+    case WeaponGrip::Claws:
+      p.r[Spine] = rotX(.30f + .02f * b);
+      p.r[Head] = rotX(-.24f);
+      p.r[ArmL] = rotZ(.44f) * rotX(-.88f + .05f * b);
+      p.r[ArmR] = rotZ(-.44f) * rotX(-.88f - .05f * b);
+      p.r[ForearmL] = p.r[ForearmR] = rotX(-1.25f);
+      p.offset.y = -.11f + .018f * b;
+      break;
+    case WeaponGrip::Unarmed:
+      p.r[ArmL] = rotZ(.28f) * rotX(-.78f + .04f * b);
+      p.r[ArmR] = rotZ(-.24f) * rotX(-.62f - .04f * b);
+      p.r[ForearmL] = rotX(-1.55f);
+      p.r[ForearmR] = rotX(-1.75f);
+      break;
+  }
+  if (shield) {
+    // Hold the shield arm braced forward across the chest (UAL2 Idle_Shield_Loop).
+    p.r[ArmL] = rotY(-.35f) * rotZ(.24f) * rotX(-1.05f + .03f * b);
+    p.r[ForearmL] = rotY(.45f) * rotX(-1.15f);
+  }
 }
 
 void run(Pose& p, float phase, float effort, bool crouch) {
@@ -132,8 +201,162 @@ void act(Pose& p, const Unit& u) {
   // 0 wound up, 1 struck: the blow lands early and holds.
   const float hit = smoothstep(.12f, .34f, t), back = 1 - smoothstep(.7f, 1, t), wind = 1 - hit;
   switch (u.act) {
-    case Act::Strike:
-      switch (u.combo % 3) {
+    case Act::Strike: {
+      const WeaponGrip grip = weaponGripOf(u);
+      const bool shield = hasShield(u);
+      const int step = u.combo % 3;
+      if (shield && step == 0 && (grip == WeaponGrip::Blade1H || grip == WeaponGrip::Unarmed)) {
+        // Shield bash finisher (modeled on UAL2 Shield_OneShot).
+        p.r[Pelvis] = rotY(lerp(.35f, -.45f, hit) * back) * rotX(.18f * hit);
+        p.r[Spine] = rotY(lerp(.25f, -.35f, hit) * back) * rotX(.22f * hit);
+        p.r[Chest] = rotY(lerp(.20f, -.45f, hit) * back);
+        p.r[Head] = rotY(lerp(-.25f, .35f, hit) * back) * rotX(-.12f);
+        p.r[ArmL] = rotY(lerp(-.45f, .15f, hit)) * rotZ(.22f) * rotX(lerp(-.85f, -1.55f, hit));
+        p.r[ForearmL] = rotY(.35f) * rotX(lerp(-1.35f, -.55f, hit));
+        p.r[ArmR] = rotZ(-.35f) * rotX(-.35f); p.r[ForearmR] = rotX(-1.1f);
+        p.r[ThighL] = rotX(-.68f); p.r[ThighR] = rotX(.52f); p.r[ShinL] = rotX(.62f); p.r[ShinR] = rotX(.25f);
+        p.offset.y -= .10f * hit * back;
+        break;
+      }
+      if (grip == WeaponGrip::Blade1H) {
+        // Modeled on UAL2 Sword_Regular_A / B / C: diagonal forehand -> backhand -> overhead cleave.
+        if (step == 1) {
+          p.r[Pelvis] = rotY(lerp(-.42f, .46f, hit) * back) * rotX(.10f);
+          p.r[Spine] = rotY(lerp(-.30f, .38f, hit) * back) * rotX(.16f);
+          p.r[Chest] = rotY(lerp(-.32f, .62f, hit) * back) * rotZ(.10f * hit);
+          p.r[Head] = rotY(lerp(.32f, -.45f, hit) * back) * rotX(-.08f);
+          p.r[ArmR] = rotY(lerp(-.65f, .85f, hit)) * rotZ(lerp(-.85f, .25f, hit)) * rotX(lerp(-2.25f, -.95f, hit));
+          p.r[ForearmR] = rotX(lerp(-.95f, -.18f, hit));
+          p.r[ArmL] = shield ? (rotY(-.35f) * rotZ(.24f) * rotX(-1.05f)) : (rotZ(.42f) * rotX(-.45f));
+          p.r[ForearmL] = shield ? (rotY(.45f) * rotX(-1.15f)) : rotX(-1.25f);
+          p.r[ThighL] = rotX(-.62f); p.r[ThighR] = rotX(.48f); p.r[ShinL] = rotX(.54f); p.r[ShinR] = rotX(.28f);
+          p.offset.y -= .08f * hit * back;
+        } else if (step == 2) {
+          p.r[Pelvis] = rotY(lerp(.45f, -.42f, hit) * back) * rotX(.12f);
+          p.r[Spine] = rotY(lerp(.32f, -.36f, hit) * back) * rotX(.14f);
+          p.r[Chest] = rotY(lerp(.38f, -.56f, hit) * back);
+          p.r[Head] = rotY(lerp(-.32f, .42f, hit) * back) * rotX(-.08f);
+          p.r[ArmR] = rotY(lerp(.85f, -.75f, hit)) * rotZ(lerp(.20f, -.95f, hit)) * rotX(lerp(-.85f, -1.95f, hit));
+          p.r[ForearmR] = rotX(lerp(-.75f, -.15f, hit));
+          p.r[ArmL] = shield ? (rotY(-.35f) * rotZ(.24f) * rotX(-1.05f)) : (rotZ(.38f) * rotX(.25f));
+          p.r[ForearmL] = shield ? (rotY(.45f) * rotX(-1.15f)) : rotX(-.95f);
+          p.r[ThighR] = rotX(-.58f); p.r[ThighL] = rotX(.44f); p.r[ShinR] = rotX(.56f); p.r[ShinL] = rotX(.28f);
+          p.offset.y -= .07f * hit * back;
+        } else {
+          p.r[Pelvis] = rotY(lerp(-.28f, .32f, hit) * back) * rotX(lerp(-.12f, .24f, hit));
+          p.r[Spine] = rotX(lerp(-.32f, .44f, hit) * back);
+          p.r[Chest] = rotX(lerp(-.20f, .22f, hit) * back) * rotY(.24f * hit * back);
+          p.r[Head] = rotX(-.12f);
+          p.r[ArmR] = rotZ(-.18f) * rotX(lerp(-2.95f, -.72f, hit));
+          p.r[ForearmR] = rotX(lerp(-.85f, -.12f, hit));
+          p.r[ArmL] = rotZ(.45f) * rotX(.25f * hit); p.r[ForearmL] = rotX(-.95f);
+          p.r[ThighL] = rotX(-.72f * hit); p.r[ThighR] = rotX(.52f * hit); p.r[ShinL] = rotX(.72f * hit); p.r[ShinR] = rotX(.30f * hit);
+          p.offset.y -= .14f * hit * back;
+        }
+        break;
+      }
+      if (grip == WeaponGrip::Heavy2H) {
+        // Modeled on UAL2 Sword_Heavy_Combo: sweeping two-handed smash -> overhead crush -> rising cleave.
+        if (step == 1) {
+          p.r[Pelvis] = rotY(lerp(-.55f, .62f, hit) * back) * rotX(.14f);
+          p.r[Spine] = rotY(lerp(-.45f, .52f, hit) * back) * rotX(.20f);
+          p.r[Chest] = rotY(lerp(-.35f, .72f, hit) * back);
+          p.r[Head] = rotY(lerp(.40f, -.52f, hit) * back);
+          p.r[ArmR] = rotY(lerp(-.75f, .65f, hit)) * rotX(lerp(-2.05f, -1.25f, hit));
+          p.r[ArmL] = rotY(lerp(-.95f, .45f, hit)) * rotX(lerp(-1.85f, -1.25f, hit));
+          p.r[ForearmL] = p.r[ForearmR] = rotX(-.45f * wind - .12f);
+          p.r[ThighL] = rotX(-.70f); p.r[ThighR] = rotX(.52f); p.r[ShinL] = rotX(.65f); p.r[ShinR] = rotX(.32f);
+          p.offset.y -= .12f * hit * back;
+        } else if (step == 2) {
+          p.r[Pelvis] = rotX(lerp(-.15f, .30f, hit) * back);
+          p.r[Spine] = rotX(lerp(-.42f, .65f, hit) * back);
+          p.r[Chest] = rotX(lerp(-.22f, .24f, hit) * back);
+          p.r[ArmR] = rotZ(-.18f) * rotX(lerp(-3.05f, -.68f, hit));
+          p.r[ArmL] = rotZ(.18f) * rotX(lerp(-2.95f, -.72f, hit));
+          p.r[ForearmL] = p.r[ForearmR] = rotX(lerp(-.85f, -.12f, hit));
+          p.r[ThighL] = rotX(-.85f * hit); p.r[ThighR] = rotX(.48f * hit); p.r[ShinL] = rotX(.95f * hit); p.r[ShinR] = rotX(.45f * hit);
+          p.offset.y -= .22f * hit * back;
+        } else {
+          p.r[Pelvis] = rotY(lerp(.52f, -.50f, hit) * back) * rotX(lerp(.26f, -.08f, hit));
+          p.r[Spine] = rotY(lerp(.35f, -.40f, hit) * back) * rotX(lerp(.38f, -.18f, hit));
+          p.r[Chest] = rotY(lerp(.35f, -.55f, hit) * back);
+          p.r[Head] = rotY(lerp(-.32f, .42f, hit) * back);
+          p.r[ArmR] = rotY(lerp(.65f, -.55f, hit)) * rotX(lerp(-.55f, -2.35f, hit));
+          p.r[ArmL] = rotY(lerp(.45f, -.75f, hit)) * rotX(lerp(-.65f, -2.15f, hit));
+          p.r[ForearmL] = p.r[ForearmR] = rotX(-.35f * wind - .15f);
+          p.r[ThighR] = rotX(-.62f); p.r[ThighL] = rotX(.45f); p.r[ShinR] = rotX(.58f); p.r[ShinL] = rotX(.26f);
+          p.offset.y += lerp(-.14f, .06f, hit) * back;
+        }
+        break;
+      }
+      if (grip == WeaponGrip::Polearm) {
+        // Polearm / spear / staff: lunging thrust -> wide horizontal sweep -> overhead smash.
+        if (step == 1) {
+          p.r[Pelvis] = rotY(lerp(-.52f, .24f, hit) * back) * rotX(.16f * hit);
+          p.r[Spine] = rotY(lerp(-.32f, .22f, hit) * back) * rotX(.22f * hit);
+          p.r[Chest] = rotY(lerp(-.28f, .38f, hit) * back);
+          p.r[Head] = rotY(lerp(.38f, -.25f, hit) * back) * rotX(-.12f);
+          p.r[ArmR] = rotZ(-.22f) * rotX(lerp(.45f, -1.58f, hit));
+          p.r[ForearmR] = rotX(lerp(-1.65f, -.08f, hit));
+          p.r[ArmL] = rotZ(.18f) * rotX(lerp(-.85f, -1.35f, hit));
+          p.r[ForearmL] = rotX(lerp(-1.15f, -.35f, hit));
+          p.r[ThighL] = rotX(-.78f * hit); p.r[ThighR] = rotX(.58f * hit); p.r[ShinL] = rotX(.72f * hit); p.r[ShinR] = rotX(.22f * hit);
+          p.offset.y -= .12f * hit * back;
+        } else if (step == 2) {
+          p.r[Pelvis] = rotY(lerp(-.48f, .55f, hit) * back) * rotX(.12f);
+          p.r[Spine] = rotY(lerp(-.35f, .48f, hit) * back) * rotX(.16f);
+          p.r[Chest] = rotY(lerp(-.32f, .62f, hit) * back);
+          p.r[Head] = rotY(lerp(.36f, -.48f, hit) * back);
+          p.r[ArmR] = rotY(lerp(-.70f, .70f, hit)) * rotZ(-.35f) * rotX(-1.35f);
+          p.r[ArmL] = rotY(lerp(-.55f, .55f, hit)) * rotZ(.32f) * rotX(-1.25f);
+          p.r[ForearmL] = p.r[ForearmR] = rotX(-.35f);
+          p.r[ThighL] = rotX(-.60f); p.r[ThighR] = rotX(.46f); p.r[ShinL] = rotX(.55f); p.r[ShinR] = rotX(.28f);
+          p.offset.y -= .08f * hit * back;
+        } else {
+          p.r[Spine] = rotX(lerp(-.35f, .55f, hit) * back);
+          p.r[ArmR] = rotZ(-.18f) * rotX(lerp(-2.85f, -.85f, hit));
+          p.r[ArmL] = rotZ(.18f) * rotX(lerp(-2.55f, -.95f, hit));
+          p.r[ForearmL] = p.r[ForearmR] = rotX(-.25f);
+          p.r[ThighL] = rotX(-.72f * hit); p.r[ThighR] = rotX(.46f * hit); p.r[ShinL] = rotX(.75f * hit);
+          p.offset.y -= .15f * hit * back;
+        }
+        break;
+      }
+      if (grip == WeaponGrip::Claws) {
+        // Claws: fast right rake -> left cross-rake -> double-arm X-rend lunge.
+        if (step == 1) {
+          p.r[Pelvis] = rotY(lerp(-.35f, .42f, hit) * back) * rotX(.16f);
+          p.r[Spine] = rotY(lerp(-.25f, .38f, hit) * back) * rotX(.26f);
+          p.r[Chest] = rotY(lerp(-.25f, .52f, hit) * back);
+          p.r[Head] = rotY(lerp(.25f, -.40f, hit) * back) * rotX(-.18f);
+          p.r[ArmR] = rotY(lerp(-.55f, .75f, hit)) * rotZ(lerp(-.75f, .30f, hit)) * rotX(lerp(-2.05f, -.95f, hit));
+          p.r[ForearmR] = rotX(lerp(-1.15f, -.35f, hit));
+          p.r[ArmL] = rotZ(.45f) * rotX(-.75f); p.r[ForearmL] = rotX(-1.35f);
+          p.r[ThighL] = rotX(-.64f); p.r[ThighR] = rotX(.48f); p.r[ShinL] = rotX(.62f); p.r[ShinR] = rotX(.32f);
+          p.offset.y -= .12f * hit * back;
+        } else if (step == 2) {
+          p.r[Pelvis] = rotY(lerp(.35f, -.42f, hit) * back) * rotX(.16f);
+          p.r[Spine] = rotY(lerp(.25f, -.38f, hit) * back) * rotX(.26f);
+          p.r[Chest] = rotY(lerp(.25f, -.52f, hit) * back);
+          p.r[Head] = rotY(lerp(-.25f, .40f, hit) * back) * rotX(-.18f);
+          p.r[ArmL] = rotY(lerp(.55f, -.75f, hit)) * rotZ(lerp(.75f, -.30f, hit)) * rotX(lerp(-2.05f, -.95f, hit));
+          p.r[ForearmL] = rotX(lerp(-1.15f, -.35f, hit));
+          p.r[ArmR] = rotZ(-.45f) * rotX(-.75f); p.r[ForearmR] = rotX(-1.35f);
+          p.r[ThighR] = rotX(-.64f); p.r[ThighL] = rotX(.48f); p.r[ShinR] = rotX(.62f); p.r[ShinL] = rotX(.32f);
+          p.offset.y -= .12f * hit * back;
+        } else {
+          p.r[Spine] = rotX(lerp(-.25f, .52f, hit) * back);
+          p.r[Chest] = rotX(lerp(-.18f, .24f, hit) * back);
+          p.r[Head] = rotX(-.22f);
+          p.r[ArmR] = rotZ(lerp(-.95f, .35f, hit)) * rotX(lerp(-2.25f, -.90f, hit));
+          p.r[ArmL] = rotZ(lerp(.95f, -.35f, hit)) * rotX(lerp(-2.25f, -.90f, hit));
+          p.r[ForearmL] = p.r[ForearmR] = rotX(lerp(-1.10f, -.40f, hit));
+          p.r[ThighL] = rotX(-.78f * hit); p.r[ThighR] = rotX(.45f * hit); p.r[ShinL] = rotX(.82f * hit); p.r[ShinR] = rotX(.38f * hit);
+          p.offset.y -= .18f * hit * back;
+        }
+        break;
+      }
+      switch (step) {
         case 1:  // right cross (modeled on UAL1 Punch_Cross: hip-to-chest whip, head locked on target)
           p.r[Pelvis] = rotY(lerp(-.32f, .34f, hit) * back) * rotX(.08f);
           p.r[Spine] = rotY(lerp(-.22f, .32f, hit) * back) * rotX(.16f);
@@ -168,6 +391,7 @@ void act(Pose& p, const Unit& u) {
           p.offset.y += lerp(-.22f, .14f, hit) * back;
       }
       break;
+    }
     case Act::Shoot: {
       // Modeled on UAL1 Pistol_Shoot: crisp early muzzle recoil kick that settles back on target.
       const float recoil = std::sin(clamp01(t * 3.2f) * kPi) * (1.f - smoothstep(.32f, .7f, t));
@@ -336,7 +560,7 @@ Pose targetPose(const Unit& u, float time, const Object* held) {
     case Move::Ground:
       if (speed > .35f) run(p, u.stridePhase, clamp01(speed / natural), u.crouched);
       else if (u.crouched) crouchIdle(p, time, seed);
-      else if (u.alert == Alert::Fighting || u.sinceHit < 3) combatIdle(p, time, seed);
+      else if (u.alert == Alert::Fighting || u.sinceHit < 3) combatIdle(p, time, seed, weaponGripOf(u), hasShield(u));
       else stand(p, time, seed);
       break;
     case Move::Air: fly(p, clamp01(speed / u.def->flySpeed), time, seed); break;
