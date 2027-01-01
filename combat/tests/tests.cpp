@@ -425,6 +425,248 @@ static void weaponLandsLeavesFire() {
     for (int i = 0; i < 40; ++i) r.w.weaponLands(r.a, db().weapons.find("rocket_launcher"), {20, 0, 0});
     CHECK(!r.w.fields().empty());
 }
+// ---------------------------------------------------------------- guns
+static DefId W(const char* s) { DefId d = db().weapons.find(s); if (d == kNone) { std::printf("no weapon %s\n", s); ++failures; } return d; }
+static DefId Tr(const char* s) { DefId d = db().travels.find(s); if (d == kNone) { std::printf("no travel %s\n", s); ++failures; } return d; }
+static DefId M(const char* s) { DefId d = db().materials.find(s); if (d == kNone) { std::printf("no material %s\n", s); ++failures; } return d; }
+
+static void magazinesRunDryAndReload() {
+    Ring r("soldier", "thug");
+    DefId rifle = W("rifle");
+    int mag = db().weapons[rifle].magazine, sent = 0;
+    for (int i = 0; i < 30 * 30 && !r.w.gun(r.a, rifle).reloading; ++i) { sent += r.w.fired(r.a, rifle); r.w.step(); }
+    CHECK(sent == mag);
+    CHECK(count(r.w, EventType::Reload) == 1);
+    CHECK(!r.w.canFire(r.a, rifle) && r.w.fired(r.a, rifle) == 0);
+    run(r.w, 2);
+    CHECK(r.w.canFire(r.a, rifle));
+    CHECK(r.w.gun(r.a, rifle).rounds == mag);
+    CHECK(r.w.scatter(r.a, rifle, 2) > r.w.scatter(r.a, rifle, 0));
+}
+static void returningWeaponsMustBeCaught() {
+    Ring r("return_post", "thug");
+    DefId b = W("great_boomerang");
+    CHECK(r.w.fired(r.a, b) == 1);
+    run(r.w, 3);
+    CHECK(!r.w.canFire(r.a, b));
+    r.w.caught(r.a, b, false);
+    run(r.w, 0.3f);
+    CHECK(r.w.canFire(r.a, b));
+}
+static void silencedGunsKeepYouHidden() {
+    for (bool quiet : {true, false}) {
+        Ring r("night_ledger", "thug");
+        r.w.applyStatus(r.a, S("hiding"), -1);
+        r.w.fired(r.a, W(quiet ? "silenced_pistol" : "pistol"));
+        CHECK(r.w.hasStatus(r.a, S("hiding")) == quiet);
+    }
+}
+static void incomingFirePinsPeople() {
+    Ring r("soldier", "thug");
+    for (int i = 0; i < 12; ++i) r.w.nearMiss(r.t, W("light_mg"), r.a);
+    CHECK(r.w.hasStatus(r.t, S("suppressed")) && r.w.hasStatus(r.t, S("pinned_down")));
+    CHECK(r.w.get(r.t)->hp == float(r.w.stats(r.t)[Stat::Hp]));
+    run(r.w, 6);
+    CHECK(!r.w.hasStatus(r.t, S("suppressed")));
+    Ring k("soldier", "long_haul");  // bullets are only rain to her
+    for (int i = 0; i < 12; ++i) k.w.nearMiss(k.t, W("light_mg"), k.a);
+    CHECK(!k.w.hasStatus(k.t, S("suppressed")));
+}
+static void riflesDoNotHurtTanksButMissilesDo() {
+    float hurt[2] = {};
+    for (int i = 0; i < 20; ++i)
+        for (int m : {0, 1}) {
+            Ring r("tank_hunter", "battle_tank");
+            for (int k = 0; k < i; ++k) r.w.damageFromWorld(r.a, 0.1f, Element::Mind);
+            r.w.weaponHits(r.a, W(m ? "tank_killer" : "rifle"), r.t, {0, 0, 0});
+            hurt[m] += float(r.w.stats(r.t)[Stat::Hp]) - r.w.get(r.t)->hp;
+        }
+    CHECK(hurt[0] < 40);
+    CHECK(hurt[1] > 20 * 40);
+}
+static void missilesNeedALockAndChase() {
+    World w(db(), cfg(2));
+    UnitId s = w.spawn(U("sky_guard"), 0, {0, 0, 0}), j = w.spawn(U("mourner"), 1, {60, 0, 0});
+    still(w, j);
+    w.orderMove(j, {60, 150, 0});
+    w.orderAttack(s, j);
+    for (int i = 0; i < 60 && !count(w, EventType::LockOn); ++i) w.step();
+    run(w, 0.8f);
+    CHECK(count(w, EventType::LockOn) == 1 && count(w, EventType::Shot) == 0);
+    bool chased = false;
+    for (int i = 0; i < 200; ++i) { w.step(); for (auto& p : w.projectiles()) chased |= p.dir.y > 0.02f; }
+    CHECK(chased);
+    CHECK(count(w, EventType::ProjectileHit) >= 1);
+}
+static void flaresFoolMissiles() {
+    Ring r("soldier", "gunship");
+    int before = r.w.get(r.t)->flares, fooled = 0;
+    CHECK(before > 0);
+    for (int i = 0; i < before + 3; ++i) fooled += r.w.decoyed(r.t);
+    CHECK(r.w.get(r.t)->flares == 0);
+    CHECK(fooled > 0 && fooled <= before);
+}
+static void pointDefenceShootsRocketsDown() {
+    Ring r("soldier_rocket", "arsenal_mecha");
+    int stopped = 0;
+    for (int i = 0; i < 300; ++i) { r.w.step(); stopped += r.w.tryIntercept({20, 0, 10}, 0, W("rocket_launcher")); }
+    CHECK(stopped > 3);
+    CHECK(count(r.w, EventType::Intercept) == stopped);
+    CHECK(!r.w.tryIntercept({20, 0, 10}, 1, W("rocket_launcher")));  // its own side's
+    run(r.w, 1);
+    CHECK(!r.w.tryIntercept({20, 0, 10}, 0, W("rifle")));  // bullets are too quick
+}
+static void mortarsLobOverWalls() {
+    struct Blind : Environment { bool lineOfSight(Vec3, Vec3) const override { return false; } } blind;
+    World w(db(), cfg(), &blind);
+    UnitId m = w.spawn(U("mortar_crew"), 0, {-60, 0, 0}), t = w.spawn(U("battle_tank"), 1, {40, 0, 0});
+    still(w, t);
+    w.orderAttack(m, t);
+    run(w, 5);
+    CHECK(count(w, EventType::ProjectileHit) >= 1);
+}
+static void discsBounceAndRailsGoThrough() {
+    for (const char* who : {"eight_rail", "lance_frame"}) {
+        int most = 0;
+        for (uint64_t seed = 1; seed < 6; ++seed) {
+            World w(db(), cfg(seed));
+            UnitId a = w.spawn(U(who), 0, {0, 0, 0}), first = 0;
+            w.setManualPowers(a, true);
+            for (int i = 0; i < 5; ++i) { UnitId t = w.spawn(U("bruiser"), 1, {20 + float(i) * 3, 0, 0}); still(w, t); if (!first) first = t; }
+            w.orderAttack(a, first);
+            for (int i = 0; i < 60; ++i) {
+                w.clearEvents();
+                w.step();
+                int n = count(w, EventType::Hit) + count(w, EventType::Blocked);
+                most = std::max(most, n);
+            }
+        }
+        CHECK(most >= 3);
+    }
+}
+static void ropesTieUpPeopleNotKaiju() {
+    Ring r("guywire", "thug");
+    for (int i = 0; i < 20 && !r.w.hasStatus(r.t, S("hogtied")); ++i) r.w.powerHits(r.a, P("gift_wrap"), r.t, {0, 0, 0}, 1);
+    CHECK(r.w.hasStatus(r.t, S("hogtied")));
+    Ring k("guywire", "old_king_ruin");
+    CHECK(!k.w.applyStatus(k.t, S("hogtied"), 5));
+}
+// ---------------------------------------------------------------- travel, size and speed
+static void travelCostsAndHelps() {
+    Ring r("guywire", "nobody_home");
+    CHECK(r.w.canTravel(r.a, Tr("swing")) && r.w.canTravel(r.a, Tr("flip")) && !r.w.canTravel(r.a, Tr("surf")));
+    int evade = r.w.stats(r.a)[Stat::Evade];
+    float tired = r.w.get(r.a)->exertion;
+    CHECK(r.w.startTravel(r.a, Tr("swing")));
+    CHECK(r.w.stats(r.a)[Stat::Evade] > evade && r.w.get(r.a)->exertion > tired);
+    r.w.endTravel(r.a);
+    CHECK(r.w.stats(r.a)[Stat::Evade] == evade && r.w.hasStatus(r.a, S("in_the_swing")));
+    CHECK(r.w.startTravel(r.a, Tr("flip")));
+    Effect e;
+    e.op = Op::Knock;
+    e.amount = {40, 0};
+    r.w.runEffects({e}, r.t, r.a, {}, 0);
+    CHECK(r.w.get(r.a)->travel == kNone && !r.w.hasStatus(r.a, S("poised")));
+    // Out of a teleport, the first blow is an ambush.
+    CHECK(r.w.startTravel(r.t, Tr("teleport")));
+    r.w.endTravel(r.t);
+    CHECK(r.w.get(r.t)->flags & bit(Flag::Hidden));
+}
+static void thrustersBurnFuelAndPeople() {
+    World w(db(), cfg());
+    UnitId h = w.spawn(U("closing_time"), 0, {0, 0, 0});
+    CHECK(!w.canTravel(h, Tr("thrust")));
+    UnitId a = w.spawn(U("second_stage"), 0, {0, 0, 0});
+    still(w, a);
+    CHECK(w.startTravel(a, Tr("thrust")));
+    w.orderMove(a, {190, 0, 0});
+    run(w, 4);
+    CHECK(w.get(a)->fuel < 0.9f && w.get(a)->fuel > 0.4f);
+    w.orderMove(a, {-190, 0, 0});
+    run(w, 7);
+    w.orderMove(a, {190, 0, 0});
+    w.clearEvents();
+    run(w, 5);
+    bool flamed = false;
+    for (auto& e : w.events()) flamed |= e.type == EventType::StatusOn && e.ref == S("flameout");
+    CHECK(flamed);
+    run(w, 12);
+    CHECK(w.get(a)->fuel > 0.5f);
+    // Anyone standing in the exhaust regrets it.
+    Ring r("second_stage", "thug");
+    CHECK(r.w.startTravel(r.a, Tr("thrust")));
+    bool scorched = false;
+    for (int i = 0; i < 60; ++i) {
+        r.w.setPosition(r.a, {5 + float(i % 2) * 0.8f, 0, 0}, 0);
+        r.w.step();
+    }
+    for (auto& e : r.w.events()) scorched |= e.target == r.t && (e.type == EventType::Knockback || e.type == EventType::Hit);
+    CHECK(scorched);
+}
+static void sizeAndSpeedMultiply() {
+    Ring r("quickstep", "iron_commuter");
+    Motion p = r.w.motionOf(r.a, 50), g = r.w.motionOf(r.t, 50);
+    CHECK(p.exertion > 0 && g.exertion > p.exertion * 3);
+    CHECK(p.stopDistance < 30 && g.stopDistance > p.stopDistance * 3);
+    CHECK(g.tonnes > 100);
+    CHECK(r.w.motionOf(r.a, 7).exertion == 0);
+    float hurt[2] = {};
+    for (int i = 0; i < 30; ++i) {
+        for (int k : {0, 1}) {
+            Ring q(k ? "iron_commuter" : "quickstep", "bruiser");
+            for (int n = 0; n < i; ++n) q.w.damageFromWorld(q.a, 0.1f, Element::Mind);
+            float hp = q.w.get(q.t)->hp;
+            q.w.rushHits(q.a, q.t, {30, 0, 0});
+            hurt[k] += hp - std::max(0.0f, q.w.get(q.t)->hp);
+            for (auto& e : q.w.events()) if (e.type == EventType::Knockback) CHECK(e.vel.x > 0);
+        }
+    }
+    CHECK(hurt[1] > hurt[0] && hurt[0] > 0);
+}
+static void strengthAndSizeDecideWhatYouLift() {
+    Ring r("long_haul", "old_king_ruin");
+    UnitId t = r.w.spawn(U("thug"), 1, {9, 0, 0});
+    Prop car{1.4f, 4.5f, M("vehicle")}, house{300, 12, M("brick")}, rock{0.03f, 0.3f, M("rock")};
+    CHECK(r.w.grip(r.a, car).can && !r.w.grip(r.a, house).can);
+    CHECK(r.w.grip(r.t, house).can);
+    CHECK(!r.w.grip(t, car).can && r.w.grip(t, rock).can);
+    CHECK(r.w.grip(r.a, rock).throwSpeed > r.w.grip(r.a, car).throwSpeed);
+    int parry = r.w.stats(r.a)[Stat::Parry];
+    CHECK(r.w.hold(r.a, car));
+    CHECK(r.w.stats(r.a)[Stat::Parry] > parry);
+    float speed = r.w.get(r.a)->speed;
+    CHECK(r.w.hold(r.a, {3, 4, M("rock")}, false));  // the engine does the blocking
+    CHECK(r.w.stats(r.a)[Stat::Parry] == parry && r.w.get(r.a)->speed < speed);
+    CHECK(r.w.hurl(r.a, car, t, {}));
+    CHECK(r.w.stats(r.a)[Stat::Parry] == parry);  // thrown, not held
+    CHECK(r.w.projectiles().size() == 1);
+    r.w.resolveShot(r.w.projectiles()[0].id, {9, 0, 0}, t);
+    CHECK(!r.w.hurl(t, car, r.a, {}));
+    int landed = 0;
+    for (int i = 0; i < 20; ++i) landed += r.w.propHits(r.a, car, r.t, {0, 0, 0}, 0, false);
+    CHECK(landed > 10);
+}
+static void heldThingsBreak() {
+    bool broke = false;
+    for (int i = 0; i < 40 && !broke; ++i) {
+        Ring r("long_haul", "slagheap");
+        for (int n = 0; n < i; ++n) r.w.damageFromWorld(r.a, 0.1f, Element::Mind);
+        r.w.hold(r.a, {0.05f, 2, M("glass")});
+        r.w.weaponHits(r.t, W("giant_fists"), r.a, {3, 0, 0});
+        broke = count(r.w, EventType::PropBroke) == 1;
+        if (broke) CHECK(r.w.get(r.a)->held.material == kNone);
+    }
+    CHECK(broke);
+}
+static void everyWeaponIsSane() {
+    for (auto& w : db().weapons.items) {
+        CHECK(!describe(db(), w).empty() && !w.name.empty());
+        if (w.range <= 0) continue;
+        if (w.magazine && w.magazine < w.shots) { std::printf("  %s cannot finish a burst\n", w.id.c_str()); ++failures; }
+        if ((w.homing > 0 && w.instant()) || (w.returns && w.speed <= 0)) { std::printf("  %s needs a speed\n", w.id.c_str()); ++failures; }
+        if (w.minRange >= w.range) { std::printf("  %s cannot reach anyone\n", w.id.c_str()); ++failures; }
+    }
+}
 static void buildsAreAudited() {
     Build b;
     b.name = "Test";
@@ -481,6 +723,12 @@ static void everythingFightsEverything() {
                 auto& ps = w.powersOf(a.id);
                 if (!ps.empty()) w.orderPower(a.id, ps[size_t(r.below(int(ps.size())))], b.id, b.pos, r.below(3));
                 w.hurlObject(a.id, b.id, b.pos, 0.5f);
+                if (r.below(3) == 0) w.hold(a.id, {0.2f, 2, DefId(r.below(int(db().materials.size())))});
+                w.startTravel(a.id, DefId(r.below(int(db().travels.size()))), b.pos);
+                if (r.below(3) == 0) w.endTravel(b.id, r.below(2));
+                w.nearMiss(b.id, DefId(r.below(int(db().weapons.size()))), a.id);
+                w.weaponHits(a.id, DefId(r.below(int(db().weapons.size()))), b.id, a.pos);
+                w.rushHits(a.id, b.id, a.motion);
                 if (r.below(4) == 0) w.board(a.id, b.id);
                 if (r.below(20) == 0) w.remove(b.id);
             }
@@ -506,7 +754,10 @@ int main() {
         T(instantPowersLandInTheOrder), T(elementsReact), T(waterHasItsOwnRules), T(currentSpreadsThroughWater), T(flyersFallAndCrash), T(wingedCraftNeverHover),
         T(bodiesGoThroughWalls), T(machinesNeedPilots), T(controlEnds), T(headlinersGetBackUp), T(secondForm), T(togglesAndBreath), T(linkedMindsRaiseTheCeiling),
         T(hidingWorksFromBehind), T(engineCanOwnMovementAndShots), T(canUsePowerSaysNo), T(payForPowerChargesAndDoesNotDeliver), T(powerHitsOneVictimAwayFromTheBlast),
-        T(powerLandsOnceWithoutBreakingWalls), T(weaponHitsOneContact), T(weaponLandsLeavesFire), T(buildsAreAudited), T(randomCharactersAreLegalAndFight), T(everyPowerDescribesItself), T(everythingFightsEverything),
+        T(powerLandsOnceWithoutBreakingWalls), T(weaponHitsOneContact), T(weaponLandsLeavesFire), T(magazinesRunDryAndReload), T(returningWeaponsMustBeCaught),
+        T(silencedGunsKeepYouHidden), T(incomingFirePinsPeople), T(riflesDoNotHurtTanksButMissilesDo), T(missilesNeedALockAndChase), T(flaresFoolMissiles),
+        T(pointDefenceShootsRocketsDown), T(mortarsLobOverWalls), T(discsBounceAndRailsGoThrough), T(ropesTieUpPeopleNotKaiju), T(travelCostsAndHelps),
+        T(thrustersBurnFuelAndPeople), T(sizeAndSpeedMultiply), T(strengthAndSizeDecideWhatYouLift), T(heldThingsBreak), T(everyWeaponIsSane), T(buildsAreAudited), T(randomCharactersAreLegalAndFight), T(everyPowerDescribesItself), T(everythingFightsEverything),
 #undef T
     };
     for (auto& t : all) {

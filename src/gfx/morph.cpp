@@ -95,6 +95,31 @@ BodyMesh MorphSet::build(const BodyShape& s, Detail detail, Garment g) const {
   for (auto& p : pos) p.y -= floor;
   for (auto& j : out.joints) j.y -= floor;
 
+  if (g.shod) {
+    // Toes are pulled towards their neighbours until the gaps close. Further back the foot is left alone.
+    auto give = [&](size_t i) { const Label& l = labels_[i]; return l.part == 3 ? smoothstep(222, 236, float(l.along)) : 0.f; };
+    const auto& t = tris_[int(detail)];
+    std::vector<Vec3> sum(pos.size());
+    std::vector<float> n(pos.size());
+    float reach[2] = {-1e9f, -1e9f};
+    auto tip = [&](float (&r)[2]) { r[0] = r[1] = -1e9f; for (uint16_t i : t) if (give(i) > 0) { float& k = r[pos[i].x > 0]; k = std::max(k, pos[i].z); } };
+    tip(reach);
+    for (int pass = 0; pass < 14; pass++) {
+      std::fill(sum.begin(), sum.end(), Vec3{}); std::fill(n.begin(), n.end(), 0.f);
+      for (size_t i = 0; i < t.size(); i += 3) for (int k = 0; k < 3; k++) { const uint16_t a = t[i + size_t(k)], b = t[i + size_t((k + 1) % 3)]; if (give(a) > 0) { sum[a] += pos[b]; n[a]++; } if (give(b) > 0) { sum[b] += pos[a]; n[b]++; } }
+      for (size_t i = 0; i < pos.size(); i++) if (n[i] > 0) pos[i] = lerp(pos[i], sum[i] * (1 / n[i]), .5f * give(i));
+    }
+    // That draws them in, so stretch the cap back out to where the longest toe was.
+    float now[2];
+    tip(now);
+    for (size_t i = 0; i < pos.size(); i++) if (const float k = n[i] > 0 ? give(i) : 0; k > 0) {
+      const int side = pos[i].x > 0;
+      const float ankle = out.joints[side ? FootL : FootR].z, ball = ankle + (reach[side] - ankle) * .55f;
+      if (pos[i].z > ball && now[side] > ball) pos[i].z = ball + (pos[i].z - ball) * (reach[side] - ball) / (now[side] - ball);
+      pos[i].y *= 1 + .25f * k;
+    }
+  }
+
   std::vector<int> index(pos.size(), -1);
   auto emit = [&](int i) {
     const Label& l = labels_[size_t(i)];

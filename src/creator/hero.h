@@ -29,6 +29,7 @@ void randomLook(const Rulebook& r, Hero& h, uint32_t seed);
 void wearOutfit(Hero& h, const DataBlock& outfit);    // swaps the cut of the costume, keeps the colors
 
 const DataBlock* findBlock(const std::vector<DataBlock>& in, const std::string& id);
+bool travelExists(const Rulebook& r, const DataBlock& travel);   // whether these rules have anything that grants it
 bool canTravel(const Rulebook& r, const Hero& h, const DataBlock& travel);
 // The combat rules' problems, and the creator's own.
 nh::combat::Ledger check(const Rulebook& r, const Hero& h);

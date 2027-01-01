@@ -9,6 +9,7 @@ bool Looks::load(Renderer& r, const std::string& assets, std::string& error) {
   buildProps(r);
   buildMecha(r);
   buildKaiju(r);
+  buildSea(r);
   return true;
 }
 
@@ -24,10 +25,11 @@ Rig& Looks::human(Renderer& r, const std::string& body, const DataBlock& look, b
   Garment g;
   g.length = clamp01(look.num("skirt_length", 0));
   g.flare = std::clamp(look.num("skirt_flare", .1f), 0.f, 1.f);
+  g.shod = look.num("boot_start", .62f) < .97f;
   const DataBlock* preset = catalog_.body(body);
   const bool crowd = preset && preset->str("detail") == "crowd" && !look.flag("hero");
   // Everyone with the same body shares one mesh.
-  std::string key = (fine ? "close" : crowd ? "crowd" : "") + std::to_string(int(g.length * 100)) + "," + std::to_string(int(g.flare * 100)) + "\n";
+  std::string key = (fine ? "close" : crowd ? "crowd" : "") + std::to_string(int(g.length * 100)) + "," + std::to_string(int(g.flare * 100)) + (g.shod ? ",shod\n" : "\n");
   shapes_.write(shape, key);
   Rig& rig = rigs_[fine ? "#close" : key];
   if (rig.made == key) return rig;
@@ -81,7 +83,10 @@ Look Looks::make(Renderer& r, const std::string& body, const DataBlock& k, bool 
   const Fit& f = l.rig->fit;
   const int m = c.maskStyle;
   const bool covered = m == 2 || m == 3 || m == 6 || m == 7 || m == 10 || m == 11;
-  if (!covered || k.flag("hair_out") || hair == "fire") parts_.add(r, "hair_style", hair, fine, f, hair == "fire" ? k.color("hair", rgb(0xff7020)) : c.hair, c.accent, l.extras);
+  // Hats sit right on the scalp, so only the painted hair stays under them.
+  const std::string hat = k.str("headgear");
+  const bool hatted = hat == "cap" || hat == "wide hat" || hat == "top hat" || hat == "hood" || hat == "winged helm";
+  if ((!covered && !hatted) || k.flag("hair_out") || hair == "fire") parts_.add(r, "hair_style", hair, fine, f, hair == "fire" ? k.color("hair", rgb(0xff7020)) : c.hair, c.accent, l.extras);
   parts_.add(r, "headgear", k.str("headgear"), fine, f, k.color("headgear_color", c.mask), c.accent, l.extras);
   parts_.add(r, "ears", k.str("ears"), fine, f, k.color("ears_color", covered ? c.mask : k.str("ears") == "elf" ? c.skin : c.hair), c.accent, l.extras);
   parts_.add(r, "shoulders_part", k.str("shoulders_part"), fine, f, k.color("shoulders_color", d.second), c.accent, l.extras);

@@ -27,6 +27,7 @@ BeastNature natureOf(const nh::Database& db, const Beast& b, const BeastShape& s
   const int surface = b.paint.surface;
   const float dense = surface == 6 ? 2.4f : surface == 7 ? 4.f : surface == 3 ? .6f : 1.f;   // stone, metal, feathers
   n.mass = std::max(1000 * s.volume * k * k * k * dense, .01f);
+  n.length = sk.length * k; n.beam = sk.halfWidth * 2 * k;
   const float m = std::cbrt(n.mass);                  // a person comes to 4.3
   auto count = [&](auto&& yes) { int c = 0; for (auto& p : b.parts) c += yes(p); return c; };
   auto part = [&](PartKind kind) -> const BeastPart* { for (auto& p : b.parts) if (p.kind == kind) return &p; return nullptr; };
@@ -213,7 +214,9 @@ std::string enlistBeast(nh::Database& db, Defs& defs, std::vector<DataBlock>& lo
   d.speed = n.speed; d.turn = std::clamp(13 / std::pow(std::max(n.mass / 80, .2f), .17f), 2.5f, 18.f); d.accel = d.turn * 3.2f;
   d.flies = n.flies; d.hover = n.hover;
   if (n.flies) { d.travel = Travel::Fly; d.flySpeed = n.flySpeed; d.cruise = std::clamp(5 + b.size * 1.1f, 5.f, 26.f); d.flyTurn = std::clamp(3.4f / std::pow(std::max(n.mass / 10, .5f), .1f), 1.1f, 4.f); d.flyAccel = d.flySpeed * .9f; }
-  d.swimSpeed = n.swimSpeed;
+  d.swimSpeed = n.swimSpeed; d.aquatic = n.waterOnly;
+  if (n.waterOnly) { d.length = n.length; d.beam = n.beam; d.draught = .8f; }
+  d.dive = n.gills || n.waterOnly ? 10.f : n.flies ? 0.f : std::clamp(b.size * .8f, 1.f, 6.f);
   d.sight = n.size >= 8 ? 200.f : 30.f; d.sightAngle = b.head.eyeSide > .7f ? 4.4f : 2.4f;   // eyes at the sides see nearly all round
   defs.units[d.id] = d;
   return d.id;

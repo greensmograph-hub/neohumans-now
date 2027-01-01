@@ -20,6 +20,7 @@ void Game::damageProp(size_t i, float amount, UnitId by) {
   const PropDef& d = propDef(p.type);
   const Vec3 at = p.pos + Vec3{0, d.height * .4f, 0};
   world.killProp(i);
+  if (p.type == PropType::Hydrant) world.water.addSpring(p.pos, .45f, 16);
   Fx f{Fx::PropGone, p.pos, {}, d.height, p.tint};
   f.unit = int(p.type);
   emit(std::move(f));
@@ -34,13 +35,14 @@ void Game::explode(Vec3 c, float radius, float force, const BlastOptions& o) {
     Fx f{Fx::WallBreak, c, {}, radius};
     f.voxels = std::move(r.sample); f.count = r.removed;
     if (r.removed) emit(std::move(f));
-    if (force > 24) emit({Fx::Explosion, c, {}, radius, o.power ? o.power->color : rgb(0xffa040), o.power ? o.power->fx : "fire", o.source});
   }
+  if (force > 24 || o.power) emit({Fx::Explosion, c, {}, radius, o.power ? o.power->color : rgb(0xffa040), o.power ? o.power->fx : "fire", o.source});
+  blastWater(c, radius, force);
   noise(c, radius * 6 + 10, o.source);
   for (auto& u : units) {
     if (!u.active || u.down || u.id == o.source) continue;
     if (!o.hurtsAll && src && !hostile(o.team, u.team)) continue;
-    const Vec3 d = u.chest() - c;
+    const Vec3 d = (u.def->aquatic ? u.nearest(c) : u.chest()) - c;
     const float reachR = radius + u.radius(), l = std::max(0.f, length(d) - u.height * .3f);
     if (l > reachR) continue;
     const float k = (1 - .6f * l / reachR) * o.strength;
@@ -69,6 +71,9 @@ void Game::tickProjectiles() {
     Projectile b = projectiles[i];
     if (b.dead) continue;
     b.prev = b.pos;
+    const bool goesOff = steerShot(b);
+    if (b.dead) { projectiles[i] = b; continue; }
+    if (goesOff) b.life = 0;
     b.vel.y -= b.gravity * kTick;
     const Vec3 step = b.vel * kTick;
     const float len = length(step);
@@ -76,24 +81,30 @@ void Game::tickProjectiles() {
     float hitAt = 1e9f;
     Unit* struck = nullptr;
     const float fat = b.prop >= 0 ? 1.1f : .18f;
+    const PowerDef& p0 = *b.power;
+    Unit* src = unit(b.owner);
     for (auto& u : units) {  // whoever is in the way takes it, intended or not
-      if (!u.active || u.down || u.id == b.owner || !hostile(b.team, u.team)) continue;
-      const Vec3 lo = u.pos + Vec3{0, std::min(u.radius(), u.height * .5f), 0}, hi = u.pos + Vec3{0, u.height - u.radius() * .6f, 0};
-      // Nearest approach of this step to the body's upright axis.
-      const float t = std::clamp(dot(u.chest() - b.pos, dir), 0.f, len);
+      if (!u.active || u.down || u.id == b.owner || !hostile(b.team, u.team) || b.hasMet(u.id)) continue;
+      // Nearest approach of this step to the middle of the body.
+      float t = std::clamp(dot(u.chest() - b.pos, dir), 0.f, len);
+      if (u.def->length > 0) t = std::clamp(dot(u.nearest(b.pos + dir * t) - b.pos, dir), 0.f, len);
       const Vec3 p = b.pos + dir * t;
-      const float y = std::clamp(p.y, lo.y, std::max(lo.y, hi.y));
-      if (length(p - Vec3{u.pos.x, y, u.pos.z}) < u.radius() * 1.1f + fat && t < hitAt) { hitAt = t; struck = &u; }
+      const float gap = length(p - u.nearest(p)) - u.radius() * 1.1f - fat;
+      if (gap < 0 && t < hitAt) { hitAt = t; struck = &u; }
+      else if (gap >= 0 && gap < 1.5f && t > 0 && t < len && !b.whizzed && !p0.look.empty()) { b.whizzed = true; rules->nearMiss(u.combat, src ? src->combat : -1, p0); }
     }
     RayHit wall = world.raycast(b.pos, dir, len + .05f);
     if (wall.hit && wall.dist < hitAt) { hitAt = wall.dist; struck = nullptr; }
     b.life -= kTick;
+    if (b.life <= 0 && hitAt > 1e8f && b.power->returns && !b.returning) { comeBack(b); projectiles[i] = b; continue; }
     if (hitAt < 1e8f || b.life <= 0) {
       b.pos += dir * std::min(hitAt, len);
-      b.dead = true;
-      projectiles[i] = b;
-      Unit* src = unit(b.owner);
       const PowerDef& p = *b.power;
+      const bool goesOn = hitAt < 1e8f && shotGoesOn(b, struck);
+      b.dead = !goesOn;
+      if (b.returning && b.dead && src) rules->caught(src->combat, p, true);   // stuck somewhere: gone
+      projectiles[i] = b;
+      if (goesOn && p.fuse > 0) continue;   // only rolled
       if (b.prop >= 0) {
         const PropDef& d = propDef(b.propType);
         const float heavy = std::sqrt(d.mass / 1000);
@@ -110,11 +121,12 @@ void Game::tickProjectiles() {
       } else {
         if (struck) hitUnit(src, *struck, p, b.pos - dir, 1);
         else if (wall.hit && p.force > 0) { BlastResult r = world.blast(b.pos + dir * .1f, .3f, p.force); Fx f{Fx::WallBreak, b.pos, {}, .3f}; f.voxels = std::move(r.sample); f.count = r.removed; if (r.removed) emit(std::move(f)); }
-        emit({Fx::Spark, b.pos, dir * -1.f, .5f, p.color});
+        emit({Fx::Spark, b.pos, dir * -1.f, .5f, p.color, p.fx});
       }
       continue;
     }
     b.pos += step;
+    b.dead = shotMeetsWater(b);
     projectiles[i] = b;
   }
   projectiles.erase(std::remove_if(projectiles.begin(), projectiles.end(), [](const Projectile& p) { return p.dead; }), projectiles.end());
@@ -198,6 +210,7 @@ void Game::crumble(FallingPiece& f) {
       world.paint(at, width * .6f, Ground::Dirt, .7f);
       emit({Fx::Collapse, {at.x, world.groundHeight(at.x, at.z), at.z}, {}, std::sqrt(float(f.piece.voxels)) * .05f});
       emit({Fx::CollapseDust, at, {width, 0, width}, width});
+      blastWater({at.x, world.waterSurface(at.x, at.z), at.z}, width * .6f, 80);
     }
     noise(f.pos, 90, f.cause);
     return;
@@ -210,6 +223,7 @@ void Game::crumble(FallingPiece& f) {
       for (int y = y0 + stub; y <= f.piece.origin.y + 2; y++) world.voxels.set(ox + x, y, oz + z, 0);
     }
   }
+  blastWater(f.pos + Vec3{float(v.nx), 0, float(v.nz)} * (kVoxel * .5f), float(std::max(v.nx, v.nz)) * kVoxel * .5f, 80);
   world.depositRubble(f.piece, translation(f.pos));
   world.refreshNav(f.pos - Vec3{1, 0, 1}, f.pos + Vec3{float(v.nx) * kVoxel + 1, 0, float(v.nz) * kVoxel + 1});
   world.paint(f.pos + Vec3{float(v.nx) * kVoxel * .5f, 0, float(v.nz) * kVoxel * .5f}, float(std::max(v.nx, v.nz)) * kVoxel * .62f, Ground::Dirt, .7f);

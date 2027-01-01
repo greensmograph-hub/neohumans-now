@@ -92,6 +92,8 @@ class Renderer {
   virtual void setTerrain(const std::vector<float>& heights, int n, float step, const std::vector<uint8_t>& ground, int groundN, float waterLevel) = 0;
   virtual void updateHeights(const std::vector<float>& heights, int z0, int z1) = 0;
   virtual void updateGround(const std::vector<uint8_t>& ground, int x0, int z0, int x1, int z1) = 0;
+  // Water surface, 16 x 16 half-metre cells at a time; see gfx/water_pass.h.
+  virtual void waterTile(int tx, int tz, bool wet, bool moving, const float* texels) = 0;
   virtual void syncVoxels(VoxelWorld& world, int maxChunks) = 0;  // rebuilds meshes for changed chunks
 
   // Frame.

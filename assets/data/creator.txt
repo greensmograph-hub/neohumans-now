@@ -55,28 +55,61 @@ rules = beast
 rig = kaiju
 text = A scaled monster with a tail. Any size, from lap lizard to giant.
 
-# Ways of crossing the city. engine is the travel style in units.txt; any one trait or piece of gear
-# in the lists lets a hero use it, and choosing the style buys the first one.
+# Ways of crossing the city, slow to fast. engine lists travel styles for units.txt, best first: the
+# first one this build of the game knows is used. Any one trait or piece of gear in the lists lets a
+# hero use the style, and choosing it buys the first one. Styles whose traits do not exist are hidden.
 [travel run]
 name = Run
 engine = run
 text = On foot, fast. Costs nothing.
+[travel flip]
+name = Acrobatics
+engine = flip, leap
+traits = acrobat
+text = Flips, vaults and wall runs. Hard to pin down.
+[travel surf]
+name = Surf
+engine = surf, dash
+traits = surfer
+gear = hover_board
+text = Rides ice, water or a plank of hard light.
 [travel leap]
 name = Leap
 engine = leap
 traits = leaper, super_strength, titanic_strength
+gear = spring_boots
 text = Jumps over buildings in one bound.
+[travel swing]
+name = Swing
+engine = swing, leap
+traits = line_swinger
+gear = line_launcher, grapple_rig
+text = Crosses a city one line at a time.
 [travel dash]
 name = Super speed
-engine = dash
+engine = super_speed, dash
 traits = super_speed
 text = A blur at street level that knocks people flying.
+[travel teleport]
+name = Teleport
+engine = blink, dash
+traits = teleporter
+gear = jump_belt
+text = Here, then there, with nothing in between.
 [travel fly]
 name = Fly
 engine = fly
+flies = true
 traits = flight, jet_flight
-gear = jetpack, glider_wings
+gear = glider_wings
 text = Takes to the air and fights from there.
+[travel thrust]
+name = Thrusters
+engine = suit_jets, boot_jets, fly
+flies = true
+traits = thrusters
+gear = jetpack
+text = Boot jets and a back pack. Loud, hot and very fast.
 
 # How strong a hero may be, in creator points.
 [level street]
@@ -235,14 +268,14 @@ muscle = 1.1
 weight = 1
 proportion = 1
 [body average_m]
-name = Everyday man
+name = Average man
 sex = 1
 muscle = 0.5
 weight = 0.5
 proportion = 0.5
 detail = crowd
 [body average_f]
-name = Everyday woman
+name = Average woman
 sex = 0
 muscle = 0.5
 weight = 0.5
@@ -315,7 +348,7 @@ shoulders = -0.3
 
 # Whole outfits. Colours are left alone unless given.
 [outfit classic]
-name = Classic caped hero
+name = Classic cape
 mask_style = none
 pattern = plain
 cut = crew neck
@@ -388,7 +421,7 @@ boot_start = 0.6
 glow_eyes = true
 glow_emblem = true
 [outfit street]
-name = Street fighter
+name = Street
 mask_style = bandana
 pattern = plain
 cut = crew neck
@@ -481,6 +514,96 @@ glow_eyes = true
 glow_trim = true
 
 # What gear looks like when worn.
+[worn hand_cannon]
+weapon = pistol
+[worn long_revolver]
+weapon = pistol
+[worn paired_automatics]
+weapon = pistol
+[worn silenced_pistol]
+weapon = pistol
+[worn stun_darts]
+weapon = pistol
+[worn assault_rifle]
+weapon = rifle
+[worn battle_rifle]
+weapon = rifle
+[worn antimateriel_rifle]
+weapon = rifle
+[worn laser_rifle]
+weapon = rifle
+[worn plasma_rifle]
+weapon = rifle
+[worn rail_rifle]
+weapon = rifle
+[worn whisper_rifle]
+weapon = rifle
+[worn tranquilliser]
+weapon = rifle
+[worn submachine_gun]
+weapon = rifle
+[worn squad_machine_gun]
+weapon = rifle
+[worn shotgun]
+weapon = rifle
+[worn street_sweeper]
+weapon = rifle
+[worn breaching_gun]
+weapon = rifle
+[worn arc_thrower]
+weapon = rifle
+[worn breaker_gun]
+weapon = rifle
+[worn rocket_launcher]
+weapon = launcher
+[worn tank_killer]
+weapon = launcher
+[worn shoulder_sam]
+weapon = launcher
+[worn grenade_launcher]
+weapon = launcher
+[worn rotary_gun]
+weapon = launcher
+[worn sonic_cannon]
+weapon = launcher
+[worn graviton_gun]
+weapon = launcher
+[worn flamethrower]
+weapon = launcher
+[worn boomerang]
+weapon = boomerang
+[worn great_boomerang]
+weapon = boomerang
+[worn razor_boomerang]
+weapon = boomerang
+[worn thunderclap_boomerang]
+weapon = boomerang
+[worn ricochet_disc]
+weapon = disc
+[worn blast_disc]
+weapon = disc
+[worn coil_disc]
+weapon = disc
+[worn saw_disc]
+weapon = disc
+[worn star_steel_disc]
+weapon = disc
+[worn lasso]
+weapon = rope
+[worn bolas]
+weapon = rope
+[worn hook_line]
+weapon = rope
+[worn rope_dart]
+weapon = rope
+[worn burning_lash]
+weapon = rope
+[worn chain_and_weight]
+weapon = rope
+[worn monofilament_whip]
+weapon = rope
+[worn glider_wings]
+back_part = tech wings
 [worn energy_blade]
 weapon = energy blade
 [worn war_hammer]

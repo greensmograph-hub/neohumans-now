@@ -6,6 +6,7 @@
 #include "gfx/gl.h"
 #include "gfx/shaders.h"
 #include "gfx/skin_shaders.h"
+#include "gfx/water_pass.h"
 
 namespace neo {
 namespace {
@@ -60,7 +61,8 @@ class GlRenderer final : public Renderer {
     pVoxelS_ = program(c + sh + kVoxelVS, c + nothing);
     pTerrain_ = program(c + kTerrainVS, c + l + kTerrainFS);
     pTerrainS_ = program(c + sh + kTerrainVS, c + nothing);
-    pWater_ = program(c + kWaterVS, c + l + kWaterFS);
+    pWater_ = program(WaterPass::vertex(c), WaterPass::fragment(c, l));
+    water_.init(pWater_);
     pBody_ = program(c + kBodyVS, c + l + kBodyFS);
     pBodyS_ = program(c + sh + kBodyVS, c + nothing);
     const uint skin = program(c + kSkinVS, c + l + kSkinFS), skinShadow = program(c + sh + kSkinVS, c + nothing);
@@ -73,7 +75,7 @@ class GlRenderer final : public Renderer {
     if (!ok_) { err = error_; return false; }
     for (auto& [p, names] : std::vector<std::pair<uint, std::vector<std::pair<const char*, int>>>>{
              {pVoxel_, {{"uShadow", 0}, {"uShadowMoving", 8}, {"uMaterials", 1}}}, {pVoxelS_, {{"uMaterials", 1}}}, {pTerrain_, {{"uShadow", 0}, {"uShadowMoving", 8}, {"uGround", 2}, {"uHeight", 3}}},
-             {pWater_, {{"uShadow", 0}, {"uShadowMoving", 8}, {"uHeight", 3}}}, {pBody_, {{"uShadow", 0}, {"uShadowMoving", 8}, {"uUnits", 4}}}, {pBodyS_, {{"uUnits", 4}}}, {skin, {{"uShadow", 0}, {"uShadowMoving", 8}}}, {pFlat_, {{"uShadow", 0}, {"uShadowMoving", 8}}},
+             {pWater_, {{"uShadow", 0}, {"uShadowMoving", 8}, {"uHeight", 3}, {"uWater", 9}}}, {pBody_, {{"uShadow", 0}, {"uShadowMoving", 8}, {"uUnits", 4}}}, {pBodyS_, {{"uUnits", 4}}}, {skin, {{"uShadow", 0}, {"uShadowMoving", 8}}}, {pFlat_, {{"uShadow", 0}, {"uShadowMoving", 8}}},
              {pParticle_, {{"uShadow", 0}, {"uShadowMoving", 8}}}, {pBloom_, {{"uTex", 5}}}, {pResolve_, {{"uTex", 5}, {"uDepth", 6}, {"uBloom", 7}}}, {pUi_, {{"uTex", 5}}}}) {
       gl::UseProgram(p);
       for (auto& [n, unit] : names) gl::Uniform1i(gl::GetUniformLocation(p, n), unit);
@@ -179,6 +181,7 @@ class GlRenderer final : public Renderer {
   // ---- map ----
   void setTerrain(const std::vector<float>& h, int n, float step, const std::vector<uint8_t>& ground, int groundN, float water) override {
     terrainN_ = n; terrainStep_ = step; waterLevel_ = water;
+    water_.resize(int(float(n - 1) * step / WaterPass::kCell));
     if (!terrainVao_) { gl::GenVertexArrays(1, &terrainVao_); gl::GenBuffers(1, &terrainVbo_); gl::GenBuffers(1, &terrainIbo_); }
     gl::BindVertexArray(terrainVao_);
     gl::BindBuffer(gl::ARRAY_BUFFER, terrainVbo_);
@@ -307,6 +310,7 @@ class GlRenderer final : public Renderer {
   // True for anything worth submitting: on screen, or near enough to cast a shadow onto it.
   bool visible(Vec3 p, float r) const override { return inView(p, r + 7); }
   bool sceneryVisible(Vec3 p, float r) const override { return inView(p, r) || (redrawScenery_ && inShadow(p, r)); }
+  void waterTile(int tx, int tz, bool wet, bool moving, const float* texels) override { water_.setTile(tx, tz, wet, moving, texels); }
   void sceneryChanged() override { shadowStale_ = true; }
 
   void model(const ModelInstance& m) override {
@@ -415,10 +419,7 @@ class GlRenderer final : public Renderer {
     gl::BlendFuncSeparate(gl::SRC_ALPHA, gl::ONE_MINUS_SRC_ALPHA, gl::ZERO, gl::ONE_MINUS_SRC_ALPHA);
     gl::DepthMask(1);
     gl::Disable(gl::CULL_FACE);
-    gl::UseProgram(pWater_);
-    grid(pWater_);
-    gl::BindVertexArray(emptyVao_);
-    gl::DrawArrays(gl::TRIANGLES, 0, 6);
+    count(water_.draw(waterLevel_, float(terrainN_), terrainStep_, lod_ != 0, [this](Vec3 p, float r) { return inView(p, r); }));
     gl::DepthMask(0);
     gl::Enable(gl::POLYGON_OFFSET_FILL);
     gl::PolygonOffset(-2, -6);
@@ -778,6 +779,7 @@ class GlRenderer final : public Renderer {
   uint terrainVao_ = 0, terrainVbo_ = 0, terrainIbo_ = 0, heightTex_ = 0, groundTex_ = 0;
   uint flatVao_ = 0, partVao_ = 0, uiVao_ = 0;
   Buffer flatVbo_, partVbo_, uiVbo_, instVbo_, unitBuf_;
+  WaterPass water_;
   int terrainN_ = 0, groundN_ = 0;
   float terrainStep_ = .5f, waterLevel_ = 0;
   std::vector<VoxelMesh> chunks_[2];  // full and half detail

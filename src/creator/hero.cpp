@@ -183,6 +183,13 @@ Hero newHero(const Rulebook& r) {
   return h;
 }
 
+bool travelExists(const Rulebook& r, const DataBlock& t) {
+  const auto traits = t.list("traits"), gear = t.list("gear");
+  if (traits.empty() && gear.empty()) return true;
+  for (auto& s : traits) if (r.combat.traits.find(s) != kNone) return true;
+  for (auto& s : gear) if (r.combat.gear.find(s) != kNone) return true;
+  return false;
+}
 bool canTravel(const Rulebook& r, const Hero& h, const DataBlock& t) {
   const auto traits = t.list("traits"), gear = t.list("gear");
   if (traits.empty() && gear.empty()) return true;
@@ -239,15 +246,21 @@ std::string enlist(const Rulebook& r, Defs& defs, const Hero& h, std::string& er
   auto set = [&](const char* k, const std::string& v) { setValue(u, k, v); };
   auto num = [&](const char* k, float v) { set(k, std::to_string(v)); };
   const DataBlock* t = findBlock(r.catalog.travels, h.travel);
-  const std::string engine = t ? t->str("engine", "run") : "run";
+  auto styles = t ? t->list("engine") : std::vector<std::string>{};
+  styles.push_back("run");
   set("name", h.build.name); set("role", h.build.alias); set("hero", "true"); set("body", rigOf(r, h)); set("rules", c.id);
   num("height", c.height);
   num("speed", float(c.stats[Stat::Speed]) * .1f * 1.2f);
-  set("travel", engine);
-  set("flies", engine == "fly" ? "true" : "false");
+  set("flies", t && t->flag("flies") ? "true" : "false");
   num("fly_speed", float(std::max(c.stats[Stat::FlySpeed], int(120))) * .1f);
   std::vector<std::string> errors;
-  Defs one = loadDefs({u}, errors);
+  Defs one;
+  for (auto& s : styles) {       // the first style this engine knows
+    errors.clear();
+    set("travel", s);
+    one = loadDefs({u}, errors);
+    if (errors.empty()) break;
+  }
   if (!errors.empty()) { error = errors[0]; return ""; }
   defs.units[u.id] = one.units.at(u.id);
   return u.id;

@@ -19,6 +19,7 @@ static const char* kUsage =
     "neohumans [options]\n"
     "  --seed N          which city to build (default 7)\n"
     "  --size WxH        window size (default 1280x720)\n"
+    "  --harbor          fight in the bay instead of the city (F4 swaps in the game)\n"
     "  --demo            the battle plays itself\n"
     "  --battle          skip the hero creator and start with the usual four\n"
     "  --creator PAGE    start on a page of the hero creator: heroes, body, costume, powers...\n"
@@ -40,6 +41,7 @@ static const char* kUsage =
     "  --random N        a random hero instead, always the same for one N\n"
     "  --points P        how many points a random hero has\n"
     "  --pose N          0 stand, 1 ready, 2 run, 3 fly, 4 punch, 5 blast, 6 cast, 7 leap\n"
+    "  --look KEY=VALUE  change one thing about the hero shown (repeatable)\n"
     "  --click F:X,Y     press the mouse there on frame F (repeatable)\n"
     "  --drag F:X,Y:X,Y  press on frame F at the first place, let go four frames later at the second\n"
     "  --team            take the picked heroes, or the one shown, straight into battle\n";
@@ -47,7 +49,7 @@ static const char* kUsage =
 int main(int argc, char** argv) {
   uint32_t seed = 7;
   int w = 1280, h = 720, frames = 0;
-  bool demo = false, perf = false, hud = true, undercut = false;
+  bool harbour = false, demo = false, perf = false, hud = true, undercut = false;
   float skip = 0, zoom = 0, fx = -1, fz = -1, yaw = 1e9f;
   std::vector<std::pair<int, std::string>> shots;
   bool battle = false, creating = false, lurking = false, team = false;
@@ -60,6 +62,7 @@ int main(int argc, char** argv) {
   std::vector<Click> clicks;
   std::vector<std::pair<std::string, int>> foes;
   std::vector<std::string> play;
+  DataBlock dress;
   FILE* raw = nullptr;
   int rawEvery = 1;
   for (int i = 1; i < argc; i++) {
@@ -68,6 +71,7 @@ int main(int argc, char** argv) {
     if (a == "--seed") seed = uint32_t(std::atoi(next()));
     else if (a == "--size") std::sscanf(next(), "%dx%d", &w, &h);
     else if (a == "--demo") demo = true;
+    else if (a == "--harbor") harbour = true;
     else if (a == "--perf") perf = true;
     else if (a == "--battle") battle = true;
     else if (a == "--creator") { creating = true; page = next(); }
@@ -90,6 +94,7 @@ int main(int argc, char** argv) {
       }
       battle = true;
     }
+    else if (a == "--look") { const std::string s = next(); const size_t c = s.find('='); if (c != std::string::npos) setValue(dress, s.substr(0, c), s.substr(c + 1)); }
     else if (a == "--click") { Click c{}; if (std::sscanf(next(), "%d:%f,%f", &c.frame, &c.x, &c.y) == 3) clicks.push_back(c); }
     else if (a == "--drag") { Drag c{}; if (std::sscanf(next(), "%d:%f,%f:%f,%f", &c.frame, &c.x, &c.y, &c.toX, &c.toY) == 5) drags.push_back(c); }
     else if (a == "--no-hud") hud = false;
@@ -121,10 +126,12 @@ int main(int argc, char** argv) {
     for (auto& [id, n] : foes) client.unleash(id, n);
     std::printf("City ready in %.2f s\n", timeSeconds() - t0);
   };
+  client.harbour = harbour;
   Creator creator(*renderer, client, heroDir, assets + "/heroes");
   const Rulebook rules{client.combatData(), client.looks().catalog()};
   if (const auto* e = creator.roster().find(heroId)) creator.edit(e->hero); else if (!heroId.empty()) { showError("There is no hero called " + heroId); return 1; }
   if (dice >= 0) creator.edit(randomHero(rules, uint32_t(dice), points, false));
+  if (!dress.values.empty()) { Hero h = creator.hero(); mergeValues(h.look, dress); if (const std::string* b = dress.find("body")) h.body = *b; if (const std::string* f = dress.find("form")) h.form = *f; creator.edit(h); }
   creator.open(page);
   creator.pose(pose);
   Lair lair(*renderer, client, beastDir);
@@ -143,10 +150,7 @@ int main(int argc, char** argv) {
   client.showHud = hud;
   client.setDemo(demo);
   if (scripted || demo) client.showHelp = false;
-  if (screen == Screen::Battle) {
-    if (undercut) client.undercutTallest();
-    client.skip(skip);
-  }
+  if (screen == Screen::Battle) { if (undercut) client.undercutTallest(); client.skip(skip); }
   if (zoom > 0) client.setZoom(zoom);
   if (fx >= 0) client.focusOn({fx, kCityLevel, fz});
   if (yaw < 1e8f) { client.setYaw(yaw); creator.turn(yaw); lair.turn(yaw); }
@@ -182,6 +186,7 @@ int main(int argc, char** argv) {
         creator.frame(dt, fw, fh);
         if (std::exchange(creator.wantLair, false)) { screen = Screen::Lair; lair.open("creatures"); }
         if (std::exchange(creator.wantBattle, false)) { screen = Screen::Battle; startBattle(creator.battleTeam); last = timeSeconds(); }
+        else if (std::exchange(creator.wantReturn, false)) screen = Screen::Battle;
         break;
       case Screen::Lair:
         lair.input(in);

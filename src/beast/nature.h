@@ -11,6 +11,7 @@ namespace nh::combat { class Database; }
 namespace neo {
 
 struct BeastNature {
+  float length = 0, beam = 0;             // metres
   float mass = 1;                     // kilograms
   int might = 10, hp = 10, size = 3, hide = 0, fight = 10, evade = 8, resolve = 12;   // in the terms of the combat rules
   float speed = 5, flySpeed = 0, swimSpeed = 2;   // metres a second

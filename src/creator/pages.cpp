@@ -133,6 +133,12 @@ void Creator::heroesPage(Rows& rows) {
     if (ui_.button({r.x, r.y + 1, w, 14}, "New hero")) { edit(newHero(book())); saved_.clear(); open("origin"); }
     if (ui_.button({r.x + w + 4, r.y + 1, w, 14}, "Surprise me")) { edit(randomHero(book(), ++dice_, hero_.build.budget, hero_.build.villain)); saved_.clear(); }
   }});
+  rows.push_back({18, [this](Rect r) {
+    const float w = (r.w - 4) / 2;
+    if (ui_.button({r.x, r.y + 1, w, 14}, "City battle", !client_.harbour)) client_.harbour = false;
+    if (ui_.button({r.x + w + 4, r.y + 1, w, 14}, "Bay battle", client_.harbour)) client_.harbour = true;
+  }});
+  if (client_.hasBattle()) rows.push_back({18, [this](Rect r) { if (ui_.button({r.x, r.y + 1, r.w, 14}, "Back to the fight")) wantReturn = true; }});
   auto list = [&](bool starter) {
     for (auto& e : roster_.entries()) if (e.starter == starter) {
       const std::string id = e.id;
@@ -208,7 +214,7 @@ void Creator::originPage(Rows& rows) {
     if (ui_.button(b, f.str("name", f.id), hero_.form == f.id)) { hero_.form = f.id; hero_.build.body = f.str("rules", "humanoid"); fresh_ = true; }
   }});
   heading(rows, "Gets about by");
-  for (auto& t : client_.looks().catalog().travels) rows.push_back({16, [this, &t](Rect r) {
+  for (auto& t : client_.looks().catalog().travels) if (travelExists(book(), t)) rows.push_back({16, [this, &t](Rect r) {
     const Rect b{r.x, r.y + 1, r.w, 13};
     const bool can = canTravel(book(), hero_, t);
     std::string price;
@@ -224,7 +230,7 @@ void Creator::setTravel(const DataBlock& t) {
   const auto traits = t.list("traits");
   if (traits.empty()) return;
   const DefId d = client_.combatData().traits.find(traits[0]);
-  if (d == kNone) return;
+  if (d == kNone) { say("That one comes from gear. See the Gear page."); return; }
   hero_.build.traits.push_back(d);
   say("Added the " + client_.combatData().traits[d].name + " trait.");
 }
@@ -276,7 +282,7 @@ void Creator::facePage(Rows& rows) {
   if (!human()) { note(rows, "This kind of hero has no face to shape."); return; }
   const Catalog& c = client_.looks().catalog();
   styleRow(rows, "Hair", "hair_style", Parts::names("hair_style"), "none", "hair");
-  flagRow(rows, "Hair shows through a cowl", "hair_out");
+  flagRow(rows, "Hair shows over masks and hats", "hair_out");
   styleRow(rows, "Brows", "brow", c.names("brow"), c.names("brow")[1]);
   styleRow(rows, "Beard", "beard", c.names("beard"), "none");
   styleRow(rows, "Face paint", "marks", c.names("marks"), "none", "paint");
@@ -619,7 +625,7 @@ void Creator::colorDetail(Rect r) {
     setValue(hero_.look, colorKey_, c);
     hueOf_ = colorKey_ + c;
   }
-  if (ui_.button({r.x, y + 60, r.w, 13}, "Use this on the whole costume")) for (const char* k : {"torso", "legs", "gloves", "boots", "mask", "second", "cape", "skirt"}) setValue(hero_.look, k, colorText(now));
+  if (ui_.button({r.x, y + 60, r.w, 13}, "Use on whole costume")) for (const char* k : {"torso", "legs", "gloves", "boots", "mask", "second", "cape", "skirt"}) setValue(hero_.look, k, colorText(now));
   if (ui_.button({r.x, r.y + r.h - 14, r.w, 13}, "Done")) colorKey_.clear();
 }
 
@@ -639,7 +645,7 @@ void Creator::rosterDetail(Rect r) {
   if (!b.alias.empty()) { ui_.textIn({r.x, y, r.w, 9}, b.alias, ink::Text); y += 11; }
   y += ui_.paragraph({r.x, y, r.w, 64}, b.lore) + 5;
   const DataBlock* t = findBlock(client_.looks().catalog().travels, hero_.travel);
-  ui_.textIn({r.x, y, r.w, 9}, (t ? t->str("name") : "Run") + std::string(", size ") + std::to_string(b.size) + ", " + std::to_string(b.budget) + " points"); y += 13;
+  ui_.textIn({r.x, y, r.w, 9}, (t ? t->str("name") : "Run") + std::string(", ") + std::to_string(b.budget) + " points"); y += 13;
   for (size_t i = 0; i < b.powers.size() && y < r.y + r.h - 46; i++, y += 10) {
     const auto& p = client_.combatData().powers[b.powers[i].power];
     ui_.textIn({r.x, y, 12, 9}, i < 4 ? std::string(1, "QWER"[i]) : "", ink::Gold);

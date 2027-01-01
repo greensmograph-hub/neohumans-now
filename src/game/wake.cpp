@@ -22,9 +22,12 @@ void Game::disturb(Unit& u) {
   if ((u.wake += moved) < std::max(radius * .8f, 2.f)) return;
   u.wake = 0;
   const Vec3 dir = normalize(u.pos - u.prevPos), mid = u.pos + Vec3{0, u.height * .4f, 0};
-  const float above = u.pos.y - std::max(world.groundHeight(u.pos.x, u.pos.z), kWaterLevel);
+  const float above = u.pos.y - std::max(world.groundHeight(u.pos.x, u.pos.z), world.waterSurface(u.pos.x, u.pos.z));
   const bool low = above < radius;
-  if (low && world.waterDepth(u.pos.x, u.pos.z) > .2f) { emit({Fx::Splash, {u.pos.x, kWaterLevel, u.pos.z}, dir, std::min(.5f * std::sqrt(wind) * u.scale.ratio, 14.f), {}, {}, u.id}); }
+  if (low && world.waterDepth(u.pos.x, u.pos.z) > .2f) {
+    // disturbWater draws the spray; the wind itself throws up a ridge of water.
+    world.water.displace(u.pos, std::min(radius * .6f, 7.f), std::min(radius * std::sqrt(wind) * .25f, 30.f));
+  }
   else if (low) emit({Fx::Gust, {u.pos.x, u.pos.y - above, u.pos.z}, dir, radius, {}, {}, u.id});
   if (wind < 3) return;
 
@@ -36,7 +39,8 @@ void Game::disturb(Unit& u) {
     if (l > radius) continue;
     const float push = wind * (1 - l / radius) * o.scale.knockScale * 1.6f;
     const bool foe = hostile(u.team, o.team);
-    if (foe && wind > 6 && o.scale.ratio < u.scale.ratio * 1.5f) rules->worldDamage(o.combat, u.combat, std::min(wind * .6f, 60.f) * (1 - l / radius));
+    if (foe && l < u.radius() * .5f + .4f && u.scale.ratio * 1.5f > o.scale.ratio) rules->rush(u.combat, o.combat, (u.pos - u.prevPos) * (1 / kTick));
+    else if (foe && wind > 6 && o.scale.ratio < u.scale.ratio * 1.5f) rules->worldDamage(o.combat, u.combat, std::min(wind * .6f, 60.f) * (1 - l / radius));
     if (!foe || o.move == Move::Dash || o.move == Move::Leap) continue;
     if (push > 5) launch(o, normalize(Vec3{d.x, 0, d.z} * (1 / std::max(length(d), .1f)) + dir) * std::min(push, 30.f) + Vec3{0, std::min(push * .4f, 9.f), 0});
     else if (o.move == Move::Ground) o.vel += normalize(Vec3{d.x, 0, d.z}) * push;

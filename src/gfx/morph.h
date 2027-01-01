@@ -20,7 +20,10 @@ struct BodyShape {
 
 enum class Detail { Crowd, Battle, Close };
 
-struct Garment { float length = 0, flare = 0; };   // a skirt or coat tails, 0..1; length 0 for none
+struct Garment {
+  float length = 0, flare = 0;   // a skirt or coat tails, 0..1; length 0 for none
+  bool shod = false;             // in boots: the toes become one rounded toecap
+};
 
 class MorphSet {
  public:
