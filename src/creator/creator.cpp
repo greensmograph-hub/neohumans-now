@@ -220,7 +220,6 @@ void Creator::frame(float dt, int fbW, int fbH) {
   }
   if (ui_.button({W - 64, 2, 60, 13}, "Creatures")) wantLair = true;
   if (ui_.button({W - 138, 2, 70, 13}, "Speed test")) wantSpeedTest = true;
-  if (x < W - 190) ui_.textIn({W - 190, 2, 50, 13}, "v" NEO_VERSION, ink::Dim, 1);
 
   const Rect left{4, kTop, kLeft - 4, H - kTop - kBottom - 2}, right{W - kRight, kTop, kRight - 4, H - kTop - kBottom - 2};
   ui_.panel(left);
@@ -288,6 +287,8 @@ void Creator::bottomBar(Rect r) {
   }
   if (press("Save", 36, now_ != saved_, true, "Ctrl+S")) save();
   const Rect go{r.x + r.w - 88, r.y + 4, 82, 27};
+  // Down here because the tabs fill the top row.
+  if (x < go.x - 48) ui_.textIn({go.x - 48, r.y + 5, 42, 11}, "v" NEO_VERSION, ink::Dim, 1);
   const size_t n = roster_.team.size();
   if (ui_.hover(go)) ui_.tip(n ? "Takes the heroes ticked on the Heroes page into battle. Skylance and friends fill any empty places." : "Takes this hero into battle with three friends.");
   if (ui_.button(go, "INTO BATTLE", true)) {
