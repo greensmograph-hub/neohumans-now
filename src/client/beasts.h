@@ -23,6 +23,7 @@ class Bestiary {
   void load(const std::vector<DataBlock>& data, std::vector<std::string>& errors);
   // Adds a creature, or gives a known one a new shape.
   void put(const Beast& b);
+  void drop(const std::string& id);
   const Beast* find(const std::string& id) const;
   const std::vector<Beast>& all() const { return beasts_; }
   // The built creature. Made the first time it is asked for. Null if the id is unknown.
@@ -36,5 +37,7 @@ class Bestiary {
 // Builds or rebuilds the skin of k from its recipe.
 void buildKind(Renderer& r, BeastKind& k);
 void drawBeast(Renderer& r, const BeastKind& k, BeastMotion& m, const BeastDoing& d, const BeastLight& l);
+
+void drawBeastFace(Renderer& r, const Beast& b, float x, float y, float size);   // a small portrait for the interface
 
 }  // namespace neo

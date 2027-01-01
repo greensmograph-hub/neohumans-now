@@ -5,7 +5,9 @@
 #include <map>
 #include <memory>
 #include <set>
+#include "beast/nature.h"
 #include "combat/data.h"
+#include "client/beasts.h"
 #include "client/effects.h"
 #include "client/figure.h"
 #include "client/looks.h"
@@ -15,7 +17,8 @@
 namespace neo {
 
 struct Popup { Vec3 pos; std::string text; Color color; float size, age = 0, life = .8f; bool comic = false; float tilt = 0; Vec2 drift; };
-struct UnitView { Pose pose; bool fresh = true; Vec3 cape[6]; float shield = 0, alertAge = 9; std::string alertMark; float trail = 0; float shownHealth = 1; };
+struct UnitView { Pose pose; bool fresh = true; Vec3 cape[6]; float shield = 0, alertAge = 9; std::string alertMark; float trail = 0; float shownHealth = 1;
+  BeastMotion beast; BeastAct beastAct = BeastAct::None; float windup = .1f; };
 
 class Client {
  public:
@@ -27,6 +30,11 @@ class Client {
   nh::combat::Database& combatData() { return combatData_; }
   Defs& unitDefs() { return defs_; }
   Looks& looks() { return looks_; }
+  Bestiary& bestiary() { return bestiary_; }
+  // Makes a creature ready for battle, or brings an earlier version up to date. Returns its unit id.
+  std::string enlistCreature(const Beast& b);
+  // Lets creatures loose near the heroes, or in the river if they cannot leave water. After newBattle().
+  void unleash(const std::string& unit, int count);
 
   void input(const InputState& in, float dt, int fbW, int fbH, float uiScale);   // controls.cpp
   void frame(float dt, int fbW, int fbH);                         // steps the game and draws it
@@ -49,10 +57,13 @@ class Client {
   nh::combat::Database combatData_;
   std::vector<std::string> heroes_;
   // client.cpp
+  void enlistAll();                                  // creatures.cpp
   void step(float dt);
   void takeFx();
   void drawWorld(float alpha, float dt);
   void drawUnit(const Unit& u, UnitView& v, float alpha, float dt);
+  void drawCreature(const Unit& u, UnitView& v, const BeastKind& k, const BeastLight& l, float alpha, float dt);   // creatures.cpp
+  const BeastKind* creatureOf(const UnitDef& d);      // null for everyone else
   void drawGroundMarks(float alpha);
   void groundRing(Vec3 c, float radius, float width, Color col);
   void demoThink();
@@ -87,6 +98,9 @@ class Client {
   std::vector<DataBlock> powerData_;
   std::unique_ptr<Game> game_;
   Looks looks_;
+  Bestiary bestiary_;
+  std::map<std::string, BeastNature> natures_;
+  std::vector<DataBlock> beastLooks_;
   Effects fx_;
   std::map<UnitId, UnitView> views_;
   std::map<int, ModelId> pieceModels_;

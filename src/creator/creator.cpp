@@ -218,6 +218,7 @@ void Creator::frame(float dt, int fbW, int fbH) {
     if (ui_.button({x, 2, w, 13}, kPageNames[i], page_ == i)) { page_ = Page(i); colorKey_.clear(); listKey_.clear(); sideScroll_ = 0; }
     x += w + 2;
   }
+  if (ui_.button({W - 64, 2, 60, 13}, "Creatures")) wantLair = true;
 
   const Rect left{4, kTop, kLeft - 4, H - kTop - kBottom - 2}, right{W - kRight, kTop, kRight - 4, H - kTop - kBottom - 2};
   ui_.panel(left);

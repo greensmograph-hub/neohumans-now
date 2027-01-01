@@ -61,6 +61,7 @@ void Client::drawMinimap(float x, float y, float s) {
 
 // A small bust in the character's own colours.
 void Client::drawPortrait(const Unit& u, float x, float y, float s) {
+  if (const BeastKind* k = creatureOf(*u.def)) { drawBeastFace(*r_, k->recipe, x, y, s); return; }
   const Look& l = looks_.forUnit(*r_, *u.def);
   const Costume& c = l.costume;
   const float k = s / 16;

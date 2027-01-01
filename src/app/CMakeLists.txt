@@ -1,5 +1,5 @@
 add_executable(neohumans main.cpp)
-target_link_libraries(neohumans PRIVATE neo_creator)
+target_link_libraries(neohumans PRIVATE neo_creator neo_lair)
 target_compile_definitions(neohumans PRIVATE NEO_SOURCE_ASSETS="${PROJECT_SOURCE_DIR}/assets")
 option(NEO_PACKAGE "Build for players: no console window on Windows" OFF)
 if(NEO_PACKAGE AND WIN32)

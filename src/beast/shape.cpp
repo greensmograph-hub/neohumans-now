@@ -76,14 +76,18 @@ struct Build {
       vertex(g.c + g.side * (s * g.rs) + g.up * (c * g.ru), n, part, g.b0, g.b1, g.w, g.along, c * .5f + .5f, shade, seed);
     }
     const uint32_t n = uint32_t(sides);
+    // Rings come with either hand, so look which way round faces out.
+    float hand = 0;
+    for (size_t k = 0; k + 1 < r.size(); k++) hand += dot(cross(r[k].side, r[k].up), r[k + 1].c - r[k].c);
+    auto out3 = [&](uint32_t a, uint32_t c, uint32_t d) { if (hand < 0) tri(a, c, d); else tri(a, d, c); };
     for (uint32_t k = 0; k + 1 < r.size(); k++) for (uint32_t i = 0; i < n; i++) {
       const uint32_t p = first + k * n + i, q = first + k * n + (i + 1) % n;
-      tri(p, q, p + n); tri(q, q + n, p + n);
+      out3(p, q, p + n); out3(q, q + n, p + n);
     }
     auto cap = [&](const Ring& g, const Ring& inner, uint32_t row, bool end) {
       const Vec3 d = normalize(g.c - inner.c);
       const uint32_t tip = vertex(g.c + d * (std::min(g.rs, g.ru) * .55f), d, part, g.b0, g.b1, g.w, g.along, .5f, shade, seed);
-      for (uint32_t i = 0; i < n; i++) { const uint32_t p = first + row * n + i, q = first + row * n + (i + 1) % n; if (end) tri(p, q, tip); else tri(q, p, tip); }
+      for (uint32_t i = 0; i < n; i++) { const uint32_t p = first + row * n + i, q = first + row * n + (i + 1) % n; if (end) out3(p, q, tip); else out3(q, p, tip); }
     };
     cap(r.front(), r[1], 0, false);
     cap(r.back(), r[r.size() - 2], uint32_t(r.size() - 1), true);
@@ -267,6 +271,7 @@ struct Build {
       case LimbEnd::Pad: block(s * 1.1f, s * .7f, s * 1.1f, SkinPart::Hide); if (!detail) toes(3, 1.3f, s * .12f, s * .2f, 0, s * .1f); break;
       case LimbEnd::Claw: block(s * .7f, s * .45f, s, SkinPart::Hide); toes(3, 1.0f, s * .5f, s * .17f, .8f, s * .75f); break;
       case LimbEnd::Talon:
+        if (ground) sweep({limbRing(at, down, tip, 1, bn, bn, 1, .9f), limbRing(at + down * (ankle * .5f), down, std::max(tip, s * .13f), 1, bn, bn, 1, .9f), limbRing(at + down * (ankle * .9f), down, std::max(tip, s * .17f), 1, bn, bn, 1, .95f)}, detail ? 4 : 6, SkinPart::Hide, -1, .9f);
         toes(3, 1.3f, s * .8f, s * .13f, .9f, s * .55f);
         spike(at + down * (ground ? ankle * .6f : 0), -flat, s * .7f, s * .12f, .8f, down, bn, SkinPart::Horn);
         break;
@@ -404,7 +409,7 @@ struct Build {
     const bool insect = l.kind == LimbKind::Wing;
     const int n = detail ? 3 : 6;
     auto edge = [&](float t, bool lead) {   // a leaf: narrow root, wide middle, round or swept tip
-      const float w = insect ? std::pow(std::sin(kPi * std::pow(t, .75f)), .6f) * .5f + .05f * (1 - t) : (1 - t * t * .75f) * .5f;
+      const float w = insect ? std::pow(std::max(std::sin(kPi * std::pow(t, .75f)), 0.f), .6f) * .5f + .05f * (1 - t) : (1 - t * t * .75f) * .5f;
       return root + d * (l.length * t) + chordDir * (l.chord * (lead ? -w : w) + (insect ? 0 : l.chord * .5f * t));
     };
     const SkinPart part = insect ? SkinPart::Membrane : SkinPart::Hide;
@@ -693,7 +698,7 @@ struct Build {
             std::vector<uint32_t> prev;
             for (int k = 0; k < 3; k++) {
               const float t = std::min(lerp(t0, t1, float(k) * .5f), 1.f), f = clamp01((t - p.at) / std::max(p.to - p.at, .01f));
-              const float puff = 1 + p.size * (.25f + std::pow(std::sin(clamp01(f) * kPi), .5f)) * (bands > 1 ? 1.06f - .05f * float(k) : 1.f);
+              const float puff = 1 + p.size * (.25f + std::sqrt(std::max(std::sin(clamp01(f) * kPi), 0.f))) * (bands > 1 ? 1.06f - .05f * float(k) : 1.f);
               const Ring g = spineRing(t);
               std::vector<uint32_t> row;
               for (int j = 0; j <= arc; j++) {
@@ -701,7 +706,7 @@ struct Build {
                 const float lip = std::fabs(a) > 1.8f ? .98f : 1.f;
                 row.push_back(vertex(g.c + g.side * (s * g.rs * puff * lip * 1.05f) + g.up * (c * g.ru * puff * lip), g.side * (s / g.rs) + g.up * (c / g.ru) + curve.along(t) * (k == 0 ? -.35f : .0f), SkinPart::Shell, g.b0, g.b1, g.w, f, std::fabs(a) / 1.95f, k == 0 ? .7f : 1.f, i));
               }
-              if (k) for (size_t j = 0; j + 1 < row.size(); j++) { tri(prev[j], prev[j + 1], row[j]); tri(prev[j + 1], row[j + 1], row[j]); }
+              if (k) for (size_t j = 0; j + 1 < row.size(); j++) { tri(prev[j], row[j], prev[j + 1]); tri(prev[j + 1], row[j], row[j + 1]); }
               prev = row;
             }
           }
