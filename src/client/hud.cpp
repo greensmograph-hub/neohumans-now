@@ -300,8 +300,8 @@ void Client::drawHud() {
         {"Left click, drag", "Select. Double click for everyone"}, {"Right click", "Move or attack"}, {"Right click twice", "Cross town in style"},
         {"Q W E", "Use a power at the mouse"}, {"Tab", "Switch whose powers Q W E use"}, {"1 2 3 4", "Pick a hero. Twice to jump there"}, {"F, then click", "Smash a wall, car or street"},
         {"A, then click", "Attack-move"}, {"T", "Pick up what's at the mouse, then throw"}, {"B", "Put it down. D hides behind it"}, {"Space", "Pause, and keep giving orders"}, {"Shift", "Queue orders"}, {"C", "Sneak, land or dive"}, {"V", "Show where enemies are looking"}, {"S  D", "Stop, hold position"},
-        {"Scroll, M", "Zoom, from street to whole city"}, {"Arrows, edges", "Move the camera. Z X turn it"}, {"[ ]  U", "Volume, mute sound"}, {"F2", "Menu: heroes, creatures, battles"}};
-    const float w = 330 * u, h = (34 + 12 * 19) * u, px = (W - w) / 2, py = std::max((H - h) / 2, 40 * u);
+        {"Scroll, M", "Zoom, from street to whole city"}, {"Arrows, edges", "Move the camera. Z X turn it"}, {"[ ]  U", "Volume, mute sound"}, {"F2", "Menu: heroes, battles, speed test"}, {"F4  P", "Picture quality, frame rate"}};
+    const float w = 330 * u, h = (34 + 12 * 20) * u, px = (W - w) / 2, py = std::max((H - h) / 2, 40 * u);
     panel(px, py, w, h, true);
     label(px + 12 * u, py + 9 * u, "NEOHUMANS", kAmber);
     float ly = py + 25 * u;

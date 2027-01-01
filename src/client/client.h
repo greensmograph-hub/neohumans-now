@@ -113,7 +113,7 @@ class Client {
   void leftUp(const InputEvent& e);
   void rightDown(const InputEvent& e);
   void castPower(int slot, bool queue);
-  UnitId unitAt(float x, float y, bool enemiesOnly) const;
+  UnitId unitAt(float x, float y, bool enemiesOnly, bool heroesOnly = false) const;
   int propAt(Vec3 p) const;
   int propUnder(float x, float y) const;   // by its picture on screen, so a tall tree can be clicked anywhere
   void grabOrThrow(bool queue);
