@@ -289,6 +289,23 @@ weapons = rifle
 name = Syndicate Rocketeer
 !weapons =
 weapons = rocket_launcher
+[weapon syndicate_swarm : swarm_missiles]
+name = Hornet Launcher
+damage = 12
+shots = 4
+rate = 3
+magazine = 8
+reload = 5
+burst_gap = 0.14
+hands = 2
+[unit syndicate_grenadier : syndicate_gunner]
+name = Syndicate Grenadier
+!weapons =
+weapons = grenade_launcher
+[unit syndicate_hornet : syndicate_gunner]
+name = Syndicate Hornet
+!weapons =
+weapons = syndicate_swarm
 [unit syndicate_enforcer : bruiser]
 name = Syndicate Enforcer
 hp = 110
@@ -319,7 +336,7 @@ powers = rocket_rack, piston_slam
 [unit old_brine : base_kaiju]
 name = Old Brine
 flags = swimmer, gills
-hp = 4200
+hp = 3300
 might = 60
 hide = 19
 size = 9
@@ -329,3 +346,149 @@ radius = 5
 weapons = brine_claws
 !powers =
 powers = brine_breath, tail_quake
+
+# ---------------------------------------------------------------- on and under the water
+[weapon undertow]
+name = Undertow
+damage = 9
+fight = 3
+rate = 0.34
+hands = 0
+reach = 1.8
+knock = 14
+effect = status soaked
+[weapon deck_gun]
+name = Deck Gun
+damage = 12
+element = pierce
+range = 60
+aim = 2
+rate = 0.28
+hands = 0
+strain = 0
+[weapon pike_torpedo]
+name = Torpedo
+damage = 48
+element = blunt
+armour = half
+range = 84
+blast = 3.2
+aim = 4
+rate = 3.6
+knock = 20
+structure = 75
+underwater = yes
+hands = 0
+strain = 0
+[weapon eel_bite]
+name = Bite
+damage = 8
+fight = 5
+element = pierce
+rate = 1.3
+hands = 0
+reach = 4
+knock = 24
+[power breaker]
+name = Breaker
+delivery = cone
+range = 13
+arc = 110
+exertion = 15
+cooldown = 6
+effect = damage 32 blunt
+effect = knock 30
+effect = status soaked
+[power geyser]
+name = Geyser
+delivery = nova
+radius = 6.5
+exertion = 20
+cooldown = 9
+effect = damage 40 blunt
+effect = launch 26
+effect = status soaked
+[power depth_charge]
+name = Depth Charge
+delivery = burst
+range = 20
+radius = 5
+exertion = 8
+cooldown = 5
+effect = damage 60 blunt ap
+effect = knock 20
+[power eel_storm]
+name = Live Wire
+delivery = nova
+radius = 13
+exertion = 14
+cooldown = 7
+effect = damage 24 shock
+effect = knock 14
+effect = status stunned for=0.8 save=might
+[unit low_tide : battle_hero]
+name = Low Tide
+hp = 320
+might = 18
+fight = 14
+armor = 5
+traits = amphibious, healing_factor
+weapons = undertow
+powers = breaker, geyser
+# Boats carry their crew in their numbers: nobody gets out to fight on foot.
+[unit battle_boat : base_human]
+body = ship
+flags = machine, fearless, swimmer
+might = 24
+fight = 9
+evade = 5
+aim = 12
+strain = 0
+recover = 6
+size = 6
+height = 2.6
+radius = 1.5
+sight = 90
+traits = armored_hull
+!weapons =
+[unit harbor_patrol : battle_boat]
+name = Harbor Patrol
+hp = 340
+armor = 9
+weapons = deck_gun
+powers = depth_charge
+[unit gunboat : battle_boat]
+name = Syndicate Gunboat
+flags = villain
+hp = 300
+armor = 9
+height = 3
+radius = 1.9
+weapons = deck_gun, pike_torpedo
+[unit brass_pike : battle_boat]
+name = Brass Pike
+flags = villain, submersible
+hp = 520
+armor = 13
+size = 7
+height = 3
+radius = 1.6
+weapons = pike_torpedo
+powers = rocket_rack
+[unit mother_eel : base_kaiju]
+name = Mother Eel
+body = aquatic
+flags = swimmer, gills
+hp = 2200
+might = 44
+hide = 13
+evade = 8
+fight = 15
+size = 8
+height = 3.6
+radius = 1.6
+traits = storm_proof
+!weapons =
+weapons = eel_bite
+!powers =
+powers = eel_storm

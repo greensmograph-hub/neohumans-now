@@ -9,6 +9,7 @@ bool Game::canSee(const Unit& u, const Unit& o) const {
   float range = u.def->sight * std::max(1.f, std::sqrt(o.scale.ratio));
   if (o.crouched) range *= .45f;
   if (u.alert == Alert::Calm) range *= .8f;
+  if (underWater(o) && !underWater(u)) range = std::min(range, 7.f);
   if (l > range) return false;
   const float angle = std::fabs(wrapAngle(dirYaw(d) - u.yaw));
   const float half = u.alert == Alert::Fighting ? kPi : u.def->sightAngle * .5f;
@@ -109,7 +110,8 @@ void Game::think(Unit& u) {
         const PowerDef* p = slotPower(u, i);
         if (!p || !rules->canUse(u.combat, *p) || d > reach(u, *p, t) || !rng.chance(.6f)) continue;
         if ((p->shape == PowerShape::Burst && d > p->radius) || (p->shape == PowerShape::LeapSlam && d < 6)) continue;
-        if (p->shape == PowerShape::Bolt && !world.lineOfSight(u.chest(), t->chest())) continue;
+        if (d < p->minRange) continue;
+        if (p->shape == PowerShape::Bolt && !p->indirect && !world.lineOfSight(u.chest(), t->chest())) continue;
         if (u.def->boss) emit({Fx::Roar, u.chest(), {}, u.scale.ratio, {}, {}, u.id});
         tryPower(u, *p, t->chest(), t->id);
         return;

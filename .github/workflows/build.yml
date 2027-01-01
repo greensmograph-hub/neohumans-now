@@ -29,7 +29,11 @@ jobs:
       - run: cmake -B build && cmake --build build -j4
       - run: ctest --test-dir build --output-on-failure
       - name: Play a few seconds
-        run: build/src/app/neohumans --demo --skip 4 --shot 30:mac.png
+        run: |
+          if build/src/app/neohumans --demo --skip 4 --shot 30:mac.png; then exit 0; fi
+          # It failed: say where, then fail the job.
+          lldb -b -o run -k "bt 30" -k quit -- build/src/app/neohumans --demo --skip 4 --shot 30:mac.png || true
+          exit 1
       - uses: actions/upload-artifact@v4
         with: { name: mac, path: mac.png }
   windows:

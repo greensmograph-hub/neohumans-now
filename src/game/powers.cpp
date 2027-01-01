@@ -41,27 +41,12 @@ void Game::releasePower(Unit& u) {
       if (p.force > 0 && (u.scale.ratio > 1.9f || !t)) explode(at, std::max(p.radius, .8f), p.force, {nullptr, u.id, u.team, false, t ? 0 : p.force * .25f});
       break;
     }
-    case PowerShape::Bolt:
-      for (int i = 0; i < p.count; i++) {
-        Projectile b;
-        b.power = &p;
-        b.owner = u.id;
-        b.team = u.team;
-        b.pos = b.prev = from;
-        Vec3 aim = t ? at + t->vel * (length(at - from) / p.speed * .7f) : at;
-        Vec3 d = aim - from;
-        const float dist = length(d);
-        d = normalize(d);
-        const float a = rng.range(-1.f, 1.f) * p.spread, b2 = rng.range(-1.f, 1.f) * p.spread;
-        Vec3 side = normalize(Vec3{d.z, 0, -d.x});
-        d = normalize(d + side * a + Vec3{0, b2 * .5f, 0});
-        b.vel = d * p.speed;
-        if (p.arc > 0) { b.gravity = p.arc; b.vel.y += p.arc * (dist / p.speed) * .5f; }
-        b.life = p.range / p.speed * 1.6f + .5f;
-        projectiles.push_back(b);
-      }
-      emit({Fx::Muzzle, from, dir, p.force > 20 ? 1.5f : .6f, p.color, p.fx, u.id});
+    case PowerShape::Bolt: {
+      const int now = p.burstGap > 0 ? 1 : u.pendingRounds;
+      for (int i = 0; i < now; i++) fireRound(u, p, t ? t->id : -1, at, i);
+      if (u.pendingRounds > now) volleys.push_back({u.id, &p, t ? t->id : -1, at, now, u.pendingRounds, p.burstGap});
       break;
+    }
     case PowerShape::Beam: {
       // Cuts on through walls until its force is spent.
       if (!t) dir = normalize(at + Vec3{0, .5f, 0} - from);
@@ -228,6 +213,7 @@ void Game::applyCombatEvents() {
         if (Unit* u = unit(id)) { u->alert = Alert::Fighting; emit({Fx::Ring, u->pos, {}, u->height, rgb(0xd0c0ff), {}, id}); }
         continue;
       }
+      if (e.type == CombatEvent::Reaction) { emit({Fx::Reaction, e.vec, {}, e.amount, {}, e.text}); continue; }
       Unit* t = fighter(e.target);
       if (!t) continue;
       const Vec3 over = t->chest() + Vec3{0, t->height * .5f, 0};
@@ -236,6 +222,7 @@ void Game::applyCombatEvents() {
         case CombatEvent::Heal: emit({Fx::Heal, t->chest(), {}, e.amount, rgb(0x80ff90), {}, t->id}); break;
         case CombatEvent::Miss: emit({Fx::Miss, over, {}, 1, rgb(0xb8c0c8), e.text, t->id}); break;
         case CombatEvent::Status: emit({Fx::Status, over, {}, 1, e.bad ? rgb(0xff9060) : rgb(0x90e0ff), e.text, t->id}); break;
+        case CombatEvent::Cue: emit({Fx::Cue, t->chest(), {}, t->scale.ratio, {}, e.text, t->id}); if (e.text == "event_reload" && t->team == Team::Heroes) emit({Fx::Note, over, {}, 1, rgb(0xffe080), "Reloading", t->id}); break;
         case CombatEvent::Message: emit({Fx::Note, over, {}, 1, rgb(0xffe080), e.text, t->id}); break;
         case CombatEvent::Knockback: {
           const float v = length(e.vec);

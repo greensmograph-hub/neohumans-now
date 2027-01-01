@@ -2,6 +2,8 @@
 // The only way in is command(); the only ways out are the public state and takeFx().
 // Same seed and same commands give the same battle.
 #pragma once
+#include <algorithm>
+#include <array>
 #include <deque>
 #include <map>
 #include <memory>
@@ -60,6 +62,13 @@ struct Unit {
   float moveTime = 0;           // seconds in this mode
   bool hardThrown = false;      // thrown by a blow, rather than stepping off a ledge
   float dazed = 0;              // lying on the ground
+  // In water (water.cpp).
+  bool diving = false;          // wants to be under
+  float sinking = 0;            // a wreck going down, 0 to 1
+  float leaping = 0, wet = 0, splashIn = 0;
+  int swamAt = -1;
+  std::vector<Vec3> spine, prevSpine;   // where a serpent's body trails, head first
+
   float stridePhase = 0;        // in paces
   UnitId carrier = -1;
   int holding = -1;             // id of an Object in both hands
@@ -82,6 +91,7 @@ struct Unit {
   int combo = 0;
   // A power between button press and effect.
   const PowerDef* pending = nullptr;
+  int pendingRounds = 1;
   float pendingIn = 0;
   Vec3 pendingPos;
   UnitId pendingTarget = -1;
@@ -103,6 +113,7 @@ struct Unit {
 
   Vec3 chest() const { return {pos.x, pos.y + height * .62f, pos.z}; }
   float radius() const { return scale.radius; }
+  Vec3 nearest(Vec3 p) const;   // the point on the middle of the body closest to p; long bodies are long
 };
 
 struct Projectile {
@@ -116,7 +127,19 @@ struct Projectile {
   Color tint;
   float spin = 0, mass = 0;
   bool dead = false;
+  // What flight.cpp keeps track of.
+  UnitId target = -1;
+  int age = 0;              // ticks since it left, or since it turned back
+  int piercing = 0, bounces = 0;
+  float resting = -1;       // seconds since a fused round first touched something; -1 before that
+  bool returning = false, tricked = false, whizzed = false;
+  std::array<UnitId, 8> met{-1, -1, -1, -1, -1, -1, -1, -1};
+  int meetings = 0;
+  bool hasMet(UnitId id) const { return std::find(met.begin(), met.end(), id) != met.end(); }
 };
+
+// The rest of a burst, still to leave the barrel.
+struct Volley { UnitId owner = -1; const PowerDef* power = nullptr; UnitId target = -1; Vec3 at; int round = 0, rounds = 0; float next = 0; };
 
 struct FallingPiece {
   int id = 0;
@@ -169,7 +192,7 @@ struct Storm { const PowerDef* power = nullptr; Vec3 pos; UnitId owner = -1; int
 
 // Things that happened, for the client to show and sound out. The simulation never reads these.
 struct Fx {
-  enum Type { Explosion, Impact, WallBreak, Collapse, CollapseDust, Muzzle, BeamLine, Lightning, Slash, Wave, Ring, Footfall, Splash, Shout, Damage, Heal, Down, Dashed, Launch, Shield, Spark, PropGone, Roar, Message, Alerted, Miss, Status, Note, Gust } type;
+  enum Type { Explosion, Impact, WallBreak, Collapse, CollapseDust, Muzzle, BeamLine, Lightning, Slash, Wave, Ring, Footfall, Splash, Spray, Shout, Damage, Heal, Down, Dashed, Launch, Shield, Spark, PropGone, Roar, Message, Alerted, Miss, Status, Note, Gust, Reaction, Cue } type;
   Vec3 pos, to;
   float size = 1;
   Color color;
@@ -207,12 +230,14 @@ class Game {
   std::vector<FallingPiece> falling;
   std::vector<Storm> storms;
   std::vector<std::unique_ptr<Object>> objects;   // held or in flight
+  std::vector<Volley> volleys;
   Rng rng;
   float time = 0;
   int tickCount = 0;
 
   // mission.cpp
   void startMission(const std::vector<std::string>& heroes = {});  // unit ids; empty for the usual four
+  void startHarbour();                // harbour.cpp: a fight on and under the water
   Outcome outcome = Outcome::Playing;
   std::string objective;
   int stage = 0;
@@ -223,6 +248,7 @@ class Game {
   void explode(Vec3 pos, float radius, float force, const BlastOptions& o);
   void launch(Unit& u, Vec3 velocity);
   void noise(Vec3 pos, float radius, UnitId by);
+  bool underWater(const Unit& u) const;   // all of it: hard to see, and out of reach of most shots
 
   // carry.cpp
   Object* held(const Unit& u) const;
@@ -239,7 +265,6 @@ class Game {
   void moveUnit(Unit& u);
   void moveGround(Unit& u, Vec3 wish);
   void moveAir(Unit& u, Vec3 goal, bool arrive, float speedScale);
-  void moveWater(Unit& u, Vec3 wish);
   void moveThrown(Unit& u);
   void moveLeap(Unit& u);
   void moveDash(Unit& u);
@@ -249,6 +274,14 @@ class Game {
   void bargeTowards(Unit& u, Vec3 dir);
   void faceTowards(Unit& u, Vec3 p, float rate = 1);
   void setMove(Unit& u, Move m) { u.move = m; u.moveTime = 0; }
+
+  // water.cpp
+  void moveWater(Unit& u, Vec3 wish);
+  bool steerWater(Unit& u, Vec3 goal, float closeEnough);
+  void circleWater(Unit& u, Vec3 centre, float range);
+  void disturbWater(Unit& u);
+  bool shotMeetsWater(Projectile& b);
+  void blastWater(Vec3 centre, float radius, float force);
 
   // orders.cpp
   void runOrders(Unit& u);
@@ -267,6 +300,14 @@ class Game {
   void tellRules();             // where everyone is, and back what state they are in
   Unit* fighter(CombatId id);
   void tickStorms();
+
+  // flight.cpp
+  void fireRound(Unit& u, const PowerDef& p, UnitId target, Vec3 at, int round);
+  void tickVolleys();
+  bool steerShot(Projectile& b);
+  bool shotGoesOn(Projectile& b, Unit* struck);
+  void comeBack(Projectile& b);
+  void bounceOff(Projectile& b, float keep);
 
   // physics.cpp
   void tickProjectiles();
@@ -302,6 +343,8 @@ class Game {
   void think(Unit& u);
   void perceive(Unit& u);
   void tickMission();
+  void tickHarbour();
+  bool harbour_ = false;
 
   std::map<std::string, UnitDef> summoned_;   // creatures the rules call up that units.txt does not describe
   std::vector<Fx> fx_;

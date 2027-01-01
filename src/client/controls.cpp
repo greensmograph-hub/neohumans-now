@@ -9,8 +9,12 @@ Unit* Client::lead() { return active_ < int(selected_.size()) ? game_->unit(sele
 bool Client::groundAt(float x, float y, Vec3& out) const {
   Vec3 o, d;
   r_->pickRay({x, y}, o, d);
-  RayHit h = game_->world.raycast(o, d, 400);
+  const World& w = game_->world;
+  RayHit h = w.raycast(o, d, 400);
   if (h.hit) out = h.pos;
+  // The water hides its bed, so a click there means the surface.
+  const float level = h.hit ? w.waterSurface(out.x, out.z) : 0;
+  if (h.hit && out.y < level && d.y < -.01f) out += d * ((level - out.y) / d.y);
   return h.hit;
 }
 
@@ -154,6 +158,7 @@ void Client::keyDown(const InputEvent& e) {
     case Key::Equals: wantZoom_ = std::min(wantZoom_ * 1.25f, 30.f); break;
     case Key::Escape: if (showHelp) showHelp = false; else if (mode_ != Mode::Normal) mode_ = Mode::Normal; else selected_.clear(); break;
     case Key::F1: case Key::H: showHelp = !showHelp; break;
+    case Key::F2: harbour = !harbour; newBattle(game_->world.seed); break;
     case Key::F3: case Key::P: showPerf = !showPerf; break;
     case Key::F11: wantFullscreen = true; break;
     case Key::Enter: if (game_->outcome != Outcome::Playing) newBattle(game_->world.seed + 1); break;

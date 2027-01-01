@@ -17,6 +17,9 @@ void generateTerrain(World& w) {
       float h = lerp(kCityLevel, wild, past);
       const float dr = std::fabs(z - riverCentre(x, s)) - 7 - 3 * fbm(x * .05f, z * .05f, 2, s + 9);
       h = lerp(1.4f, h, smoothstep(-6, 7, dr));  // five metres deep: room for swimmers, boats and worse
+      // At its eastern end the river opens into a bay, deep enough to lose a submarine in.
+      const float bay = (length(Vec2{(x - kBayX) / 47, (z - kBayZ) / 34}) - 1) * 34 + 5 * (fbm(x * .04f, z * .04f, 2, s + 15) - .5f);
+      h = lerp(-6.5f, h, smoothstep(-24, 3, bay));
       const float bridge = smoothstep(9, 6.5f, std::fabs(x - Layout::bridgeX)) * smoothstep(225, 212, z);
       if (z > Layout::cityZ1 - 8) h = lerp(h, kCityLevel, bridge);
       w.setHeight(ix, iz, h);
