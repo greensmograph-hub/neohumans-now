@@ -175,7 +175,7 @@ enum class Outcome { Playing, Won, Lost };
 
 class Game {
  public:
-  Game(const Defs& defs, std::unique_ptr<CombatRules> rules, uint32_t seed);
+  Game(const Defs& defs, std::unique_ptr<CombatRules> rules, uint32_t seed, MapSpec map = {});
 
   void command(const Command& c);
   void tick();
@@ -206,6 +206,7 @@ class Game {
   // mission.cpp
   void startMission(const std::vector<std::string>& heroes = {});  // unit ids; empty for the usual four
   void startHarbour();                // harbour.cpp: a fight on and under the water
+  void startWilds(const std::vector<std::string>& heroes = {});   // wilds.cpp: a camp and a monster in open country
   Outcome outcome = Outcome::Playing;
   std::string objective;
   int stage = 0;
@@ -313,7 +314,8 @@ class Game {
   void perceive(Unit& u);
   void tickMission();
   void tickHarbour();
-  bool harbour_ = false;
+  void tickWilds();
+  bool harbour_ = false, wilds_ = false;
 
   std::map<std::string, UnitDef> summoned_;   // creatures the rules call up that units.txt does not describe
   std::vector<Fx> fx_;

@@ -22,7 +22,7 @@ cmake --build build -j4
 ./build/src/app/neohumans          # Windows: build\src\app\Release\neohumans.exe
 ```
 
-`--demo` lets the battle play itself, `--seed 42` builds another city, `--help` lists the rest. Press **H** in the game for the controls.
+`--demo` lets the battle play itself, `--seed 42` builds another city, `--map forest` (or `desert`, `mountains`, `coast`) goes out into the country, `--help` lists the rest. Press **H** in the game for the controls.
 
 ## For anyone working on it
 

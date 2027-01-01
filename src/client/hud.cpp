@@ -25,7 +25,8 @@ void Client::refreshMinimap() {
   constexpr int N = 128;
   const World& w = game_->world;
   std::vector<Color> px(N * N);
-  static const uint32_t ground[] = {0x4a5a30, 0x6a6840, 0x6a5638, 0xa8966a, 0x6a645c, 0x3a3c40, 0x8a867c, 0x8a867c, 0x8a867c, 0x8c8474, 0x76736c, 0x2a2624};
+  static const uint32_t ground[] = {0x4a5a30, 0x6a6840, 0x6a5638, 0xa8966a, 0x6a645c, 0x3a3c40, 0x8a867c, 0x8a867c, 0x8a867c, 0x8c8474, 0x76736c, 0x2a2624,
+                                   0x4c6a2c, 0x4e4428, 0xdfe6ee, 0xcf9a5c, 0x9c5a3c, 0x7d7a72};
   for (int z = 0; z < N; z++) for (int x = 0; x < N; x++) {
     const float fx = (float(x) + .5f) * 2, fz = (float(z) + .5f) * 2;
     const float h = w.groundHeight(fx, fz), top = w.voxels.topBelow(fx, 60, fz);
@@ -265,11 +266,11 @@ void Client::drawHud() {
     r_->text(bx, byy, k, banner_, withAlpha(rgb(0xffe070), in * out), 2);
   }
   if (g.outcome != Outcome::Playing && bannerAge_ > 2.6f) {
-    const std::string s = g.outcome == Outcome::Won ? "VICTORY" : "THE CITY FALLS";
+    const std::string s = g.outcome == Outcome::Won ? "VICTORY" : map.biome == Biome::City || harbour ? "THE CITY FALLS" : "LOST IN THE WILD";
     const float k = std::round(u * 5), w = 260 * u, px = (W - w) / 2, py = H * .32f;
     panel(px, py, w, 74 * u, true);
     r_->text(px + (w - Renderer::textWidth(s, k * .6f)) / 2, py + 14 * u, k * .6f, s, g.outcome == Outcome::Won ? kAmber : kBad);
-    const std::string t = "Press Enter for a new city";
+    const std::string t = "Press Enter for a new map";
     label(px + (w - Renderer::textWidth(t, u)) / 2, py + 50 * u, t, kInk);
   }
 

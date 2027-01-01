@@ -22,6 +22,7 @@ enum : uint8_t {
   SidingWhite, SidingGreen, SidingGrey, WoodDark, WoodLight, RoofTile, Shingle, ShingleRed, RoofGravel, Trim, Glass, GlassLit, Door, Metal, MetalDark,
   Floor, Plaster, Steel, Awning, AwningBlue, Gold, Leaf, LeafDark, LeafPalm, Trunk, TrunkPalm,
   Char, Rubble, RubbleBrick,
+  Stone, StoneDark, Sandstone, SandstoneRed, SandstonePale, SnowCap, Moss, LeafGold, CactusGreen, BirchBark, DeadWood, Canvas,
   // Model-only materials. TintA and TintB take the colour given when the model is drawn.
   TintA, TintB, Tire, Chrome, LampGlow, RedGlow, Skin, Black, White, Yellow, Red, CyanGlow,
   Count

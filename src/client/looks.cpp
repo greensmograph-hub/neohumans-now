@@ -89,6 +89,27 @@ const Look& Looks::forUnit(Renderer& r, const UnitDef& d) {
   return looks_[d.id] = l;
 }
 
+// Ragged foliage is full of holes nobody can see into, and every one of them costs triangles.
+// Plugs those that are closed in on four sides or more, over and over, which takes a pine from 12,500 triangles to 4,200.
+static void plug(Volume& v, uint8_t leaf) {
+  for (int round = 0; round < 6; round++) {
+    std::vector<size_t> fill;
+    for (int y = 1; y < v.ny - 1; y++) for (int z = 1; z < v.nz - 1; z++) for (int x = 1; x < v.nx - 1; x++) {
+      if (v.get(x, y, z)) continue;
+      const int shut = !!v.get(x + 1, y, z) + !!v.get(x - 1, y, z) + !!v.get(x, y + 1, z) + !!v.get(x, y - 1, z) + !!v.get(x, y, z + 1) + !!v.get(x, y, z - 1);
+      if (shut >= 4) fill.push_back(v.idx(x, y, z));
+    }
+    if (fill.empty()) return;
+    for (size_t i : fill) v.v[i] = leaf;
+  }
+}
+
+// Patches of the second tint, which the client makes a darker shade of the first.
+static void mottle(Volume& v, uint32_t seed) {
+  for (int y = 0; y < v.ny; y++) for (int z = 0; z < v.nz; z++) for (int x = 0; x < v.nx; x++)
+    if (v.get(x, y, z) == TintA && valueNoise(float(x) * .3f + float(y) * .2f, float(z) * .3f + float(y) * .25f, seed) > .6f) v.set(x, y, z, TintB);
+}
+
 void Looks::buildProps(Renderer& r) {
   const float s = .125f;
   auto wheels = [](Volume& v, int z0, int z1) { for (int z : {z0, z1}) for (int x : {0, v.nx - 2}) { v.box(x, 0, z, x + 1, 4, z + 4, Tire); for (int c : {z, z + 4}) for (int y : {0, 4}) v.box(x, y, c, x + 1, y, c, Air); v.set(x ? x + 1 : x, 2, z + 2, Chrome); } };
@@ -117,12 +138,14 @@ void Looks::buildProps(Renderer& r) {
     Volume v(26, 34, 26);
     v.box(12, 0, 12, 13, 17, 13, Trunk);
     v.ellipsoid({13, 22, 13}, {10, 8.5f, 10}, Leaf, 1, .75f); v.ellipsoid({8, 18, 15}, {6, 5, 6}, LeafDark, 2, .8f); v.ellipsoid({18, 19, 9}, {6, 5.5f, 6}, LeafDark, 3, .8f); v.ellipsoid({13, 28, 13}, {6, 4.5f, 6}, Leaf, 4, .7f);
+    plug(v, LeafDark);
     props_[int(PropType::Tree)] = r.addModel(v, .2f, {13, 0, 13});
   }
   {
     Volume v(21, 46, 21);
     v.box(10, 0, 10, 10, 20, 10, Trunk);
     for (int y = 7; y < 45; y++) { const int k = (y - 7) % 9; const float rad = (45 - float(y)) * .22f + 1.6f - float(k) * .18f; for (int z = 0; z < 21; z++) for (int x = 0; x < 21; x++) { const float d = length(Vec2{float(x) - 10, float(z) - 10}); if (d < rad && hash2f(x + y * 3, z + y * 7, 5) > .18f + .3f * (d / rad)) v.set(x, y, z, hash2f(x, z + y, 9) < .7f ? LeafDark : Leaf); } }
+    plug(v, LeafDark);
     props_[int(PropType::Pine)] = r.addModel(v, .2f, {10.5f, 0, 10.5f});
   }
   {
@@ -134,6 +157,7 @@ void Looks::buildProps(Renderer& r) {
   {
     Volume v(11, 8, 11);
     v.ellipsoid({5.5f, 3, 5.5f}, {5, 4.4f, 5}, Leaf, 1, .7f); v.ellipsoid({4, 2, 4}, {3, 3, 3}, LeafDark, 4, .6f);
+    plug(v, LeafDark);
     props_[int(PropType::Bush)] = r.addModel(v, .125f, {5.5f, 0, 5.5f});
   }
   {
@@ -168,8 +192,67 @@ void Looks::buildProps(Renderer& r) {
   }
   {
     Volume v(16, 11, 14);
-    v.ellipsoid({8, 3, 7}, {7.5f, 7, 6.5f}, Concrete, 11, .5f);
+    v.ellipsoid({8, 3, 7}, {7.5f, 7, 6.5f}, TintA, 11, .5f);
+    mottle(v, 21);
     props_[int(PropType::Rock)] = r.addModel(v, .16f, {8, 0, 7});
+  }
+  // What grows and lies about in the wild.
+  {
+    Volume v(22, 16, 19);
+    v.ellipsoid({10, 5, 9}, {9.5f, 9, 8}, TintA, 12, .35f); v.ellipsoid({14, 4, 11}, {7, 7, 7}, TintA, 13, .4f);
+    for (int y = 0; y < 16; y++) for (int z = 0; z < 19; z++) for (int x = 0; x < 22; x++) if (x + y > 27 || z + y > 26 || y - x > 9) v.set(x, y, z, Air);   // broken faces
+    mottle(v, 22);
+    props_[int(PropType::Boulder)] = r.addModel(v, .2f, {11, 1, 9.5f});
+  }
+  {
+    Volume v(20, 40, 20);
+    for (int y = 0; y < 34; y++) v.box(9, y, 9, 10, y, 10, hash2f(y, 1, 6) < .22f ? Char : BirchBark);
+    v.ellipsoid({10, 29, 10}, {7, 10, 7}, LeafGold, 1, .8f); v.ellipsoid({6, 23, 12}, {5, 5, 5}, LeafGold, 2, .9f); v.ellipsoid({14, 25, 8}, {5, 6, 5}, LeafPalm, 3, .9f);
+    plug(v, LeafGold);
+    props_[int(PropType::Birch)] = r.addModel(v, .21f, {10, 0, 10});
+  }
+  {
+    Volume v(21, 46, 21);
+    v.box(10, 0, 10, 10, 20, 10, Trunk);
+    for (int y = 6; y < 45; y++) {
+      const int k = (y - 6) % 9;
+      const float rad = (45 - float(y)) * .21f + 1.6f - float(k) * .2f;
+      for (int z = 0; z < 21; z++) for (int x = 0; x < 21; x++) { const float d = length(Vec2{float(x) - 10, float(z) - 10}); if (d < rad && hash2f(x + y * 3, z + y * 7, 5) > .18f + .3f * (d / rad)) v.set(x, y, z, LeafDark); }
+    }
+    for (int z = 0; z < 21; z++) for (int x = 0; x < 21; x++) for (int y = 1; y < 46; y++)   // snow on every bough
+      if (v.get(x, y, z) == LeafDark && !v.get(x, y + 1, z) && hash2f(x + y, z, 8) < .8f) v.set(x, y, z, SnowCap);
+    plug(v, LeafDark);
+    props_[int(PropType::SnowPine)] = r.addModel(v, .2f, {10.5f, 0, 10.5f});
+  }
+  {
+    Volume v(24, 36, 24);
+    for (int y = 0; y < 34; y++) { const int o = int(std::sin(float(y) * .16f) * 1.5f); v.box(11 + o, y, 11, 12 + o - (y > 20), y, 12 - (y > 24), DeadWood); }
+    for (int i = 0; i < 9; i++) { const float a = float(i) * 2.4f, y0 = 10 + float(i) * 2.4f; for (float t = 0; t < 10 - float(i) * .6f; t += .4f) v.set(int(11.5f + std::sin(a) * t), int(y0 + t * .8f), int(11.5f + std::cos(a) * t), DeadWood); }
+    props_[int(PropType::DeadTree)] = r.addModel(v, .17f, {12, 0, 12});
+  }
+  {
+    Volume v(18, 32, 6);
+    v.box(7, 0, 1, 10, 30, 4, CactusGreen); v.box(8, 31, 2, 9, 31, 3, CactusGreen);
+    v.box(2, 12, 2, 7, 14, 3, CactusGreen); v.box(1, 12, 1, 3, 23, 4, CactusGreen); v.box(10, 16, 2, 15, 18, 3, CactusGreen); v.box(14, 16, 1, 16, 27, 4, CactusGreen);
+    for (int y = 0; y < 31; y++) for (int z : {1, 4}) for (int x : {2, 8, 15}) if (v.get(x, y, z)) v.set(x, y, z, LeafDark);   // ribs
+    for (int x : {2, 8, 15}) for (int y = 31; y > 0; y--) if (v.get(x, y, 2)) { v.set(x, y, 2, hash2f(x, y, 1) < .7f ? Red : White); break; }
+    props_[int(PropType::Cactus)] = r.addModel(v, .125f, {9, 0, 3});
+  }
+  {
+    Volume v(6, 6, 30);
+    v.box(0, 1, 0, 5, 4, 29, Trunk); v.box(1, 0, 0, 4, 5, 29, Trunk); v.box(1, 1, 0, 4, 4, 0, WoodLight); v.box(1, 1, 29, 4, 4, 29, WoodLight);
+    for (int z = 1; z < 29; z++) for (int x = 1; x < 5; x++) if (hash2f(x / 2, z / 3, 4) < .4f) v.set(x, 5, z, Moss);
+    props_[int(PropType::Log)] = r.addModel(v, .155f, {3, 0, 15});
+  }
+  {
+    Volume v(12, 12, 12);
+    for (int i = 0; i < 26; i++) { const int x = int(hash2f(i, 1, 2) * 12), z = int(hash2f(i, 2, 2) * 12), h = 5 + int(hash2f(i, 3, 2) * 7); v.box(x, 0, z, x, h - 1, z, i % 3 ? LeafPalm : Leaf); if (i % 4 == 0) v.box(x, h - 2, z, x, h - 1, z, Trunk); }
+    props_[int(PropType::Reeds)] = r.addModel(v, .12f, {6, 0, 6});
+  }
+  {
+    Volume v(11, 6, 11);
+    for (int i = 0; i < 22; i++) { const float a = float(i) * 2.4f, l = 2 + hash2f(i, 5, 3) * 3; for (float t = 0; t < l; t += .5f) v.set(int(5.5f + std::sin(a) * t), int(t * .9f + hash2f(i, 6, 3)), int(5.5f + std::cos(a) * t), i % 3 ? DeadWood : LeafPalm); }
+    props_[int(PropType::Scrub)] = r.addModel(v, .125f, {5.5f, 0, 5.5f});
   }
 }
 

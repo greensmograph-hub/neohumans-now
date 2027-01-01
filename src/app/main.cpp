@@ -14,6 +14,8 @@ static const char* kUsage =
     "  --team A,B,..     unit ids to play as, from assets/data/units.txt (F4 swaps teams in the game)\n"
     "  --tour N          no fight: the team crosses the city, and the camera follows hero N\n"
     "  --harbor          fight in the bay instead of the city (F2 swaps in the game)\n"
+    "  --map NAME        city, forest, desert, mountains or coast (F4 goes through them in the game)\n"
+    "  --city-edge       the city's last street along the north side of a wild map (F5)\n"
     "  --demo            the battle plays itself\n"
     "  --perf            show timings\n"
     "For tests and screenshots, at a fixed 60 frames a second of game time:\n"
@@ -26,6 +28,7 @@ static const char* kUsage =
 
 int main(int argc, char** argv) {
   uint32_t seed = 7;
+  MapSpec map;
   int w = 1280, h = 720, frames = 0;
   bool harbour = false, demo = false, perf = false, hud = true, undercut = false;
   float skip = 0, zoom = 0, fx = -1, fz = -1, yaw = 1e9f;
@@ -43,6 +46,8 @@ int main(int argc, char** argv) {
     else if (a == "--tour") tour = std::atoi(next());
     else if (a == "--team") { std::string s = next(); for (size_t at = 0, c; at <= s.size(); at = c + 1) { c = std::min(s.find(',', at), s.size()); if (c > at) team.push_back(s.substr(at, c - at)); } }
     else if (a == "--harbor") harbour = true;
+    else if (a == "--map") { const std::string n = next(); if (!biomeFromName(n, map.biome)) { std::fprintf(stderr, "no such map: %s\n", n.c_str()); return 2; } }
+    else if (a == "--city-edge") map.cityEdge = true;
     else if (a == "--perf") perf = true;
     else if (a == "--no-hud") hud = false;
     else if (a == "--undercut") undercut = true;
@@ -67,10 +72,11 @@ int main(int argc, char** argv) {
   Client client;
   if (!client.init(*renderer, assets, error)) { showError("Could not load the game files: " + error); return 1; }
   client.harbour = harbour;
+  client.map = map;
   const double t0 = timeSeconds();
   for (auto& id : team) if (!client.unitDefs().find(id)) { showError("There is no character called " + id); return 1; }
   if (tour >= 0) client.tour(seed, team.empty() ? movers() : team, tour); else client.newBattle(seed, team);
-  std::printf("City ready in %.2f s\n", timeSeconds() - t0);
+  std::printf("Map ready in %.2f s\n", timeSeconds() - t0);
   client.showPerf = perf;
   client.showHud = hud;
   client.setDemo(demo);
@@ -79,7 +85,7 @@ int main(int argc, char** argv) {
   if (undercut) client.undercutTallest();
   client.skip(skip);
   if (zoom > 0) client.setZoom(zoom);
-  if (fx >= 0) client.focusOn({fx, kCityLevel, fz});
+  if (fx >= 0) client.focusOn({fx, client.focusHeight(fx, fz), fz});
   if (yaw < 1e8f) client.setYaw(yaw);
   win->setVsync(!scripted);
 
