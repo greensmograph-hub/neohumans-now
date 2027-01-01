@@ -33,9 +33,10 @@ class Client {
   void setDemo(bool on) { demo_ = on; }
 
   Game& game() { return *game_; }
+  bool hasBattle() const { return game_ != nullptr; }
   Camera& camera() { return cam_; }
   bool showPerf = false, showHelp = true, showHud = true, paused = false;
-  bool wantFullscreen = false;
+  bool wantFullscreen = false, wantHeroes = false;   // for main.cpp to act on
   float tickMs = 0, drawMs = 0, frameMs = 0;
   void focusOn(Vec3 p) { cam_.focus = wantFocus_ = p; }
   void setYaw(float y) { cam_.yaw = wantYaw_ = y; }

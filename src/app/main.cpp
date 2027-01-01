@@ -1,24 +1,39 @@
 #include <cstdio>
+#include <filesystem>
 #include <cstdlib>
 #include <cstring>
+#include <utility>
 #include "client/client.h"
 #include "core/png.h"
+#include "creator/creator.h"
 #include "platform/platform.h"
 
 using namespace neo;
+
+// Which screen has the window. Each has its own input and frame calls in the loop below.
+enum class Screen { Battle, HeroCreator };
 
 static const char* kUsage =
     "neohumans [options]\n"
     "  --seed N          which city to build (default 7)\n"
     "  --size WxH        window size (default 1280x720)\n"
     "  --demo            the battle plays itself\n"
+    "  --battle          skip the hero creator and start with the usual four\n"
+    "  --creator PAGE    start on a page of the hero creator: heroes, body, costume, powers...\n"
+    "  --heroes DIR      keep saved heroes in this folder\n"
     "  --perf            show timings\n"
     "For tests and screenshots, at a fixed 60 frames a second of game time:\n"
     "  --skip S          play the first S seconds without drawing them\n"
     "  --frames N        quit after N frames\n"
     "  --shot F:PATH     save frame F as a PNG (repeatable)\n"
     "  --raw N:PATH      write every Nth frame as raw rgb24 video\n"
-    "  --zoom Z --focus X,Z --yaw DEG --no-hud\n";
+    "  --zoom Z --focus X,Z --yaw DEG --no-hud\n"
+    "  --hero ID         the saved hero to show in the creator, or to fight with\n"
+    "  --random N        a random hero instead, always the same for one N\n"
+    "  --points P        how many points a random hero has\n"
+    "  --pose N          0 stand, 1 ready, 2 run, 3 fly, 4 punch, 5 blast, 6 cast, 7 leap\n"
+    "  --click F:X,Y     press the mouse there on frame F (repeatable)\n"
+    "  --team            take the picked heroes, or the one shown, straight into battle\n";
 
 int main(int argc, char** argv) {
   uint32_t seed = 7;
@@ -26,6 +41,12 @@ int main(int argc, char** argv) {
   bool demo = false, perf = false, hud = true;
   float skip = 0, zoom = 0, fx = -1, fz = -1, yaw = 1e9f;
   std::vector<std::pair<int, std::string>> shots;
+  bool battle = false, creating = false, team = false;
+  std::string page = "heroes", heroId;
+  std::filesystem::path heroDir = userDataDir() / "heroes";
+  int dice = -1, points = 100, pose = 0;
+  struct Click { int frame; float x, y; };
+  std::vector<Click> clicks;
   FILE* raw = nullptr;
   int rawEvery = 1;
   for (int i = 1; i < argc; i++) {
@@ -35,6 +56,15 @@ int main(int argc, char** argv) {
     else if (a == "--size") std::sscanf(next(), "%dx%d", &w, &h);
     else if (a == "--demo") demo = true;
     else if (a == "--perf") perf = true;
+    else if (a == "--battle") battle = true;
+    else if (a == "--creator") { creating = true; page = next(); }
+    else if (a == "--heroes") heroDir = next();
+    else if (a == "--hero") heroId = next();
+    else if (a == "--random") dice = std::atoi(next());
+    else if (a == "--points") points = std::atoi(next());
+    else if (a == "--pose") pose = std::atoi(next());
+    else if (a == "--team") team = true;
+    else if (a == "--click") { Click c{}; if (std::sscanf(next(), "%d:%f,%f", &c.frame, &c.x, &c.y) == 3) clicks.push_back(c); }
     else if (a == "--no-hud") hud = false;
     else if (a == "--frames") frames = std::atoi(next());
     else if (a == "--skip") skip = float(std::atof(next()));
@@ -56,18 +86,30 @@ int main(int argc, char** argv) {
   if (!readFile(assets + "/data/units.txt", probe)) assets = NEO_SOURCE_ASSETS;
   Client client;
   if (!client.init(*renderer, assets, error)) { showError("Could not load the game files: " + error); return 1; }
-  const double t0 = timeSeconds();
-  client.newBattle(seed);
-  std::printf("City ready in %.2f s\n", timeSeconds() - t0);
+  const bool scripted = frames > 0;
+  auto startBattle = [&](const std::vector<std::string>& heroes) {
+    const double t0 = timeSeconds();
+    client.newBattle(seed, heroes);
+    std::printf("City ready in %.2f s\n", timeSeconds() - t0);
+  };
+  Creator creator(*renderer, client, heroDir, assets + "/heroes");
+  const Rulebook rules{client.combatData(), client.looks().catalog()};
+  if (const auto* e = creator.roster().find(heroId)) creator.edit(e->hero); else if (!heroId.empty()) { showError("There is no hero called " + heroId); return 1; }
+  if (dice >= 0) creator.edit(randomHero(rules, uint32_t(dice), points, false));
+  creator.open(page);
+  creator.pose(pose);
+  // Players meet their heroes first; demos and scripted runs go straight to the fight.
+  Screen screen = creating || (!battle && !demo && !scripted) ? Screen::HeroCreator : Screen::Battle;
+  if (team) { if (!creator.enlistTeam(error)) { showError(error); return 1; } screen = Screen::Battle; }
+  if (screen == Screen::Battle) startBattle(creator.battleTeam);
   client.showPerf = perf;
   client.showHud = hud;
   client.setDemo(demo);
-  const bool scripted = frames > 0;
   if (scripted || demo) client.showHelp = false;
-  client.skip(skip);
+  if (screen == Screen::Battle) client.skip(skip);
   if (zoom > 0) client.setZoom(zoom);
   if (fx >= 0) client.focusOn({fx, kCityLevel, fz});
-  if (yaw < 1e8f) client.setYaw(yaw);
+  if (yaw < 1e8f) { client.setYaw(yaw); creator.turn(yaw); }
   win->setVsync(!scripted);
 
   InputState in;
@@ -81,9 +123,23 @@ int main(int argc, char** argv) {
     int fw, fh;
     win->framebufferSize(fw, fh);
     if (fw < 16 || fh < 16) { sleepSeconds(.05); continue; }  // minimised
-    client.input(in, dt, fw, fh, std::max(1.f, std::round(float(fh) / 540)));
-    if (std::exchange(client.wantFullscreen, false)) win->toggleFullscreen();
-    client.frame(dt, fw, fh);
+    for (auto& c : clicks) {
+      if (c.frame == f) pushMouse(in, InputEvent::MouseDown, MouseButton::Left, c.x, c.y);
+      if (c.frame + 1 == f) pushMouse(in, InputEvent::MouseUp, MouseButton::Left, c.x, c.y);
+    }
+    switch (screen) {
+      case Screen::Battle:
+        client.input(in, dt, fw, fh, std::max(1.f, std::round(float(fh) / 540)));
+        client.frame(dt, fw, fh);
+        if (std::exchange(client.wantHeroes, false)) { screen = Screen::HeroCreator; creator.open("heroes"); }
+        break;
+      case Screen::HeroCreator:
+        creator.input(in);
+        creator.frame(dt, fw, fh);
+        if (std::exchange(creator.wantBattle, false)) { screen = Screen::Battle; startBattle(creator.battleTeam); last = timeSeconds(); }
+        break;
+    }
+    if (std::exchange(client.wantFullscreen, false) || std::exchange(creator.wantFullscreen, false)) win->toggleFullscreen();
     for (auto& s : shots) if (s.first == f) { std::vector<uint8_t> px; renderer->readPixels(fw, fh, px); if (!writePng(s.second, fw, fh, px.data())) std::fprintf(stderr, "could not write %s\n", s.second.c_str()); }
     if (raw && f % rawEvery == 0) { std::vector<uint8_t> px; renderer->readPixels(fw, fh, px); std::fwrite(px.data(), 1, px.size(), raw); }
     win->swap();
@@ -97,7 +153,7 @@ int main(int argc, char** argv) {
   if (scripted) {
     const RenderStats& s = renderer->stats();
     std::printf("%d frames, %.1f ms average, %.1f ms worst; sim %.2f ms, draw %.2f ms; last frame %d draws, %dk triangles; checksum %016llx\n", frames, total / frames * 1000, simMax * 1000, double(client.tickMs), double(client.drawMs), s.draws,
-                s.triangles / 1000, static_cast<unsigned long long>(client.game().checksum()));
+                s.triangles / 1000, static_cast<unsigned long long>(client.hasBattle() ? client.game().checksum() : 0));
   }
   if (raw) std::fclose(raw);
   renderer.reset();

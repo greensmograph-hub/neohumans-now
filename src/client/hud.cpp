@@ -278,8 +278,8 @@ void Client::drawHud() {
         {"Left click, drag", "Select. Double click for everyone"}, {"Right click", "Move or attack"}, {"Right click twice", "Leap, dash or fly there"},
         {"Q W E", "Use a power at the mouse"}, {"Tab", "Switch whose powers Q W E use"}, {"1 2 3 4", "Pick a hero. Twice to jump there"}, {"F, then click", "Smash a wall, car or street"},
         {"A, then click", "Attack-move"}, {"Space", "Pause, and keep giving orders"}, {"Shift", "Queue orders"}, {"C", "Sneak. Flyers land"}, {"V", "Show where enemies are looking"}, {"S  D", "Stop, hold position"},
-        {"Scroll, M", "Zoom, from street to whole city"}, {"Arrows, edges", "Move the camera. Z X turn it"}};
-    const float w = 330 * u, h = (34 + 12 * 15) * u, px = (W - w) / 2, py = std::max((H - h) / 2, 40 * u);
+        {"Scroll, M", "Zoom, from street to whole city"}, {"Arrows, edges", "Move the camera. Z X turn it"}, {"F2", "Heroes, and the hero creator"}};
+    const float w = 330 * u, h = (34 + 12 * 16) * u, px = (W - w) / 2, py = std::max((H - h) / 2, 40 * u);
     panel(px, py, w, h, true);
     label(px + 12 * u, py + 9 * u, "NEOHUMANS", kAmber);
     float ly = py + 25 * u;

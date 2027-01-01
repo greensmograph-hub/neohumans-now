@@ -142,6 +142,78 @@ colors = #b04cc8 #141e48 #f2f0e8, #18a088 #4c2c98 #f8e060, #f098b0 #802050 #f2f0
 outfits = classic, alien, agent
 emblems = eye, spiral, crown
 
+# What the numbers mean, shown while pointing at them.
+[hint hp]
+text = How much punishment the hero can take.
+[hint might]
+text = Strength. Adds to melee damage, lifting and throwing.
+[hint fight]
+text = Skill in close combat: how often blows land.
+[hint evade]
+text = Dodging blows and, by half, shots.
+[hint armor]
+text = Takes the edge off every hit to the body.
+[hint head_armor]
+text = The same for the head, which flyers and giants aim at.
+[hint hide]
+text = Tough skin. Counts even where armor does not.
+[hint resolve]
+text = Nerve. Keeps fighting when things look bad.
+[hint will]
+text = Resists mind control, fear and many power effects.
+[hint aim]
+text = Accuracy with bolts, beams and guns.
+[hint speed]
+text = Ground speed, in tenths of a meter a second.
+[hint recover]
+text = How fast exertion drains away between powers.
+[hint perceive]
+text = Spots hidden enemies and sees further.
+[hint stealth]
+text = Harder to notice.
+[hint lead]
+text = Steadies the allies nearby.
+[hint blaze]
+text = Fire, heat and light. Burns, blasts and rocket dashes.
+[hint storm]
+text = Lightning and wind. Chains, stuns and lift.
+[hint tide]
+text = Water and ice. Freezes, floods and heals.
+[hint stone]
+text = Earth and metal. Walls, tremors and hard skin.
+[hint cosmos]
+text = Gravity, space and time. Strange and expensive.
+[hint grave]
+text = Death and shadow. Drains, dread and the risen.
+[hint wild]
+text = Beasts, plants and changing size.
+[hint mirage]
+text = Illusion and luck. Decoys, smoke and invisibility.
+[hint blood]
+text = Power paid for in health.
+[hint beacon]
+text = Hope and light. Shields, heals and rallies.
+[hint machine]
+text = Gadgets, drones and hacking.
+[hint psyche]
+text = Mind over matter, and over minds.
+[hint force]
+text = Damage and healing, 20% a step.
+[hint reach]
+text = Range, 25% a step.
+[hint spread]
+text = Size of the area, 25% a step.
+[hint ease]
+text = Less exertion, 15% a step.
+[hint tempo]
+text = Ready again sooner, 15% a step.
+[hint impact]
+text = Knocks the target back.
+[hint element]
+text = Swaps the kind of damage, and with it who shrugs it off and what it sets off.
+[hint rider]
+text = A 35% chance of one more effect on every hit.
+
 # Starting points for a body. "detail = crowd" draws it with fewer triangles in battle.
 [body heroic_m]
 name = Hero

@@ -16,6 +16,7 @@ bool Catalog::load(const std::string& path, std::string& error) {
     else if (b.type == "form") forms.push_back(b);
     else if (b.type == "travel") travels.push_back(b);
     else if (b.type == "level") levels.push_back(b);
+    else if (b.type == "hint") hints[b.id] = b.str("text");
     else if (b.type == "theme") themes.push_back(b);
     else if (b.type == "emblem") {
       Emblem e{b.id, {}};
