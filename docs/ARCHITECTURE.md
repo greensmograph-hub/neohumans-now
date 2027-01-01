@@ -93,6 +93,12 @@ Trees are the expensive part of a picture. `plug` in `client/looks.cpp` closes h
 
 The scene is drawn at about 360 lines and enlarged with hard pixel edges, so a weak graphics chip fills few pixels. The interface goes on top at full resolution. The view is parallel, which lets three of the six voxel face directions be skipped outright. Scenery shadows are kept between frames and redrawn only when the view moves far enough or something breaks. Zoomed out, chunks, models and ground switch to half detail.
 
+`gfx/quality.h` holds the four picture levels and the rule that picks one from frame times. Put a new costly effect's size there rather than in the renderer. Bodies given an `Outline` are drawn a second time into a mask, and the enlarging pass draws the line from it.
+
+## Speed
+
+`neohumans --benchmark` (the "Speed test" button in the menu) plays three fights and shows frames a second, the slowest moments and the picture level; `app/benchmark.cpp` holds the scenes. `build/tools/balance/balance MAP 1 48` plays whole battles with no window and prints who won, how long each stage took and what a tick cost. Run it before and after changing numbers.
+
 ## Testing
 
 `neo_tests` checks each module and plays whole battles with no window. `neohumans --demo --skip 20 --shot 30:a.png` saves a picture of any moment. `--creator PAGE` does the same for the hero creator, and `--lair PAGE` for the creature creator. `--click F:X,Y` presses a button there and `--drag` pulls something.

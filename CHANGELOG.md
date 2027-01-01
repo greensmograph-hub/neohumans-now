@@ -2,6 +2,19 @@
 
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 
+## 0.2.0 (not handed out yet)
+
+Feel and speed (from Claude):
+
+- Fewer stutters: finding paths, explosions and falling buildings cost much less
+- The picture adjusts itself on weak graphics chips. F4 picks a level yourself
+- Heroes have outlines, so you can find them in a crowd and inside explosions
+- A Speed test button in the menu (F2) runs three fights and shows one result to read out
+- Clicking picks your hero even when enemies stand in front
+- Using a power no longer forgets what that hero was doing, and you are told when a power is not ready
+- Slow motion on big hits no longer piles up in a brawl
+- The city mission's last fight is less deadly, and Scrapjack brings a crew in the desert
+
 ## 0.1.1 (not handed out yet)
 
 - Expanded the sound bank to 84 clips (56 sound events): deeper variation on blasts, gunfire, punches and roars, plus
