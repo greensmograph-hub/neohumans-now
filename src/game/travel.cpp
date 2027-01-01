@@ -25,7 +25,7 @@ void push(Unit& u, Vec3 want, float step) {
 // ---------------------------------------------------------------- setting off and arriving
 bool Game::startTrip(Unit& u, Vec3 goal, float closeEnough, bool anyDistance) {
   if (u.def->travel.empty() || u.travelRest > 0 || u.crouched || u.down || u.dazed > 0 || u.pending || u.barge > 0) return false;
-  if ((u.move != Move::Ground && u.move != Move::Air) || vitals(u).speed < .05f) return false;
+  if ((u.move != Move::Ground && u.move != Move::Air && u.move != Move::Water) || u.def->aquatic || u.diving || vitals(u).speed < .05f) return false;
   const float d = distXZ(u.pos, goal) - closeEnough;
   const bool indoors = u.scale.usesPaths && roofed(u, u.pos);
   bool tried = false;
@@ -42,6 +42,7 @@ bool Game::startTrip(Unit& u, Vec3 goal, float closeEnough, bool anyDistance) {
     u.trip.heading = dirYaw(goal - u.pos);
     u.trip.speed = length(flat(u.vel));
     if (u.move == Move::Air && s.motion != Motion::Jet) continue;
+    if (u.move == Move::Water && (s.motion == Motion::Flip || s.motion == Motion::Sprint)) continue;   // nothing to push off
     if (indoors && s.motion != Motion::Sprint && s.motion != Motion::Teleport) continue;   // walk out first
     if (s.motion == Motion::Leap && !planLeap(u, s)) continue;
     if (s.motion == Motion::Swing && !findAnchor(u, s, u.pos + Vec3{0, u.height * .9f + 3 * u.scale.span, 0})) continue;
@@ -67,6 +68,8 @@ void Game::closeTrip(Unit& u, bool cutShort) {
 
 void Game::endTrip(Unit& u, float rest) {
   u.travelRest = std::max(u.travelRest, rest);
+  const TravelStyle& s = u.def->travel[size_t(u.trip.style)];
+  if (!s.land.empty() && (s.motion == Motion::Surf || s.motion == Motion::Sprint || s.motion == Motion::Jet)) emit({Fx::Show, u.pos, {}, std::max(u.scale.ratio, .3f), s.color, s.land, u.id});
   const float floor = world.floorHeight(u.pos.x, u.pos.y, u.pos.z, u.scale.stepUp);
   if (u.def->flies) { u.pathGoal = u.trip.goal; setMove(u, Move::Air); return; }
   if (u.pos.y > floor + u.scale.stepUp) {   // drop the last bit
@@ -111,7 +114,7 @@ void Game::moveTravel(Unit& u) {
 }
 
 // ---------------------------------------------------------------- finding the way
-float Game::topAt(Vec3 p) const { return std::max({world.groundHeight(p.x, p.z), world.voxels.topBelow(p.x, 63, p.z), kWaterLevel}); }
+float Game::topAt(Vec3 p) const { return std::max({world.groundHeight(p.x, p.z), world.voxels.topBelow(p.x, 63, p.z), world.waterSurface(p.x, p.z)}); }
 
 bool Game::roofed(const Unit& u, Vec3 p) const { return world.voxels.topBelow(p.x, 63, p.z) > p.y + u.height; }
 
@@ -211,7 +214,7 @@ int Game::fly(Unit& u) {
     const float floor = world.floorHeight(next.x, std::max(next.y, u.pos.y), next.z, .3f);
     if (next.y <= floor && u.vel.y <= 0) { next.y = floor; u.pos = next; return touch | Floor; }
     u.pos = next;
-    if (next.y < kWaterLevel - u.height * .3f && world.waterDepth(next.x, next.z) > u.height * .6f) return touch | Wet;
+    if (next.y < world.waterSurface(next.x, next.z) - u.height * .3f && world.waterDepth(next.x, next.z) > u.height * .6f) return touch | Wet;
     if (touch) break;
   }
   if (!u.scale.usesPaths) treadThrough(u);
@@ -574,7 +577,7 @@ void Game::travelSurf(Unit& u, const TravelStyle& s) {
   const float want = std::min(top * std::max(.4f, std::cos(off)), t.ending ? 0.f : std::sqrt(1.4f * accel * left) + 2);
   t.speed = approach(t.speed, want, accel * (want < t.speed ? 1.4f : 1.f) * kTick);
   // The crest lifts over whatever is coming.
-  float crest = std::max(world.floorHeight(u.pos.x, u.pos.y, u.pos.z, u.scale.stepUp), kWaterLevel);
+  float crest = std::max(world.floorHeight(u.pos.x, u.pos.y, u.pos.z, u.scale.stepUp), world.waterSurface(u.pos.x, u.pos.z));
   const Vec3 on = yawDir(t.heading);
   for (float k : {.15f, .35f, .6f, .9f, 1.2f}) if (const float x = t.speed * k; x < left + 1) crest = std::max(crest, topAt(u.pos + on * x));
   const float ride = s.height * u.scale.span * clamp01(.25f + left / (12 * u.scale.span)), up = crest + ride - u.pos.y;
@@ -666,7 +669,7 @@ void Game::travelSprint(Unit& u, const TravelStyle& s) {
       else { if (++t.bounds > 4) { endTrip(u, 3); return; } t.to = {}; t.speed *= .5f; break; }
     }
     float floor = world.floorHeight(next.x, u.pos.y, next.z, u.scale.stepUp);
-    if (kWaterLevel - floor > u.height * .3f && t.speed > skims) floor = kWaterLevel;
+    if (const float w = world.waterSurface(u.pos.x, u.pos.z); w - floor > u.height * .3f && world.waterDepth(u.pos.x, u.pos.z) > .02f && t.speed > skims) floor = w;
     next.y = std::max(floor, u.pos.y - 14 * u.scale.pace * kTick);
     if (next.y < u.pos.y - u.height * 2) next.y = floor;
     u.pos = next;
@@ -679,7 +682,7 @@ void Game::travelSprint(Unit& u, const TravelStyle& s) {
   if (!u.scale.usesPaths) { const float v = length(u.vel); treadThrough(u); if (v > 1) t.speed *= lerp(1, length(u.vel) / v, .35f); }   // walls slow it, a little
   if (u.act == Act::None) u.yaw = wrapAngle(u.yaw + std::clamp(wrapAngle(t.heading - u.yaw), -.5f, .5f));
   takeStride(u, length(u.vel) * kTick);
-  if (world.waterDepth(u.pos.x, u.pos.z) > u.height * .6f && u.pos.y < kWaterLevel - .1f && u.scale.usesPaths) { endTrip(u, 1); return; }
+  if (world.waterDepth(u.pos.x, u.pos.z) > u.height * .6f && u.pos.y < world.waterSurface(u.pos.x, u.pos.z) - .1f && u.scale.usesPaths) { endTrip(u, 1); return; }
   if (t.ending ? t.speed < u.def->speed : left < .6f || t.routeAt >= t.route.size()) endTrip(u, distXZ(u.pos, t.goal) > t.closeEnough + 1.5f ? 3.f : 0.f);   // no way in: walking knows how to make a door
 }
 
@@ -691,7 +694,7 @@ void Game::travelJet(Unit& u, const TravelStyle& s) {
   const Vitals& v = vitals(u);
   const float top = s.speed * u.scale.pace * std::clamp(std::min(v.speed, std::max(v.flySpeed, v.speed)), .25f, 1.f), push = s.accel * u.scale.pace;
   const float left = std::max(0.f, distXZ(u.pos, t.goal) - t.closeEnough), fuel = s.rule.empty() ? 1 : rules->fuel(u.combat);
-  const float floor = std::max(world.floorHeight(u.pos.x, u.pos.y, u.pos.z), kWaterLevel), above = u.pos.y - floor;
+  const float floor = std::max(world.floorHeight(u.pos.x, u.pos.y, u.pos.z), world.waterSurface(u.pos.x, u.pos.z)), above = u.pos.y - floor;
   if (t.phase == Trip::Ready) {
     t.thrust = clamp01(t.phaseTime / .12f);   // light them, then go
     u.vel *= .8f;

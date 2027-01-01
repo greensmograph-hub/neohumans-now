@@ -140,6 +140,58 @@ TEST(undercut_tower_falls_over_onto_its_neighbour) {
   CHECK(hurt > 0);
 }
 
+// A shooter from the rules' own arsenal and somebody sturdy to aim at, across an empty street.
+struct Range {
+  std::unique_ptr<Game> g = newGame();
+  UnitId shooter, target;
+  int shots = 0, hits = 0, turnedBack = 0;
+  float highest = 0;
+  Range(const char* rules, float distance) {
+    static std::map<std::string, UnitDef> keep;
+    UnitDef& d = keep[rules];
+    d.id = d.rules = rules; d.name = rules;
+    shooter = target = -1;
+    target = g->spawn("old_brine", Team::Monsters, {76, 0, 100});
+    shooter = g->spawn("gunner", Team::Heroes, {76, 0, 100 + distance}, 0);
+    Unit& s = *g->unit(shooter);
+    s.def = &d; s.held = true;
+    s.combat = g->rules->add({rules, int(Team::Heroes), s.pos});
+    Unit& t = *g->unit(target);
+    static UnitDef still = *t.def;
+    still = *t.def; still.id = "still"; still.powers = {"none"}; still.speed = 0; still.height = 2.4f; still.basic = "bat"; still.sight = 0;
+    t.def = &still; g->setHeight(t, 2.4f);
+    Order o; o.type = Order::Attack; o.target = target;
+    order(*g, shooter, o);
+  }
+  void run(float seconds) {
+    for (float t = 0; t < seconds; t += kTick) {
+      g->tick();
+      for (auto& b : g->projectiles) { turnedBack += b.returning; highest = std::max(highest, b.pos.y); }
+      for (auto& f : g->takeFx()) { shots += f.type == Fx::Muzzle; hits += f.type == Fx::Damage && f.unit == target; }
+    }
+  }
+};
+TEST(rounds_fly_as_their_weapons_say) {
+  const bool verbose = std::getenv("NEO_VERBOSE") != nullptr;
+  auto shoot = [&](const char* who, float distance, float seconds) {
+    Range r(who, distance);
+    r.run(seconds);
+    if (verbose) std::printf("  %-14s %d shots, %d hits, up to %.0f m, %d ticks on the way back\n", who, r.shots, r.hits, double(r.highest - kCityLevel), r.turnedBack);
+    CHECK(r.shots > 0);
+    CHECK(r.hits > 0);
+    return r.highest - kCityLevel;
+  };
+  CHECK(shoot("syndicate_gunner", 15, 5) < 8);
+  shoot("grenadier", 15, 8);
+  CHECK(shoot("mortar_crew", 30, 10) > 8);      // over the roofs
+  CHECK(shoot("tank_hunter", 25, 10) > 3);      // climbs, then dives
+  shoot("disc_jockey", 12, 6);
+  Range r("return_post", 10);
+  r.run(6);
+  if (verbose) std::printf("  boomerang      %d throws, %d hits, %d ticks on the way back\n", r.shots, r.hits, r.turnedBack);
+  CHECK(r.hits > 0 && r.turnedBack > 5 && r.shots > 3);   // comes home, so it can be thrown again
+}
+
 struct Battle { Outcome outcome; int stage; float time; uint64_t sum; int heroes; float stageAt[5] = {}; double worstMs = 0; };
 static Battle fight(uint32_t seed, float limit) {
   auto g = newGame(seed);

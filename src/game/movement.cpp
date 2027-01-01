@@ -1,9 +1,10 @@
-// How bodies move: on foot, through the air, in water, and when something has hit them.
+// How bodies move: on foot, through the air, and when something has hit them. Water is in water.cpp.
 #include "game/game.h"
 
 namespace neo {
 
 void Game::faceTowards(Unit& u, Vec3 p, float rate) {
+  if (u.def->aquatic) return;   // steers, see water.cpp
   Vec3 d = p - u.pos;
   if (d.x * d.x + d.z * d.z < 1e-4f) return;
   float diff = wrapAngle(dirYaw(d) - u.yaw), step = u.def->turn * rate * kTick / std::sqrt(std::max(u.scale.ratio, .5f));
@@ -11,6 +12,7 @@ void Game::faceTowards(Unit& u, Vec3 p, float rate) {
 }
 
 void Game::launch(Unit& u, Vec3 v) {
+  if (u.def->hull && u.move == Move::Water) { u.vel += v * .3f; return; }   // rocks, and stays in the water
   u.vel = v;
   u.hardThrown = length(v) > 6;
   u.path.clear();
@@ -21,11 +23,12 @@ void Game::launch(Unit& u, Vec3 v) {
 
 // Walks towards a goal, round obstacles if the body is small enough to need to.
 bool Game::steerTo(Unit& u, Vec3 goal, float closeEnough) {
+  if (u.move == Move::Water && u.def->aquatic) return steerWater(u, goal, closeEnough);
   const float d = distXZ(u.pos, goal);
   if (u.move == Move::Travel) { u.trip.wanted = true; u.trip.goal = goal; u.trip.closeEnough = closeEnough; return false; }
   if (startTrip(u, goal, closeEnough, false)) return false;
   if (u.move == Move::Air || u.def->flies) {
-    if (u.move == Move::Ground && d > closeEnough + 3) { setMove(u, Move::Air); u.vel.y = 9; emit({Fx::Dashed, u.pos, {}, 1, rgb(0xd8d0c0), {}, u.id}); }
+    if ((u.move == Move::Ground || u.move == Move::Water) && d > closeEnough + 3) { setMove(u, Move::Air); u.vel.y = 9; emit({Fx::Dashed, u.pos, {}, 1, rgb(0xd8d0c0), {}, u.id}); }
     if (u.move == Move::Air) { u.pathGoal = goal; return d < closeEnough + 1.5f; }
   }
   if (d <= closeEnough) { u.path.clear(); moveGround(u, {}); return true; }
@@ -61,7 +64,9 @@ bool Game::steerTo(Unit& u, Vec3 goal, float closeEnough) {
     }
   }
   Vec3 dir = normalize(Vec3{next.x - u.pos.x, 0, next.z - u.pos.z});
-  float speed = u.def->speed * (u.crouched ? .45f : 1) * vitals(u).speed;
+  const bool swimming = u.move == Move::Water;
+  float speed = (swimming ? std::min(u.def->swimSpeed, std::sqrt(2 * u.def->swimAccel * d) + .5f) : u.def->speed * (u.crouched ? .45f : 1)) * vitals(u).speed;
+  if (!swimming && !u.def->waterRun) speed *= 1 - .5f * clamp01(world.waterDepth(u.pos.x, u.pos.z) / (u.height * .6f));   // wading
   if (next.x == goal.x && next.z == goal.z) speed = std::min(speed, std::max(1.f, (d - closeEnough * .5f) * 7));
   moveGround(u, dir * speed);
   return false;
@@ -70,9 +75,20 @@ bool Game::steerTo(Unit& u, Vec3 goal, float closeEnough) {
 void Game::moveUnit(Unit& u) {
   switch (u.move) {
     case Move::Ground: {
-      const float floor = world.floorHeight(u.pos.x, u.pos.y, u.pos.z, u.scale.stepUp);
+      float floor = world.floorHeight(u.pos.x, u.pos.y, u.pos.z, u.scale.stepUp);
+      const float surface = world.waterSurface(u.pos.x, u.pos.z);
+      if (u.def->aquatic) {  // aground: slither back if it can
+        u.vel = {};
+        if (surface - floor > u.height * u.def->draught * .9f) { setMove(u, Move::Water); break; }
+        const Vec3 sea = world.navWater.nearestWalkable(u.pos, .5f, 20);
+        u.pos += normalize(Vec3{sea.x - u.pos.x, 0, sea.z - u.pos.z}) * (2.5f * kTick);
+        u.pos.y = approach(u.pos.y, floor, 7 * kTick);
+        break;
+      }
+      if (u.def->waterRun && surface > floor && length(u.vel) > 9) floor = surface;
       if (u.pos.y - floor > u.scale.stepUp + .15f) { Vec3 v = u.vel; launch(u, v); u.hardThrown = false; break; }
-      if (!u.down && kWaterLevel - floor > u.height * .6f) { setMove(u, Move::Water); emit({Fx::Splash, {u.pos.x, kWaterLevel, u.pos.z}, {}, u.scale.ratio}); break; }
+      if (!u.down && u.def->swims && surface - floor > u.height * .6f && world.waterDepth(u.pos.x, u.pos.z) > .02f) {   // depth as well: on dry land the surface is a coarser copy of the ground
+        setMove(u, Move::Water); break; }
       u.pos.y = approach(u.pos.y, floor, 7 * u.scale.ratio * kTick);
       if (u.down) { u.vel = {}; break; }
       if (u.dazed > 0) { u.dazed -= kTick; u.vel = {}; if (u.dazed <= 0) startAct(u, Act::GetUp, .28f, u.pos); break; }
@@ -80,7 +96,7 @@ void Game::moveUnit(Unit& u) {
       break;
     }
     case Move::Air: moveAir(u, u.pathGoal, u.def->hover, 1); break;
-    case Move::Water: if (u.path.empty() && u.orders.empty()) moveWater(u, {}); break;
+    case Move::Water: moveWater(u, {}); break;   // if its orders have not moved it already
     case Move::Thrown: moveThrown(u); break;
     case Move::Leap: moveLeap(u); break;
     case Move::Dash: moveDash(u); break;
@@ -209,13 +225,14 @@ void Game::moveAir(Unit& u, Vec3 goal, bool hover, float speedScale) {
   }
   const bool landing = u.orders.empty() && u.crouched;
   const float cruise = landing ? 0 : d.cruise * (1 + .05f * std::sin(time * 1.9f + float(u.id)));
-  const float ground = std::max(world.floorHeight(u.pos.x, u.pos.y, u.pos.z), kWaterLevel);
+  const float ground = std::max(world.floorHeight(u.pos.x, u.pos.y, u.pos.z), world.waterSurface(u.pos.x, u.pos.z));
   float targetY = landing ? ground : std::max(ground + cruise, clearance + 1.5f);
   const float climb = std::clamp((targetY - u.pos.y) * 2.6f, -d.flySpeed * .7f, d.flySpeed * .6f);
   u.vel.y = approach(u.vel.y, climb, d.flyAccel * 1.6f * kTick);
 
   Vec3 next = u.pos + u.vel * kTick;
   if (world.voxels.solid(next + Vec3{0, u.height * .5f, 0})) { u.vel = {u.vel.x * .3f, std::max(u.vel.y, 8.f), u.vel.z * .3f}; next = u.pos + Vec3{0, u.vel.y * kTick, 0}; }
+  if (landing && world.waterDepth(next.x, next.z) > u.height * .6f && next.y < ground + .1f) { u.pos = next; u.crouched = false; setMove(u, Move::Water); return; }
   const float floor = world.floorHeight(next.x, next.y, next.z);
   if (next.y <= floor + .02f) { next.y = floor; u.vel.y = 0; if (landing) { setMove(u, Move::Ground); u.crouched = false; emit({Fx::Ring, next, {}, 1.2f, rgb(0xd8d0c0)}); } }
   u.pos = next;
@@ -223,23 +240,6 @@ void Game::moveAir(Unit& u, Vec3 goal, bool hover, float speedScale) {
   const float now = length(xz(u.vel));
   u.bank = lerp(u.bank, std::clamp(-turned / kTick * now * .055f, -1.1f, 1.1f), .16f);
   u.pitch = lerp(u.pitch, clamp01(now / d.flySpeed) * 1.15f - std::clamp(u.vel.y * .03f, -.5f, .5f), .14f);
-}
-
-// Swimming: heavy drag, slow starts, and a spring that floats the body at its draught.
-void Game::moveWater(Unit& u, Vec3 wish) {
-  const float floor = world.groundHeight(u.pos.x, u.pos.z);
-  const float l = length(wish);
-  if (l > .01f) { wish = wish * (std::min(l, u.def->swimSpeed) / l); faceTowards(u, u.pos + wish, .35f); }
-  Vec3 dv = wish - Vec3{u.vel.x, 0, u.vel.z};
-  const float step = u.def->swimSpeed * 1.6f * kTick, k = length(dv);
-  if (k > step) dv = dv * (step / k);
-  u.vel += dv;
-  const float rest = kWaterLevel - u.height * .78f + .06f * std::sin(time * 2.2f + float(u.id));
-  u.vel.y += ((rest - u.pos.y) * 14 - u.vel.y * 5) * kTick;
-  u.pos += u.vel * kTick;
-  u.stridePhase += length(xz(u.vel)) * kTick / 1.6f;
-  if (u.pos.y < floor) { u.pos.y = floor; u.vel.y = 0; }
-  if (kWaterLevel - floor < u.height * .5f) { setMove(u, Move::Ground); u.path.clear(); }
 }
 
 // Knocked flying. Hit a wall hard enough and the wall loses.
@@ -279,9 +279,9 @@ void Game::moveThrown(Unit& u) {
         next.y += std::min(u.vel.y, 0.f) * h;
       }
     }
-    const float floor = world.floorHeight(next.x, std::max(next.y, u.pos.y), next.z, .3f);
+    const float floor = world.floorHeight(next.x, std::max(next.y, u.pos.y), next.z, .3f), surface = world.waterSurface(next.x, next.z);
     if (next.y <= floor && u.vel.y <= 0) {
-      if (kWaterLevel - floor > u.height * .6f && next.y < kWaterLevel) { u.pos = next; u.vel = u.vel * .4f; u.hardThrown = false; setMove(u, Move::Water); emit({Fx::Splash, {next.x, kWaterLevel, next.z}, {}, u.scale.ratio * 2}); return; }
+      if (surface - floor > u.height * .6f && next.y < surface && u.def->swims && world.waterDepth(next.x, next.z) > .02f) { u.pos = next; u.vel = u.vel * .5f; u.hardThrown = false; setMove(u, Move::Water); return; }
       next.y = floor;
       const float fall = -u.vel.y;
       u.pos = next;
@@ -295,7 +295,10 @@ void Game::moveThrown(Unit& u) {
       }
       continue;
     }
-    if (kWaterLevel > floor + u.height * .6f && next.y < kWaterLevel - u.height * .5f) { u.pos = next; u.vel = u.vel * .35f; u.hardThrown = false; setMove(u, Move::Water); emit({Fx::Splash, {next.x, kWaterLevel, next.z}, {}, u.scale.ratio * 2}); return; }
+    if (surface > floor + u.height * .6f && next.y < surface - u.height * .5f && world.waterDepth(next.x, next.z) > .02f) {
+      if (u.def->swims) { u.pos = next; u.vel = u.vel * .5f; u.hardThrown = false; setMove(u, Move::Water); return; }
+      u.vel = u.vel * (1 - 1.5f * h);   // sinks like a stone
+    }
     u.pos = next;
   }
   if (u.pos.y < -20) u.pos.y = world.groundHeight(u.pos.x, u.pos.z);
@@ -342,8 +345,9 @@ void Game::moveDash(Unit& u) {
     Vec3 next = u.pos + dir * (stepLen / float(n));
     if (!u.def->flies) {
       const float floor = world.floorHeight(next.x, next.y, next.z);
-      if (kWaterLevel - floor > 1) { blocked = true; break; }
-      next.y = floor;
+      const float surface = world.waterSurface(next.x, next.z);
+      if (!u.def->waterRun && surface - floor > 1) { blocked = true; break; }
+      next.y = u.def->waterRun ? std::max(floor, surface) : floor;
     }
     const Vec3 mid = next + Vec3{0, u.height * .5f, 0} + dir * u.radius();
     if (world.voxels.solid(mid)) {

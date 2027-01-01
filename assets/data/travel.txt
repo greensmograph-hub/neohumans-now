@@ -20,6 +20,8 @@ height = 2.6
 min_trip = 15
 burst = true
 color = #b0a890
+start = travel_leap_start
+land = travel_leap_end
 
 [style flip]
 name = Free Running
@@ -31,6 +33,7 @@ height = 30
 min_trip = 10
 burst = true
 color = #e8e0c8
+land = travel_flip_end
 
 [style swing]
 name = Line Swinging
@@ -41,6 +44,7 @@ accel = 26
 range = 30
 min_trip = 18
 color = #f0ead8
+land = travel_swing_end
 
 [style surf]
 name = Wave Riding
@@ -53,7 +57,8 @@ turn = 3.2
 min_trip = 14
 fx = water
 color = #78c8e0
-start = splash
+start = travel_surf_start
+land = travel_surf_end
 
 [style ice_slide]
 name = Ice Slide
@@ -76,8 +81,8 @@ min_trip = 12
 burst = true
 color = #a070ff
 fx = spark
-start = energy
-land = energy
+start = travel_teleport_start
+land = travel_teleport_end
 
 [style arc_jump]
 name = Arc Jump
@@ -101,6 +106,8 @@ min_trip = 9
 burst = true
 fx = streak
 color = #c8fff0
+start = travel_sprint_start
+land = travel_sprint_end
 
 # A short rush on foot for anyone quick. Needs nothing from the rules.
 [style dash]
@@ -123,6 +130,8 @@ turn = 2.6
 min_trip = 16
 fx = flame
 color = #ffb060
+start = travel_thrust_start
+land = travel_thrust_end
 
 [style boot_jets]
 name = Boot Jets
@@ -135,3 +144,5 @@ turn = 3.4
 min_trip = 12
 fx = flame
 color = #70b8ff
+start = travel_thrust_start
+land = travel_thrust_end

@@ -144,6 +144,8 @@ void Client::drawTravel(const Unit& u, UnitView& v, const Look& l, const Mat4* b
   if (!going) return;
 
   const Trip& trip = u.trip;
+  // The library's own look for styles that draw nothing of theirs here.
+  if (const TravelStyle& s = styleOf(u); dt > 0 && s.fx.empty() && !s.rule.empty() && trip.phase != Trip::OnWall) fx_.sustain("travel_" + s.rule, trip.airborne ? u.chest() : feet, size, dt, s.color);
   const auto joint = [&](Bone b) { return transform(bones[b], l.rig->joints[b]); };
   if (trip.phase == Trip::OnLine) {
     // The line flies out to the wall, then snaps straight.
@@ -178,7 +180,7 @@ void Client::drawTravel(const Unit& u, UnitView& v, const Look& l, const Mat4* b
     r_->solid(t, 15);
   }
   if (dt > 0 && (ice || water) && hash2f(int(time_ * 60), u.id) < .6f) fx_.trail(feet + Vec3{0, -.3f * size, 0} - yawDir(trip.heading) * (.8f * size), .4f * size, ice ? rgb(0xe8f8ff) : rgb(0xd0ecf4), true);
-  if (dt > 0 && v.wakeFx == "streak" && u.trip.speed > 30 && hash2f(int(time_ * 60), u.id) < .3f) fx_.lightning(u.chest(), feet + Vec3{0, u.height * .2f, 0} - yawDir(trip.heading) * (2.5f * size), v.wakeColor, .08f);
+  if (dt > 0 && v.wakeFx == "streak" && u.trip.speed > 30 && hash2f(int(time_ * 60), u.id) < .3f) fx_.beam("lightning", u.chest(), feet + Vec3{0, u.height * .2f, 0} - yawDir(trip.heading) * (2.5f * size), .08f, v.wakeColor, .08f);
 }
 
 }  // namespace neo

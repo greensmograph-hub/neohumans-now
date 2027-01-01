@@ -53,6 +53,25 @@ void fly(Pose& p, float speed01, float t, float seed) {
   p.r[FootL] = p.r[FootR] = rotX(.9f);
 }
 
+// Lying flat (rootTransform sees to that). The crawl, or, going fast or deep, like a dolphin.
+void swim(Pose& p, float phase, float effort, bool dolphin) {
+  const float a = phase * kPi * 1.3f;
+  p.r[Head] = rotX(-.7f);
+  p.r[FootL] = p.r[FootR] = rotX(.9f);
+  if (dolphin) {
+    const float s = std::sin(a * 1.2f), c = std::sin(a * 1.2f - .9f), e = .25f + .35f * effort;
+    p.r[Spine] = rotX(s * e * .6f); p.r[Pelvis] = rotX(-s * e * .4f);
+    p.r[ThighL] = p.r[ThighR] = rotX(-c * e); p.r[ShinL] = p.r[ShinR] = rotX(.25f + std::max(0.f, c) * e * 1.6f);
+    p.r[ArmL] = rotZ(.12f) * rotX(.15f); p.r[ArmR] = rotX(-2.95f); p.r[ForearmL] = rotX(-.1f);
+    return;
+  }
+  p.r[Spine] = rotY(std::sin(a) * .35f);
+  p.r[ArmL] = rotZ(.2f) * rotX(-a); p.r[ArmR] = rotZ(-.2f) * rotX(-a - kPi);
+  p.r[ForearmL] = rotX(-.35f); p.r[ForearmR] = rotX(-.35f);
+  const float k = std::sin(a * 3) * .32f;
+  p.r[ThighL] = rotX(k); p.r[ThighR] = rotX(-k); p.r[ShinL] = rotX(.2f); p.r[ShinR] = rotX(.2f);
+}
+
 void act(Pose& p, const Unit& u) {
   const float t = clamp01(u.actTime / std::max(u.actLength, .01f));
   // 0 wound up, 1 struck: the blow lands early and holds.
@@ -123,6 +142,7 @@ Pose targetPose(const Unit& u, float time) {
   Pose p;
   const float seed = float(u.id) * 1.7f, speed = length(xz(u.vel));
   const float natural = 7 * std::sqrt(u.scale.ratio);  // speed at which this size is flat out
+  if (u.def->aquatic) return p;   // one piece; the whole of it pitches and rolls
   if (u.down || (u.dazed > 0 && u.move == Move::Ground)) {
     p.r[ArmL] = rotZ(1.1f); p.r[ArmR] = rotZ(-.8f) * rotX(-.5f); p.r[ForearmR] = rotX(-.9f);
     p.r[ThighL] = rotZ(.25f); p.r[ThighR] = rotZ(-.2f) * rotX(-.4f); p.r[ShinR] = rotX(.8f);
@@ -136,8 +156,11 @@ Pose targetPose(const Unit& u, float time) {
       break;
     case Move::Air: fly(p, clamp01(speed / u.def->flySpeed), time, seed); break;
     case Move::Water:
-      run(p, u.stridePhase, .5f, false);
-      p.r[ArmL] = rotZ(1.2f + .3f * std::sin(time * 4 + seed)); p.r[ArmR] = rotZ(-1.2f + .3f * std::sin(time * 4 + seed));
+      if (speed > 1.2f) swim(p, u.stridePhase, clamp01(speed / std::max(u.def->swimSpeed, 1.f)), u.diving || speed > 9);
+      else {  // treading water
+        run(p, time * 1.1f + seed, .45f, false);
+        p.r[ArmL] = rotZ(1.2f + .3f * std::sin(time * 4 + seed)); p.r[ArmR] = rotZ(-1.2f + .3f * std::sin(time * 4 + seed));
+      }
       break;
     case Move::Thrown: {
       const float f = time * 13 + seed;
@@ -179,6 +202,7 @@ Mat4 rootTransform(const Unit& u, float alpha, float base) {
   float pivot = base * .55f;
   if (u.move == Move::Air) lean = rotZ(lerp(u.prevBank, u.bank, alpha)) * rotX(lerp(u.prevPitch, u.pitch, alpha));
   else if (u.move == Move::Travel) lean = leanTravel(u, alpha);
+  else if (u.move == Move::Water && (u.def->aquatic || !u.down)) { lean = rotZ(lerp(u.prevBank, u.bank, alpha)) * rotX(lerp(u.prevPitch, u.pitch, alpha)); if (u.def->hull) pivot = base * u.def->draught; else if (u.def->aquatic) pivot = base * .5f; }
   else if (u.move == Move::Dash && u.def->flies) lean = rotX(1.25f);
   else if (u.move == Move::Thrown && u.hardThrown) lean = rotX(-std::min(u.moveTime * 2.2f, 1.f) * 1.2f - u.moveTime * 7 / std::sqrt(u.scale.ratio));
   else if (u.move == Move::Leap && u.moving) lean = rotX(u.leapTime / u.leapLength * .4f);
@@ -186,7 +210,7 @@ Mat4 rootTransform(const Unit& u, float alpha, float base) {
   const Quat q = rotY(yaw) * lean;
   // Turn about the middle of the body, not the feet. A body lying down rests on its back.
   const Mat4 m = makeTransform(pos + Vec3{0, pivot * s, 0}, q, {s, s, s});
-  const bool lying = u.down && u.move != Move::Thrown;
+  const bool lying = u.down && !u.def->aquatic && u.move != Move::Thrown;
   return m * translation({0, lying ? -base * .5f : -pivot, 0});
 }
 

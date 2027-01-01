@@ -13,6 +13,7 @@ static const char* kUsage =
     "  --size WxH        window size (default 1280x720)\n"
     "  --team A,B,..     unit ids to play as, from assets/data/units.txt (F4 swaps teams in the game)\n"
     "  --tour N          no fight: the team crosses the city, and the camera follows hero N\n"
+    "  --harbor          fight in the bay instead of the city (F2 swaps in the game)\n"
     "  --demo            the battle plays itself\n"
     "  --perf            show timings\n"
     "For tests and screenshots, at a fixed 60 frames a second of game time:\n"
@@ -26,7 +27,7 @@ static const char* kUsage =
 int main(int argc, char** argv) {
   uint32_t seed = 7;
   int w = 1280, h = 720, frames = 0;
-  bool demo = false, perf = false, hud = true, undercut = false;
+  bool harbour = false, demo = false, perf = false, hud = true, undercut = false;
   float skip = 0, zoom = 0, fx = -1, fz = -1, yaw = 1e9f;
   int tour = -1;
   std::vector<std::string> team;
@@ -41,6 +42,7 @@ int main(int argc, char** argv) {
     else if (a == "--demo") demo = true;
     else if (a == "--tour") tour = std::atoi(next());
     else if (a == "--team") { std::string s = next(); for (size_t at = 0, c; at <= s.size(); at = c + 1) { c = std::min(s.find(',', at), s.size()); if (c > at) team.push_back(s.substr(at, c - at)); } }
+    else if (a == "--harbor") harbour = true;
     else if (a == "--perf") perf = true;
     else if (a == "--no-hud") hud = false;
     else if (a == "--undercut") undercut = true;
@@ -64,6 +66,7 @@ int main(int argc, char** argv) {
   if (!readFile(assets + "/data/units.txt", probe)) assets = NEO_SOURCE_ASSETS;
   Client client;
   if (!client.init(*renderer, assets, error)) { showError("Could not load the game files: " + error); return 1; }
+  client.harbour = harbour;
   const double t0 = timeSeconds();
   for (auto& id : team) if (!client.unitDefs().find(id)) { showError("There is no character called " + id); return 1; }
   if (tour >= 0) client.tour(seed, team.empty() ? movers() : team, tour); else client.newBattle(seed, team);

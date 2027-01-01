@@ -14,7 +14,7 @@
 namespace neo {
 
 struct Popup { Vec3 pos; std::string text; Color color; float size, age = 0, life = .8f; bool comic = false; float tilt = 0; Vec2 drift; };
-struct UnitView { Pose pose; bool fresh = true; Vec3 cape[6]; float shield = 0, alertAge = 9; std::string alertMark; float trail = 0; float shownHealth = 1;
+struct UnitView { Pose pose; bool fresh = true; Vec3 cape[6]; float alertAge = 9; std::string alertMark; float trail = 0; float shownHealth = 1;
   struct Crumb { Vec3 pos; float age; };
   std::vector<Crumb> wakeline; std::string wakeFx; Color wakeColor;   // travel_look.cpp: where it has just been
 };
@@ -42,6 +42,7 @@ class Client {
   Camera& camera() { return cam_; }
   bool showPerf = false, showHelp = true, showHud = true, paused = false;
   bool wantFullscreen = false;
+  bool harbour = false;      // which battle newBattle() sets up: the bank job, or the one in the bay
   float tickMs = 0, drawMs = 0, frameMs = 0;
   void focusOn(Vec3 p) { cam_.focus = wantFocus_ = p; }
   void setYaw(float y) { cam_.yaw = wantYaw_ = y; }
@@ -53,8 +54,11 @@ class Client {
  private:
   nh::combat::Database combatData_;
   std::vector<std::string> heroes_;
+  struct FieldFx { std::string id; Vec3 pos; int fx; bool seen; };
+  std::vector<FieldFx> fieldFx_;
   // client.cpp
   void step(float dt);
+  void drawConditions(float dt);   // fields on the ground and what hangs over the whole battlefield
   void takeFx();
   void drawWorld(float alpha, float dt);
   void drawUnit(const Unit& u, UnitView& v, float alpha, float dt);
@@ -67,6 +71,12 @@ class Client {
   bool tour_ = false;
   int follow_ = 0;
   void message(const std::string& s) { banner_ = s; bannerAge_ = 0; }
+
+  // sea.cpp
+  void syncWater();
+  void drawSea(float dt);
+  void drawDiverMark(const Unit& u, Vec3 at, Color c);
+  void drawSpine(const Unit& u, const Look& l, float alpha, float flash);
 
   // controls.cpp
   void keyDown(const InputEvent& e);

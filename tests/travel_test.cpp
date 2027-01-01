@@ -73,7 +73,8 @@ TEST(swingers_hang_from_real_things_and_keep_their_speed) {
       CHECK(length(r.u().pos + Vec3{0, 1.6f, 0} - t.anchor) < t.line + 2.5f);
     }
     if (on && !was) lines++;
-    if (!on && was && r.u().trip.phase == Trip::Airborne) { atRelease = length(r.u().vel); CHECK(atRelease > before * .7f); }
+    if (!on && was && r.u().trip.phase == Trip::Airborne && r.u().trip.kicks == 0) {   // a kick off a wall does cost speed
+       atRelease = length(r.u().vel); CHECK(atRelease > before * .7f); }
     was = on;
   }
   CHECK(lines >= 2 && held > 20 && atRelease > 10);
