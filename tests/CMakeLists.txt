@@ -1,5 +1,5 @@
-add_executable(neo_tests main.cpp core_test.cpp voxel_test.cpp nav_test.cpp world_test.cpp game_test.cpp travel_test.cpp water_test.cpp wilds_test.cpp layering_test.cpp effects_test.cpp creator_test.cpp)
-target_link_libraries(neo_tests PRIVATE neo_client neo_creator)
+add_executable(neo_tests main.cpp core_test.cpp voxel_test.cpp nav_test.cpp world_test.cpp game_test.cpp travel_test.cpp water_test.cpp wilds_test.cpp layering_test.cpp effects_test.cpp creator_test.cpp beast_test.cpp)
+target_link_libraries(neo_tests PRIVATE neo_client neo_creator neo_beast)
 target_compile_definitions(neo_tests PRIVATE NEO_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 if(MINGW)
   target_link_options(neo_tests PRIVATE -static)

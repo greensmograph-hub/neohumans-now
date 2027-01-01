@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 #include "gfx/body.h"
+#include "gfx/skin_pass.h"
 #include "platform/platform.h"
 #include "voxel/voxel_world.h"
 
@@ -82,6 +83,9 @@ class Renderer {
   virtual ModelId addModel(const Volume& v, float voxelSize, Vec3 origin) = 0;  // origin: voxel coordinates placed at the model's zero
   virtual void removeModel(ModelId id) = 0;
   virtual BodyId addBody(const BodyMesh& m) = 0;
+  virtual SkinId addSkin(const SkinMesh lod[2], int bones, float height) = 0;   // creatures
+  virtual void updateSkin(SkinId id, const SkinMesh lod[2], int bones, float height) = 0;
+  virtual void removeSkin(SkinId id) = 0;
   virtual void updateBody(BodyId id, const BodyMesh& m) = 0;   // a new shape for a body already added
 
   // Map.
@@ -99,6 +103,7 @@ class Renderer {
   virtual void sceneryChanged() = 0;                            // a fixed model came, went or moved
   virtual void model(const ModelInstance& m) = 0;
   virtual void body(const BodyInstance& b) = 0;
+  virtual void skin(const SkinInstance& s) = 0;
   virtual void solid(const Vertex3* v, int count) = 0;       // lit, two-sided triangles (capes)
   virtual void overlay(const Vertex3* v, int count) = 0;     // see-through triangles on the ground
   virtual void glow(const Vertex3* v, int count) = 0;        // additive triangles (beams, arcs)
