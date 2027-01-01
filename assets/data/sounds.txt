@@ -581,12 +581,107 @@ jitter = 0
 
 
 # ============================================================
-# Named sound events
+# Curated foley & impact samples (round-robin, auto-length)
+# ============================================================
+
+[layer blast_foley]
+samples = sounds/blast_1.wav, sounds/blast_2.wav, sounds/blast_3.wav
+gain = 0.78
+jitter = 0.06
+
+[layer lightning_foley]
+samples = sounds/lightning_1.wav, sounds/lightning_2.wav, sounds/lightning_3.wav
+gain = 0.76
+jitter = 0.07
+
+[layer energy_foley]
+samples = sounds/energy_1.wav, sounds/energy_2.wav, sounds/energy_3.wav
+gain = 0.72
+jitter = 0.07
+
+[layer beam_foley]
+samples = sounds/beam_1.wav, sounds/beam_2.wav
+gain = 0.76
+jitter = 0.04
+
+[layer gun_foley]
+samples = sounds/gun_1.wav, sounds/gun_2.wav, sounds/gun_3.wav
+gain = 0.74
+jitter = 0.06
+
+[layer hit_foley]
+samples = sounds/hit_1.wav, sounds/hit_2.wav, sounds/hit_3.wav
+gain = 0.74
+jitter = 0.08
+
+[layer thud_foley]
+samples = sounds/thud_1.wav, sounds/thud_2.wav, sounds/thud_3.wav
+gain = 0.78
+jitter = 0.07
+
+[layer slash_foley]
+samples = sounds/slash_1.wav, sounds/slash_2.wav
+gain = 0.72
+jitter = 0.08
+
+[layer whoosh_foley]
+samples = sounds/whoosh_1.wav, sounds/whoosh_2.wav
+gain = 0.68
+jitter = 0.08
+
+[layer wind_foley]
+samples = sounds/wind_1.wav
+gain = 0.66
+jitter = 0.06
+
+[layer step_foley]
+samples = sounds/step_1.wav, sounds/step_2.wav
+gain = 0.66
+jitter = 0.08
+
+[layer splash_foley]
+samples = sounds/splash_1.wav, sounds/splash_2.wav
+gain = 0.74
+jitter = 0.07
+
+[layer rubble_foley]
+samples = sounds/rubble_1.wav
+gain = 0.66
+jitter = 0.10
+
+[layer shatter_foley]
+samples = sounds/shatter_1.wav
+gain = 0.34
+jitter = 0.10
+
+[layer wood_foley]
+samples = sounds/wood_1.wav, sounds/wood_2.wav
+gain = 0.74
+jitter = 0.08
+
+[layer metal_foley]
+samples = sounds/metal_1.wav, sounds/metal_2.wav
+gain = 0.74
+jitter = 0.08
+
+[layer crash_foley]
+samples = sounds/crash_1.wav, sounds/crash_2.wav
+gain = 0.76
+jitter = 0.06
+
+[layer roar_foley]
+samples = sounds/roar_1.wav, sounds/roar_2.wav, sounds/roar_3.wav
+gain = 0.80
+jitter = 0.05
+
+
+# ============================================================
+# Named sound events (hybrid curated WAV + procedural synth)
 # ============================================================
 
 [sound fire]
-layers = boom_crack, boom_sub, boom_rumble, boom_debris
-gain = 0.95
+layers = blast_foley, boom_sub, boom_rumble, boom_debris
+gain = 0.92
 pitch = 0.88, 1.10
 radius = 85
 cooldown = 0.04
@@ -594,8 +689,8 @@ priority = 8
 max_voices = 5
 
 [sound rocket]
-layers = boom_crack, boom_sub, boom_rumble, metal_clang
-gain = 0.92
+layers = blast_foley, crash_foley, boom_sub, boom_rumble
+gain = 0.90
 pitch = 0.90, 1.08
 radius = 80
 cooldown = 0.04
@@ -603,7 +698,7 @@ priority = 8
 max_voices = 5
 
 [sound energy]
-layers = energy_zap, energy_sub, boom_crack
+layers = energy_foley, energy_sub
 gain = 0.82
 pitch = 0.92, 1.12
 radius = 70
@@ -612,8 +707,8 @@ priority = 7
 max_voices = 6
 
 [sound lightning]
-layers = bolt_snap, bolt_arc, thunder_tail
-gain = 0.88
+layers = lightning_foley, thunder_tail
+gain = 0.86
 pitch = 0.90, 1.14
 radius = 85
 cooldown = 0.035
@@ -621,8 +716,8 @@ priority = 8
 max_voices = 6
 
 [sound beam]
-layers = beam_core, beam_hiss, energy_sub
-gain = 0.90
+layers = beam_foley, beam_core, energy_sub
+gain = 0.88
 pitch = 0.94, 1.06
 radius = 90
 cooldown = 0.06
@@ -630,7 +725,7 @@ priority = 9
 max_voices = 3
 
 [sound wind]
-layers = wind_gust, thud_low
+layers = wind_foley, wind_gust, thud_low
 gain = 0.80
 pitch = 0.90, 1.12
 radius = 65
@@ -639,8 +734,8 @@ priority = 6
 max_voices = 4
 
 [sound muzzle_bullet]
-layers = gun_crack, gun_punch
-gain = 0.62
+layers = gun_foley, gun_punch
+gain = 0.64
 pitch = 0.93, 1.10
 radius = 55
 cooldown = 0.025
@@ -675,8 +770,8 @@ priority = 6
 max_voices = 6
 
 [sound impact]
-layers = hit_snap, hit_body
-gain = 0.72
+layers = hit_foley, hit_body
+gain = 0.74
 pitch = 0.88, 1.15
 radius = 50
 cooldown = 0.025
@@ -684,8 +779,8 @@ priority = 5
 max_voices = 6
 
 [sound thud]
-layers = thud_low, thud_gravel, hit_snap
-gain = 0.88
+layers = thud_foley, thud_low, thud_gravel
+gain = 0.86
 pitch = 0.86, 1.08
 radius = 70
 cooldown = 0.035
@@ -693,8 +788,8 @@ priority = 7
 max_voices = 5
 
 [sound slash]
-layers = slash_air
-gain = 0.60
+layers = slash_foley, slash_air
+gain = 0.64
 pitch = 0.90, 1.18
 radius = 45
 cooldown = 0.03
@@ -702,7 +797,7 @@ priority = 4
 max_voices = 5
 
 [sound whoosh]
-layers = whoosh_air
+layers = whoosh_foley, whoosh_air
 gain = 0.68
 pitch = 0.90, 1.14
 radius = 55
@@ -711,7 +806,7 @@ priority = 5
 max_voices = 4
 
 [sound launch]
-layers = whoosh_air, hit_body
+layers = whoosh_foley, hit_body
 gain = 0.76
 pitch = 0.88, 1.10
 radius = 60
@@ -720,8 +815,8 @@ priority = 6
 max_voices = 4
 
 [sound footfall]
-layers = step_thump, step_grit
-gain = 0.75
+layers = step_foley, step_thump, step_grit
+gain = 0.74
 pitch = 0.88, 1.08
 radius = 75
 cooldown = 0.05
@@ -729,7 +824,7 @@ priority = 4
 max_voices = 4
 
 [sound splash]
-layers = splash_burst, splash_plunge
+layers = splash_foley, splash_plunge
 gain = 0.74
 pitch = 0.90, 1.12
 radius = 60
@@ -738,7 +833,7 @@ priority = 5
 max_voices = 4
 
 [sound wall_break]
-layers = masonry_crunch, masonry_thud
+layers = rubble_foley, shatter_foley, masonry_thud
 gain = 0.78
 pitch = 0.85, 1.15
 radius = 70
@@ -747,8 +842,8 @@ priority = 6
 max_voices = 4
 
 [sound collapse]
-layers = collapse_groan, collapse_roar, collapse_rubble
-gain = 0.95
+layers = rubble_foley, collapse_groan, collapse_roar, collapse_rubble
+gain = 0.92
 pitch = 0.88, 1.06
 radius = 105
 cooldown = 0.12
@@ -756,8 +851,8 @@ priority = 9
 max_voices = 3
 
 [sound prop_wood]
-layers = wood_snap, masonry_thud
-gain = 0.66
+layers = wood_foley, masonry_thud
+gain = 0.70
 pitch = 0.88, 1.16
 radius = 55
 cooldown = 0.04
@@ -765,8 +860,8 @@ priority = 4
 max_voices = 4
 
 [sound prop_metal]
-layers = metal_clang, hit_snap
-gain = 0.72
+layers = metal_foley, metal_clang
+gain = 0.74
 pitch = 0.86, 1.14
 radius = 60
 cooldown = 0.04
@@ -774,8 +869,8 @@ priority = 5
 max_voices = 4
 
 [sound prop_car_boom]
-layers = boom_crack, boom_sub, boom_rumble, metal_clang
-gain = 0.90
+layers = crash_foley, blast_foley, boom_sub
+gain = 0.88
 pitch = 0.90, 1.08
 radius = 85
 cooldown = 0.06
@@ -810,8 +905,8 @@ priority = 3
 max_voices = 5
 
 [sound roar]
-layers = kaiju_bellow, kaiju_sub, kaiju_rasp
-gain = 1.0
+layers = roar_foley, kaiju_sub, kaiju_bellow
+gain = 0.96
 pitch = 0.92, 1.05
 radius = 140
 cooldown = 0.25

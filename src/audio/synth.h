@@ -25,6 +25,7 @@ enum class Wave : uint8_t {
 enum class FilterType : uint8_t { None, LowPass, HighPass, BandPass };
 
 struct SoundLayer {
+  static constexpr int kMaxSamples = 8;
   Wave wave = Wave::Sine;
   float freq = 220.f;
   float freqEnd = 220.f;
@@ -43,6 +44,9 @@ struct SoundLayer {
   float drive = 1.f;
   float jitter = 0.05f;
   int sampleIndex = -1;
+  int sampleIndices[kMaxSamples]{-1, -1, -1, -1, -1, -1, -1, -1};
+  int sampleCount = 0;
+  bool autoLength = false;  // for Wave::Sample: play full buffer length unless decay was set
 };
 
 struct SoundDef {

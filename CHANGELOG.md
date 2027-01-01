@@ -5,6 +5,10 @@ All notable changes to **Neohumans** are documented in this file.
 ## [Unreleased] — `merge/integration`
 
 ### Added
+- **Hybrid WAV + Procedural SFX Bank (`assets/sounds/`, `src/audio`)**:
+  - Added multi-sample round-robin (`samples = ...`) and automatic full-length WAV playback (`autoLength`) to `src/audio/synth.*` and `src/audio/audio.cpp`.
+  - Curated, trimmed, normalized, and converted 40 mono 16-bit 44.1 kHz `.wav` foley/impact clips (~2.98 MB total) into `assets/sounds/` (blasts, lightning, energy/beams, isolated rifle/9mm shots, punches/thuds/slashes/whooshes/footfalls, water splashes, rock/glass rubble, wood/metal/car crashes, and beast roars) and blended them with procedural sub-bass/rumble/tail synth layers in `assets/data/sounds.txt`.
+  - Added raw external pack directories to `.gitignore` so only curated `assets/sounds/*.wav` files are tracked in git.
 - **3D City Props, Utility Hazards & Costume Assets (merged from `codex/work` up to `33b8740`)**:
   - Added 16 destructible city props & utility hazards (`src/client/street_props.*`, `src/world/world.*`, `src/world/city.cpp`, `docs/CITY_PROPS.md`): freight crate, pallet stack, cable reel, forklift, gas rack (4 m blast), site generator (3 m blast), work barrier, work light, flux cell (5 m chain-reaction blast), control desk, relay mast, call box, lunch cart, flower tub, plaza fountain, and news box—with full carrying/throwing metadata and tailored destruction debris & spatial SFX (energy/spark blasts for flux cells & generators, fire blasts for gas racks, stone + water splash for fountains, wood/metal/stone debris).
   - Added expanded hero costume parts, back slot, animated cape customization, procedural fabric patterns & badges (`src/client/parts.*`, `src/client/figure.cpp`, `src/gfx/shaders.h`, `assets/data/creator.txt`), Skyline, Crossroads, and Mantles outfit collections, and design documentation (`docs/CROSSROADS.md`, `docs/MANTLES.md`, `docs/FACTIONS.md`, `docs/ARCHIVE_REVIEW.md`).

@@ -84,24 +84,35 @@ bool AudioEngine::load(const std::vector<DataBlock>& data, const std::string& as
     l.drive = b.num("drive", 1.f);
     l.jitter = b.num("jitter", 0.05f);
 
-    const std::string samplePath = b.str("sample");
-    if (!samplePath.empty()) {
-      l.wave = Wave::Sample;
+    auto loadSampleFile = [&](const std::string& samplePath) -> int {
       auto it = sampleCache.find(samplePath);
-      if (it == sampleCache.end()) {
-        SoundBuffer buf;
-        std::string err;
-        const std::string full = assetDir.empty() ? samplePath : (assetDir + "/" + samplePath);
-        if (loadWav(full, buf, err)) {
-          const int idx = int(samples_.size());
-          samples_.push_back(std::move(buf));
-          sampleCache[samplePath] = idx;
-          l.sampleIndex = idx;
-        } else {
-          errors.push_back(b.where + ": " + err);
+      if (it != sampleCache.end()) return it->second;
+      SoundBuffer buf;
+      std::string err;
+      const std::string full = assetDir.empty() ? samplePath : (assetDir + "/" + samplePath);
+      if (loadWav(full, buf, err)) {
+        const int idx = int(samples_.size());
+        samples_.push_back(std::move(buf));
+        sampleCache[samplePath] = idx;
+        return idx;
+      }
+      errors.push_back(b.where + ": " + err);
+      return -1;
+    };
+
+    std::vector<std::string> sampleList = b.list("samples");
+    const std::string singleSample = b.str("sample");
+    if (!singleSample.empty()) sampleList.insert(sampleList.begin(), singleSample);
+    if (!sampleList.empty()) {
+      l.wave = Wave::Sample;
+      l.autoLength = !b.find("decay") && !b.find("hold");
+      for (const auto& sp : sampleList) {
+        if (l.sampleCount >= SoundLayer::kMaxSamples) break;
+        const int idx = loadSampleFile(sp);
+        if (idx >= 0) {
+          l.sampleIndices[l.sampleCount++] = idx;
+          if (l.sampleIndex < 0) l.sampleIndex = idx;
         }
-      } else {
-        l.sampleIndex = it->second;
       }
     }
     layers[b.id] = l;
@@ -345,10 +356,14 @@ void AudioEngine::spawnSound(const PlayCmd& cmd, int sampleRate) {
     }
     if (slot < 0) continue;
 
-    const SoundBuffer* buf = (layer.sampleIndex >= 0 && layer.sampleIndex < int(samples_.size()))
-                                 ? &samples_[size_t(layer.sampleIndex)]
-                                 : nullptr;
     seed = seed * 1664525u + 1013904223u;
+    int pickIdx = layer.sampleIndex;
+    if (layer.sampleCount > 1) {
+      pickIdx = layer.sampleIndices[seed % uint32_t(layer.sampleCount)];
+    }
+    const SoundBuffer* buf = (pickIdx >= 0 && pickIdx < int(samples_.size()))
+                                 ? &samples_[size_t(pickIdx)]
+                                 : nullptr;
     voices_[slot].start(layer, buf, cmd.defIndex, def.priority, cmd.spatial, sampleRate, seed);
   }
 }

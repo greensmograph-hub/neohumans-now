@@ -75,15 +75,20 @@ bool SynthVoice::render(float* out, float* revOut, int frames, int sampleRate) {
   if (!active) return false;
   const double dt = 1.0 / double(sampleRate);
   const float attack = std::max(layer.attack, 0.0005f);
-  const float hold = std::max(layer.hold, 0.f);
-  const float decay = std::max(layer.decay, 0.002f);
-  const double startDelay = double(layer.delay) + double(propDelay);
-  const double itdTail = double(std::max(itdL, itdR)) * dt;
-  const double totalDur = startDelay + double(attack + hold + decay) + itdTail;
+  float hold = std::max(layer.hold, 0.f);
+  float decay = std::max(layer.decay, 0.002f);
 
   const double sampleRateRatio = (layer.wave == Wave::Sample && sample && sample->sampleRate > 0)
                                      ? (double(sample->sampleRate) / double(sampleRate)) * double(pitch)
                                      : 0.0;
+  if (layer.wave == Wave::Sample && layer.autoLength && sample && sample->frames() > 0 && sampleRateRatio > 1e-6) {
+    const float naturalDur = float(double(sample->frames()) / (double(sample->sampleRate) * double(pitch)));
+    decay = std::min(0.025f, naturalDur * 0.2f);
+    hold = std::max(0.f, naturalDur - attack - decay);
+  }
+  const double startDelay = double(layer.delay) + double(propDelay);
+  const double itdTail = double(std::max(itdL, itdR)) * dt;
+  const double totalDur = startDelay + double(attack + hold + decay) + itdTail;
 
   for (int i = 0; i < frames; i++) {
     const double t = time;
