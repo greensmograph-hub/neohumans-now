@@ -28,7 +28,7 @@ struct Buffer {
     // Orphan, then fill: the driver hands back fresh memory instead of waiting for the GPU.
     if (bytes > cap) cap = bytes + bytes / 2;
     gl::BufferData(target, gl::sizei(cap), nullptr, gl::STREAM_DRAW);
-    if (bytes) gl::BufferSubData(target, 0, gl::sizei(bytes), data);
+    if (bytes && data) gl::BufferSubData(target, 0, gl::sizei(bytes), data);   // no data: only make room
   }
 };
 

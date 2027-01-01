@@ -2,7 +2,7 @@
 
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 
-## 0.2.2 (not handed out yet)
+## 0.2.2 (2027-01-01)
 
 - More natural humanoid animations modeled on the Universal Animation Library: staggered idle, stealth crouch, boxer
   guard, hip roll and foot push-off while running, full-body punch/throw/swing follow-through, gun recoil, two-stage
@@ -12,6 +12,8 @@ The newest version comes first. The game and the Windows download take their num
 - Custom test battle mode on the Heroes screen: generate any map type (City, Bay, Forest, Desert, Peaks, Coast) with a
   chosen or random seed and pick your own enemy spawns (or an empty sandbox) instead of the default staged missions
   (from Antigravity)
+- The Speed test always runs its own three fights, even when a custom test battle is set up (from Claude)
+- Fixed a crash at start-up on Macs, which strict graphics drivers elsewhere could hit too (from Claude)
 
 ## 0.2.1 (2027-01-01)
 
