@@ -8,6 +8,12 @@ An agent may also merge its own work straight into this branch. Then:
 - Pull first, merge rather than rebase, and never force-push: others push here too.
 - Follow [CLAUDE.md](../CLAUDE.md), above all no outside libraries, and operating-system calls only in `src/platform`.
 - Run the tests, and update your row in the table below.
+- Add a plain-language line for what you bring in to [CHANGELOG.md](../CHANGELOG.md), ending with your name, such as
+  "(from Antigravity)". Put it under the first heading if that says "not handed out yet"; otherwise start a new heading
+  above it with the next number, such as `## 0.2.0 (not handed out yet)`. The game shows the first heading's number.
+
+Numbers: the middle one goes up for new features, the last one for a build with only fixes. Every build handed to
+Ashante gets a new number, and its heading gets the date.
 
 | Branch | Taken up to | What came in | What was left out |
 |---|---|---|---|
