@@ -34,7 +34,7 @@ Key mapKey(unsigned short c) {
       {32, Key::U}, {9, Key::V}, {13, Key::W}, {7, Key::X}, {16, Key::Y}, {6, Key::Z}, {29, Key::Num0}, {18, Key::Num1}, {19, Key::Num2},
       {20, Key::Num3}, {21, Key::Num4}, {23, Key::Num5}, {22, Key::Num6}, {26, Key::Num7}, {28, Key::Num8}, {25, Key::Num9}, {49, Key::Space},
       {48, Key::Tab}, {36, Key::Enter}, {76, Key::Enter}, {53, Key::Escape}, {123, Key::Left}, {124, Key::Right}, {126, Key::Up}, {125, Key::Down},
-      {33, Key::LBracket}, {30, Key::RBracket}, {27, Key::Minus}, {24, Key::Equals}, {43, Key::Comma}, {47, Key::Period}, {122, Key::F1},
+      {33, Key::LBracket}, {30, Key::RBracket}, {27, Key::Minus}, {24, Key::Equals}, {43, Key::Comma}, {47, Key::Period}, {51, Key::Backspace}, {39, Key::Quote}, {122, Key::F1},
       {120, Key::F2}, {99, Key::F3}, {118, Key::F4}, {96, Key::F5}, {97, Key::F6}, {98, Key::F7}, {100, Key::F8}, {101, Key::F9}, {109, Key::F10},
       {103, Key::F11}, {111, Key::F12}};
   for (auto& e : t) if (e.c == c) return e.k;

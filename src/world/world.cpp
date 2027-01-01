@@ -19,12 +19,28 @@ static const PropDef kProps[int(PropType::Count)] = {
     {"mailbox",  .35f, 1.2f,  70,   20,  false, true,  0, 0, {.6f, 1.25f, .6f}, "steel", true},
     {"barrel",   .4f,  1.f,   90,   12,  false, true,  3.6f, 75, {.75f, 1.f, .75f}, "fuel", false},
     {"rock",     1.1f, 1.3f,  2500, 200, true,  true,  0, 0, {2.4f, 1.6f, 2.1f}, "rock", false},
+    {"boulder",  1.9f, 3.1f,  20000, 700, true, true,  0, 0, {4.4f, 3.1f, 3.8f}, "rock", false},
+    {"birch",    .35f, 8.f,   600,  45,  true,  true,  0, 0, {4.f, 8.4f, 4.f}, "timber", true},
+    {"snow_pine", .45f, 9.f,  1200, 60,  true,  true,  0, 0, {4.2f, 9.2f, 4.2f}, "timber", true},
+    {"dead_tree", .35f, 6.f,  400,  30,  true,  true,  0, 0, {3.4f, 6.f, 3.4f}, "timber", true},
+    {"cactus",   .4f,  4.f,   700,  25,  true,  true,  0, 0, {2.2f, 4.f, .8f}, "timber", true},
+    {"log",      .6f,  .8f,   600,  60,  false, true,  0, 0, {.8f, .8f, 4.6f}, "timber", false},
+    {"reeds",    .5f,  1.3f,  10,   4,   false, false, 0, 0, {1.4f, 1.3f, 1.4f}, "timber", true},
+    {"scrub",    .5f,  .7f,   15,   6,   false, false, 0, 0, {1.3f, .7f, 1.3f}, "timber", true},
     {"trash can", .35f, 1.f,  25,   10,  false, true,  0, 0, {.65f, 1.f, .65f}, "steel", false},
 };
 const PropDef& propDef(PropType t) { return kProps[int(t)]; }
 
-void World::generate(uint32_t s) {
+static const char* const kBiomes[int(Biome::Count)] = {"city", "forest", "desert", "mountains", "coast"};
+const char* biomeName(Biome b) { return kBiomes[int(b)]; }
+bool biomeFromName(const std::string& name, Biome& out) {
+  for (int i = 0; i < int(Biome::Count); i++) if (name == kBiomes[i]) { out = Biome(i); return true; }
+  return false;
+}
+
+void World::generate(uint32_t s, MapSpec spec) {
   seed = s;
+  map = spec;
   blastCount_ = 0;
   buildings.clear(); props.clear(); spawns.clear(); checkQueue_.clear();
   height_.assign(size_t(kTerrainN) * size_t(kTerrainN), 0);
@@ -34,8 +50,8 @@ void World::generate(uint32_t s) {
   nav.init(int(kWorldSize / kNavCell), int(kWorldSize / kNavCell));
   navWater.init(nav.width(), nav.height());
   water.init(int(kWorldSize / kWaterCell), kWaterLevel);
-  generateTerrain(*this);
-  generateCity(*this);
+  if (map.biome == Biome::City) { generateTerrain(*this); generateCity(*this); }
+  else generateWilds(*this);
   for (auto& b : buildings) {
     b.support = measureSupport(voxels, b.lo, b.hi);
     b.voxels = 0;
@@ -53,6 +69,11 @@ float World::groundHeight(float x, float z) const {
   float tx = x - float(ix), tz = z - float(iz);
   const float* p = &height_[size_t(ix) + size_t(kTerrainN) * size_t(iz)];
   return lerp(lerp(p[0], p[1], tx), lerp(p[kTerrainN], p[kTerrainN + 1], tx), tz);
+}
+float World::broadHeight(float x, float z) const {
+  float sum = 0;
+  for (int k = -2; k <= 2; k++) for (int i = -2; i <= 2; i++) sum += std::max(groundHeight(x + float(i) * 4, z + float(k) * 4), kWaterLevel);
+  return sum / 25;
 }
 Vec3 World::groundNormal(float x, float z) const {
   return normalize(Vec3{groundHeight(x - .5f, z) - groundHeight(x + .5f, z), 1, groundHeight(x, z - .5f) - groundHeight(x, z + .5f)});

@@ -1,6 +1,7 @@
 // Picking up, swinging, throwing and hiding behind things.
 #include <cstdlib>
-#include "battle.h"
+#include "game_fixture.h"
+#include "world/terrain.h"
 
 static const bool kVerbose = std::getenv("NEO_VERBOSE") != nullptr;
 static const Vec3 kOpen{Layout::streetX[1], 0, 138};   // the middle of a street

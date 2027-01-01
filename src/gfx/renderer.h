@@ -38,6 +38,7 @@ struct Costume {
   float sleeves = 1;     // share of the arm covered; the rest is skin
   float gloveStart = .6f, bootStart = .62f;
   bool trunks = false;
+  Vec4 extra[8];         // the finer detail, packed by CostumeDetail::pack in costume.h
 };
 
 struct BodyInstance {
@@ -81,6 +82,7 @@ class Renderer {
   virtual ModelId addModel(const Volume& v, float voxelSize, Vec3 origin) = 0;  // origin: voxel coordinates placed at the model's zero
   virtual void removeModel(ModelId id) = 0;
   virtual BodyId addBody(const BodyMesh& m) = 0;
+  virtual void updateBody(BodyId id, const BodyMesh& m) = 0;   // a new shape for a body already added
 
   // Map.
   virtual void setTerrain(const std::vector<float>& heights, int n, float step, const std::vector<uint8_t>& ground, int groundN, float waterLevel) = 0;

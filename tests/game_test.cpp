@@ -1,5 +1,6 @@
+#include "game_fixture.h"
 #include <cstdlib>
-#include "battle.h"
+#include "world/terrain.h"
 
 TEST(scale_follows_from_height) {
   const ScaleRules person = scaleFor(1.8f), mecha = scaleFor(7), kaiju = scaleFor(24);

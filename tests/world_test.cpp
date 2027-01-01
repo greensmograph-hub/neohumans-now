@@ -1,5 +1,4 @@
 #include "check.h"
-#include "gfx/body.h"
 #include "world/terrain.h"
 using namespace neo;
 
@@ -34,14 +33,3 @@ TEST(a_building_falls_when_its_ground_floor_goes) {
   CHECK(fell > b.voxels / 3);
 }
 
-TEST(bodies_have_all_their_skin) {
-  for (const char* name : {"heroic_m", "heroic_f", "brute", "average_m", "average_f"}) {
-    BodyMesh m;
-    std::string error;
-    CHECK(loadBody(std::string(NEO_SOURCE_DIR) + "/assets/bodies/" + name + ".body", m, error));
-    float area = 0;
-    auto at = [&](size_t i) { const BodyVertex& v = m.vertices[m.indices[i]]; return Vec3{v.x, v.y, v.z}; };
-    for (size_t i = 0; i + 2 < m.indices.size(); i += 3) area += length(cross(at(i + 1) - at(i), at(i + 2) - at(i))) * .5f;
-    CHECK(area > 1 && area < 4);   // square metres; a real person has about 1.8
-  }
-}

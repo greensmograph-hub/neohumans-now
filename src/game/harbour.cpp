@@ -4,13 +4,13 @@
 
 namespace neo {
 
-void Game::startHarbour() {
+void Game::startHarbour(const std::vector<std::string>& heroes) {
   harbour_ = true;
   const Vec3 west{160, 0, riverCentre(160, world.seed)};
   spawn("low_tide", Team::Heroes, west + Vec3{2, 0, 2}, kPi / 2);
   spawn("harbor_patrol", Team::Heroes, west + Vec3{0, 0, -3}, kPi / 2);
-  spawn("skylance", Team::Heroes, {166, 0, 168}, kPi / 2);
-  spawn("quickstep", Team::Heroes, {170, 0, 168}, kPi / 2);
+  const std::vector<std::string> usual{"skylance", "quickstep"}, &team = heroes.empty() ? usual : heroes;
+  for (size_t i = 0; i < team.size(); i++) spawn(team[i], Team::Heroes, {166 + float(i % 2) * 4, 0, 168 + float(i / 2) * 3}, kPi / 2);
 
   const Vec3 bay{kBayX, 0, kBayZ};
   for (int i = 0; i < 3; i++) {

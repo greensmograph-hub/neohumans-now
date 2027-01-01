@@ -15,7 +15,7 @@ constexpr int kTargetLines = 360;     // height of the small buffer we aim for
 constexpr int kMargin = 2;            // spare small pixels round the edge for sub-pixel scrolling
 constexpr int kShadowSize[2] = {2048, 1024};  // scenery, things that move
 constexpr int kMaxLights = 12, kMaxReveals = 8;
-constexpr int kUnitTexels = 60;       // kStride in the body shader
+constexpr int kUnitTexels = 68;       // kStride in the body shader
 constexpr float kNear = 1, kFar = 260, kEyeDist = 130;
 
 struct Buffer {
@@ -42,7 +42,7 @@ struct FrameBlock {  // matches uniform block Frame
 struct VoxelMesh { uint vao = 0, vbo = 0; int quads = 0; std::array<int, 7> starts{}; };
 struct Model { VoxelMesh mesh[2];  // full and half detail
   float radius = 1; Vec3 centre; float voxel = .25f; Vec3 origin; bool used = true; };
-struct Body { uint vao = 0; int indices = 0; float height = 1.8f; };
+struct Body { uint vao = 0, buf[2] = {}; int indices = 0; };
 struct GpuInstance { float rows[12]; Color a, b; float param[4]; };
 struct UiVertex { float x, y, u, v; Color c; };
 
@@ -147,11 +147,17 @@ class GlRenderer final : public Renderer {
   }
   BodyId addBody(const BodyMesh& m) override {
     Body b;
-    uint buf[2];
     gl::GenVertexArrays(1, &b.vao);
-    gl::GenBuffers(2, buf);
+    gl::GenBuffers(2, b.buf);
+    bodies_.push_back(b);
+    bodyDraws_.emplace_back();
+    updateBody(BodyId(bodies_.size() - 1), m);
+    return BodyId(bodies_.size() - 1);
+  }
+  void updateBody(BodyId id, const BodyMesh& m) override {
+    Body& b = bodies_[size_t(id)];
     gl::BindVertexArray(b.vao);
-    gl::BindBuffer(gl::ARRAY_BUFFER, buf[0]);
+    gl::BindBuffer(gl::ARRAY_BUFFER, b.buf[0]);
     gl::BufferData(gl::ARRAY_BUFFER, gl::sizei(m.vertices.size() * sizeof(BodyVertex)), m.vertices.data(), gl::STATIC_DRAW);
     attrib(0, 3, gl::FLOAT, false, sizeof(BodyVertex), 0);
     attrib(1, 4, gl::BYTE, true, sizeof(BodyVertex), 12);
@@ -159,14 +165,11 @@ class GlRenderer final : public Renderer {
     gl::VertexAttribIPointer(2, 4, gl::UNSIGNED_BYTE, sizeof(BodyVertex), offset(16));
     gl::EnableVertexAttribArray(3);
     gl::VertexAttribIPointer(3, 1, gl::UNSIGNED_BYTE, sizeof(BodyVertex), offset(15));
-    gl::BindBuffer(gl::ELEMENT_ARRAY_BUFFER, buf[1]);
+    attrib(4, 2, gl::SHORT, true, sizeof(BodyVertex), 20);
+    gl::BindBuffer(gl::ELEMENT_ARRAY_BUFFER, b.buf[1]);
     gl::BufferData(gl::ELEMENT_ARRAY_BUFFER, gl::sizei(m.indices.size() * 2), m.indices.data(), gl::STATIC_DRAW);
     gl::BindVertexArray(0);
     b.indices = int(m.indices.size());
-    b.height = m.height;
-    bodies_.push_back(b);
-    bodyDraws_.emplace_back();
-    return BodyId(bodies_.size() - 1);
   }
 
   // ---- map ----
@@ -193,9 +196,12 @@ class GlRenderer final : public Renderer {
     groundN_ = groundN;
     for (auto& lod : chunks_) { for (auto& m : lod) dropMesh(m); lod.clear(); }
     shadowStale_ = true; shadowCachedHalf_ = 0;
+    patchSpan_.assign(size_t((n - 1) / kPatch) * size_t((n - 1) / kPatch), {});
+    measurePatches(h, 0, n - 1);
   }
   void updateHeights(const std::vector<float>& h, int z0, int z1) override {
     shadowStale_ = true;
+    measurePatches(h, z0, z1);
     const size_t first = size_t(z0) * size_t(terrainN_), count = size_t(z1 - z0 + 1) * size_t(terrainN_);
     gl::BindBuffer(gl::ARRAY_BUFFER, terrainVbo_);
     gl::BufferSubData(gl::ARRAY_BUFFER, gl::sizei(first * 4), gl::sizei(count * 4), &h[first]);
@@ -337,6 +343,7 @@ class GlRenderer final : public Renderer {
     *t++ = {c.sleeves, c.gloveStart, c.bootStart, b.flash};
     *t++ = col(b.glow, float(b.glow.a) / 255.f);
     *t++ = col(b.silhouette, float(b.silhouette.a) / 255.f);
+    for (const Vec4& e : c.extra) *t++ = e;
   }
   void solid(const Vertex3* v, int n) override { solid_.insert(solid_.end(), v, v + n); }
   void overlay(const Vertex3* v, int n) override { overlay_.insert(overlay_.end(), v, v + n); }
@@ -628,6 +635,15 @@ class GlRenderer final : public Renderer {
     bind(4, gl::TEXTURE_BUFFER, unitTex_);
     gl::TexBuffer(gl::TEXTURE_BUFFER, gl::RGBA32F, unitBuf_.id);
   }
+  // Lowest and highest point of each terrain patch, to tell what is in view.
+  void measurePatches(const std::vector<float>& h, int z0, int z1) {
+    const int across = (terrainN_ - 1) / kPatch;
+    for (int pz = std::max(z0 - 1, 0) / kPatch; pz <= std::min(z1 / kPatch, across - 1); pz++) for (int px = 0; px < across; px++) {
+      Vec2 s{1e9f, -1e9f};
+      for (int z = pz * kPatch; z <= (pz + 1) * kPatch; z++) for (int x = px * kPatch; x <= (px + 1) * kPatch; x++) { const float v = h[size_t(x) + size_t(z) * size_t(terrainN_)]; s = {std::min(s.x, v), std::max(s.y, v)}; }
+      patchSpan_[size_t(px + pz * across)] = s;
+    }
+  }
   void grid(uint p) { gl::Uniform4f(loc(p, "uGrid"), float(terrainN_), terrainStep_, 0, 0); }
 
   void ground(bool shadow) {
@@ -638,11 +654,13 @@ class GlRenderer final : public Renderer {
     gl::BindVertexArray(terrainVao_);
     const float size = kPatch * terrainStep_;
     const int full = kPatch * kPatch * 6, n = lod_ ? full / 4 : full;
-    // Only the hills throw shadows; the city is flat.
+    // Only the hills throw shadows; flat ground has nothing to throw them onto.
     for (int z = 0; z + kPatch < terrainN_; z += kPatch)
       for (int x = 0; x + kPatch < terrainN_; x += kPatch) {
-        const Vec3 c{(float(x) + kPatch * .5f) * terrainStep_, waterLevel_ + 2, (float(z) + kPatch * .5f) * terrainStep_};
-        if (shadow ? c.z < 168 || !inShadow(c, size) : !inView(c, size)) continue;
+        const Vec2 span = patchSpan_[size_t(x / kPatch) + size_t(z / kPatch) * size_t((terrainN_ - 1) / kPatch)];
+        const float tall = (span.y - span.x) * .5f, r = std::sqrt(size * size * .5f + tall * tall);
+        const Vec3 c{(float(x) + kPatch * .5f) * terrainStep_, span.x + tall, (float(z) + kPatch * .5f) * terrainStep_};
+        if (shadow ? tall < .3f || !inShadow(c, r) : !inView(c, r)) continue;
         gl::DrawElementsBaseVertex(gl::TRIANGLES, n, gl::UNSIGNED_INT, offset(lod_ ? size_t(full) * 4 : 0), x + z * terrainN_);
         count(n / 3);
       }
@@ -710,7 +728,6 @@ class GlRenderer final : public Renderer {
       const int n = int(bodyDraws_[i].size()) / kUnitTexels;
       if (!n) continue;
       gl::Uniform1i(loc(p, "uFirst"), bodyFirst_[i]);
-      if (p == pBody_) gl::Uniform1f(loc(p, "uHeightScale"), 1 / bodies_[i].height);
       gl::BindVertexArray(bodies_[i].vao);
       gl::DrawElementsInstanced(gl::TRIANGLES, bodies_[i].indices, gl::UNSIGNED_SHORT, nullptr, n);
       count(bodies_[i].indices / 3 * n);
@@ -767,6 +784,7 @@ class GlRenderer final : public Renderer {
   Buffer flatVbo_, partVbo_, uiVbo_, instVbo_, unitBuf_;
   WaterPass water_;
   int terrainN_ = 0, groundN_ = 0;
+  std::vector<Vec2> patchSpan_;
   float terrainStep_ = .5f, waterLevel_ = 0;
   std::vector<VoxelMesh> chunks_[2];  // full and half detail
   std::vector<uint8_t> queued_;

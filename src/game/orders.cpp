@@ -25,7 +25,7 @@ void Game::startAct(Unit& u, Act a, float len, Vec3 at) { u.act = a; u.actTime =
 
 // Begins a power if it is ready and in range. The effect follows after its wind-up.
 bool Game::tryPower(Unit& u, const PowerDef& p, Vec3 at, UnitId target) {
-  if (u.pending || u.dazed > 0 || u.move == Move::Thrown || u.move == Move::Leap || u.move == Move::Dash || !rules->canUse(u.combat, p)) return false;
+  if (u.pending || u.dazed > 0 || u.move == Move::Thrown || u.move == Move::Leap || u.move == Move::Dash || (u.move == Move::Travel && u.trip.phase == Trip::Gone) || !rules->canUse(u.combat, p)) return false;
   const Unit* aimed = unit(target);
   if (aimed && !rules->locked(u.combat, p, aimed->combat)) return false;
   const int rounds = rules->spend(u.combat, p);
@@ -51,38 +51,6 @@ bool Game::tryPower(Unit& u, const PowerDef& p, Vec3 at, UnitId target) {
   return true;
 }
 
-bool Game::travel(Unit& u, Vec3 to) {
-  if (u.pending || u.dazed > 0 || (u.move != Move::Ground && u.move != Move::Air && u.move != Move::Water) || u.def->aquatic) return false;
-  const float d = distXZ(u.pos, to);
-  const float hop = u.def->travel == Travel::Leap ? 26.f : 20.f;
-  if (d < 2) return false;
-  Vec3 at = d > hop ? lerp(u.pos, to, hop / d) : to;
-  switch (u.def->travel) {
-    case Travel::Leap:
-      at.y = std::max(world.groundHeight(at.x, at.z), world.voxels.topBelow(at.x, u.pos.y + 14, at.z));
-      if (world.waterDepth(at.x, at.z) > 1 && at.y < world.waterSurface(at.x, at.z)) return false;
-      u.leapFrom = u.pos; u.leapTo = at; u.leapTime = 0; u.leapLength = .28f + distXZ(u.pos, at) * .02f;
-      u.moving = nullptr;
-      setMove(u, Move::Leap);
-      emit({Fx::Dashed, u.pos, {}, 1.5f, rgb(0xb0a890), {}, u.id});
-      return true;
-    case Travel::Dash: {
-      if (u.move == Move::Water && !u.def->waterRun) return false;
-      // Stop short of walls. If one is right in front, walk round it instead.
-      const Vec3 way = normalize(Vec3{at.x - u.pos.x, 0, at.z - u.pos.z});
-      const RayHit wall = world.voxels.raycast(u.pos + Vec3{0, u.height * .5f, 0}, way, distXZ(u.pos, at) + 1);
-      if (wall.hit) { if (wall.dist < 3.5f) return false; at = u.pos + way * (wall.dist - 1); }
-      at = world.nav.nearestWalkable(at, .3f);
-      if (distXZ(u.pos, at) < 2) return false;
-      u.leapTo = at; u.moving = nullptr; u.dashHit.clear();
-      setMove(u, Move::Dash);
-      emit({Fx::Dashed, u.pos, {}, 1, rgb(0xfff0c0), {}, u.id});
-      return true;
-    }
-    default: return false;
-  }
-}
-
 // Chase and hit. Returns false when the target is gone.
 bool Game::engage(Unit& u, UnitId id) {
   Unit* t = unit(id);
@@ -105,9 +73,9 @@ bool Game::engage(Unit& u, UnitId id) {
     tryPower(u, *p, t->chest(), id);
   } else if (!u.held) {
     // Close the last stretch in a burst.
-    if (p->shape == PowerShape::Strike && u.def->hero && d > 7 && d < 18 && u.def->travel != Travel::Run && u.move == Move::Ground && u.sinceHit > .2f && world.lineOfSight(u.chest(), t->chest())) {
+    if (p->shape == PowerShape::Strike && u.def->hero && d > 7 && d < 18 && !u.def->travel.empty() && u.def->travel[0].burst && u.move == Move::Ground && u.sinceHit > .2f && world.lineOfSight(u.chest(), t->chest())) {
       Vec3 stop = t->pos - normalize(Vec3{flat.x, 0, flat.z}) * (r * .8f);
-      if (travel(u, stop)) return true;
+      if (startTrip(u, stop, .5f, true)) return true;
     }
     steerTo(u, t->pos, sight ? r * .85f : 1);
   } else moveGround(u, {});
@@ -163,10 +131,9 @@ void Game::runOrders(Unit& u) {
     }
     case Order::Grab: if (grabOrder(u, o)) finishOrder(u); break;
     case Order::Throw: if (throwOrder(u, o)) finishOrder(u); break;
-    case Order::TravelTo:
-      if (u.def->travel == Travel::Run || u.def->travel == Travel::Fly) { if (steerTo(u, o.pos, .35f)) finishOrder(u); }
-      else if (distXZ(u.pos, o.pos) < 2.5f) o.type = Order::Move;
-      else if ((u.move == Move::Ground || u.move == Move::Water) && !travel(u, o.pos)) { if (steerTo(u, o.pos, .35f)) finishOrder(u); }
+    case Order::TravelTo:   // in style even when it is near
+      if ((u.move == Move::Ground || u.move == Move::Water) && distXZ(u.pos, o.pos) > 4 && startTrip(u, o.pos, .6f, true)) break;
+      if (steerTo(u, o.pos, .6f)) finishOrder(u);
       break;
   }
 }

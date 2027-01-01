@@ -7,7 +7,7 @@ bool Client::init(Renderer& r, const std::string& assets, std::string& error) {
   r_ = &r;
   std::vector<std::string> errors;
   powerData_ = loadData(assets + "/data/powers.txt", errors);
-  defs_ = loadDefs(loadData(assets + "/data/units.txt", errors), errors);
+  defs_ = loadDefs(assets + "/data", errors);
   fx_.load(Effects::read(assets + "/data", errors), errors);
   std::string probe;
   const std::string rules = readFile(assets + "/combat/00_rules.def", probe) ? assets + "/combat" : assets + "/../combat/data";
@@ -30,8 +30,9 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   popups_.clear();
   fx_.clear();
   fieldFx_.clear();
-  game_ = std::make_unique<Game>(defs_, makeRules(combatData_, powerData_, seed, errors), seed);
-  if (harbour) game_->startHarbour(); else game_->startMission(heroes_);
+  game_ = std::make_unique<Game>(defs_, makeRules(combatData_, powerData_, seed, errors), seed, harbour ? MapSpec{} : map);
+  tour_ = false;
+  if (harbour) game_->startHarbour(heroes_); else if (map.biome != Biome::City) game_->startWilds(heroes_); else game_->startMission(heroes_);
   World& w = game_->world;
   r_->setTerrain(w.heights(), kTerrainN, kTerrainStep, w.groundTypes(), kGroundN, kWaterLevel);
   r_->syncVoxels(w.voxels, 1 << 30);
@@ -39,7 +40,8 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   for (auto& g : groups_) g.clear();
   for (auto& u : game_->units) if (u.team == Team::Heroes) { selected_.push_back(u.id); groups_[selected_.size()] = {u.id}; }
   active_ = 0;
-  focusOn(game_->units[0].pos + Vec3{0, 0, -6});
+  const Vec3 first = game_->units[0].pos;
+  focusOn({first.x, focusHeight(first.x, first.z), first.z + (map.biome == Biome::City || harbour ? -6.f : 6.f)});
   accumulator_ = 0;
   miniAge_ = 99;
   paused = false;
@@ -68,7 +70,7 @@ void Client::step(float dt) {
   if (hitStop_ > 0) { hitStop_ -= dt; scale = .12f; }
   accumulator_ += dt * scale;
   int n = 0;
-  while (accumulator_ >= kTick && n < 4) { if (demo_) demoThink(); game_->tick(); accumulator_ -= kTick; n++; }
+  while (accumulator_ >= kTick && n < 4) { if (tour_) tourThink(); else if (demo_) demoThink(); game_->tick(); accumulator_ -= kTick; n++; }
   if (n == 4) accumulator_ = 0;  // too slow to keep up: run slower rather than spiral
   selected_.erase(std::remove_if(selected_.begin(), selected_.end(), [&](UnitId id) { const Unit* u = game_->unit(id); return !u || u->down; }), selected_.end());
   if (active_ >= int(selected_.size())) active_ = 0;
@@ -112,7 +114,7 @@ void Client::undercutTallest() {
 
 void Client::skip(float seconds) {
   for (float t = 0; t < seconds; t += kTick) {
-    if (demo_) demoThink();
+    if (tour_) tourThink(); else if (demo_) demoThink();
     game_->tick();
     for (auto& f : game_->takeFx()) if (f.type == Fx::Message) message(f.text);
   }
@@ -163,6 +165,7 @@ void Client::takeFx() {
         if (f.unit >= 0 && !f.text.empty() && f.text != "wind") fx_.power(f.text, Moment::Wave, f.pos, std::min(f.size, 30.f), {}, f.color);
         else fx_.ring(f.pos + Vec3{0, .15f, 0}, f.size, f.color, .5f);
         break;
+      case Fx::Show: fx_.play(f.text, f.pos, f.size, {0, 1, 0}, f.color); break;
       case Fx::Footfall: fx_.play("footfall", f.pos, f.size * .5f); shake_ = std::max(shake_, std::min(.04f * f.size, .55f) * near); break;
       case Fx::Splash: fx_.play("sea_splash", f.pos, f.size * 1.3f); if (f.size > 5) shake_ = std::max(shake_, .3f * near); break;
       case Fx::Spray: fx_.play("bow_spray", f.pos, f.size, normalize(f.to) + Vec3{0, .8f, 0}); break;
@@ -192,14 +195,13 @@ void Client::takeFx() {
         break;
       case Fx::PropGone: {
         const PropType t = PropType(f.unit);
-        const bool green = t == PropType::Tree || t == PropType::Pine || t == PropType::Palm || t == PropType::Bush;
+        const std::string made = propDef(t).material;
+        const bool green = t == PropType::Tree || t == PropType::Pine || t == PropType::Palm || t == PropType::Bush || made == "timber", rock = t == PropType::Rock || made == "rock";
         std::vector<RemovedVoxel> bits;
         const int n = green ? 26 : propDef(t).mass > 500 ? 34 : 12;
-        for (int i = 0; i < n; i++) { const float a = hash2f(i, int(f.pos.x * 8)) * kTau, h = hash2f(i, int(f.pos.z * 8), 3); bits.push_back({f.pos + Vec3{std::cos(a) * .8f, .3f + h * f.size, std::sin(a) * .8f}, uint8_t(green ? (h > .35f ? (i % 2 ? mat::Leaf : mat::LeafDark) : mat::Trunk) : i % 3 ? mat::MetalDark : mat::Steel)}); }
+        for (int i = 0; i < n; i++) { const float a = hash2f(i, int(f.pos.x * 8)) * kTau, h = hash2f(i, int(f.pos.z * 8), 3); bits.push_back({f.pos + Vec3{std::cos(a) * .8f, .3f + h * f.size, std::sin(a) * .8f}, uint8_t(green ? (h > .35f ? (i % 2 ? mat::Leaf : mat::LeafDark) : mat::Trunk) : rock ? (f.color.r > f.color.b + 60 ? mat::Sandstone : mat::Stone) : i % 3 ? mat::MetalDark : mat::Steel)}); }
         fx_.debris(bits, f.pos, f.to * .3f);
-        const bool rock = std::string(propDef(t).material) == "rock";
-        if (rock) for (auto& b : bits) b.mat = mat::Rubble;
-        const char* broke = green ? "break_tree" : t == PropType::Hydrant ? "break_hydrant" : t == PropType::Lamp ? "break_power" : t == PropType::Bench ? "break_wood" : t == PropType::Rock ? "crater" : propDef(t).mass > 500 ? "break_car" : "break_metal";
+        const char* broke = green ? "break_tree" : t == PropType::Hydrant ? "break_hydrant" : t == PropType::Lamp ? "break_power" : t == PropType::Bench ? "break_wood" : rock ? "crater" : propDef(t).mass > 500 ? "break_car" : "break_metal";
         fx_.play(broke, f.pos + Vec3{0, green ? f.size * .5f : .8f, 0}, green ? std::min(f.size * .4f, 3.f) : t == PropType::Hydrant ? 1.f : 2.2f);
         break;
       }
@@ -216,7 +218,7 @@ void Client::groundRing(Vec3 c, float radius, float width, Color col) {
   const World& w = game_->world;
   const int n = std::clamp(int(radius * 8), 18, 56);
   std::vector<Vertex3> v;
-  auto at = [&](float a, float q) { Vec3 p = c + yawDir(a) * q; p.y = std::max({w.groundHeight(p.x, p.z), w.waterSurface(p.x, p.z), c.y}) + .08f; return p; };
+  auto at = [&](float a, float q) { Vec3 p = c + yawDir(a) * q; p.y = std::max(w.openHeight(p.x, p.z), c.y) + .08f; return p; };
   for (int i = 0; i < n; i++) {
     const float a = kTau * float(i) / float(n), b = kTau * float(i + 1) / float(n);
     Vec3 p0 = at(a, radius - width), p1 = at(b, radius - width), q0 = at(a, radius), q1 = at(b, radius);
@@ -232,8 +234,8 @@ void Client::drawGroundMarks(float alpha) {
     const Unit* u = g.unit(id);
     if (!u) continue;
     Vec3 p = lerp(u->prevPos, u->pos, alpha);
-    if (u->move == Move::Air || u->move == Move::Leap) {  // show the spot below a flyer
-      const float floor = std::max(w.floorHeight(p.x, p.y, p.z), w.waterSurface(p.x, p.z));
+    if (u->move == Move::Air || u->move == Move::Leap || u->move == Move::Travel) {  // show the spot below a flyer
+      const float floor = std::max(w.floorHeight(p.x, p.y, p.z), w.openHeight(p.x, p.z));
       std::vector<Vertex3> stalk;
       const Color c = withAlpha(rgb(0xffe080), .35f);
       const Vec3 s = cam_.right * .05f, a{p.x, floor, p.z};
@@ -255,7 +257,7 @@ void Client::drawGroundMarks(float alpha) {
       std::vector<Vertex3> v;
       for (int i = 0; i < n; i++) {
         Vec3 a = lerp(from, to, float(i) / float(n)), b = lerp(from, to, (float(i) + .5f) / float(n));
-        a.y = w.waterSurface(a.x, a.z) + .1f; b.y = w.waterSurface(b.x, b.z) + .1f;
+        a.y = w.openHeight(a.x, a.z) + .1f; b.y = w.openHeight(b.x, b.z) + .1f;
         v.insert(v.end(), {{a - s, c}, {a + s, c}, {b + s, c}, {a - s, c}, {b + s, c}, {b - s, c}});
       }
       r_->overlay(v.data(), int(v.size()));
@@ -288,41 +290,13 @@ void Client::drawGroundMarks(float alpha) {
   }
 }
 
-void Client::drawCape(const Unit& u, UnitView& v, const Look& l, const Mat4* bones, float dt) {
-  const float s = u.height / 1.8f, seg = .24f * s;
-  const Vec3 j = l.rig->joints[Chest];
-  const Vec3 root = transform(bones[Chest], j + Vec3{0, l.rig->baseHeight * .115f, -.11f});
-  const Vec3 side = normalize(transform(bones[Chest], j + Vec3{1, 0, 0}) - transform(bones[Chest], j));
-  const Vec3 behind = yawDir(u.yaw) * -1.f;
-  if (v.fresh) for (int i = 0; i < 6; i++) v.cape[i] = root + Vec3{0, -seg * float(i), 0} + behind * .1f;
-  v.cape[0] = root;
-  const float speed = length(u.vel);
-  for (int i = 1; i < 6; i++) {
-    const float flap = std::sin(time_ * (5 + speed * .5f) - float(i) * 1.1f + float(u.id)) * (.3f + speed * .06f);
-    v.cape[i] += (Vec3{0, -7, 0} + behind * 1.3f + side * (flap * .5f) + Vec3{0, flap * std::min(speed * .1f, 1.f), 0}) * std::min(dt * (1.2f + float(i) * .2f), .1f);
-    Vec3 d = v.cape[i] - v.cape[i - 1];
-    v.cape[i] = v.cape[i - 1] + normalize(d) * seg;
-    // Keep it behind the legs.
-    const float front = dot(v.cape[i] - u.pos, behind);
-    if (front < .16f * s && u.move != Move::Thrown && u.move != Move::Air) v.cape[i] += behind * (.16f * s - front);
-  }
-  Vertex3 t[5 * 6];
-  int n = 0;
-  for (int i = 0; i < 5; i++) {
-    const float w0 = (.19f + .045f * float(i)) * s, w1 = (.19f + .045f * float(i + 1)) * s;
-    const Color c = i == 4 ? mix(l.capeColor, rgb(0), .25f) : l.capeColor;
-    const Vec3 a = v.cape[i] - side * w0, b = v.cape[i] + side * w0, c2 = v.cape[i + 1] + side * w1, d = v.cape[i + 1] - side * w1;
-    for (Vec3 p : {a, b, c2, a, c2, d}) t[n++] = {p, c};
-  }
-  r_->solid(t, n);
-}
-
 void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
   const Look& l = looks_.forUnit(*r_, *u.def);
   const Rig& g = *l.rig;
   const Object* inHand = game_->held(u);
   const Pose want = targetPose(u, game_->time, inHand);
   if (v.fresh) v.pose = want; else blendPose(v.pose, want, dt, u.scale.ratio);
+  if (travelHidden(u)) { v.fresh = true; return; }
   const Mat4 root = rootTransform(u, alpha, g.baseHeight);
   Mat4 bones[kBones];
   poseToMatrices(v.pose, g.joints, g.body >= 0 ? g.align : nullptr, root, bones);
@@ -338,41 +312,25 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
   // Small bodies flash hard. A big one is hit so often that it would stay white.
   const float flash = u.hitFlash * .7f / std::sqrt(std::max(std::max(u.height, u.def->length * .3f) / 1.8f, 1.f));
 
-  if (g.body >= 0) {
-    BodyInstance b;
-    b.body = g.body; b.bones = bones; b.costume = &l.costume; b.glow = glow; b.flash = flash; b.silhouette = sil;
-    r_->body(b);
-  }
-  auto part = [&](const RigPart& p) {
-    ModelInstance m;
-    m.model = p.model;
-    const Quat a = g.body >= 0 ? g.align[p.bone] : Quat{};
-    // Bone matrices act on rest-pose points; parts are modelled in the neutral pose, so undo the alignment.
-    m.xform = bones[p.bone] * makeTransform(g.joints[p.bone], Quat{-a.x, -a.y, -a.z, a.w}) * translation(p.at);
-    m.tintA = l.partA; m.tintB = l.partB;
-    m.flash = flash;
-    m.emissive = float(glow.a) / 255.f * .35f;
-    r_->model(m);
-  };
-  for (auto& p : g.parts) part(p);
-  for (auto& p : l.extras) if (!inHand || p.bone != HandR) part(p);   // hands full
+  FigureLight light;
+  light.glow = glow; light.flash = flash; light.silhouette = sil;
+  light.wingBeat = u.move == Move::Air ? .5f + length(u.vel) * .03f : 0;
+  light.tailSwing = u.act == Act::Slam ? std::sin(u.actTime * 9) * .3f : 0;
+  light.handsFull = inHand != nullptr;
+  drawFigure(*r_, l, bones, light, time_, float(u.id));
   if (inHand) drawObject(*inHand, heldTransform(u, *inHand, transform(bones[HandL], g.joints[HandL]), transform(bones[HandR], g.joints[HandR]), u.prevYaw + wrapAngle(u.yaw - u.prevYaw) * alpha));
-  if (!g.tail.empty()) {
-    Mat4 at = bones[Pelvis] * makeTransform(g.joints[Pelvis] + Vec3{0, -.6f, -2.2f}, rotX(-.35f));
-    for (size_t i = 0; i < g.tail.size(); i++) {
-      const float sway = std::sin(time_ * 1.5f - float(i) * .7f) * .22f + (u.act == Act::Slam ? std::sin(u.actTime * 9) * .3f : 0);
-      at = at * makeTransform({0, 0, i ? -g.tailStep : 0}, rotY(sway) * rotX(i < 3 ? -.10f : .16f));
-      ModelInstance m;
-      m.model = g.tail[i]; m.xform = at; m.tintA = l.partA; m.tintB = l.partB; m.flash = flash;
-      r_->model(m);
-    }
+  if (l.cape) {
+    CapeMotion m;
+    m.vel = u.vel; m.behind = yawDir(u.yaw) * -1.f; m.feet = u.pos; m.scale = u.height / 1.8f; m.time = time_; m.dt = dt; m.seed = float(u.id);
+    m.loose = u.move == Move::Thrown || u.move == Move::Air; m.fresh = v.fresh;
+    drawCape(*r_, l, bones, v.cape, m);
   }
   if (!u.spine.empty()) drawSpine(u, l, alpha, flash);
-  if (l.cape) drawCape(u, v, l, bones, dt);
+  drawTravel(u, v, l, bones, alpha, dt);
   v.fresh = false;
   // Streaks behind anything moving at superhero speed.
   const float speed = length(u.vel);
-  if (dt > 0 && speed > 17 && !u.down && (v.trail -= dt) <= 0) {
+  if (dt > 0 && speed > 17 && !u.down && !(u.move == Move::Travel && !v.wakeFx.empty()) && (v.trail -= dt) <= 0) {
     v.trail = .02f;
     const bool energy = u.def->flies || u.move == Move::Dash;
     fx_.trail(u.chest() - u.vel * .02f, energy ? .34f : .28f, energy ? l.costume.accent : rgb(0xb0a898), !energy);
@@ -397,6 +355,9 @@ void Client::drawConditions(float dt) {
   if (dt > 0) for (auto& s : game_->rules->scenes()) fx_.sustain("scene_" + s, cam_.focus, 22, dt);
 }
 
+// Stone is mottled with a darker shade of itself; on everything else the second colour is plain trim.
+static Color propTrim(PropType t, Color tint) { return t == PropType::Rock || t == PropType::Boulder ? mix(tint, rgb(0x1c1814), .24f) : rgb(0xd0ccc0); }
+
 void Client::drawObject(const Object& o, const Mat4& at) {
   ModelInstance m;
   if (o.chunk) {
@@ -408,9 +369,12 @@ void Client::drawObject(const Object& o, const Mat4& at) {
     m.model = looks_.prop(o.type);
     m.xform = at * makeTransform({}, {}, {o.scale, o.scale, o.scale});
   }
-  m.tintA = o.tint; m.tintB = rgb(0xd0ccc0);
+  m.tintA = o.tint; m.tintB = propTrim(o.type, o.tint);
   r_->model(m);
 }
+
+// The camera rides over the land in the country. The city is level, so there it keeps still.
+float Client::focusHeight(float x, float z) const { const World& w = game_->world; return w.map.biome == Biome::City ? kCityLevel : w.broadHeight(x, z); }
 
 void Client::drawWorld(float alpha, float dt) {
   World& w = game_->world;
@@ -423,7 +387,9 @@ void Client::drawWorld(float alpha, float dt) {
   // Camera.
   const float k = 1 - std::exp(-dt * 16), real = dt > 0 ? k : .25f;
   zoom_ = lerp(zoom_, wantZoom_, real);
-  cam_.focus = lerp(cam_.focus, wantFocus_, real);
+  const Unit* star = tour_ ? game_->unit(follow_) : nullptr;
+  if (star) wantFocus_ = lerp(star->prevPos, star->pos, alpha) + Vec3{0, star->height * .5f, 0};
+  cam_.focus = lerp(cam_.focus, wantFocus_, star ? std::min(real * 2.5f, 1.f) : real);
   cam_.yaw += wrapAngle(wantYaw_ - cam_.yaw) * real;
   cam_.pixelsPerMetre = zoom_;
   cam_.pitch = lerp(1.12f, .76f, smoothstep(2.5f, 7, zoom_));   // more like a map when far out
@@ -445,9 +411,9 @@ void Client::drawWorld(float alpha, float dt) {
     m.model = looks_.prop(p.type);
     Quat q = rotY(p.yaw);
     if (p.lean != 0) q = q * rotX(p.lean);
-    else if (p.type == PropType::Tree || p.type == PropType::Palm) q = rotX(.012f * std::sin(time_ * 1.3f + p.pos.x)) * q;
+    else if (p.type == PropType::Tree || p.type == PropType::Palm || p.type == PropType::Birch) q = rotX(.012f * std::sin(time_ * 1.3f + p.pos.x)) * q;
     m.xform = makeTransform(p.pos + Vec3{0, p.lean != 0 ? std::min(d.box.x * .3f, .8f) * p.scale : 0, 0}, q, {p.scale, p.scale, p.scale});
-    m.tintA = p.tint; m.tintB = rgb(0xd0ccc0);
+    m.tintA = p.tint; m.tintB = propTrim(p.type, p.tint);
     m.fixed = true;
     r_->model(m);
   }
@@ -466,7 +432,7 @@ void Client::drawWorld(float alpha, float dt) {
       m.model = looks_.prop(b.propType);
       const PropDef& d = propDef(b.propType);
       m.xform = makeTransform(p, axisAngle({.8f, .5f, .2f}, game_->time * b.spin)) * translation({0, -d.height * .4f, 0});
-      m.tintA = b.tint; m.tintB = rgb(0xd0ccc0);
+      m.tintA = b.tint; m.tintB = propTrim(b.propType, b.tint);
       r_->model(m);
       if (dt > 0) fx_.trail(p, .5f, rgb(0xa09888), true);
       continue;
@@ -507,6 +473,28 @@ void Client::drawWorld(float alpha, float dt) {
   pings_.erase(std::remove_if(pings_.begin(), pings_.end(), [](const Ping& p) { return p.age > .45f; }), pings_.end());
   if (flash_.w > .004f) { r_->setFlash({uint8_t(flash_.x * 255), uint8_t(flash_.y * 255), uint8_t(flash_.z * 255), uint8_t(flash_.w * 255)}); flash_.w *= .78f; }
   r_->end();
+}
+
+void Client::tour(uint32_t seed, const std::vector<std::string>& heroes, int follow) {
+  newBattle(seed, heroes);
+  for (auto& u : game_->units) if (u.team != Team::Heroes && u.team != Team::Civilians) u.active = false;
+  game_->objective.clear();   // nothing to win
+  banner_.clear();
+  tour_ = true;
+  follow_ = follow;
+  if (const Unit* u = game_->unit(follow_)) selected_ = {u->id};
+}
+
+void Client::tourThink() {
+  Game& g = *game_;
+  static constexpr float stops[][2] = {{190, 64}, {124, 16}, {72, 64}, {124, 112}, {210, 158}, {72, 160}};
+  for (auto& u : g.units) {
+    if (u.team != Team::Heroes || u.down || !u.orders.empty()) continue;
+    Command c;
+    c.units = {u.id};
+    c.order.type = Order::TravelTo;
+    for (auto& s : stops) { c.order.pos = {s[0] + float(u.id) * 2, kCityLevel, s[1]}; g.command(c); c.queue = true; }
+  }
 }
 
 // Plays the battle by itself, for screenshots and watching, and keeps the camera on the action.

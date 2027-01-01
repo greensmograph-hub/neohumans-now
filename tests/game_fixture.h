@@ -1,14 +1,13 @@
-// A battle with no window, for tests.
+// Starts battles without a window, for tests.
 #pragma once
 #include "check.h"
 #include "combat/data.h"
 #include "game/game.h"
-#include "world/terrain.h"
 using namespace neo;
 
 inline const std::string kData = std::string(NEO_SOURCE_DIR) + "/assets/data/";
 inline const Defs& defs() {
-  static Defs d = [] { std::vector<std::string> e; Defs r = loadDefs(loadData(kData + "units.txt", e), e); CHECK(e.empty()); return r; }();
+  static Defs d = [] { std::vector<std::string> e; Defs r = loadDefs(kData, e); CHECK(e.empty()); return r; }();
   return d;
 }
 inline std::unique_ptr<Game> newGame(uint32_t seed = 7) {

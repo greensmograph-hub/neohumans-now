@@ -25,6 +25,8 @@ void Game::launch(Unit& u, Vec3 v) {
 bool Game::steerTo(Unit& u, Vec3 goal, float closeEnough) {
   if (u.move == Move::Water && u.def->aquatic) return steerWater(u, goal, closeEnough);
   const float d = distXZ(u.pos, goal);
+  if (u.move == Move::Travel) { u.trip.wanted = true; u.trip.goal = goal; u.trip.closeEnough = closeEnough; return false; }
+  if (startTrip(u, goal, closeEnough, false)) return false;
   if (u.move == Move::Air || u.def->flies) {
     if ((u.move == Move::Ground || u.move == Move::Water) && d > closeEnough + 3) { setMove(u, Move::Air); u.vel.y = 9; emit({Fx::Dashed, u.pos, {}, 1, rgb(0xd8d0c0), {}, u.id}); }
     if (u.move == Move::Air) { u.pathGoal = goal; return d < closeEnough + 1.5f; }
@@ -85,7 +87,8 @@ void Game::moveUnit(Unit& u) {
       }
       if (u.def->waterRun && surface > floor && length(u.vel) > 9) floor = surface;
       if (u.pos.y - floor > u.scale.stepUp + .15f) { Vec3 v = u.vel; launch(u, v); u.hardThrown = false; break; }
-      if (!u.down && u.def->swims && surface - floor > u.height * .6f) { setMove(u, Move::Water); break; }
+      if (!u.down && u.def->swims && surface - floor > u.height * .6f && world.waterDepth(u.pos.x, u.pos.z) > .02f) {   // depth as well: on dry land the surface is a coarser copy of the ground
+        setMove(u, Move::Water); break; }
       u.pos.y = approach(u.pos.y, floor, 7 * u.scale.ratio * kTick);
       if (u.down) { u.vel = {}; break; }
       if (u.dazed > 0) { u.dazed -= kTick; u.vel = {}; if (u.dazed <= 0) startAct(u, Act::GetUp, .28f, u.pos); break; }
@@ -97,6 +100,7 @@ void Game::moveUnit(Unit& u) {
     case Move::Thrown: moveThrown(u); break;
     case Move::Leap: moveLeap(u); break;
     case Move::Dash: moveDash(u); break;
+    case Move::Travel: moveTravel(u); break;
   }
   u.pos.x = std::clamp(u.pos.x, 2.f, kWorldSize - 2);
   u.pos.z = std::clamp(u.pos.z, 2.f, kWorldSize - 2);
@@ -124,7 +128,12 @@ void Game::moveGround(Unit& u, Vec3 wish) {
       u.stuck += kTick;
     }
   }
-  const float moved = distXZ(u.pos, next);
+  takeStride(u, distXZ(u.pos, next));
+  u.pos.x = next.x;
+  u.pos.z = next.z;
+}
+
+void Game::takeStride(Unit& u, float moved) {
   const int before = int(u.stridePhase * 2);
   u.stridePhase += moved / u.scale.stride;
   if (u.scale.shake > 0 && int(u.stridePhase * 2) != before) {
@@ -137,8 +146,6 @@ void Game::moveGround(Unit& u, Vec3 wish) {
         launch(o, away * (4 + u.scale.ratio * 1.5f) + Vec3{0, 6, 0});
       }
   }
-  u.pos.x = next.x;
-  u.pos.z = next.z;
 }
 
 // Shoulder first through a wall.
@@ -274,7 +281,7 @@ void Game::moveThrown(Unit& u) {
     }
     const float floor = world.floorHeight(next.x, std::max(next.y, u.pos.y), next.z, .3f), surface = world.waterSurface(next.x, next.z);
     if (next.y <= floor && u.vel.y <= 0) {
-      if (surface - floor > u.height * .6f && next.y < surface && u.def->swims) { u.pos = next; u.vel = u.vel * .5f; u.hardThrown = false; setMove(u, Move::Water); return; }
+      if (surface - floor > u.height * .6f && next.y < surface && u.def->swims && world.waterDepth(next.x, next.z) > .02f) { u.pos = next; u.vel = u.vel * .5f; u.hardThrown = false; setMove(u, Move::Water); return; }
       next.y = floor;
       const float fall = -u.vel.y;
       u.pos = next;
@@ -288,7 +295,7 @@ void Game::moveThrown(Unit& u) {
       }
       continue;
     }
-    if (surface > floor + u.height * .6f && next.y < surface - u.height * .5f) {
+    if (surface > floor + u.height * .6f && next.y < surface - u.height * .5f && world.waterDepth(next.x, next.z) > .02f) {
       if (u.def->swims) { u.pos = next; u.vel = u.vel * .5f; u.hardThrown = false; setMove(u, Move::Water); return; }
       u.vel = u.vel * (1 - 1.5f * h);   // sinks like a stone
     }
@@ -391,7 +398,7 @@ void Game::separate() {
             if (std::fabs(a.pos.y - b.pos.y) > std::max(a.height, b.height) * .6f) continue;
             Vec3 d{b.pos.x - a.pos.x, 0, b.pos.z - a.pos.z};
             const float l = length(d);
-            if (l >= r) continue;
+            if (l >= r || a.move == Move::Travel || b.move == Move::Travel) continue;
             d = l > .01f ? d * (1 / l) : yawDir(float(i));
             const float push = (r - l) * .5f, wa = b.scale.mass / (a.scale.mass + b.scale.mass);
             auto nudge = [&](Unit& u, Vec3 v) {

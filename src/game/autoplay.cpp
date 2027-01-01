@@ -16,8 +16,7 @@ bool autoplay(Game& g, float& next) {
     c.units = {u.id};
     c.order.target = best->id;
     c.order.pos = best->pos;
-    c.order.type = bd > 30 && u.def->travel != Travel::Run && u.def->travel != Travel::Fly ? Order::TravelTo : Order::Attack;
-    if (c.order.type == Order::TravelTo) c.order.target = -1;
+    c.order.type = Order::Attack;
     // Strong ones use what the street offers.
     const int lift = g.held(u) || g.time < u.nextGrab || bd < 9 ? -1 : g.nearestLiftable(u, 3.5f + u.radius(), .5f);
     if (!u.orders.empty() && u.orders.front().type == Order::Grab) continue;

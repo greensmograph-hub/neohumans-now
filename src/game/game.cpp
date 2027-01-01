@@ -2,8 +2,8 @@
 
 namespace neo {
 
-Game::Game(const Defs& d, std::unique_ptr<CombatRules> r, uint32_t seed) : defs(d), rules(std::move(r)), rng(seed) {
-  world.generate(seed);
+Game::Game(const Defs& d, std::unique_ptr<CombatRules> r, uint32_t seed, MapSpec map) : defs(d), rules(std::move(r)), rng(seed) {
+  world.generate(seed, map);
   units.reserve(512);  // references to units stay valid while others spawn
 }
 
@@ -48,7 +48,7 @@ void Game::tellRules() {
     // Afloat, the whole depth counts. On foot it is how far the water reaches up the body, so a bridge keeps you dry.
     const float water = world.waterDepth(u.pos.x, u.pos.z);
     const float depth = u.move == Move::Water || water <= 0 ? water : std::clamp(world.waterSurface(u.pos.x, u.pos.z) - u.pos.y, 0.f, water);
-    rules->place(u.combat, u.pos, u.yaw, u.move == Move::Air || (u.def->flies && u.move == Move::Dash), underWater(u), depth);
+    rules->place(u.combat, u.pos, u.yaw, u.move == Move::Air || (u.def->flies && u.move == Move::Dash) || (u.move == Move::Travel && u.def->travel[size_t(u.trip.style)].motion == Motion::Jet), underWater(u), depth);
   }
   rules->tick();
   for (auto& u : units) {
@@ -106,6 +106,7 @@ void Game::tick() {
     u.moveTime += kTick;
     u.hitFlash = std::max(0.f, u.hitFlash - kTick * 6);
     u.sinceHit += kTick;
+    u.travelRest = std::max(0.f, u.travelRest - kTick);
     if (u.act != Act::None && (u.actTime += kTick) > u.actLength) u.act = Act::None;
     if (!u.down) { perceive(u); think(u); }
     if (u.pending && !u.down && (u.pendingIn -= kTick) <= 0) releasePower(u);

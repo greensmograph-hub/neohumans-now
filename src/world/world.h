@@ -18,9 +18,11 @@ constexpr int kGroundN = 2048;          // ground-type texels per side, 0.125 m 
 constexpr float kWaterLevel = 6.6f;
 constexpr float kCityLevel = 8.f;
 
-enum class Ground : uint8_t { Grass, DryGrass, Dirt, Sand, Rock, Asphalt, Sidewalk, LineWhite, LineYellow, Plaza, Concrete, Scorch, Count };
+enum class Ground : uint8_t { Grass, DryGrass, Dirt, Sand, Rock, Asphalt, Sidewalk, LineWhite, LineYellow, Plaza, Concrete, Scorch,
+  Lush, Needles, Snow, Dune, RedRock, Scree, Count };   // the second row is the wilderness
 
-enum class PropType : uint8_t { Sedan, Van, Pickup, Tree, Pine, Palm, Bush, Lamp, Hydrant, Bench, Dumpster, Mailbox, Barrel, Rock, TrashCan, Count };
+enum class PropType : uint8_t { Sedan, Van, Pickup, Tree, Pine, Palm, Bush, Lamp, Hydrant, Bench, Dumpster, Mailbox, Barrel, Rock,
+  Boulder, Birch, SnowPine, DeadTree, Cactus, Log, Reeds, Scrub, TrashCan, Count };
 
 struct PropDef {
   const char* name;
@@ -28,9 +30,9 @@ struct PropDef {
   bool blocks;         // stops people walking through
   bool throwable;      // strong characters can pick it up
   float blastRadius, blastForce;  // explodes when destroyed, if radius > 0
-  Vec3 box;            // width, height, length in metres, as modelled
-  const char* material;  // in combat/data/materials.def: how it hits and breaks as a weapon
-  bool rooted;         // has to be torn out of the ground first
+  Vec3 box{};                     // width, height, length as modelled
+  const char* material = "";      // what it is made of: an id in combat/data/materials.def
+  bool rooted = false;            // has to be torn out of the ground
 };
 const PropDef& propDef(PropType t);
 
@@ -53,6 +55,15 @@ struct Building {
   bool checkQueued = false;
 };
 
+// What kind of place to build. City is the town with its river; the others are open country.
+enum class Biome : uint8_t { City, Forest, Desert, Mountains, Coast, Count };
+const char* biomeName(Biome b);                  // "forest"
+bool biomeFromName(const std::string& name, Biome& out);
+struct MapSpec {
+  Biome biome = Biome::City;
+  bool cityEdge = false;        // wild maps only: the last street of the city runs along the north side
+};
+
 struct Spawn { std::string tag; Vec3 pos; float yaw = 0; };
 
 struct DirtyRect { int x0 = 1 << 30, z0 = 1 << 30, x1 = -1, z1 = -1; bool empty() const { return x1 < x0; } void add(int x, int z) { x0 = std::min(x0, x); z0 = std::min(z0, z); x1 = std::max(x1, x); z1 = std::max(z1, z); } };
@@ -67,14 +78,20 @@ class World {
   std::vector<Prop> props;
   std::vector<Spawn> spawns;      // named places the city generator picked out for missions
   uint32_t seed = 0;
+  MapSpec map;
 
-  void generate(uint32_t seed);
+  void generate(uint32_t seed, MapSpec map = {});
+  const Spawn* findSpawn(const std::string& tag) const { for (auto& s : spawns) if (s.tag == tag) return &s; return nullptr; }
+  // Ground level with the bumps averaged out, for the camera.
+  float broadHeight(float x, float z) const;
 
   float groundHeight(float x, float z) const;
   Vec3 groundNormal(float x, float z) const;
   Ground groundType(float x, float z) const;
   float waterDepth(float x, float z) const { return water.depth(x, z); }        // as it is now, waves and floods included
   float waterSurface(float x, float z) const { return water.surface(x, z); }    // the ground where it is dry
+  // The ground, or the top of the water where there is any. Unlike waterSurface it never counts a building.
+  float openHeight(float x, float z) const { return waterDepth(x, z) > .02f ? std::max(groundHeight(x, z), waterSurface(x, z)) : groundHeight(x, z); }
   // The surface something standing at height y rests on: ground, floor, rubble or roof.
   float floorHeight(float x, float y, float z, float stepUp = .55f) const;
   // True if neither terrain nor voxels are between a and b.
@@ -107,6 +124,7 @@ class World {
 
  private:
   friend class CityBuilder;
+  friend class WildBuilder;
   void afterVoxelChange(const BlastResult& r);
   float& h(int ix, int iz) { return height_[size_t(ix) + size_t(kTerrainN) * size_t(iz)]; }
   std::vector<float> height_;
@@ -118,6 +136,8 @@ class World {
 
 void generateTerrain(World& w);   // terrain.cpp
 void generateCity(World& w);      // city.cpp
+void generateCityEdge(World& w);  // city.cpp: one street of houses and shops along the north side
+void generateWilds(World& w);     // wilds.cpp: land, plants, rocks and the places a battle needs
 Volume rotateQuarter(const Volume& v, int turns);
 
 }  // namespace neo

@@ -24,7 +24,11 @@ const std::string* DataBlock::find(const std::string& key) const {
   return nullptr;
 }
 std::string DataBlock::str(const std::string& key, const std::string& fallback) const { auto* v = find(key); return v ? *v : fallback; }
-float DataBlock::num(const std::string& key, float fallback) const { auto* v = find(key); return v ? float(std::atof(v->c_str())) : fallback; }
+float DataBlock::num(const std::string& key, float fallback) const {
+  auto* v = find(key);
+  const float f = v ? float(std::atof(v->c_str())) : fallback;
+  return std::isfinite(f) ? f : fallback;
+}
 bool DataBlock::flag(const std::string& key, bool fallback) const { auto* v = find(key); return v ? *v == "true" || *v == "yes" || *v == "1" : fallback; }
 Color DataBlock::color(const std::string& key, Color fallback) const {
   auto* v = find(key);

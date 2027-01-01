@@ -261,7 +261,9 @@ Pose targetPose(const Unit& u, float time, const Object* held) {
       if (u.def->flies) fly(p, 1, time, seed);
       else { run(p, u.stridePhase, 1, false); p.r[Spine] = rotX(.55f); p.r[Head] = rotX(-.5f); p.r[ArmL] = rotX(1.1f); p.r[ArmR] = rotX(1.1f); p.r[ForearmL] = p.r[ForearmR] = rotX(-.1f); }
       break;
+    case Move::Travel: break;   // below
   }
+  if (u.move == Move::Travel) { run(p, u.stridePhase, 1, false); poseTravel(p, u, time); }
   if (held) carry(p, u, *held);
   if (u.act != Act::None) act(p, u);
   return p;
@@ -280,6 +282,7 @@ Mat4 rootTransform(const Unit& u, float alpha, float base) {
   Quat lean;
   float pivot = base * .55f;
   if (u.move == Move::Air) lean = rotZ(lerp(u.prevBank, u.bank, alpha)) * rotX(lerp(u.prevPitch, u.pitch, alpha));
+  else if (u.move == Move::Travel) lean = leanTravel(u, alpha);
   else if (u.move == Move::Water && (u.def->aquatic || !u.down)) { lean = rotZ(lerp(u.prevBank, u.bank, alpha)) * rotX(lerp(u.prevPitch, u.pitch, alpha)); if (u.def->hull) pivot = base * u.def->draught; else if (u.def->aquatic) pivot = base * .5f; }
   else if (u.move == Move::Dash && u.def->flies) lean = rotX(1.25f);
   else if (u.move == Move::Thrown && u.hardThrown) lean = rotX(-std::min(u.moveTime * 2.2f, 1.f) * 1.2f - u.moveTime * 7 / std::sqrt(u.scale.ratio));

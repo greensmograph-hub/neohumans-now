@@ -84,7 +84,7 @@ struct Grip {
 };
 
 struct CombatEvent {
-  enum Type { Damage, Heal, Status, Down, Revived, Knockback, Miss, Fall, Summoned, Message, Reaction, Cue } type;
+  enum Type { Damage, Heal, Status, Down, Revived, Knockback, Miss, Fall, Summoned, Message, Reaction, Cue, TravelCut } type;
   CombatId target = -1, source = -1;
   float amount = 0;        // damage or healing
   Vec3 vec;                // Knockback and Fall: velocity. Summoned and Reaction: where.
@@ -140,6 +140,11 @@ class CombatRules {
   // One contact with something swung (or thrown, at speed).
   virtual void lumpHits(CombatId source, CombatId target, const Lump& l, Vec3 from, float speed, bool thrown, float strength, bool surprise) = 0;
   virtual void lumpLands(CombatId source, const Lump& l, Vec3 at) = 0;  // once, where it breaks: burning petrol and so on
+  // Ways of getting about: [travel] in the rules' data. Once per journey; a TravelCut event means a
+  // blow, a hold, exhaustion or an empty tank ended it.
+  virtual bool startTravel(CombatId id, const std::string& travel) = 0;
+  virtual void endTravel(CombatId id, bool cutShort) = 0;
+  virtual float fuel(CombatId id) const = 0;     // share of a tank left, for thrusters
 
   // Where the body is now. Call once a tick, before tick().
   virtual void place(CombatId id, Vec3 pos, float yaw, bool flying, bool diving, float waterDepth) = 0;

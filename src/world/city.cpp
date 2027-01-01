@@ -35,6 +35,28 @@ class CityBuilder {
     w.spawns.push_back({"enemy_base", {150, 0, 104}, kPi});
   }
 
+  // The last street before open country. The shelf it stands on is made by wilds.cpp.
+  void edge() {
+    constexpr float c = kEdgeStreetZ, half = Layout::kStreet / 2 + Layout::kWalk, r = Layout::kStreet / 2;
+    ground(0, c - half, kWorldSize, c + half, Ground::Sidewalk);
+    road(true, c, 0, kWorldSize);
+    // Where the trail sets out the houses leave a gap.
+    for (const auto& lot : {Lot{7, 0, 112, 0}, Lot{136, 0, 249, 0}})
+      for (int row = 0; row < 2; row++)
+        for (float x = lot.x0; x + 9 <= lot.x1;) {
+          const bool shop = rng.chance(.3f);
+          Volume v = shop ? makeShop(rng, 40, 40) : makeHouse(rng, 38, 40);
+          const float d = float(v.nz) * kVoxel, gap = rng.range(1.5f, 6.f);
+          if (x + float(v.nx) * kVoxel <= lot.x1) place(shop ? "shop" : "house", v, x, row ? c + half + 1.5f : c - half - 1.5f - d, row ? 0 : 2);
+          x += float(v.nx) * kVoxel + gap;
+        }
+    for (float x = 8; x < kWorldSize - 8; x += 6.5f) for (int s : {-1, 1}) {
+      if (std::fabs(x - kTrailX) < 9 && s > 0) continue;
+      along(x, c + float(s) * (r + .5f), x, c + float(s) * (r - 1.1f), s > 0 ? kPi / 2 : -kPi / 2, s > 0 ? kPi : 0);
+    }
+    for (int i = 0; i < 26; i++) { const float x = rng.range(6.f, kWorldSize - 6), z = rng.range(c + half + 13, c + half + 18); if (std::fabs(x - kTrailX) > 8) yardTree(x, z); }
+  }
+
  private:
   struct Lot { float x0, z0, x1, z1; };
   World& w;
@@ -171,7 +193,7 @@ class CityBuilder {
         break;
     }
   }
-  void plant(PropType t, float x, float z, float small, float large) { const float yaw = rng.range(0.f, kTau), size = rng.range(small, large); prop(t, x, z, yaw, size); }
+  void plant(PropType t, float x, float z, float small, float large) { const float yaw = rng.range(0.f, kTau), size = rng.range(small, large); prop(t, x, z, yaw, size, t == PropType::Rock ? rgb(0xa9a59b) : Color{}); }
   void yardTree(float x, float z) { if (clear(x, z, 1.4f)) plant(rng.chance(.3f) ? PropType::Palm : rng.chance(.4f) ? PropType::Bush : PropType::Tree, x, z, .75f, 1.05f); }
   void plazaTrees(float cx, float cz, float spread) { for (float x = cx - spread; x <= cx + spread; x += 7) if (clear(x, cz, 1.5f)) prop(PropType::Tree, x, cz, 0, .8f); }
 
@@ -225,5 +247,6 @@ class CityBuilder {
 };
 
 void generateCity(World& w) { CityBuilder(w).run(); }
+void generateCityEdge(World& w) { CityBuilder(w).edge(); }
 
 }  // namespace neo
