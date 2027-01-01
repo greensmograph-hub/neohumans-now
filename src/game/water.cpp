@@ -38,10 +38,10 @@ bool Game::steerWater(Unit& u, Vec3 goal, float closeEnough) {
   if (dist <= closeEnough) { u.path.clear(); moveWater(u, {}); return true; }
   const float room = std::min(u.radius(), 3.f);
   if ((u.path.empty() || distXZ(goal, u.pathGoal) > std::max(2.f, dist * .15f) || u.stuck > 1) && --u.repathIn <= 0 && pathsThisTick_ < 6) {
-    pathsThisTick_++;
     u.repathIn = 8 + int(rng.next() % 8);
     u.pathGoal = goal; u.pathAt = 0; u.stuck = 0;
     world.navWater.findPath(u.pos, goal, room, u.path);
+    pathsThisTick_ += 1 + world.navWater.visited() / 2000;
   }
   const float turning = speed / std::max(d.swimTurn, .1f);    // radius of the circle it is able to turn
   while (u.pathAt + 1 < u.path.size() && distXZ(u.pos, u.path[u.pathAt]) < std::max(1.5f, turning * .5f)) u.pathAt++;

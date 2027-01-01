@@ -209,11 +209,11 @@ static Color pick(int role, Color own, const Color& core, const Color& main, con
 }
 
 float Effects::detail(Vec3 pos, float size) const {
-  if (!seen_) return 1;
+  if (!seen_) return share_;
   const Vec3 d = pos - view_.focus;
   const float margin = size * 2 + 6;
-  if (std::fabs(dot(d, view_.right)) > view_.halfW + margin || std::fabs(dot(d, view_.up)) > view_.halfH + margin) return .12f;
-  return view_.pixelsPerMetre < 4.5f ? .55f : 1;
+  if (std::fabs(dot(d, view_.right)) > view_.halfW + margin || std::fabs(dot(d, view_.up)) > view_.halfH + margin) return .12f * share_;
+  return view_.pixelsPerMetre < 4.5f ? .55f * share_ : share_;
 }
 
 Vec3 Effects::settle(Vec3 p) const {
@@ -224,7 +224,7 @@ Vec3 Effects::settle(Vec3 p) const {
 void Effects::spawn(const Use& u, Vec3 pos, float size, Vec3 dir, const Palette& c, float countScale, float fixedLife, int field, const Vec3* lineEnd) {
   const Layer& l = *u.layer;
   // Bigger blasts get more particles, but sub-linearly, and the budget thins everything out near the cap.
-  const float room = std::min((1 - float(live_.size()) / kMaxParticles) * 2, 1.f);
+  const float room = std::min((1 - float(live_.size()) / float(cap())) * 2, 1.f);
   const float want = l.count * u.count * countScale;
   int n = l.exact && countScale == 1 ? int(want) : int(want * (l.exact ? 1.f : std::clamp(std::sqrt(size), .4f, 4.f)) * room + rng_.unit());
   const int total = n;
@@ -235,7 +235,7 @@ void Effects::spawn(const Use& u, Vec3 pos, float size, Vec3 dir, const Palette&
   pos.y += l.offset * size;
   // A mark as wide as the effect, under a wedge: put it where the wedge goes rather than under the user's feet.
   if (l.ground && l.exact && wedge) { pos += normalize(flat) * (size * .55f); size *= .6f; }
-  for (int i = 0; n > 0 && live_.size() < kMaxParticles; n--, i++) {
+  for (int i = 0; n > 0 && live_.size() < cap(); n--, i++) {
     Live p{};
     p.layer = &l;
     Vec3 r = rng_.inSphere(), v, off = r * (l.area * size);
@@ -411,18 +411,18 @@ void Effects::stopField(int id) {
 void Effects::ring(Vec3 c, float r, Color col, float life, Vec3 dir) { rings_.push_back({c, dir, r, 0, life, col}); }
 
 void Effects::debris(const std::vector<RemovedVoxel>& voxels, Vec3 origin, Vec3 push) {
-  const size_t step = live_.size() > kMaxParticles / 2 ? 3 : 1;
+  const size_t step = live_.size() > cap() / 2 ? 3 : 1;
   const float seen = detail(origin, 8);
   const auto dust = layers_.find("step_dust"), sparkle = layers_.find("glass_glint");
   const Vec3 shove = push * (1 / std::max(1.f, length(push) / 22));
-  for (size_t i = 0; i < voxels.size() && live_.size() < kMaxParticles; i += step) {
+  for (size_t i = 0; i < voxels.size() && live_.size() < cap(); i += step) {
     const RemovedVoxel& v = voxels[i];
     const Material& m = material(v.mat);
-    if (seen < .5f && i % 6) continue;
+    if (seen < .2f ? i % 6 != 0 : float(i % 10) >= share_ * 10) continue;
     const bool glass = m.pattern == Pattern::Glass, wood = m.pattern == Pattern::Planks, leaf = m.pattern == Pattern::Foliage;
     // One broken voxel makes a few small pieces of the stuff it was made of.
     const int bits = glass ? 3 : wood ? 2 : 1;
-    for (int k = 0; k < bits && live_.size() < kMaxParticles; k++) {
+    for (int k = 0; k < bits && live_.size() < cap(); k++) {
       Live p{};
       p.layer = glass ? &glassChip_ : wood ? &splinter_ : leaf ? &leafBit_ : &chunk_;
       p.pos = v.pos + rng_.inSphere() * .1f;
@@ -443,7 +443,7 @@ void Effects::debris(const std::vector<RemovedVoxel>& voxels, Vec3 origin, Vec3 
 }
 
 void Effects::trail(Vec3 pos, float size, Color c, bool smoke) {
-  if (live_.size() > kMaxParticles * 3 / 4) return;
+  if (live_.size() > cap() * 3 / 4) return;
   Live p{};
   p.layer = smoke ? &puffTrail_ : &glowTrail_;
   p.pos = p.home = pos;
@@ -608,7 +608,7 @@ void Effects::draw(Renderer& r, const Camera& cam, const World& world) {
   }
   // Too much smoke over too many pixels is what hurts a weak graphics chip: thin it, gradually.
   coverage_ = covered / screen;
-  keep_ = lerp(keep_, coverage_ > kSmokeBudget ? kSmokeBudget / coverage_ : 1.f, .25f);
+  keep_ = lerp(keep_, coverage_ > smoke_ ? smoke_ / coverage_ : 1.f, .25f);
   for (auto& h : heads_) if (h.spin < 0) h.spin = time_ * 3;
   out_[2].insert(out_[2].end(), heads_.begin(), heads_.end());
   heads_.clear();

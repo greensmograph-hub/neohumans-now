@@ -21,27 +21,31 @@ void Client::panel(float x, float y, float w, float h, bool accent) {
 }
 void Client::label(float x, float y, const std::string& s, Color c, float scale) { const float k = std::max(1.f, std::round(ui_ * scale)); r_->text(x + k * .5f, y + k * .5f, k, s, rgb(0, 150)); r_->text(x, y, k, s, c); }
 
-void Client::refreshMinimap() {
-  constexpr int N = 128;
+// A strip at a time, so that no frame has to wait for the whole map.
+void Client::refreshMinimap(bool all) {
+  constexpr int N = 128, kStrip = 8;
   const World& w = game_->world;
-  std::vector<Color> px(N * N);
+  if (mini_.size() != N * N) { mini_.assign(N * N, {}); all = true; }
+  if (all) miniRow_ = 0;
+  const int from = miniRow_, to = all ? N : from + kStrip;
+  miniRow_ = to % N;
   static const uint32_t ground[] = {0x4a5a30, 0x6a6840, 0x6a5638, 0xa8966a, 0x6a645c, 0x3a3c40, 0x8a867c, 0x8a867c, 0x8a867c, 0x8c8474, 0x76736c, 0x2a2624,
                                    0x4c6a2c, 0x4e4428, 0xdfe6ee, 0xcf9a5c, 0x9c5a3c, 0x7d7a72};
-  for (int z = 0; z < N; z++) for (int x = 0; x < N; x++) {
+  for (int z = from; z < to; z++) for (int x = 0; x < N; x++) {
     const float fx = (float(x) + .5f) * 2, fz = (float(z) + .5f) * 2;
     const float h = w.groundHeight(fx, fz), top = w.voxels.topBelow(fx, 60, fz);
     Color c = rgb(ground[int(w.groundType(fx, fz))]);
     if (h < kWaterLevel) c = mix(rgb(0x2f7f88), rgb(0x143a58), clamp01((kWaterLevel - h) / 12));
     else if (top > h + 1.2f) c = mix(rgb(0x9a9488), rgb(0xd8d2c4), clamp01((top - h) / 30));
     else c = mix(c, rgb(0xffffff), clamp01((h - kCityLevel) / 60));
-    px[size_t(z * N + x)] = c;
+    mini_[size_t(z * N + x)] = c;
   }
-  r_->setMinimap(px, N, N);
+  r_->setMinimap(mini_, N, N);
   miniAge_ = 0;
 }
 
 void Client::drawMinimap(float x, float y, float s) {
-  if ((miniAge_ += .016f) > 1.5f) refreshMinimap();
+  if ((miniAge_ += .016f) > .09f) refreshMinimap(miniAge_ > 50);
   miniX_ = x; miniY_ = y; miniS_ = s;
   panel(x - 3 * ui_, y - 3 * ui_, s + 6 * ui_, s + 6 * ui_, true);
   Vec2 p[4] = {{x, y}, {x + s, y}, {x + s, y + s}, {x, y + s}}, uv[4] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
@@ -296,8 +300,8 @@ void Client::drawHud() {
         {"Left click, drag", "Select. Double click for everyone"}, {"Right click", "Move or attack"}, {"Right click twice", "Cross town in style"},
         {"Q W E", "Use a power at the mouse"}, {"Tab", "Switch whose powers Q W E use"}, {"1 2 3 4", "Pick a hero. Twice to jump there"}, {"F, then click", "Smash a wall, car or street"},
         {"A, then click", "Attack-move"}, {"T", "Pick up what's at the mouse, then throw"}, {"B", "Put it down. D hides behind it"}, {"Space", "Pause, and keep giving orders"}, {"Shift", "Queue orders"}, {"C", "Sneak, land or dive"}, {"V", "Show where enemies are looking"}, {"S  D", "Stop, hold position"},
-        {"Scroll, M", "Zoom, from street to whole city"}, {"Arrows, edges", "Move the camera. Z X turn it"}, {"[ ]  U", "Volume, mute sound"}, {"F2", "Menu: heroes, creatures, battles"}};
-    const float w = 330 * u, h = (34 + 12 * 19) * u, px = (W - w) / 2, py = std::max((H - h) / 2, 40 * u);
+        {"Scroll, M", "Zoom, from street to whole city"}, {"Arrows, edges", "Move the camera. Z X turn it"}, {"[ ]  U", "Volume, mute sound"}, {"F2", "Menu: heroes, battles, speed test"}, {"F4  P", "Picture quality, frame rate"}};
+    const float w = 330 * u, h = (34 + 12 * 20) * u, px = (W - w) / 2, py = std::max((H - h) / 2, 40 * u);
     panel(px, py, w, h, true);
     label(px + 12 * u, py + 9 * u, "NEOHUMANS", kAmber);
     float ly = py + 25 * u;
@@ -307,8 +311,8 @@ void Client::drawHud() {
   if (showPerf) {
     const RenderStats& s = r_->stats();
     char buf[320];
-    std::snprintf(buf, sizeof buf, "%.0f fps  frame %.1f ms\nsim %.2f ms  draw %.2f ms\n%d draws  %dk triangles\n%d chunks  %zu particles  %d sfx\n%dx%d x%d  voxels %.0f MB", 1000 / std::max(double(frameMs), .1), double(frameMs), double(tickMs), double(drawMs), s.draws, s.triangles / 1000, s.chunksDrawn, fx_.count(), audio_.activeVoices(), s.lowW, s.lowH, s.pixelScale, double(g.world.voxels.memoryBytes()) / 1e6);
-    panel(6 * u, 6 * u, 150 * u, 58 * u);
+    std::snprintf(buf, sizeof buf, "%.0f fps  frame %.1f ms  picture %s%s\nsim %.2f ms  draw %.2f ms  chip %.1f ms\n%d draws  %dk triangles\n%d chunks  %zu particles  %d sfx\n%dx%d x%d  voxels %.0f MB", 1000 / std::max(double(frameMs), .1), double(frameMs), kQuality[quality()].name, autoQuality() ? " (auto)" : "", double(tickMs), double(drawMs), double(s.gpuMs), s.draws, s.triangles / 1000, s.chunksDrawn, fx_.count(), audio_.activeVoices(), s.lowW, s.lowH, s.pixelScale, double(g.world.voxels.memoryBytes()) / 1e6);
+    panel(6 * u, 6 * u, 236 * u, 58 * u);
     label(11 * u, 11 * u, buf, kInk);
   }
 }

@@ -18,11 +18,11 @@ bool Client::groundAt(float x, float y, Vec3& out) const {
   return h.hit;
 }
 
-UnitId Client::unitAt(float x, float y, bool enemiesOnly) const {
+UnitId Client::unitAt(float x, float y, bool enemiesOnly, bool heroesOnly) const {
   UnitId best = -1;
   float bd = 1e9f;
   for (auto& u : game_->units) {
-    if (!u.active || u.down || (enemiesOnly && !hostile(Team::Heroes, u.team))) continue;
+    if (!u.active || u.down || (enemiesOnly && !hostile(Team::Heroes, u.team)) || (heroesOnly && u.team != Team::Heroes)) continue;
     const Vec2 feet = r_->project(u.pos), head = r_->project(u.pos + Vec3{0, u.height, 0});
     // Distance to the body's line on screen, with a generous margin for small figures.
     const Vec2 m{x, y}, ab = head - feet;
@@ -104,6 +104,12 @@ void Client::castPower(int slot, bool queue) {
   Unit* u = lead();
   const PowerDef* p = u ? game_->slotPower(*u, slot) : nullptr;
   if (!p) return;
+  // Say why nothing happens, and leave their orders alone.
+  const float wait = game_->rules->cooldownLeft(u->combat, *p);
+  if (!queue && (wait > .4f || !game_->rules->canUse(u->combat, *p))) {
+    message(p->name + std::string(wait > .4f ? " IS NOT READY" : game_->vitals(*u).energy < p->cost ? ": NOT ENOUGH ENERGY" : " CAN'T BE USED NOW"));
+    return;
+  }
   Order o;
   o.type = Order::UsePower;
   o.power = slot;
@@ -184,6 +190,12 @@ void Client::keyDown(const InputEvent& e) {
     case Key::Escape: if (showHelp) showHelp = false; else if (mode_ != Mode::Normal) mode_ = Mode::Normal; else selected_.clear(); break;
     case Key::F1: case Key::H: showHelp = !showHelp; break;
     case Key::F3: case Key::P: showPerf = !showPerf; break;
+    case Key::F4: {   // automatic, then from the best picture to the fastest
+      const int next = autoQuality_ ? kQualities - 1 : quality() - 1;
+      setQuality(next < 0 ? kQualities - 1 : next, next < 0);
+      message(next < 0 ? "PICTURE: AUTOMATIC" : std::string("PICTURE: ") + kQuality[next].name);
+      break;
+    }
     case Key::F2: wantHeroes = true; break;
     case Key::F11: wantFullscreen = true; break;
     case Key::Enter: if (game_->outcome != Outcome::Playing) newBattle(game_->world.seed + 1); break;
@@ -211,7 +223,7 @@ void Client::leftUp(const InputEvent& e) {
   if (dragging_) {
     for (auto& u : game_->units) if (u.active && !u.down && u.team == Team::Heroes) { const Vec2 p = r_->project(u.chest()); if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1) got.push_back(u.id); }
   } else {
-    UnitId id = unitAt(e.x, e.y, false);
+    UnitId id = unitAt(e.x, e.y, false, true);   // a hero in a crowd wins over whoever stands in front
     const Unit* u = game_->unit(id);
     if (u && u->team == Team::Heroes) {
       got = {id};

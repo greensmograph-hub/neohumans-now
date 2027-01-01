@@ -7,7 +7,7 @@ void drawFigure(Renderer& r, const Look& l, const Mat4 bones[kBones], const Figu
   const Rig& g = *l.rig;
   if (g.body >= 0) {
     BodyInstance b;
-    b.body = g.body; b.bones = bones; b.costume = &l.costume; b.glow = f.glow; b.flash = f.flash; b.silhouette = f.silhouette;
+    b.body = g.body; b.bones = bones; b.costume = &l.costume; b.glow = f.glow; b.flash = f.flash; b.silhouette = f.silhouette; b.outline = f.outline;
     r.body(b);
   }
   const float lamp = float(f.glow.a) / 255.f * .35f;
@@ -20,7 +20,7 @@ void drawFigure(Renderer& r, const Look& l, const Mat4 bones[kBones], const Figu
     if (p.flap != 0) turn = rotY(p.flap * (-.9f + lerp(.10f * std::sin(time * 1.7f + seed), .8f * std::sin(time * 9 + seed), clamp01(f.wingBeat)) + .8f * clamp01(f.wingBeat)));
     m.xform = bones[p.bone] * makeTransform(g.joints[p.bone], Quat{-a.x, -a.y, -a.z, a.w}) * makeTransform(p.at, turn, p.scale);
     m.tintA = p.ownTints ? p.tintA : l.partA; m.tintB = p.ownTints ? p.tintB : l.partB;
-    m.flash = f.flash;
+    m.flash = f.flash; m.outline = f.outline;
     m.emissive = std::max(lamp, p.emissive);
     r.model(m);
   };
@@ -32,7 +32,7 @@ void drawFigure(Renderer& r, const Look& l, const Mat4 bones[kBones], const Figu
       const float sway = std::sin(time * 1.5f - float(i) * .7f + seed) * .22f + f.tailSwing;
       at = at * makeTransform({0, 0, i ? -t.step : 0}, rotY(sway) * rotX(i < 3 ? -.10f : .16f));
       ModelInstance m;
-      m.model = t.pieces[i]; m.xform = at; m.tintA = a; m.tintB = b; m.flash = f.flash;
+      m.model = t.pieces[i]; m.xform = at; m.tintA = a; m.tintB = b; m.flash = f.flash; m.outline = f.outline;
       r.model(m);
     }
   };
@@ -127,7 +127,7 @@ void drawCape(Renderer& r, const Look& l, const Mat4 bones[kBones], Vec3 chain[6
     const Vec3 in = m.behind * (-.012f * s);          // the lining, a finger's width inside
     for (Vec3 p : {a, e, b, a, d, e}) t[n++] = {p + in, l.capeLining};
   }
-  r.solid(t, n);
+  r.solid(t, n, m.outline);
 }
 
 }  // namespace neo

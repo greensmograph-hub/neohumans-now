@@ -19,6 +19,7 @@ last one goes up with every build handed to Ashante within a step. Its heading t
 |---|---|---|---|
 | `claude/project-thread-68oy9e` | 82c07af | Everything | Nothing |
 | `claude/project-thread-kctzdl` (pull request 12) | 9a8a84e | The Creature Lab's nine monsters, chest faces, the Quick page and one-page dice, rebuilt in our creature creator | Nothing |
+| `claude/project-thread-l1fnui` | c28633a | Version 0.2.0: speed fixes, picture levels, hero outlines, speed test, balance tool | Nothing |
 | `codex/work` | 33b8740 | 16 street props, costume parts, capes, fabrics and badges, faction design notes, split shader text | The Creature Lab and Quick Battle menus and their launchers: the game already has a creature creator and a menu |
 | `antigravity/work` | 4536a65 | The sound engine with its tests, and 84 recorded sound clips (56 events) added in `merge/integration` (`e595c1e`, `859318a`) | Nothing. Its changelog is now `docs/CHANGELOG_TECHNICAL.md` |
 

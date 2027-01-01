@@ -83,9 +83,15 @@ void Game::command(const Command& c) {
         Order o = c.order;
         if (spread) { float gap = std::max(1.6f, u->radius() * 2.6f); int row = k / 4, col = k % 4; o.pos += side * ((float(col) - float(std::min(n, 4) - 1) * .5f) * gap) - fwd * (float(row) * gap); }
         k++;
-        if (!c.queue) { u->orders.clear(); u->path.clear(); u->stuck = 0; u->repathIn = 0; if (!u->pending || u->pendingIn > .1f) u->pending = nullptr; }
-        u->held = false;
-        u->orders.push_back(o);
+        // A power used now goes in front of what they were doing, which carries on afterwards.
+        const bool aside = !c.queue && o.type == Order::UsePower;
+        if (!c.queue) {
+          if (!aside) u->orders.clear();
+          else if (!u->orders.empty() && u->orders.front().type == Order::UsePower) u->orders.pop_front();
+          u->path.clear(); u->stuck = 0; u->repathIn = 0; if (!u->pending || u->pendingIn > .1f) u->pending = nullptr;
+        }
+        if (aside) u->orders.push_front(o);
+        else { u->held = false; u->orders.push_back(o); }
         // Act in this very tick rather than waiting for the next thought.
         if (!c.queue && o.type != Order::UsePower) faceTowards(*u, o.pos, 2);
         break;

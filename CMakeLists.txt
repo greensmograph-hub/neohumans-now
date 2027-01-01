@@ -50,5 +50,6 @@ add_subdirectory(combat)  # the combat rules, which also build on their own
 
 add_subdirectory(tools/mhbake)
 add_subdirectory(tools/fxview)
+add_subdirectory(tools/balance)
 enable_testing()
 add_subdirectory(tests)

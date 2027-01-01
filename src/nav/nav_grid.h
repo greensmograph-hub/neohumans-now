@@ -30,17 +30,22 @@ class NavGrid {
   bool lineClear(Vec3 a, Vec3 b, float radius) const;
   // Smoothed waypoints from a to b, excluding a. Goes as close as it can if b is out of reach.
   // Returns false only if there is nowhere to go.
-  bool findPath(Vec3 a, Vec3 b, float radius, std::vector<Vec3>& out, int maxNodes = 30000);
+  bool findPath(Vec3 a, Vec3 b, float radius, std::vector<Vec3>& out, int maxNodes = 15000);
+  int visited() const { return visited_; }   // cells the last findPath looked at: what it cost
 
  private:
   size_t index(IVec2 c) const { return size_t(c.x) + size_t(w_) * size_t(c.y); }
+  bool shutIn(IVec2 goal, IVec2 start, float radius);
   static constexpr int kMaxClear = 7;
   int w_ = 0, h_ = 0;
   std::vector<uint8_t> cost_, clear_;
   struct Node { float g; int parent; uint32_t stamp; bool closed; };
   std::vector<Node> nodes_;
   std::vector<std::pair<float, int>> open_;
+  std::vector<uint32_t> seen_;
+  std::vector<int> flood_;
   uint32_t stamp_ = 0;
+  int visited_ = 0;
 };
 
 }  // namespace neo

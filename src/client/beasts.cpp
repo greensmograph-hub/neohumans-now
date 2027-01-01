@@ -40,7 +40,7 @@ void drawBeast(Renderer& r, const BeastKind& k, BeastMotion& m, const BeastDoing
   m.step(k.recipe, k.shape.skeleton, d);
   SkinInstance s;
   s.skin = k.skin; s.bones = m.bones().data(); s.paint = &k.recipe.paint;
-  s.glow = l.glow; s.silhouette = l.silhouette; s.flash = l.flash; s.scale = d.scale; s.blink = m.blink();
+  s.glow = l.glow; s.silhouette = l.silhouette; s.flash = l.flash; s.scale = d.scale; s.blink = m.blink(); s.outline = int(l.outline);
   r.skin(s);
 }
 

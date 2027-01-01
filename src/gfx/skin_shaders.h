@@ -56,6 +56,7 @@ void main() {
   vec4 c0 = get(0), c1 = get(1), c2 = get(2), c3 = get(3), c4 = get(4), c5 = get(5), style = get(6), more = get(7), glow = get(8);
   // c0 base + fade, c1 belly + flash, c2 mark + gloss, c3 horn + shine, c4 eye + blink, c5 glow
   // style: pattern, surface, pattern size, strength. more: small pixels per body height, time.
+  if (uSilhouette == 2) { if (more.z < .5) discard; oCol = vec4(more.z / 255.); return; }
   if (c0.a > bayer(gl_FragCoord.xy)) discard;
   int pattern = int(style.x + .5), surface = int(style.y + .5);
   float along = vTag.x, back = vTag.y, shade = vTag.z, px = more.x;

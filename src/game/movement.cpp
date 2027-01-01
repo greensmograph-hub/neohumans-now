@@ -22,6 +22,13 @@ void Game::launch(Unit& u, Vec3 v) {
 }
 
 // Walks towards a goal, round obstacles if the body is small enough to need to.
+// Long searches count as several, so that a crowd setting off together spreads the work over a few ticks.
+bool Game::findRoute(const Unit& u, Vec3 goal, std::vector<Vec3>& out) {
+  const bool found = world.nav.findPath(u.pos, goal, std::min(u.radius(), .5f), out);
+  pathsThisTick_ += 1 + world.nav.visited() / 2000;
+  return found;
+}
+
 bool Game::steerTo(Unit& u, Vec3 goal, float closeEnough) {
   if (u.move == Move::Water && u.def->aquatic) return steerWater(u, goal, closeEnough);
   const float d = distXZ(u.pos, goal);
@@ -43,12 +50,11 @@ bool Game::steerTo(Unit& u, Vec3 goal, float closeEnough) {
   if (u.scale.usesPaths && !onRoof && (u.move == Move::Ground || u.move == Move::Water)) {
     const bool moved = distXZ(goal, u.pathGoal) > std::max(1.f, d * .15f);
     if ((u.path.empty() || moved || u.stuck > .5f) && --u.repathIn <= 0 && pathsThisTick_ < 6) {
-      pathsThisTick_++;
       u.repathIn = 6 + int(rng.next() % 6);
       u.pathGoal = goal;
       u.pathAt = 0;
       u.stuck = 0;
-      world.nav.findPath(u.pos, goal, std::min(u.radius(), .5f), u.path);
+      findRoute(u, goal, u.path);
     }
     while (u.pathAt < u.path.size() && distXZ(u.pos, u.path[u.pathAt]) < .45f) u.pathAt++;
     if (u.pathAt < u.path.size()) next = u.path[u.pathAt];

@@ -57,14 +57,14 @@ void Game::tickMission() {
     UnitId id = spawn("scrapjack", Team::Villains, {190, 0, 80}, -kPi / 2);
     wake(id);
     static const char* const crew[] = {"thug", "gunner", "enforcer", "rocketeer", "thug", "grenadier", "enforcer", "hornet"};
-    for (int i = 0; i < 12; i++) wake(spawn(crew[i % 8], Team::Villains, {172 + float(i / 6) * 2.5f, 0, 94 + float(i % 6) * 2.4f}, -kPi / 2));
+    for (int i = 0; i < 8; i++) wake(spawn(crew[i % 8], Team::Villains, {172 + float(i / 6) * 2.5f, 0, 94 + float(i % 6) * 2.4f}, -kPi / 2));
     objective = "Scrap the Syndicate's war machine";
     emit({Fx::Message, {}, {}, 1, {}, "SCRAPJACK IS LOOSE"});
   } else if (stage == 1 && villains == 0) {
     stage = 2; stageTime = 0;
     objective = "Something is stirring in the river...";
     emit({Fx::Message, {}, {}, 1, {}, "THE GROUND SHAKES"});
-  } else if (stage == 2 && stageTime > 5) {
+  } else if (stage == 2 && stageTime > 9) {
     stage = 3; stageTime = 0;
     Vec3 mid;
     for (auto& u : units) if (u.team == Team::Heroes && !u.down) { mid = u.pos; break; }

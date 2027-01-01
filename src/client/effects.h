@@ -20,8 +20,9 @@ enum class Moment { Cast, Hit, Area, Wave, Dash, Slash, Aura, Count };
 class Effects {
  public:
   static constexpr size_t kMaxParticles = 5000;
-  static constexpr float kSmokeBudget = 2.2f;   // how many times over smoke and fire may cover the screen
 
+  // particles: share of the usual number. smoke: how many times over smoke and fire may cover the screen.
+  void setBudget(float particles, float smoke) { share_ = particles; smoke_ = smoke; }
   void load(const std::vector<DataBlock>& data, std::vector<std::string>& errors);
   static std::vector<DataBlock> read(const std::string& dataDir, std::vector<std::string>& errors);  // every effects*.txt
 
@@ -131,6 +132,8 @@ class Effects {
   bool seen_ = false;
   float shake_ = 0, coverage_ = 0, keep_ = 1, time_ = 0;
   Color flash_ = rgb(0, 0);
+  float share_ = 1, smoke_ = 2.2f;
+  size_t cap() const { return size_t(float(kMaxParticles) * (.3f + .7f * share_)); }
   int nextField_ = 1;
   Rng rng_{77};
 };

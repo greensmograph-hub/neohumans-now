@@ -17,7 +17,9 @@ Press T to pick up what is at the mouse, a car or a tree say, and T again to
 throw it.
 
 Press H in a battle for the controls.
-Press P to see the frame rate.
+Press P to see the frame rate. F4 changes the picture quality.
+The Speed test button on the menu runs three short fights and shows one result
+to read out.
 Press U to mute the sound, [ and ] for the volume.
 
 WHATS_NEW.txt lists what each version added.

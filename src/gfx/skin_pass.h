@@ -19,6 +19,7 @@ struct SkinInstance {
   float flash = 0, fade = 0;
   float scale = 1;               // metres per mesh unit, to choose how much detail to draw
   bool blink = false;
+  int outline = 0;               // see Outline in renderer.h
 };
 
 class SkinPass {
@@ -31,7 +32,7 @@ class SkinPass {
   void begin(float pixelsPerMetre, float time);
   void submit(const SkinInstance& s);
   void upload();
-  enum Mode { Shadow, Hidden, Solid };
+  enum Mode { Shadow, Hidden, Solid, Mark };
   void draw(Mode mode, int& draws, int& triangles);
 
  private:
@@ -46,7 +47,7 @@ class SkinPass {
   size_t capacity_ = 0;
   struct Places { int first, stride, height, hidden; } at_[2] = {};
   float ppm_ = 9, time_ = 0;
-  bool any_ = false;
+  bool any_ = false, marked_ = false;
 };
 
 }  // namespace neo

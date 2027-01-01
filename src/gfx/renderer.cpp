@@ -1,6 +1,8 @@
 #include "gfx/renderer.h"
 #include <cstdio>
 #include <cstring>
+#include <algorithm>
+#include <utility>
 #include "core/jobs.h"
 #include "gfx/font.h"
 #include "gfx/gl.h"
@@ -12,9 +14,7 @@ namespace neo {
 namespace {
 
 using gl::uint;
-constexpr int kTargetLines = 360;     // height of the small buffer we aim for
 constexpr int kMargin = 2;            // spare small pixels round the edge for sub-pixel scrolling
-constexpr int kShadowSize[2] = {2048, 1024};  // scenery, things that move
 constexpr int kMaxLights = 12, kMaxReveals = 8;
 constexpr int kUnitTexels = 68;       // kStride in the body shader
 constexpr float kNear = 1, kFar = 260, kEyeDist = 130;
@@ -58,6 +58,8 @@ class GlRenderer final : public Renderer {
     const char* nothing = "void main() {}\n";
     ok_ = true;
     pVoxel_ = program(c + kVoxelVS, c + l + kVoxelFS);
+    pVoxelCut_ = program(c + kVoxelVS, c + "#define REVEAL\n" + l + kVoxelFS);
+    pVoxelMark_ = program(c + kVoxelVS, c + kVoxelMarkFS);
     pVoxelS_ = program(c + sh + kVoxelVS, c + nothing);
     pTerrain_ = program(c + kTerrainVS, c + l + kTerrainFS);
     pTerrainS_ = program(c + sh + kTerrainVS, c + nothing);
@@ -74,9 +76,9 @@ class GlRenderer final : public Renderer {
     pUi_ = program(kUiVS, kUiFS);
     if (!ok_) { err = error_; return false; }
     for (auto& [p, names] : std::vector<std::pair<uint, std::vector<std::pair<const char*, int>>>>{
-             {pVoxel_, {{"uShadow", 0}, {"uShadowMoving", 8}, {"uMaterials", 1}}}, {pVoxelS_, {{"uMaterials", 1}}}, {pTerrain_, {{"uShadow", 0}, {"uShadowMoving", 8}, {"uGround", 2}, {"uHeight", 3}}},
+             {pVoxel_, {{"uShadow", 0}, {"uShadowMoving", 8}, {"uMaterials", 1}}}, {pVoxelCut_, {{"uShadow", 0}, {"uShadowMoving", 8}, {"uMaterials", 1}}}, {pVoxelMark_, {{"uMaterials", 1}}}, {pVoxelS_, {{"uMaterials", 1}}}, {pTerrain_, {{"uShadow", 0}, {"uShadowMoving", 8}, {"uGround", 2}, {"uHeight", 3}}},
              {pWater_, {{"uShadow", 0}, {"uShadowMoving", 8}, {"uHeight", 3}, {"uWater", 9}}}, {pBody_, {{"uShadow", 0}, {"uShadowMoving", 8}, {"uUnits", 4}}}, {pBodyS_, {{"uUnits", 4}}}, {skin, {{"uShadow", 0}, {"uShadowMoving", 8}}}, {pFlat_, {{"uShadow", 0}, {"uShadowMoving", 8}}},
-             {pParticle_, {{"uShadow", 0}, {"uShadowMoving", 8}}}, {pBloom_, {{"uTex", 5}}}, {pResolve_, {{"uTex", 5}, {"uDepth", 6}, {"uBloom", 7}}}, {pUi_, {{"uTex", 5}}}}) {
+             {pParticle_, {{"uShadow", 0}, {"uShadowMoving", 8}}}, {pBloom_, {{"uTex", 5}}}, {pResolve_, {{"uTex", 5}, {"uDepth", 6}, {"uBloom", 7}, {"uMark", 10}}}, {pUi_, {{"uTex", 5}}}}) {
       gl::UseProgram(p);
       for (auto& [n, unit] : names) gl::Uniform1i(gl::GetUniformLocation(p, n), unit);
     }
@@ -103,15 +105,9 @@ class GlRenderer final : public Renderer {
     matTex_ = texture(gl::RGBA8, 256, 2, gl::RGBA, gl::UNSIGNED_BYTE, mats.data(), gl::NEAREST);
 
     gl::GenFramebuffers(2, shadowFbo_);
-    for (int i = 0; i < 2; i++) {
-      shadowTex_[i] = texture(gl::DEPTH_COMPONENT24, kShadowSize[i], kShadowSize[i], gl::DEPTH_COMPONENT, gl::UNSIGNED_INT, nullptr, gl::LINEAR);
-      gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_COMPARE_MODE, int(gl::COMPARE_REF_TO_TEXTURE));
-      gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_COMPARE_FUNC, int(gl::LEQUAL));
-      gl::BindFramebuffer(gl::FRAMEBUFFER, shadowFbo_[i]);
-      gl::FramebufferTexture2D(gl::FRAMEBUFFER, gl::DEPTH_ATTACHMENT, gl::TEXTURE_2D, shadowTex_[i], 0);
-      gl::DrawBuffer(0);
-      gl::ReadBuffer(0);
-    }
+    makeShadowMaps();
+    gl::GenQueries(kQueries, queries_);
+    if (const uint8_t* name = gl::GetString(gl::RENDERER)) chip_ = reinterpret_cast<const char*>(name);
 
     gl::GenTextures(1, &unitTex_);
     buildFont();
@@ -123,6 +119,9 @@ class GlRenderer final : public Renderer {
     if (uint e = gl::GetError()) { err = "OpenGL error " + std::to_string(e) + " during start-up"; return false; }
     return true;
   }
+
+  void setQuality(const Quality& q) override { wanted_ = q; changed_ = true; }
+  std::string chip() const override { return chip_; }
 
   // ---- assets ----
   ModelId addModel(const Volume& v, float size, Vec3 origin) override {
@@ -252,8 +251,12 @@ class GlRenderer final : public Renderer {
 
   // ---- frame ----
   void begin(Camera& c, int fbW, int fbH, float time) override {
+    if (std::exchange(changed_, false)) {
+      quality_ = wanted_;
+      if (shadowSize_[0] != quality_.shadowScenery || shadowSize_[1] != quality_.shadowMoving) makeShadowMaps();
+    }
     fbW_ = std::max(fbW, 16); fbH_ = std::max(fbH, 16); time_ = time;
-    scale_ = std::max(1, int(std::round(float(fbH_) / kTargetLines)));
+    scale_ = std::max(1, int(std::round(float(fbH_) / float(quality_.lines))));
     const int w = (fbW_ + scale_ - 1) / scale_ + 2 * kMargin, h = (fbH_ + scale_ - 1) / scale_ + 2 * kMargin;
     if (w != lowW_ || h != lowH_) resize(w, h);
 
@@ -285,16 +288,17 @@ class GlRenderer final : public Renderer {
     shadowMoved_ = need + drift > shadowHalf_ || shadowHalf_ > need * 1.9f || !shadowCachedHalf_;
     if (shadowMoved_) { shadowHalf_ = shadowCachedHalf_ = need * 1.3f; shadowCentre_ = cam_.focus; }
     redrawScenery_ = shadowMoved_ || (shadowStale_ && shadowAge_ >= 4);
-    const float texel = 2 * shadowHalf_ / kShadowSize[1];
+    const float texel = 2 * shadowHalf_ / float(shadowSize_[1]);
     f.shadowVP = ortho(shadowHalf_, shadowHalf_, 1, 300) * viewMatrix(shadowCentre_ + sun_ * 150, shadowR_, shadowU_, sun_);
-    lod_ = c.pixelsPerMetre * kVoxel < .95f ? 1 : 0;
+    lod_ = c.pixelsPerMetre * kVoxel < quality_.halfDetail ? 1 : 0;
     f.sun = {sun_.x, sun_.y, sun_.z, time};
     f.right = {c.right.x, c.right.y, c.right.z, waterLevel_};
     f.up = {c.up.x, c.up.y, c.up.z, 0};
     f.back = {c.back.x, c.back.y, c.back.z, 0};
     f.misc = {0, texel, 0, 0};
     reveals_ = 0;
-    lights_.clear(); overlay_.clear(); glow_.clear(); solid_.clear();
+    lights_.clear(); overlay_.clear(); glow_.clear(); solid_.clear(); markedCloth_.clear(); markedBodies_.clear();
+    marked_ = false;
     cubes_.clear(); puffs_.clear(); hot_.clear();
     for (auto& set : draws_) { set.resize(models_.size() * 2); for (auto& d : set) d.clear(); }
     for (auto& d : bodyDraws_) d.clear();
@@ -322,38 +326,44 @@ class GlRenderer final : public Renderer {
     // Fold the voxel size and origin into the matrix, so the shader works in voxels.
     const float* k = m.xform.m;
     const float size = length(Vec3{k[0], k[1], k[2]});
-    const bool half = md.voxel * size * cam_.pixelsPerMetre < .95f && md.mesh[1].quads;
+    const bool half = md.voxel * size * cam_.pixelsPerMetre < quality_.halfDetail && md.mesh[1].quads;
     const float s = md.voxel, sv = half ? s * 2 : s;
     for (int r = 0; r < 3; r++) {
       g.rows[r * 4] = k[r] * sv; g.rows[r * 4 + 1] = k[4 + r] * sv; g.rows[r * 4 + 2] = k[8 + r] * sv;
       g.rows[r * 4 + 3] = k[12 + r] - s * (k[r] * md.origin.x + k[4 + r] * md.origin.y + k[8 + r] * md.origin.z);
     }
     g.a = m.tintA; g.b = m.tintB;
-    g.param[0] = m.flash; g.param[1] = m.emissive; g.param[2] = 0; g.param[3] = 0;
+    g.param[0] = m.flash; g.param[1] = m.emissive; g.param[2] = 0; g.param[3] = float(m.outline) / 255;
     const size_t slot = size_t(m.model) * 2 + (half ? 1 : 0);
     if (slot >= draws_[0].size()) for (auto& set : draws_) set.resize(models_.size() * 2);  // models can be added mid-frame
-    if (!m.fixed) { draws_[Moving][slot].push_back(g); return; }
+    if (!m.fixed) { draws_[Moving][slot].push_back(g); if (m.outline != Outline::None) { draws_[Marked][slot].push_back(g); marked_ = true; } return; }
     const Vec3 at = transform(m.xform, md.centre);
     if (inView(at, md.radius * size)) draws_[Scenery][slot].push_back(g);
     if (redrawScenery_) draws_[SceneryShadow][slot].push_back(g);
   }
-  void body(const BodyInstance& b) override { 
+  void body(const BodyInstance& b) override {
     auto& d = bodyDraws_[size_t(b.body)];
     const size_t at = d.size();
+    if (b.outline != Outline::None) { markedBodies_.push_back({size_t(b.body), int(at / kUnitTexels)}); marked_ = true; }
     d.resize(at + kUnitTexels);
     Vec4* t = &d[at];
     for (int i = 0; i < kBones; i++) for (int r = 0; r < 3; r++) { const float* m = b.bones[i].m; *t++ = {m[r], m[4 + r], m[8 + r], m[12 + r]}; }
     const Costume& c = *b.costume;
     auto col = [](Color k, float w = 0) { Vec3 v = toVec3(k); return Vec4{v.x, v.y, v.z, w}; };
     *t++ = col(c.skin, b.fade); *t++ = col(c.hair); *t++ = col(c.torso); *t++ = col(c.legs); *t++ = col(c.gloves); *t++ = col(c.boots); *t++ = col(c.accent); *t++ = col(c.mask);
-    *t++ = {float(c.maskStyle), float(c.emblem), float(c.pattern), c.trunks ? 1.f : 0.f};
+    *t++ = {float(c.maskStyle), float(b.outline), float(c.pattern), c.trunks ? 1.f : 0.f};
     *t++ = {c.sleeves, c.gloveStart, c.bootStart, b.flash};
     *t++ = col(b.glow, float(b.glow.a) / 255.f);
     *t++ = col(b.silhouette, float(b.silhouette.a) / 255.f);
     for (const Vec4& e : c.extra) *t++ = e;
   }
-  void skin(const SkinInstance& s) override { skins_.submit(s); }
-  void solid(const Vertex3* v, int n) override { solid_.insert(solid_.end(), v, v + n); }
+  void skin(const SkinInstance& s) override { skins_.submit(s); marked_ |= s.outline != 0; }
+  void solid(const Vertex3* v, int n, Outline o) override {
+    solid_.insert(solid_.end(), v, v + n);
+    if (o == Outline::None) return;
+    for (int i = 0; i < n; i++) markedCloth_.push_back({v[i].pos, {uint8_t(o), 0, 0, 255}});
+    marked_ = true;
+  }
   void overlay(const Vertex3* v, int n) override { overlay_.insert(overlay_.end(), v, v + n); }
   void glow(const Vertex3* v, int n) override { glow_.insert(glow_.end(), v, v + n); }
   void particles(const std::vector<Particle>& ps) override {
@@ -364,9 +374,10 @@ class GlRenderer final : public Renderer {
   void setFlash(Color c) override { flash_ = {c.r / 255.f, c.g / 255.f, c.b / 255.f, c.a / 255.f}; }
 
   void end() override {
+    startTimer();
     // Strongest lights win the few slots.
     std::sort(lights_.begin(), lights_.end(), [](const Light& a, const Light& b) { return a.radius * (a.color.x + a.color.y + a.color.z) > b.radius * (b.color.x + b.color.y + b.color.z); });
-    const int nl = std::min(int(lights_.size()), kMaxLights);
+    const int nl = std::min(int(lights_.size()), quality_.lights);
     for (int i = 0; i < nl; i++) { auto& l = lights_[size_t(i)]; frame_.lightPos[i] = {l.pos.x, l.pos.y, l.pos.z, l.radius}; frame_.lightCol[i] = {l.color.x, l.color.y, l.color.z, 0}; }
     frame_.misc.x = float(nl);
     frame_.misc.z = float(reveals_);
@@ -385,9 +396,11 @@ class GlRenderer final : public Renderer {
 
     gl::Enable(gl::POLYGON_OFFSET_FILL);
     gl::PolygonOffset(1.5f, 3);
+    frameNo_++;
     for (int i = redrawScenery_ ? 0 : 1; i < 2; i++) {
+      if (i == 1 && !shadowMoved_ && frameNo_ % quality_.shadowEvery) continue;   // a frame old, and nobody can tell
       gl::BindFramebuffer(gl::FRAMEBUFFER, shadowFbo_[i]);
-      gl::Viewport(0, 0, kShadowSize[i], kShadowSize[i]);
+      gl::Viewport(0, 0, shadowSize_[i], shadowSize_[i]);
       gl::Clear(gl::DEPTH_BUFFER_BIT);
       if (i == 0) { ground(true); chunks(true); models(SceneryShadow, true); }
       else { models(Moving, true); drawBodies(pBodyS_, false); skins_.draw(SkinPass::Shadow, stats_.draws, stats_.triangles); cloth(true); }
@@ -418,6 +431,8 @@ class GlRenderer final : public Renderer {
     cloth(false);
     drawParticles(cubes_);
 
+    if (marked_) markPass();
+
     gl::Enable(gl::BLEND);
     gl::BlendFuncSeparate(gl::SRC_ALPHA, gl::ONE_MINUS_SRC_ALPHA, gl::ZERO, gl::ONE_MINUS_SRC_ALPHA);
     gl::DepthMask(1);
@@ -442,17 +457,21 @@ class GlRenderer final : public Renderer {
     gl::Viewport(0, 0, bw, bh);
     for (int i = 0; i < 2; i++) {
       gl::BindFramebuffer(gl::FRAMEBUFFER, bloomFbo_[i]);
+      if (!quality_.bloom) { if (bloomDark_) continue; gl::ClearColor(0, 0, 0, 0); gl::Clear(gl::COLOR_BUFFER_BIT); continue; }
       bind(5, gl::TEXTURE_2D, i ? bloomTex_[0] : sceneTex_);
       gl::Uniform1i(loc(pBloom_, "uFirst"), i == 0);
       gl::Uniform2f(loc(pBloom_, "uStep"), i ? 0.f : 1.f / float(bw), i ? 1.f / float(bh) : 0.f);
       gl::DrawArrays(gl::TRIANGLES, 0, 3);
     }
+    bloomDark_ = !quality_.bloom;
     gl::BindFramebuffer(gl::FRAMEBUFFER, finalFbo_);
     gl::Viewport(0, 0, lowW_, lowH_);
     gl::UseProgram(pResolve_);
     bind(5, gl::TEXTURE_2D, sceneTex_);
     bind(6, gl::TEXTURE_2D, depthTex_);
     bind(7, gl::TEXTURE_2D, bloomTex_[1]);
+    bind(10, gl::TEXTURE_2D, markTex_);
+    gl::Uniform1i(loc(pResolve_, "uMarked"), marked_);
     gl::Uniform4f(loc(pResolve_, "uFlash"), flash_.x, flash_.y, flash_.z, flash_.w);
     gl::Uniform1f(loc(pResolve_, "uDepthRange"), kFar - kNear);
     gl::DrawArrays(gl::TRIANGLES, 0, 3);
@@ -464,6 +483,8 @@ class GlRenderer final : public Renderer {
     blitOrigin(blitX_, blitY_);
     gl::BlitFramebuffer(0, 0, lowW_, lowH_, blitX_, blitY_, blitX_ + lowW_ * scale_, blitY_ + lowH_ * scale_, gl::COLOR_BUFFER_BIT, gl::NEAREST);
     gl::BindFramebuffer(gl::FRAMEBUFFER, 0);
+    stopTimer();
+    stats_.gpuMs = gpuMs_;
     stats_.lowW = lowW_; stats_.lowH = lowH_; stats_.pixelScale = scale_;
   }
 
@@ -572,13 +593,30 @@ class GlRenderer final : public Renderer {
     for (auto& a : attrs) { attrib(a.i, a.n, a.type, a.norm, stride, a.off); gl::VertexAttribDivisor(a.i, divisor); }
     gl::BindVertexArray(0);
   }
+  void makeShadowMaps() {
+    shadowSize_[0] = quality_.shadowScenery; shadowSize_[1] = quality_.shadowMoving;
+    for (int i = 0; i < 2; i++) {
+      if (shadowTex_[i]) gl::DeleteTextures(1, &shadowTex_[i]);
+      shadowTex_[i] = texture(gl::DEPTH_COMPONENT24, shadowSize_[i], shadowSize_[i], gl::DEPTH_COMPONENT, gl::UNSIGNED_INT, nullptr, gl::LINEAR);
+      gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_COMPARE_MODE, int(gl::COMPARE_REF_TO_TEXTURE));
+      gl::TexParameteri(gl::TEXTURE_2D, gl::TEXTURE_COMPARE_FUNC, int(gl::LEQUAL));
+      gl::BindFramebuffer(gl::FRAMEBUFFER, shadowFbo_[i]);
+      gl::FramebufferTexture2D(gl::FRAMEBUFFER, gl::DEPTH_ATTACHMENT, gl::TEXTURE_2D, shadowTex_[i], 0);
+      gl::DrawBuffer(0);
+      gl::ReadBuffer(0);
+    }
+    gl::BindFramebuffer(gl::FRAMEBUFFER, 0);
+    shadowStale_ = true; shadowCachedHalf_ = 0;
+  }
   void resize(int w, int h) {
     lowW_ = w; lowH_ = h;
-    for (uint* t : {&sceneTex_, &depthTex_, &finalTex_, &bloomTex_[0], &bloomTex_[1]}) if (*t) gl::DeleteTextures(1, t);
-    if (!sceneFbo_) { gl::GenFramebuffers(1, &sceneFbo_); gl::GenFramebuffers(1, &finalFbo_); gl::GenFramebuffers(2, bloomFbo_); }
+    for (uint* t : {&sceneTex_, &depthTex_, &finalTex_, &markTex_, &bloomTex_[0], &bloomTex_[1]}) if (*t) gl::DeleteTextures(1, t);
+    if (!sceneFbo_) { gl::GenFramebuffers(1, &sceneFbo_); gl::GenFramebuffers(1, &finalFbo_); gl::GenFramebuffers(1, &markFbo_); gl::GenFramebuffers(2, bloomFbo_); }
     sceneTex_ = texture(gl::RGBA8, w, h, gl::RGBA, gl::UNSIGNED_BYTE, nullptr, gl::LINEAR);
     depthTex_ = texture(gl::DEPTH_COMPONENT24, w, h, gl::DEPTH_COMPONENT, gl::UNSIGNED_INT, nullptr, gl::NEAREST);
     finalTex_ = texture(gl::RGBA8, w, h, gl::RGBA, gl::UNSIGNED_BYTE, nullptr, gl::NEAREST);
+    markTex_ = texture(gl::R8, w, h, gl::RED, gl::UNSIGNED_BYTE, nullptr, gl::NEAREST);
+    bloomDark_ = false;
     for (auto& t : bloomTex_) t = texture(gl::RGBA8, std::max(w / 4, 1), std::max(h / 4, 1), gl::RGBA, gl::UNSIGNED_BYTE, nullptr, gl::LINEAR);
     auto attach = [](uint fbo, uint col, uint dep) {
       gl::BindFramebuffer(gl::FRAMEBUFFER, fbo);
@@ -586,6 +624,7 @@ class GlRenderer final : public Renderer {
       if (dep) gl::FramebufferTexture2D(gl::FRAMEBUFFER, gl::DEPTH_ATTACHMENT, gl::TEXTURE_2D, dep, 0);
     };
     attach(sceneFbo_, sceneTex_, depthTex_);
+    attach(markFbo_, markTex_, depthTex_);
     attach(finalFbo_, finalTex_, 0);
     attach(bloomFbo_[0], bloomTex_[0], 0);
     attach(bloomFbo_[1], bloomTex_[1], 0);
@@ -687,11 +726,29 @@ class GlRenderer final : public Renderer {
     const Vec3 eye = shadow ? sun_ : cam_.back;
     const bool faces[6] = {eye.x > 0, eye.x < 0, eye.y > 0, eye.y < 0, eye.z > 0, eye.z < 0};
     const float half = kChunkMetres * .5f, v = lod_ ? kVoxel * 2 : kVoxel;
+    // Nearest first, so that what they hide is never painted. The few that stand in front of someone who
+    // must stay in sight use the program that cuts holes; for the chip, not having that option is faster.
+    order_.clear();
     for (size_t i = 0; i < chunks_[0].size(); i++) {
-      const VoxelMesh& m = chunks_[size_t(lod_)][i];
-      if (!m.quads) continue;
-      const Vec3 o = chunkPos_[i], c = o + Vec3{half, half, half};
+      if (!chunks_[size_t(lod_)][i].quads) continue;
+      const Vec3 c = chunkPos_[i] + Vec3{half, half, half};
       if (shadow ? !inShadow(c, half * 1.74f) : !inView(c, half * 1.74f)) continue;
+      bool cut = false;
+      for (int k = 0; k < reveals_ && !shadow && !cut; k++) {
+        const Vec4& v = frame_.reveal[k];
+        const Vec3 d = c - Vec3{v.x, v.y, v.z};
+        const float reachR = v.w * 1.4f + half * 1.74f;
+        cut = dot(d, cam_.back) > -half * 1.74f && std::fabs(dot(d, cam_.right)) < reachR && std::fabs(dot(d, cam_.up)) < reachR;
+      }
+      order_.push_back({(cut ? 1e6f : 0) - dot(c, eye), int(i)});
+    }
+    std::sort(order_.begin(), order_.end());
+    bool cutting = false;
+    for (auto& [far, index] : order_) {
+      const size_t i = size_t(index);
+      const VoxelMesh& m = chunks_[size_t(lod_)][i];
+      const Vec3 o = chunkPos_[i];
+      if (far > 5e5f && !cutting) { gl::UseProgram(pVoxelCut_); cutting = true; }
       const float r0[4] = {v, 0, 0, o.x}, r1[4] = {0, v, 0, o.y}, r2[4] = {0, 0, v, o.z};
       gl::VertexAttrib4fv(2, r0);
       gl::VertexAttrib4fv(3, r1);
@@ -709,7 +766,7 @@ class GlRenderer final : public Renderer {
     }
   }
   void models(int set, bool shadow) {
-    gl::UseProgram(shadow ? pVoxelS_ : pVoxel_);
+    gl::UseProgram(shadow ? pVoxelS_ : set == Marked ? pVoxelMark_ : pVoxel_);
     for (size_t i = 0; i < draws_[set].size(); i++) {
       const int n = int(draws_[set][i].size());
       if (!n) continue;
@@ -732,6 +789,53 @@ class GlRenderer final : public Renderer {
     drawFlat(shadow ? pFlatS_ : pFlat_, solid_, 1);
     gl::Enable(gl::CULL_FACE);
   }
+  // Who gets an outline, as a number per small pixel. The last pass draws the line round it.
+  void markPass() {
+    gl::BindFramebuffer(gl::FRAMEBUFFER, markFbo_);
+    gl::ClearColor(0, 0, 0, 0);
+    gl::Clear(gl::COLOR_BUFFER_BIT);
+    gl::DepthMask(0);
+    gl::Enable(gl::POLYGON_OFFSET_FILL);
+    gl::PolygonOffset(-1, -2);
+    gl::UseProgram(pBody_);
+    gl::Uniform1i(loc(pBody_, "uSilhouette"), 2);
+    for (auto& [i, n] : markedBodies_) {
+      gl::Uniform1i(loc(pBody_, "uFirst"), bodyFirst_[i] + n);
+      gl::BindVertexArray(bodies_[i].vao);
+      gl::DrawElementsInstanced(gl::TRIANGLES, bodies_[i].indices, gl::UNSIGNED_SHORT, nullptr, 1);
+      count(bodies_[i].indices / 3);
+    }
+    skins_.draw(SkinPass::Mark, stats_.draws, stats_.triangles);
+    models(Marked, false);
+    gl::Disable(gl::CULL_FACE);
+    drawFlat(pFlat_, markedCloth_, 3);
+    gl::Enable(gl::CULL_FACE);
+    gl::Disable(gl::POLYGON_OFFSET_FILL);
+    gl::DepthMask(1);
+    gl::BindFramebuffer(gl::FRAMEBUFFER, sceneFbo_);
+  }
+  // How long the graphics chip took, read a few frames later so that nobody waits for it.
+  void startTimer() {
+    if (pendingQueries_ == kQueries) {
+      int ready = 0;
+      const uint q = queries_[(nextQuery_ + kQueries - pendingQueries_) % kQueries];
+      gl::GetQueryObjectiv(q, gl::QUERY_RESULT_AVAILABLE, &ready);
+      if (!ready) return;
+      uint64_t ns = 0;
+      gl::GetQueryObjectui64v(q, gl::QUERY_RESULT, &ns);
+      gpuMs_ = ns < 1000000000ull ? float(double(ns) * 1e-6) : 0;
+      pendingQueries_--;
+    }
+    gl::BeginQuery(gl::TIME_ELAPSED, queries_[nextQuery_]);
+    timing_ = true;
+  }
+  void stopTimer() {
+    if (!std::exchange(timing_, false)) return;
+    gl::EndQuery(gl::TIME_ELAPSED);
+    nextQuery_ = (nextQuery_ + 1) % kQueries;
+    pendingQueries_++;
+  }
+
   void drawBodies(uint p, bool silhouette) {
     gl::UseProgram(p);
     if (p == pBody_) gl::Uniform1i(loc(p, "uSilhouette"), silhouette);
@@ -787,7 +891,7 @@ class GlRenderer final : public Renderer {
   std::vector<Loc> locs_;
   bool ok_ = true;
   std::string error_;
-  uint pVoxel_ = 0, pVoxelS_ = 0, pTerrain_ = 0, pTerrainS_ = 0, pWater_ = 0, pBody_ = 0, pBodyS_ = 0, pFlat_ = 0, pFlatS_ = 0, pParticle_ = 0, pBloom_ = 0, pResolve_ = 0, pUi_ = 0;
+  uint pVoxel_ = 0, pVoxelCut_ = 0, pVoxelMark_ = 0, pVoxelS_ = 0, pTerrain_ = 0, pTerrainS_ = 0, pWater_ = 0, pBody_ = 0, pBodyS_ = 0, pFlat_ = 0, pFlatS_ = 0, pParticle_ = 0, pBloom_ = 0, pResolve_ = 0, pUi_ = 0;
   uint emptyVao_ = 0, frameUbo_ = 0, quadIbo_ = 0, matTex_ = 0, fontTex_ = 0, miniTex_ = 0, shadowTex_[2] = {}, shadowFbo_[2] = {}, unitTex_ = 0;
   uint sceneTex_ = 0, depthTex_ = 0, finalTex_ = 0, bloomTex_[2] = {}, sceneFbo_ = 0, finalFbo_ = 0, bloomFbo_[2] = {};
   uint terrainVao_ = 0, terrainVbo_ = 0, terrainIbo_ = 0, heightTex_ = 0, groundTex_ = 0;
@@ -802,7 +906,7 @@ class GlRenderer final : public Renderer {
   std::vector<Vec3> chunkPos_;
   std::vector<int> pending_;
   std::vector<Model> models_;
-  enum { Scenery, Moving, SceneryShadow, DrawSets };
+  enum { Scenery, Moving, SceneryShadow, Marked, DrawSets };
   std::vector<std::vector<GpuInstance>> draws_[DrawSets];  // by model * 2 + detail level
   std::vector<GpuInstance> instances_;
   std::vector<size_t> instFirst_[DrawSets];
@@ -811,6 +915,17 @@ class GlRenderer final : public Renderer {
   std::vector<std::vector<Vec4>> bodyDraws_;
   std::vector<Vec4> units_;
   std::vector<int> bodyFirst_;
+  static constexpr int kQueries = 4;
+  uint queries_[kQueries] = {}, markTex_ = 0, markFbo_ = 0;
+  int nextQuery_ = 0, pendingQueries_ = 0, frameNo_ = 0;
+  float gpuMs_ = 0;
+  bool timing_ = false, marked_ = false, changed_ = false, bloomDark_ = false;
+  Quality quality_ = kQuality[kQualities - 1], wanted_ = quality_;
+  int shadowSize_[2] = {};
+  std::string chip_;
+  std::vector<std::pair<float, int>> order_;
+  std::vector<std::pair<size_t, int>> markedBodies_;
+  std::vector<Vertex3> markedCloth_;
   std::vector<Vertex3> solid_, overlay_, glow_;
   std::vector<Particle> cubes_, puffs_, hot_;
   std::vector<Light> lights_;

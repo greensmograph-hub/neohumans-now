@@ -215,7 +215,7 @@ count = 40
 aim = 8
 exertion = 18
 cooldown = 7
-effect = damage 52 acid ap
+effect = damage 42 acid ap
 effect = knock 36
 effect = status soaked
 effect = status corroded
@@ -346,7 +346,7 @@ powers = rocket_rack, piston_slam
 [unit old_brine : base_kaiju]
 name = Old Brine
 flags = swimmer, gills
-hp = 3300
+hp = 2900
 might = 60
 hide = 19
 size = 9

@@ -8,6 +8,7 @@ void NavGrid::init(int w, int h) {
   cost_.assign(size_t(w) * size_t(h), 1);
   clear_.assign(cost_.size(), kMaxClear);
   nodes_.assign(cost_.size(), Node{0, -1, 0, false});
+  seen_.assign(cost_.size(), 0);
 }
 
 // Clearance is the distance in cells to the nearest blocked cell (Chebyshev), capped.
@@ -53,19 +54,40 @@ bool NavGrid::lineClear(Vec3 a, Vec3 b, float radius) const {
   return true;
 }
 
+// Whether the goal lies in a small pocket that the start is not in: a walled yard, a roofless shell.
+bool NavGrid::shutIn(IVec2 goal, IVec2 start, float radius) {
+  constexpr size_t kPocket = 3000;
+  const uint32_t mark = ++stamp_;
+  const int from = int(index(start));
+  std::vector<int>& cells = flood_;
+  cells.assign(1, int(index(goal)));
+  seen_[size_t(cells[0])] = mark;
+  for (size_t at = 0; at < cells.size(); at++) {
+    if (cells[at] == from || cells.size() > kPocket) return false;
+    const IVec2 c{cells[at] % w_, cells[at] / w_};
+    for (IVec2 m : {IVec2{c.x + 1, c.y}, IVec2{c.x - 1, c.y}, IVec2{c.x, c.y + 1}, IVec2{c.x, c.y - 1}}) {
+      if (!walkable(m, radius)) continue;
+      const int k = int(index(m));
+      if (seen_[size_t(k)] != mark) { seen_[size_t(k)] = mark; cells.push_back(k); }
+    }
+  }
+  return true;
+}
+
 bool NavGrid::findPath(Vec3 a, Vec3 b, float radius, std::vector<Vec3>& out, int maxNodes) {
   out.clear();
+  visited_ = 0;
   a = nearestWalkable(a, radius, 4);
   Vec3 goalPos = nearestWalkable(b, radius, 12);
   IVec2 s = cell(a), g = cell(goalPos);
   if (!inside(s) || !inside(g)) return false;
   if (lineClear(a, goalPos, radius)) { out.push_back(goalPos); return true; }
 
-  stamp_++;
+  const uint32_t stamp = ++stamp_;
   open_.clear();
   auto h = [&](IVec2 c) { float dx = float(std::abs(c.x - g.x)), dy = float(std::abs(c.y - g.y)); return std::max(dx, dy) + .4142f * std::min(dx, dy); };
   int start = int(index(s)), goal = int(index(g));
-  nodes_[size_t(start)] = {0, -1, stamp_, false};
+  nodes_[size_t(start)] = {0, -1, stamp, false};
   open_.push_back({h(s), start});
   int best = start, visited = 0;
   float bestH = h(s);
@@ -77,6 +99,9 @@ bool NavGrid::findPath(Vec3 a, Vec3 b, float radius, std::vector<Vec3>& out, int
     if (n.closed) continue;
     n.closed = true;
     visited++;
+    // A goal that cannot be reached would have the whole map searched, again and again. Find out early,
+    // and then settle for the nearest place found so far.
+    if (visited == 2500 && shutIn(g, s, radius)) maxNodes = 3500;
     IVec2 c{i % w_, i / w_};
     if (float hh = h(c); hh < bestH) { bestH = hh; best = i; }
     if (i == goal) { best = i; break; }
@@ -90,12 +115,13 @@ bool NavGrid::findPath(Vec3 a, Vec3 b, float radius, std::vector<Vec3>& out, int
         int k = int(index(m));
         float gg = base + (dx && dy ? 1.4142f : 1.f) * float(cost_[size_t(k)]);
         Node& t = nodes_[size_t(k)];
-        if (t.stamp == stamp_ && (t.closed || t.g <= gg)) continue;
-        t = {gg, i, stamp_, false};
-        open_.push_back({gg + h(m) * 1.05f, k});
+        if (t.stamp == stamp && (t.closed || t.g <= gg)) continue;
+        t = {gg, i, stamp, false};
+        open_.push_back({gg + h(m) * 1.3f, k});
         std::push_heap(open_.begin(), open_.end(), std::greater<>());
       }
   }
+  visited_ = visited;
   std::vector<Vec3> raw;
   for (int i = best; i >= 0; i = nodes_[size_t(i)].parent) raw.push_back(centre({i % w_, i / w_}));
   std::reverse(raw.begin(), raw.end());

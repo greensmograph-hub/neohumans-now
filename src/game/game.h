@@ -272,6 +272,7 @@ class Game {
   void moveLeap(Unit& u);
   void moveDash(Unit& u);
   void separate();
+  bool findRoute(const Unit& u, Vec3 goal, std::vector<Vec3>& out);   // ask only while pathsThisTick_ < 6
   bool steerTo(Unit& u, Vec3 goal, float closeEnough);   // true once there
   void treadThrough(Unit& u);
   void bargeTowards(Unit& u, Vec3 dir);

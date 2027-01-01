@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 #include "gfx/body.h"
+#include "gfx/quality.h"
 #include "gfx/skin_pass.h"
 #include "platform/platform.h"
 #include "voxel/voxel_world.h"
@@ -42,6 +43,9 @@ struct Costume {
   Vec4 extra[8];         // the finer detail, packed by CostumeDetail::pack in costume.h
 };
 
+// A line one small pixel wide round whoever must stay easy to find, drawn over smoke and explosions.
+enum class Outline : uint8_t { None, Friend, Chosen, Target, Count };
+
 struct BodyInstance {
   BodyId body = 0;
   const Mat4* bones = nullptr;   // kBones of them
@@ -50,6 +54,7 @@ struct BodyInstance {
   float flash = 0;               // white hit flash
   float fade = 0;                // 0 solid, 1 invisible (dithered)
   Color silhouette = rgb(0, 0);  // drawn where the body is hidden behind something; alpha 0 for none
+  Outline outline = Outline::None;
 };
 
 struct ModelInstance {
@@ -58,6 +63,7 @@ struct ModelInstance {
   Color tintA, tintB;
   float flash = 0, emissive = 0;
   bool fixed = false;            // part of the scenery: its shadow is kept between frames
+  Outline outline = Outline::None;
 };
 
 struct Particle {  // both solid cubes and soft puffs
@@ -72,12 +78,15 @@ struct Light { Vec3 pos; float radius = 5; Vec3 color; };
 
 struct Vertex3 { Vec3 pos; Color color; };
 
-struct RenderStats { int draws = 0, triangles = 0, chunksDrawn = 0, lowW = 0, lowH = 0, pixelScale = 1; };
+struct RenderStats { int draws = 0, triangles = 0, chunksDrawn = 0, lowW = 0, lowH = 0, pixelScale = 1; float gpuMs = 0; };   // gpuMs: a few frames old; 0 if the driver does not say
 
 class Renderer {
  public:
   static std::unique_ptr<Renderer> create(std::string& error);
   virtual ~Renderer() = default;
+
+  virtual void setQuality(const Quality& q) = 0;   // takes hold at the next begin()
+  virtual std::string chip() const = 0;            // the graphics chip, as the driver calls it
 
   // Assets, usually made once at start-up.
   virtual ModelId addModel(const Volume& v, float voxelSize, Vec3 origin) = 0;  // origin: voxel coordinates placed at the model's zero
@@ -104,7 +113,7 @@ class Renderer {
   virtual void model(const ModelInstance& m) = 0;
   virtual void body(const BodyInstance& b) = 0;
   virtual void skin(const SkinInstance& s) = 0;
-  virtual void solid(const Vertex3* v, int count) = 0;       // lit, two-sided triangles (capes)
+  virtual void solid(const Vertex3* v, int count, Outline o = Outline::None) = 0;       // lit, two-sided triangles (capes)
   virtual void overlay(const Vertex3* v, int count) = 0;     // see-through triangles on the ground
   virtual void glow(const Vertex3* v, int count) = 0;        // additive triangles (beams, arcs)
   virtual void particles(const std::vector<Particle>& p) = 0;

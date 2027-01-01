@@ -63,6 +63,10 @@ void Game::tickWilds() {
     stage = 3; stageTime = 0;
     const UnitId id = spawn(machine ? "scrapjack" : "old_brine", machine ? Team::Villains : Team::Monsters, lair, kPi);
     wake(id);
+    if (machine) {   // it does not go out without its crew
+      static const char* const guard[] = {"enforcer", "rocketeer", "gunner", "hornet", "enforcer", "rocketeer", "gunner", "thug", "thug", "hornet"};
+      for (int i = 0; i < 10; i++) wake(spawn(guard[i], Team::Villains, lair + Vec3{float(i % 5) * 3 - 6, 0, float(i / 5) * 3 - 8}, kPi));
+    }
     if (!machine) emit({Fx::Splash, {lair.x, kWaterLevel, lair.z}, {}, 12});
     emit({Fx::Roar, lair + Vec3{0, machine ? 5.f : 14.f, 0}, {}, machine ? 7.f : 14.f, {}, {}, id});
     objective = machine ? "Scrap the Syndicate's war machine" : "Bring down Old Brine";
