@@ -1,0 +1,164 @@
+# Lasting harm. Chance = share of health lost in one blow, so a street fight
+# leaves bruises and a kaiju's fist leaves a limp. All of them last until
+# cleansed or healed between missions.
+[injury limp]
+name = Limp
+zones = legs
+weight = 30
+seconds = forever
+tags = injury
+mods = speed_pct -30, evade -2
+[injury broken_leg]
+name = Broken leg
+zones = legs
+weight = 10
+min_wound = 0.3
+seconds = forever
+tags = injury
+mods = speed_pct -65, evade -4, fight -2
+[injury weak_arm]
+name = Wrenched shoulder
+zones = arms
+weight = 30
+seconds = forever
+tags = injury
+mods = might -4, fight -1
+[injury ruined_arm]
+name = Useless arm
+zones = arms
+weight = 10
+min_wound = 0.35
+seconds = forever
+tags = injury
+flags = disarmed
+mods = might -3, parry -3
+[injury concussion]
+name = Concussion
+zones = head
+weight = 30
+seconds = forever
+tags = injury
+immune = machine, construct
+mods = will -2, aim -3, cast_haste -15
+[injury lost_eye]
+name = Blinded eye
+zones = head
+weight = 10
+min_wound = 0.2
+seconds = forever
+tags = injury
+immune = machine
+mods = aim -4, fight -2, evade -2, perceive -4
+[injury muted]
+name = Crushed throat
+zones = head
+weight = 6
+min_wound = 0.3
+seconds = forever
+tags = injury
+immune = machine, construct
+mods = lead -8, cast_haste -30
+[injury cracked_ribs]
+name = Cracked ribs
+zones = torso
+weight = 30
+seconds = forever
+tags = injury
+mods = strain +3, might -1
+[injury deep_wound]
+name = Deep wound
+zones = torso
+weight = 14
+min_wound = 0.25
+seconds = forever
+tags = injury
+immune = machine
+mods = hp_pct -15, toughness -25
+[injury open_wound]
+name = Open wound
+zones = torso, arms, legs, wings, tail
+weight = 24
+seconds = 10
+tags = injury, wound
+immune = machine, undead, construct, spirit
+on_round = damage 2 slash an self
+on_round = exert 4 self
+[injury shaken]
+name = Shaken
+zones = head, torso, arms, legs
+weight = 16
+seconds = forever
+tags = injury, mind
+immune = mindless, fearless, machine
+mods = resolve -5
+[injury torn_wing]
+name = Torn wing
+zones = wings
+weight = 30
+seconds = forever
+tags = injury
+mods = fly_speed -60, evade -2
+[injury severed_tail]
+name = Severed tail
+zones = tail
+weight = 20
+min_wound = 0.05
+needs_slash = yes
+seconds = forever
+tags = injury
+mods = stability -6, fight -1
+# machines
+[injury drive_damage]
+name = Drive damaged
+zones = drive
+weight = 30
+only = machine
+seconds = forever
+tags = injury, tech
+mods = speed_pct -45, fly_speed -60
+[injury drive_wrecked]
+name = Immobilised
+zones = drive
+weight = 10
+min_wound = 0.2
+only = machine
+seconds = forever
+tags = injury, tech
+flags = no_move, no_fly
+[injury sensors_out]
+name = Sensors smashed
+zones = sensors
+weight = 30
+only = machine
+seconds = forever
+tags = injury, tech
+mods = aim -8, perceive -8
+[injury weapon_jam]
+name = Weapon jammed
+zones = turret
+weight = 30
+only = machine
+seconds = 6
+tags = injury, tech
+flags = disarmed
+mods = haste -40
+[injury engine_fire]
+name = Engine fire
+zones = hull, drive
+weight = 14
+min_wound = 0.1
+only = machine
+seconds = 8
+tags = injury, fire
+on_round = damage 5 fire an self
+[injury reactor_leak]
+name = Reactor leak
+zones = hull
+weight = 8
+min_wound = 0.15
+only = machine
+seconds = forever
+tags = injury, tech
+mods = strain +5
+on_down = damage 24 fire ap radius=6
+on_down = knock 20 radius=6

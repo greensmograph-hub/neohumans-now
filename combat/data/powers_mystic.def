@@ -1,0 +1,447 @@
+# ---------------------------------------------------------------- COSMOS
+[power star_bolt]
+name = Star Bolt
+source = cosmos 1
+delivery = bolt
+range = 55
+speed = 90
+exertion = 9
+cast = 0.1
+cooldown = 1.4
+effect = damage 20+3L cosmic
+effect = knock 6
+[power null_ray]
+name = Null Ray
+text = For a moment, just a person in a costume.
+source = cosmos 3
+delivery = beam
+range = 40
+ai = control
+exertion = 14
+cooldown = 9
+effect = strip save=will
+effect = status silenced for=4 save=will
+[power blink]
+name = Fold Step
+source = cosmos 2
+delivery = self
+range = 45
+ai = escape
+exertion = 8
+cast = 0
+cooldown = 4
+effect = blink
+effect = status blurred for=2 self
+[power singularity]
+name = Pocket Singularity
+source = cosmos 4
+delivery = burst
+range = 45
+radius = 7
+exertion = 26
+cast = 0.3
+cooldown = 14
+effect = damage 20+4L cosmic ap
+effect = field gravity_well for=5
+effect = structure 120+20L
+[power mirror_field]
+name = Mirror Field
+source = cosmos 3
+delivery = self
+target = self
+exertion = 12
+cast = 0
+cooldown = 14
+effect = status reflecting for=4+0.5L
+[power unmake]
+name = Unmake
+source = cosmos 5
+delivery = touch
+range = 3
+exertion = 26
+cast = 0.3
+cooldown = 14
+effect = damage 50+6L cosmic an
+effect = status unstable
+[power freeze_moment]
+name = Stolen Second
+source = cosmos 4
+delivery = bolt
+range = 35
+speed = 200
+ai = control
+exertion = 16
+cooldown = 12
+effect = status time_locked for=3+0.3L save=will
+[power slow_field]
+name = Syrup Time
+source = cosmos 2
+delivery = burst
+range = 40
+radius = 7
+ai = control
+exertion = 14
+cooldown = 9
+effect = status slowed for=5+0.5L save=will
+[power comet_fall]
+name = Comet Fall
+source = cosmos 5
+delivery = rain
+range = 70
+radius = 14
+count = 7+1L
+exertion = 40
+cast = 0.6
+cooldown = 30
+charges = 1
+effect = damage 44+4L cosmic ap
+effect = knock 26
+effect = structure 160+15L
+[power open_the_door]
+name = Open the Door
+text = It was never locked from this side.
+source = cosmos 6
+delivery = self
+target = self
+ai = summon
+exertion = 40
+cast = 0.8
+cooldown = 60
+charges = 1
+effect = summon rift_stalker 3+1L for=30
+effect = scene starfall_silence
+
+# ---------------------------------------------------------------- GRAVE
+[power withering_touch]
+name = Withering Touch
+source = grave 1
+delivery = touch
+range = 2
+exertion = 6
+cast = 0
+cooldown = 1.5
+effect = damage 16+3L entropy
+effect = status withered
+[power soul_siphon]
+name = Soul Siphon
+source = grave 2
+delivery = beam
+range = 25
+exertion = 9
+cooldown = 4
+effect = drain 15+3L entropy
+[power raise_fallen]
+name = Get Back Up
+source = grave 2
+delivery = self
+target = self
+range = 20
+ai = summon
+exertion = 18
+cast = 0.4
+cooldown = 12
+effect = raise shambler 3+1L for=60 radius=20
+[power grave_chill]
+name = Grave Chill
+source = grave 1
+delivery = cone
+range = 14
+exertion = 9
+cooldown = 5
+effect = damage 12+2L cold
+effect = frighten 2
+effect = status chilled
+[power dread_visage]
+name = Dread Visage
+source = grave 3
+delivery = nova
+radius = 12+1L
+ai = control
+exertion = 14
+cast = 0.1
+cooldown = 11
+effect = fear 9+1L
+effect = status terrified save=resolve
+[power ghost_walk]
+name = Ghost Walk
+source = grave 3
+delivery = self
+target = self
+exertion = 10
+cast = 0
+cooldown = 2
+sustain = 5
+effect = status phased
+[power plague_wind]
+name = Plague Wind
+source = grave 3
+delivery = burst
+range = 40
+radius = 6
+ai = control
+exertion = 16
+cooldown = 12
+effect = status plague save=might
+effect = field toxic_cloud for=8
+[power bone_cage]
+name = Bone Cage
+source = grave 2
+delivery = bolt
+range = 30
+ai = control
+exertion = 10
+cooldown = 8
+effect = damage 10+2L pierce
+effect = status rooted for=3+0.5L save=might
+[power last_breath]
+name = Last Breath
+source = grave 5
+delivery = bolt
+range = 30
+exertion = 26
+cast = 0.4
+cooldown = 18
+effect = damage 55+6L entropy save=will half
+[power restless_night]
+name = Restless Night
+source = grave 6
+delivery = battlefield
+ai = summon
+exertion = 42
+cast = 0.8
+cooldown = 70
+charges = 1
+effect = scene night_of_the_dead
+effect = raise shambler 12+2L for=90 radius=60
+
+# ---------------------------------------------------------------- WILD
+[power thorn_volley]
+name = Thorn Volley
+source = wild 1
+delivery = bolt
+count = 3
+range = 30
+speed = 60
+exertion = 8
+cast = 0.1
+cooldown = 2
+effect = damage 11+2L pierce
+effect = status poisoned chance=60
+[power strangle_vine]
+name = Strangle Vine
+source = wild 2
+delivery = burst
+range = 35
+radius = 5
+ai = control
+exertion = 12
+cooldown = 8
+effect = status webbed for=4+0.5L save=might
+effect = field brambles for=10
+[power beast_strength]
+name = Beast Strength
+source = wild 1
+delivery = self
+target = self
+exertion = 8
+cast = 0
+cooldown = 14
+effect = status battle_rage
+[power rapid_healing]
+name = Knit Flesh
+source = wild 2
+delivery = touch
+target = ally
+range = 20
+exertion = 12
+cast = 0.2
+cooldown = 6
+effect = heal 45+8L
+effect = status regenerating
+effect = cleanse wound,poison
+[power giant_growth]
+name = Growth Surge
+text = Thirty feet of bad news.
+source = wild 3
+delivery = self
+target = self
+exertion = 18
+cast = 0.2
+cooldown = 30
+effect = status giant_growth for=20+2L
+[power titan_growth]
+name = Titan Growth
+source = wild 6
+delivery = self
+target = self
+exertion = 35
+cast = 0.6
+cooldown = 70
+charges = 1
+effect = status titan_growth for=18+2L
+[power tiny]
+name = Small World
+source = wild 2
+delivery = self
+target = self
+ai = never
+exertion = 6
+cast = 0
+cooldown = 2
+sustain = 1
+effect = status tiny
+[power shrink_ray]
+name = Cut Down to Size
+source = wild 4
+delivery = beam
+range = 35
+ai = control
+exertion = 18
+cooldown = 12
+effect = status shrunk for=8+1L save=might
+[power call_pack]
+name = Call the Pack
+source = wild 2
+delivery = self
+target = self
+ai = summon
+exertion = 16
+cast = 0.3
+cooldown = 22
+effect = summon city_wolf 3+1L for=40
+[power dream_pollen]
+name = Dream Pollen
+source = wild 3
+delivery = burst
+range = 30
+radius = 5
+ai = control
+exertion = 14
+cooldown = 11
+effect = status asleep for=5 save=will
+effect = field spore_bed for=8
+[power bramble_coat]
+name = Bramble Coat
+source = wild 2
+delivery = self
+target = self
+exertion = 8
+cast = 0
+cooldown = 2
+sustain = 2
+effect = status thorn_shield
+[power green_revolt]
+name = Green Revolt
+source = wild 5
+delivery = battlefield
+ai = control
+exertion = 38
+cast = 0.6
+cooldown = 60
+charges = 1
+effect = scene overgrowth
+
+# ---------------------------------------------------------------- MIRAGE
+[power phantom_blades]
+name = Phantom Blades
+source = mirage 1
+delivery = bolt
+count = 2+0.5L
+range = 30
+exertion = 8
+cast = 0.1
+cooldown = 2
+effect = damage 15+2L mind
+[power many_of_me]
+name = Crowd of Me
+source = mirage 1
+delivery = self
+target = self
+ai = buff
+exertion = 9
+cast = 0
+cooldown = 14
+effect = afterimages 3+1L
+effect = status blurred for=6
+[power vanish]
+name = Vanish
+source = mirage 2
+delivery = self
+target = self
+ai = escape
+exertion = 10
+cast = 0
+cooldown = 14
+effect = status invisible for=8+2L
+[power bewilder]
+name = Bewilder
+source = mirage 3
+delivery = burst
+range = 40
+radius = 6+0.5L
+ai = control
+exertion = 16
+cooldown = 11
+effect = status confused for=5+0.5L save=will
+[power dazzle]
+name = Dazzle
+source = mirage 1
+delivery = cone
+range = 16
+ai = control
+exertion = 8
+cooldown = 7
+effect = status blinded for=3+0.5L save=evade
+[power smoke_and_mirrors]
+name = Smoke and Mirrors
+source = mirage 2
+delivery = self
+target = self
+ai = buff
+exertion = 10
+cast = 0
+cooldown = 16
+effect = field smoke radius=7
+effect = status blurred
+[power false_army]
+name = False Army
+source = mirage 3
+delivery = self
+target = self
+ai = summon
+exertion = 16
+cast = 0.2
+cooldown = 22
+effect = summon phantom_double 4+1L for=15
+[power share_luck]
+name = Plot Armour
+text = Not this issue.
+source = mirage 4
+delivery = touch
+target = ally
+range = 30
+exertion = 14
+cast = 0
+cooldown = 16
+effect = status lucky
+[power jinx]
+name = Jinx
+source = mirage 2
+delivery = bolt
+range = 40
+speed = 200
+ai = control
+exertion = 9
+cooldown = 9
+effect = status jinxed save=will
+[power waking_dream]
+name = Waking Dream
+source = mirage 6
+delivery = battlefield
+ai = control
+exertion = 40
+cast = 0.8
+cooldown = 65
+charges = 1
+effect = scene dreamscape
+effect = status confused for=4 save=will pen=-3

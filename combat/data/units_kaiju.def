@@ -1,0 +1,107 @@
+# City-scale threats. Real sizes: a storey is about 3.5 m.
+[unit base_kaiju : base_human]
+body = kaiju
+flags = kaiju, villain
+hp = 2200
+might = 70
+fight = 14
+evade = 3
+hide = 24
+resolve = 30
+will = 22
+aim = 14
+speed = 90
+swim_speed = 110
+recover = 4
+strain = 1
+sight = 200
+size = 11
+height = 50
+radius = 9
+value = 1500
+weapons = kaiju_claws, kaiju_tail
+traits = colossal
+
+[unit old_king_ruin : base_kaiju]
+name = Old King Ruin
+lore = The first one. Slept under the bay since before there was a bay. It does not hate the city. It simply walked here last time there was nothing in the way.
+flags = swimmer, gills
+mods = resist_fire +15
+powers = atomic_exhale, kaiju_roar, seismic_stomp
+value = 2000
+[unit matriarch_of_wires : base_kaiju]
+name = Matriarch of Wires
+lore = Eight storeys of spider that learned about power lines.
+body = beast
+hp = 1500
+hide = 20
+size = 10
+height = 28
+radius = 11
+speed = 130
+storm = 4
+weapons = kaiju_bite
+powers = brood_drop, forked_lightning, thunderclap
+value = 1300
+[unit skyfather_moth : base_kaiju]
+name = The Lantern Moth
+lore = Drawn to the brightest thing for a hundred miles. Lately that is us.
+body = winged_kaiju
+flags = flyer
+hp = 1900
+hide = 14
+size = 10
+height = 25
+radius = 12
+fly_speed = 260
+powers = wing_gale, dream_pollen, kaiju_roar
+wild = 4
+traits = storm_proof, weak_to_fire
+value = 1300
+[unit harbor_mother : base_kaiju]
+name = Harbour Mother
+lore = Fishermen leave an offering on the breakwater. They will not say how long they have been doing it.
+body = aquatic
+flags = gills, swimmer
+hp = 1900
+size = 11
+height = 20
+radius = 14
+speed = 25
+swim_speed = 160
+!weapons =
+weapons = tentacles, kaiju_bite
+powers = ink_flood, kaiju_roar, tidal_wave
+tide = 6
+value = 1500
+[unit concrete_saint : base_kaiju]
+name = The Concrete Saint
+lore = A housing estate stood up. There are still people in some of the windows, and they say it is very careful with the stairs.
+flags = construct
+hp = 3000
+hide = 30
+size = 12
+height = 85
+radius = 14
+speed = 60
+stone = 6
+!weapons =
+weapons = giant_fists, kaiju_tail
+powers = seismic_stomp, rock_throw, fault_line, swat
+traits = weak_to_sonic
+value = 2400
+[unit sewer_king : base_kaiju]
+name = Sewer King
+lore = Smaller than the others and considerably angrier about it.
+hp = 700
+might = 46
+hide = 15
+evade = 6
+size = 8
+height = 15
+radius = 3.5
+speed = 110
+!weapons =
+weapons = kaiju_bite, tail_lash, acid_spit
+powers = kaiju_roar, ground_slam
+value = 500

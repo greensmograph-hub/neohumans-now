@@ -1,0 +1,33 @@
+cmake_minimum_required(VERSION 3.16)
+project(nh_combat CXX)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+add_library(nh_combat STATIC
+  src/data.cpp src/describe.cpp src/hero.cpp src/powers.cpp src/resolve.cpp src/world.cpp)
+target_include_directories(nh_combat PUBLIC include)
+target_compile_features(nh_combat PUBLIC cxx_std_17)
+set(NH_COMBAT_DATA "${CMAKE_CURRENT_SOURCE_DIR}/data" CACHE PATH "Folder of .def files")
+
+# Tests and tools build by default only when this folder is the whole project.
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+  set(NH_COMBAT_STANDALONE ON)
+else()
+  set(NH_COMBAT_STANDALONE OFF)
+endif()
+option(NH_COMBAT_EXTRAS "Build combat tests and the arena tool" ${NH_COMBAT_STANDALONE})
+if(NH_COMBAT_EXTRAS)
+  if(NOT MSVC)
+    target_compile_options(nh_combat PRIVATE -Wall -Wextra)
+  endif()
+  add_executable(combat_arena tools/arena.cpp)
+  target_link_libraries(combat_arena PRIVATE nh_combat)
+  target_compile_definitions(combat_arena PRIVATE NH_DATA_DIR="${NH_COMBAT_DATA}")
+  add_executable(combat_tests tests/tests.cpp)
+  target_link_libraries(combat_tests PRIVATE nh_combat)
+  target_compile_definitions(combat_tests PRIVATE NH_DATA_DIR="${NH_COMBAT_DATA}")
+  enable_testing()
+  add_test(NAME combat_tests COMMAND combat_tests)
+endif()
