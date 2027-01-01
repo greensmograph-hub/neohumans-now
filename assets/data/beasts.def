@@ -1,0 +1,175 @@
+# What a creature's body parts do in a fight. src/beast/nature.cpp picks from these by shape, and makes
+# a copy for each creature with reach, damage and force to suit its size. Written for a body the size
+# of a person. Might is added to weapon damage by the rules.
+
+[weapon beast_bite]
+name = Bite
+damage = 5
+fight = 1
+element = pierce
+rate = 0.8
+hands = 0
+knock = 4
+effect = status bleeding chance=30
+[weapon beast_peck]
+name = Peck
+damage = 3
+fight = 2
+element = pierce
+rate = 0.6
+hands = 0
+[weapon beast_mandibles]
+name = Mandibles
+damage = 5
+element = slash
+rate = 0.9
+hands = 0
+[weapon beast_claws]
+name = Claws
+damage = 4
+fight = 2
+element = slash
+rate = 0.6
+hands = 0
+effect = status bleeding chance=25
+[weapon beast_scythes]
+name = Scythe Arms
+damage = 8
+fight = 2
+element = slash
+rate = 0.7
+hands = 0
+effect = status bleeding chance=50
+[weapon beast_pincers]
+name = Pincers
+damage = 7
+element = blunt
+rate = 1.0
+hands = 0
+effect = status staggered chance=35
+[weapon beast_horns]
+name = Horns
+damage = 7
+fight = 1
+element = pierce
+rate = 1.1
+hands = 0
+knock = 16
+[weapon beast_hooves]
+name = Hooves
+damage = 5
+element = blunt
+rate = 1.0
+hands = 0
+knock = 14
+[weapon beast_fists]
+name = Crushing Fists
+damage = 6
+element = blunt
+rate = 0.8
+hands = 0
+knock = 16
+[weapon beast_tentacles]
+name = Tentacles
+damage = 4
+fight = 2
+element = blunt
+rate = 0.7
+hands = 0
+knock = 8
+effect = status slowed for=2 chance=40
+[weapon beast_sting]
+name = Sting
+damage = 6
+fight = 2
+element = pierce
+rate = 1.0
+hands = 0
+effect = status poisoned
+[weapon beast_body]
+name = Body Slam
+damage = 1
+element = blunt
+rate = 1.2
+hands = 0
+knock = 8
+
+[power beast_charge]
+name = Charge
+delivery = charge
+range = 18
+exertion = 10
+cast = 0.2
+cooldown = 6
+effect = damage 22 blunt
+effect = knock 26
+effect = structure 50
+[power beast_pounce]
+name = Pounce
+delivery = charge
+range = 14
+exertion = 8
+cast = 0.1
+cooldown = 5
+effect = damage 20 slash
+effect = status staggered
+effect = status bleeding chance=50
+[power beast_tail]
+name = Tail Sweep
+delivery = nova
+radius = 3
+exertion = 9
+cast = 0.2
+cooldown = 5
+effect = damage 16 blunt
+effect = knock 24
+effect = structure 40
+[power beast_stomp]
+name = Stomp
+delivery = nova
+radius = 4
+exertion = 12
+cast = 0.3
+cooldown = 7
+effect = damage 16 blunt not=flyer
+effect = launch 10 not=flyer
+effect = status staggered not=flyer
+effect = structure 60
+[power beast_roar]
+name = Roar
+delivery = nova
+radius = 9
+ai = control
+exertion = 8
+cast = 0.25
+cooldown = 14
+effect = fear 8
+effect = status dazed for=1.5 save=resolve
+[power beast_wings]
+name = Wing Buffet
+delivery = cone
+range = 8
+arc = 90
+exertion = 10
+cast = 0.2
+cooldown = 7
+effect = damage 8 blunt
+effect = knock 30
+[power beast_spit]
+name = Venom Spit
+delivery = bolt
+range = 20
+exertion = 9
+cast = 0.2
+cooldown = 4
+effect = damage 14 poison
+effect = status poisoned
+[power beast_grab]
+name = Constrict
+delivery = strike
+range = 2
+exertion = 8
+cast = 0.15
+cooldown = 5
+effect = damage 20 blunt ap
+effect = status rooted for=2

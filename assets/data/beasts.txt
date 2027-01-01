@@ -1,0 +1,598 @@
+# Creatures, as recipes. src/beast builds the body, the walk and the fighting style from these.
+# The format is described in docs/CREATURES_GUIDE.md; the in-game lair writes the same format.
+
+# ---- Beasts of the city and the woods ----
+[beast rat]
+name = Sewer Rat
+size = 0.13
+temper = timid
+spine = -0.34 0.02 0.004, -0.22 0.03 0.008, -0.11 0.055 0.016, -0.07 0.07 0.05, 0 0.075 0.056, 0.07 0.07 0.042, 0.11 0.08 0.03
+head = jaws size=0.027 snout=1.5 wide=0.9 jaw=0.7 pitch=0.15 teeth=0.3 eye_size=0.28 eye_side=0.8 ears=round ear_size=1.5
+limb = leg at=0.60 side=0.3 out=0.012 fwd=0.01 thick=0.02 taper=0.3 muscle=0.6 bend=0.25 end=paw end_size=0.022
+limb = leg at=0.89 side=0.25 out=0.006 fwd=0.01 thick=0.013 taper=0.45 bend=0.15 knee=-1 end=paw end_size=0.017
+base=#6b5d50
+belly=#a39482
+mark=#3b322b
+horn=#e8d8b8
+eye=#201810
+pattern=plain
+surface=fur
+
+[beast wolf]
+name = Timber Wolf
+size = 1.0
+temper = fierce
+spine = -1 0.44 0.02, -0.78 0.47 0.065, -0.52 0.6 0.05, -0.4 0.63 0.13 0.85, -0.05 0.6 0.135 0.85, 0.24 0.6 0.18 0.8, 0.44 0.72 0.125 0.9, 0.58 0.84 0.095
+head = jaws size=0.092 snout=1.7 wide=1 tall=0.95 jaw=0.8 pitch=0.2 teeth=0.7 eye_size=0.16 eye_side=0.45 ears=point ear_size=1.2
+limb = leg at=0.38 side=0.45 out=0.02 fwd=-0.05 thick=0.085 taper=0.28 muscle=0.7 bend=0.2 end=paw end_size=0.085
+limb = leg at=0.77 side=0.35 out=0.01 fwd=0.02 thick=0.062 taper=0.42 muscle=0.5 bend=0.09 knee=-1 end=paw end_size=0.085
+part = mane at=0.73 to=0.98 size=0.07 count=10
+base=#77736c
+belly=#c4bcae
+mark=#35322f
+horn=#e8e0cc
+eye=#e8b030
+pattern=saddle
+pattern_strength=0.8
+surface=fur
+
+[beast guard_dog]
+like = wolf
+name=Guard Dog
+size=0.85
+spine=-0.72 0.66 0.015, -0.6 0.66 0.03, -0.46 0.64 0.06, -0.36 0.62 0.12 0.9, -0.05 0.59 0.13 0.9, 0.24 0.60 0.18 0.95, 0.40 0.70 0.12, 0.50 0.82 0.10
+head=jaws size=0.10 snout=1.25 wide=1.1 jaw=1.1 pitch=0.15 teeth=0.6 eye_size=0.16 eye_side=0.4 ears=point ear_size=0.9
+part=none
+base=#3a2a1e
+belly=#9a6434
+mark=#14100e
+pattern=saddle
+pattern_strength=1
+surface=hide
+gloss=0.3
+
+[beast panther]
+name = City Panther
+size = 0.95
+temper = fierce
+spine = -1.25 0.5 0.02, -1 0.36 0.035, -0.72 0.48 0.04, -0.5 0.6 0.055, -0.4 0.6 0.135 0.85, 0 0.56 0.13 0.85, 0.34 0.6 0.17 0.85, 0.54 0.7 0.12 0.95, 0.66 0.77 0.1
+head = jaws size=0.115 snout=0.65 wide=1.05 tall=0.95 jaw=1 pitch=0.1 teeth=0.9 eye_size=0.2 eye_side=0.3 ears=round ear_size=0.8
+limb = leg at=0.46 side=0.45 out=0.02 fwd=-0.04 thick=0.1 taper=0.34 muscle=0.7 bend=0.2 end=paw end_size=0.11
+limb = leg at=0.82 side=0.35 out=0.01 fwd=0.02 thick=0.078 taper=0.5 muscle=0.5 bend=0.1 knee=-1 end=paw end_size=0.115
+base=#211f26
+belly=#35323c
+mark=#0c0b10
+horn=#efe6d2
+eye=#a8e040
+pattern=spots
+pattern_size=0.8
+surface=fur
+gloss=0.35
+gifts = danger_sense
+
+[beast tiger]
+like = panther
+name=Siberian Tiger
+size=1.1
+base=#c8702a
+belly=#e8dcc4
+mark=#1a1410
+pattern=stripes
+pattern_size=1
+pattern_strength=1
+eye=#e8c040
+gloss=0.1
+gifts=
+
+[beast bear]
+name = Grizzly Bear
+size = 1.5
+temper = fierce
+spine = -0.85 0.82 0.05, -0.72 0.86 0.22, -0.5 0.9 0.34 0.95, 0 0.88 0.36 0.95, 0.42 0.98 0.36 0.9, 0.72 1.02 0.24, 0.92 1.05 0.19
+head = jaws size=0.20 snout=0.95 wide=1.05 jaw=0.9 pitch=0.15 teeth=0.7 eye_size=0.11 eye_side=0.35 ears=round ear_size=0.7
+limb = leg at=0.20 side=0.35 out=0.03 fwd=-0.02 thick=0.19 taper=0.55 muscle=0.25 bend=0.14 end=claw end_size=0.24
+limb = leg at=0.72 side=0.3 out=0.02 fwd=0.05 thick=0.16 taper=0.65 muscle=0.2 bend=0.08 knee=-1 end=claw end_size=0.24
+base=#5a3c26
+belly=#4a3222
+mark=#8a6a44
+horn=#2a2420
+eye=#201408
+pattern=saddle
+pattern_strength=0.6
+surface=fur
+
+[beast gorilla]
+name = Silverback
+size = 1.75
+temper = fierce
+spine = -0.42 0.7 0.1, -0.3 0.74 0.22, -0.05 0.92 0.29 1.1, 0.2 1.18 0.33 1.2, 0.36 1.36 0.24 1.1, 0.45 1.44 0.17
+head = jaws size=0.17 snout=0.55 wide=1 tall=1.25 jaw=1.3 pitch=0.05 teeth=0.8 eye_size=0.13 eye_side=0.1 ears=round ear_size=0.4
+limb = leg at=0.11 side=0.3 out=0.1 fwd=0.06 thick=0.16 taper=0.6 muscle=0.4 bend=0.18 joints=2 end=pad end_size=0.18
+limb = leg at=0.66 side=0.55 out=0.14 fwd=0.3 thick=0.15 taper=0.75 muscle=0.7 bend=0.12 knee=-1 joints=2 end=hand end_size=0.22
+base=#26262a
+belly=#3a3638
+mark=#8c9096
+horn=#e8dcc0
+eye=#402010
+pattern=saddle
+pattern_strength=0.8
+surface=fur
+gifts = super_strength
+
+[beast stallion]
+name = Police Horse
+size = 2.15
+temper = timid
+spine = -1.15 0.62 0.03, -1.02 0.95 0.06, -0.84 1.26 0.07, -0.66 1.3 0.27 0.9, -0.05 1.24 0.28 0.95, 0.48 1.28 0.29 0.8, 0.74 1.58 0.18 0.65, 0.95 1.92 0.12 0.7
+head = jaws size=0.125 snout=2.3 wide=0.85 tall=1.15 jaw=0.9 pitch=0.75 teeth=0.05 eye_size=0.2 eye_side=0.9 ears=point ear_size=1
+limb = leg at=0.32 side=0.42 out=0.0 fwd=-0.08 thick=0.19 taper=0.24 muscle=0.7 bend=0.12 end=hoof end_size=0.14
+limb = leg at=0.71 side=0.3 out=0.0 fwd=0.02 thick=0.13 taper=0.36 muscle=0.5 bend=0.04 knee=-1 end=hoof end_size=0.13
+part = mane at=0.74 to=1.00 size=0.14 count=14
+part = tuft size=0.3
+base=#5c3218
+belly=#6c4020
+mark=#17100c
+horn=#2a2420
+eye=#1c1008
+pattern=plain
+surface=hide
+gloss=0.45
+
+[beast stag]
+name = Red Stag
+size = 2.2
+temper = timid
+spine = -0.84 0.98 0.03, -0.72 1.06 0.07, -0.56 1.08 0.19 0.85, 0 1.02 0.2 0.9, 0.42 1.08 0.22 0.8, 0.62 1.32 0.13 0.75, 0.76 1.55 0.09
+head = jaws size=0.095 snout=2 wide=0.9 jaw=0.75 pitch=0.35 teeth=0.05 eye_size=0.24 eye_side=0.9 ears=long ear_size=0.9
+limb = leg at=0.16 side=0.42 out=0.0 fwd=-0.06 thick=0.13 taper=0.22 muscle=0.7 bend=0.15 end=hoof end_size=0.085
+limb = leg at=0.68 side=0.3 out=0.0 fwd=0.02 thick=0.09 taper=0.34 muscle=0.5 bend=0.05 knee=-1 end=hoof end_size=0.08
+part = antlers size=0.62 count=5
+part = mane at=0.76 to=0.96 size=0.07 count=8
+base=#8a5430
+belly=#c8a880
+mark=#4a2c18
+horn=#b09a74
+eye=#1a1008
+pattern=saddle
+pattern_strength=0.5
+surface=fur
+
+[beast rhino]
+name = White Rhino
+size = 1.9
+temper = fierce
+spine = -1.75 0.85 0.02, -1.55 1.08 0.05, -1.3 1.15 0.38, -0.9 1.12 0.56, 0 1.05 0.6, 0.7 1.12 0.54 0.95, 1.1 1.08 0.38, 1.35 0.98 0.3
+head = jaws size=0.29 snout=1.5 wide=0.85 jaw=0.9 pitch=0.45 teeth=0 eye_size=0.1 eye_side=0.9 ears=point ear_size=0.6
+limb = leg at=0.27 side=0.3 out=0.02 fwd=0 thick=0.25 taper=0.62 muscle=0.15 bend=0.08 end=pad end_size=0.34
+limb = leg at=0.80 side=0.28 out=0 fwd=0.02 thick=0.22 taper=0.7 muscle=0.1 bend=0.05 knee=-1 end=pad end_size=0.34
+part = nose_horn size=0.55 count=2 curl=0.5
+base=#7c7870
+belly=#948c80
+mark=#5a564e
+horn=#9a8e78
+eye=#181410
+pattern=patches
+pattern_strength=0.4
+surface=hide
+gifts = shoulder_charge
+
+[beast elephant]
+name = Bull Elephant
+size = 3.4
+temper = wild
+spine = -1.75 1.3 0.02, -1.62 1.9 0.05, -1.4 2.2 0.5, -0.9 2.2 0.85, 0 2.1 0.95, 0.8 2.25 0.85 0.9, 1.25 2.5 0.55, 1.5 2.65 0.45
+head = trunk size=0.5 snout=1 wide=0.95 tall=1.15 jaw=0.8 pitch=0.25 teeth=0 eye_size=0.08 eye_side=0.9 ears=floppy ear_size=2.0
+limb = leg at=0.35 side=0.3 out=0.02 fwd=0 thick=0.42 taper=0.62 muscle=0.25 bend=0.05 end=pad end_size=0.55
+limb = leg at=0.79 side=0.28 out=0 fwd=0.03 thick=0.38 taper=0.68 muscle=0.2 bend=0.03 knee=-1 end=pad end_size=0.55
+part = tusks size=1.1 curl=0.7
+base=#77726c
+belly=#8a837a
+mark=#56514c
+horn=#e8dcc0
+eye=#201810
+pattern=patches
+pattern_strength=0.35
+surface=hide
+gifts = earthshaker
+
+# ---- Wings ----
+[beast eagle]
+name = Golden Eagle
+size = 0.85
+temper = fierce
+spine = -0.62 0.24 0.03 2.2, -0.42 0.32 0.06 1.6, -0.22 0.42 0.12, 0 0.52 0.15, 0.14 0.64 0.11, 0.2 0.74 0.075
+head = beak size=0.07 snout=0.9 pitch=0.1 jaw=0.9 teeth=0 eye_size=0.26 eye_side=0.55
+limb = leg at=0.63 side=0.1 out=0.02 fwd=0.05 thick=0.06 taper=0.25 muscle=0.5 bend=0.15 knee=1 end=talon end_size=0.11
+limb = wing at=0.78 side=0.82 length=1.05 chord=0.62 thick=0.045 taper=0.5 style=feather
+part = tail_fin size=0.3
+base=#4e3420
+belly=#6a4828
+mark=#2a1c12
+horn=#e0b040
+eye=#f0c030
+pattern=speckle
+pattern_strength=0.5
+surface=feathers
+
+[beast raven]
+like = eagle
+name=Raven
+size=0.5
+temper=wild
+base=#16171d
+belly=#1e2028
+mark=#0a0a0e
+horn=#22232a
+eye=#101010
+pattern=plain
+gloss=0.5
+
+[beast giant_bat]
+name = Belfry Bat
+size = 0.9
+temper = fierce
+spine = -0.3 0.4 0.03, -0.16 0.46 0.1, 0 0.58 0.15, 0.12 0.72 0.13, 0.18 0.8 0.09
+head = jaws size=0.10 snout=0.4 wide=1 jaw=0.9 pitch=0 teeth=1 eye_size=0.18 eye_side=0.4 ears=long ear_size=1.4
+limb = leg at=0.27 side=0.15 out=0.03 fwd=0 thick=0.04 taper=0.4 bend=0.1 end=talon end_size=0.08
+limb = wing at=0.70 side=0.75 length=1.3 chord=0.8 thick=0.035 taper=0.4 style=bat
+base=#3c2c28
+belly=#5a4038
+mark=#201614
+horn=#e0d0b0
+eye=#e04020
+pattern=plain
+surface=fur
+gifts = danger_sense
+
+# ---- Scales, slime and shells ----
+[beast python]
+name = Giant Python
+size = 0.5
+temper = wild
+spine = -2.6 0.03 0.02, -2.1 0.07 0.06, -1.4 0.11 0.1, -0.7 0.13 0.125, 0 0.13 0.125, 0.5 0.13 0.11, 0.85 0.22 0.085, 1.05 0.36 0.075
+head = jaws size=0.095 snout=1 wide=1.1 tall=0.75 jaw=0.7 pitch=0.1 teeth=0.8 eye_size=0.16 eye_side=0.8
+base=#8a7038
+belly=#d0c088
+mark=#2e2410
+horn=#f0ead8
+eye=#d8a020
+pattern=patches
+pattern_size=1.2
+pattern_strength=1
+surface=scales
+gloss=0.5
+
+[beast crocodile]
+name = Sewer Crocodile
+size = 0.75
+temper = fierce
+spine = -2.3 0.1 0.02, -1.7 0.16 0.08 0.6, -1.1 0.28 0.16 0.9, -0.6 0.34 0.23 1.25, 0 0.35 0.25 1.4, 0.55 0.35 0.22 1.3, 0.85 0.37 0.18 1.2, 1.05 0.38 0.16 1.1
+head = jaws size=0.17 snout=3 wide=1.1 tall=0.75 jaw=0.7 pitch=0.02 teeth=0.9 eye_size=0.14 eye_side=0.6
+limb = leg at=0.51 side=0.35 out=0.22 fwd=-0.05 thick=0.1 taper=0.5 muscle=0.4 bend=0.2 arch=0.35 end=claw end_size=0.17
+limb = leg at=0.84 side=0.35 out=0.2 fwd=0.05 thick=0.08 taper=0.5 muscle=0.4 bend=0.18 arch=0.35 end=claw end_size=0.15
+part = spikes at=0.09 to=0.86 size=0.06 count=20 curl=0.8
+base=#4a5234
+belly=#b0aa80
+mark=#262c1c
+horn=#d8d0a8
+eye=#d8c040
+pattern=bands
+pattern_strength=0.6
+surface=scales
+gloss=0.3
+
+[beast raptor]
+name = Lab Raptor
+size = 1.7
+temper = fierce
+spine = -1.55 1.12 0.02, -1.05 1.08 0.06, -0.55 1.04 0.12, -0.18 1.02 0.2, 0.12 1.05 0.21 0.9, 0.36 1.18 0.14, 0.5 1.38 0.1, 0.6 1.55 0.085
+head = jaws size=0.115 snout=1.9 wide=0.85 jaw=0.85 pitch=0.1 teeth=1 eye_size=0.22 eye_side=0.55
+limb = leg at=0.58 side=0.38 out=0.03 fwd=0.05 thick=0.16 taper=0.3 muscle=0.7 bend=0.24 end=claw end_size=0.18
+limb = arm at=0.78 side=0.3 length=0.5 out=0.25 fwd=0.6 up=-0.6 thick=0.05 taper=0.6 bend=0.22 knee=-1 joints=2 end=claw end_size=0.08
+part = spikes at=0.27 to=0.92 size=0.07 count=14 curl=0.9
+base=#3c6a5c
+belly=#c8c098
+mark=#1a2c2c
+horn=#282420
+eye=#f0a020
+pattern=stripes
+pattern_strength=0.9
+surface=scales
+gloss=0.25
+
+[beast snapper]
+name = Armored Snapper
+size = 1.2
+temper = wild
+spine = -1.3 0.3 0.03, -0.95 0.42 0.1, -0.6 0.52 0.3 1.2, 0 0.58 0.38 1.4, 0.5 0.52 0.3 1.2, 0.78 0.52 0.17, 0.98 0.58 0.14
+head = beak size=0.19 snout=0.5 wide=1 jaw=1.2 pitch=0.05 teeth=0 eye_size=0.14 eye_side=0.6
+limb = leg at=0.37 side=0.25 out=0.25 fwd=-0.1 thick=0.15 taper=0.7 bend=0.15 arch=0.3 joints=2 end=claw end_size=0.24
+limb = leg at=0.77 side=0.25 out=0.25 fwd=0.1 thick=0.15 taper=0.7 bend=0.15 arch=0.3 joints=2 end=claw end_size=0.24
+part = shell at=0.24 to=0.87 size=0.16
+base=#5a6238
+belly=#b8a868
+mark=#3a3020
+horn=#8a7450
+eye=#e0a020
+pattern=patches
+pattern_strength=0.6
+surface=scales
+gifts = dense_body
+
+# ---- Too many legs ----
+[beast spider]
+name = Tunnel Spider
+size = 0.9
+temper = fierce
+spine = -0.85 0.52 0.06, -0.66 0.6 0.28, -0.36 0.58 0.31, -0.08 0.48 0.12, 0.1 0.46 0.17 1.2, 0.28 0.46 0.14 1.1
+head = mandibles size=0.12 snout=0.5 wide=1 jaw=1 pitch=0.1 eyes=8 eye_size=0.2 eye_side=0.3
+limb = leg at=0.78 side=0.5 out=0.62 fwd=-0.5 thick=0.05 taper=0.3 bend=0.3 arch=1.1 joints=3 end=point end_size=0.07
+limb = leg at=0.85 side=0.5 out=0.75 fwd=-0.18 thick=0.05 taper=0.3 bend=0.3 arch=1.1 joints=3 end=point end_size=0.07
+limb = leg at=0.91 side=0.5 out=0.75 fwd=0.18 thick=0.05 taper=0.3 bend=0.3 arch=1.1 joints=3 end=point end_size=0.07
+limb = leg at=0.97 side=0.5 out=0.62 fwd=0.52 thick=0.05 taper=0.3 bend=0.3 arch=1.1 joints=3 end=point end_size=0.07
+base=#2c2622
+belly=#4a3a30
+mark=#b03020
+horn=#1a1614
+eye=#c02010
+pattern=patches
+pattern_strength=0.7
+surface=fur
+gloss=0.3
+gifts = venom
+
+[beast mantis]
+name = Giant Mantis
+size = 2.0
+temper = fierce
+spine = -1.3 0.75 0.05, -1 0.8 0.15, -0.55 0.86 0.17, -0.15 0.92 0.11, 0.15 1.05 0.08, 0.45 1.45 0.07, 0.55 1.66 0.06
+head = mandibles size=0.11 snout=0.3 wide=1.6 tall=0.9 jaw=0.7 pitch=0.3 eyes=2 eye_size=0.42 eye_side=0.8
+limb = leg at=0.43 side=0.35 out=0.5 fwd=-0.45 thick=0.045 taper=0.4 bend=0.25 arch=0.9 end=point end_size=0.08
+limb = leg at=0.59 side=0.35 out=0.55 fwd=0.15 thick=0.045 taper=0.4 bend=0.25 arch=0.9 end=point end_size=0.08
+limb = arm at=0.83 side=0.25 length=0.85 out=0.15 fwd=0.8 up=0.1 thick=0.065 taper=0.6 bend=0.35 knee=-1 joints=2 end=blade end_size=0.17
+limb = wing at=0.55 side=0.85 length=1.2 chord=0.36 out=0.5 up=0.1 fwd=-0.9 style=insect thick=0.02
+base=#5c8a34
+belly=#a0b060
+mark=#2c4c1c
+horn=#c0c080
+eye=#d0e060
+pattern=bands
+pattern_strength=0.35
+surface=chitin
+gloss=0.4
+
+[beast scorpion]
+name = Desert Scorpion
+size = 1.3
+temper = fierce
+spine = -0.55 1.25 0.05, -0.95 1.15 0.08, -1.15 0.8 0.085, -1 0.45 0.1, -0.6 0.34 0.2 1.3, -0.1 0.34 0.24 1.5, 0.35 0.34 0.19 1.5
+head = mandibles size=0.14 snout=0.2 wide=1.3 tall=0.8 jaw=0.8 pitch=0 eyes=4 eye_size=0.14 eye_side=0.3
+limb = leg at=0.67 side=0.4 out=0.55 fwd=-0.45 thick=0.05 taper=0.4 bend=0.28 arch=0.9 end=point end_size=0.07
+limb = leg at=0.77 side=0.4 out=0.65 fwd=-0.12 thick=0.05 taper=0.4 bend=0.28 arch=0.9 end=point end_size=0.07
+limb = leg at=0.87 side=0.4 out=0.65 fwd=0.15 thick=0.05 taper=0.4 bend=0.28 arch=0.9 end=point end_size=0.07
+limb = arm at=0.96 side=0.35 length=0.95 out=0.45 fwd=0.8 up=0.12 thick=0.085 taper=0.9 bend=0.25 knee=-1 arch=0.4 joints=2 end=pincer end_size=0.28
+part = stinger size=0.22
+base=#3c2a1c
+belly=#7a5a38
+mark=#1c120c
+horn=#281a12
+eye=#100808
+pattern=bands
+surface=chitin
+gloss=0.6
+gifts = venom
+
+[beast beetle]
+name = Siege Beetle
+size = 2.6
+temper = fierce
+spine = -1.5 0.9 0.15, -1.1 1.1 0.55 1.2, -0.3 1.2 0.75 1.25, 0.5 1.1 0.6 1.2, 0.9 1 0.42 1.1, 1.15 0.95 0.32 1.1
+head = mandibles size=0.33 snout=1 wide=1.1 tall=0.8 jaw=1.2 pitch=0.15 eyes=2 eye_size=0.16 eye_side=0.9
+limb = leg at=0.31 side=0.3 out=0.9 fwd=-0.5 thick=0.13 taper=0.5 bend=0.25 arch=0.7 end=claw end_size=0.24
+limb = leg at=0.56 side=0.3 out=1.05 fwd=0 thick=0.13 taper=0.5 bend=0.25 arch=0.7 end=claw end_size=0.24
+limb = leg at=0.79 side=0.3 out=0.9 fwd=0.5 thick=0.13 taper=0.5 bend=0.25 arch=0.7 end=claw end_size=0.24
+part = shell at=0.04 to=0.77 size=0.12
+part = nose_horn size=1.1 count=1 curl=-0.6
+base=#1c3a44
+belly=#2c2a28
+mark=#3c8a7c
+horn=#14181c
+eye=#e06020
+pattern=plain
+surface=chitin
+gloss=0.8
+gifts = dense_body
+
+# ---- Water ----
+[beast shark]
+name = Harbor Shark
+size = 1.5
+temper = fierce
+spine = -2 0.62 0.03, -1.6 0.62 0.09 0.8, -0.9 0.62 0.25 0.8, -0.1 0.62 0.4 0.85, 0.7 0.62 0.37 0.85, 1.15 0.62 0.28 0.95
+head = jaws size=0.25 snout=1.6 wide=1 tall=0.95 jaw=0.7 pitch=-0.05 teeth=1.1 eye_size=0.1 eye_side=0.9
+limb = fin at=0.78 side=0.25 length=0.85 chord=0.45 out=1 up=-0.25 fwd=-0.55 thick=0.04
+limb = fin pair=no at=0.65 side=1 length=0.5 chord=0.5 out=0 up=1 fwd=-0.5 thick=0.04
+part = tail_fin size=0.75
+base=#56646e
+belly=#d8dcd8
+mark=#38444c
+horn=#f0ece0
+eye=#101010
+pattern=saddle
+pattern_strength=0.4
+surface=hide
+gloss=0.5
+
+[beast orca]
+name = Bay Orca
+size = 2.4
+temper = wild
+spine = -3 0.95 0.05 1.2, -2.4 0.95 0.18 0.9, -1.3 0.95 0.5 0.9, 0 0.95 0.72 0.95, 1.1 0.95 0.62 0.95, 1.7 0.92 0.46
+head = jaws size=0.42 snout=0.8 wide=1 tall=0.9 jaw=0.9 pitch=0 teeth=0.6 eye_size=0.07 eye_side=0.95
+limb = fin at=0.81 side=0.25 length=1.0 chord=0.6 out=1 up=-0.3 fwd=-0.4 thick=0.06
+limb = fin pair=no at=0.61 side=1 length=1.1 chord=0.6 out=0 up=1 fwd=-0.3 thick=0.06
+part = fluke size=1.0
+base=#14171c
+belly=#eceeea
+mark=#c8ccc8
+horn=#f0ece0
+eye=#201810
+pattern=saddle
+pattern_strength=0.15
+surface=hide
+gloss=0.8
+
+[beast kraken]
+name = Kraken
+size = 22
+temper = fierce
+spine = -7 9 1, -5.5 9.5 2.6, -3 9.5 3.4, -0.5 8.5 3, 1.2 7.4 2.3, 2.3 6.8 1.8
+head = maw size=2.0 snout=0.6 wide=1.1 jaw=1 pitch=0.3 teeth=0.8 eyes=2 eye_size=0.35 eye_side=0.95
+limb = tentacle at=0.84 side=0.15 length=11 out=3 up=-7 fwd=9 thick=0.85 taper=0.15 bend=0.12
+limb = tentacle at=0.79 side=0.4 length=11 out=7 up=-6 fwd=8 thick=0.85 taper=0.15 bend=0.12
+limb = tentacle at=0.73 side=0.15 length=11 out=6 up=-8 fwd=1 thick=0.85 taper=0.15 bend=0.12
+limb = tentacle at=0.66 side=0.3 length=11 out=8 up=-7 fwd=-4 thick=0.85 taper=0.15 bend=0.12
+part = glands at=0.10 to=0.73 size=0.35 count=14 glow=yes
+base=#7c2c34
+belly=#d8a890
+mark=#401420
+horn=#e8dcc0
+eye=#f0d060
+glow=#60f0d0
+pattern=spots
+pattern_strength=0.7
+surface=slime
+gloss=0.8
+gifts = healing_factor
+
+# ---- Things that should not be ----
+[beast werewolf]
+name = Werewolf
+size = 2.3
+temper = fierce
+spine = -0.8 0.75 0.03, -0.55 0.9 0.08, -0.32 1.05 0.1, -0.18 1.08 0.2, -0.02 1.32 0.2 1.1, 0.14 1.62 0.28 1.25, 0.3 1.86 0.17, 0.42 1.98 0.12
+head = jaws size=0.13 snout=1.7 wide=1 jaw=0.9 pitch=0.15 teeth=1.1 eye_size=0.16 eye_side=0.35 ears=point ear_size=1.4
+limb = leg at=0.39 side=0.4 out=0.08 fwd=0.06 thick=0.16 taper=0.32 muscle=0.7 bend=0.24 end=claw end_size=0.19
+limb = arm at=0.74 side=0.62 length=1.0 out=0.45 fwd=0.45 up=-0.8 thick=0.1 taper=0.6 muscle=0.7 bend=0.16 knee=-1 joints=2 end=claw end_size=0.16
+part = mane at=0.52 to=0.97 size=0.12 count=12
+base=#4a4038
+belly=#7a6a58
+mark=#1e1a18
+horn=#e8e0cc
+eye=#f0c020
+pattern=saddle
+surface=fur
+gifts = healing_factor
+
+[beast dragon]
+name = Ember Dragon
+size = 9
+temper = fierce
+spine = -8.5 1.9 0.06, -6.8 1.7 0.25, -5 2 0.5, -3.2 2.9 0.8, -1.8 3.4 1.25, 0 3.5 1.35, 1.6 3.8 1.3 0.95, 2.6 4.7 0.8, 3.5 5.9 0.6, 4.4 6.9 0.5
+head = jaws size=0.62 snout=2.0 wide=1 tall=0.9 jaw=0.9 pitch=0.3 teeth=0.9 eye_size=0.16 eye_side=0.55
+limb = leg at=0.48 side=0.35 out=0.35 fwd=-0.2 thick=0.75 taper=0.38 muscle=0.7 bend=0.2 end=claw end_size=0.95
+limb = leg at=0.71 side=0.3 out=0.35 fwd=0.2 thick=0.55 taper=0.45 muscle=0.6 bend=0.14 knee=-1 end=claw end_size=0.9
+limb = wing at=0.68 side=0.85 length=8.5 chord=5 thick=0.32 taper=0.4 style=bat
+part = horns size=1.5 count=2 curl=0.5
+part = spikes at=0.07 to=0.94 size=0.55 count=22 curl=0.7
+part = tail_blade size=1.0
+base=#8a2418
+belly=#d8a050
+mark=#30100c
+horn=#2c2420
+eye=#ffd040
+glow=#ff8020
+glowing=0.25
+pattern=bands
+pattern_strength=0.5
+surface=scales
+gloss=0.4
+gifts = furnace_breath
+
+[beast hydra]
+name = Storm Drain Hydra
+size = 8
+temper = fierce
+spine = -6.5 0.35 0.1, -4.8 0.6 0.35, -3.2 1.3 0.75, -1.4 2 1.25, 0.3 2.3 1.4 1.05, 1.5 2.9 1.1, 2.4 3.9 0.6, 3.2 5.2 0.48, 3.9 6 0.42
+head = jaws count=3 spread=0.9 size=0.5 snout=1.8 wide=1 tall=0.85 jaw=0.8 pitch=0.2 teeth=1 eye_size=0.17 eye_side=0.6 ears=fin ear_size=1.4
+limb = leg at=0.44 side=0.3 out=0.5 fwd=-0.1 thick=0.6 taper=0.5 muscle=0.6 bend=0.18 end=claw end_size=0.9
+limb = leg at=0.64 side=0.28 out=0.5 fwd=0.2 thick=0.5 taper=0.5 muscle=0.6 bend=0.14 knee=-1 end=claw end_size=0.85
+part = spikes at=0.08 to=0.77 size=0.4 count=14 curl=0.6
+base=#2c5a50
+belly=#b8c090
+mark=#122c30
+horn=#d8d0b0
+eye=#f0e040
+glow=#80ff60
+pattern=stripes
+pattern_strength=0.8
+surface=scales
+gloss=0.5
+gifts = hyper_regeneration, plague_wind
+
+[beast mire_colossus]
+name = Mire Colossus
+size = 14
+temper = fierce
+spine = -3 5.2 0.8, -1.9 5.6 1.9, -0.6 6.8 2.3 1.15, 0.6 8.9 2.5 1.25, 1.5 10.4 1.5, 2.2 11.1 1.1
+head = maw size=1.3 snout=0.8 wide=1.1 jaw=1.2 pitch=0.2 teeth=1 eyes=6 eye_size=0.16 eye_side=0.3
+limb = leg at=0.20 side=0.35 out=0.9 fwd=0.4 thick=1.35 taper=0.7 muscle=0.5 bend=0.12 end=pad end_size=1.9
+limb = arm at=0.68 side=0.6 length=7.5 out=0.5 fwd=0.45 up=-0.8 thick=0.95 taper=0.95 muscle=0.6 bend=0.14 knee=-1 joints=2 end=hand end_size=1.9
+part = glands at=0.21 to=0.88 size=0.5 count=12 glow=yes
+part = antlers size=3.2 count=4
+base=#3c4628
+belly=#5a5234
+mark=#1c2416
+horn=#6a5a40
+eye=#b0ff40
+glow=#a0ff50
+glowing=0.4
+pattern=patches
+surface=bark
+gloss=0.2
+gifts = healing_factor
+
+# ---- Taller than the block ----
+[beast old_brine]
+name = Old Brine
+size = 24
+temper = fierce
+spine = -20 1 0.3, -16 2 1, -11.5 4.5 2, -7 8.5 3.1, -3.5 11.5 4.3, -0.5 15 4.9 1.05, 2 19.5 4.2 1.05, 3.8 23.3 2.7, 5.2 25.6 2.1
+head = jaws size=2.35 snout=1.35 wide=1.05 tall=0.95 jaw=1.25 pitch=0.15 teeth=0.9 eye_size=0.13 eye_side=0.5 ears=fin ear_size=1.1
+limb = leg at=0.54 side=0.35 out=1.8 fwd=1.0 thick=3.0 taper=0.55 muscle=0.5 bend=0.16 end=claw end_size=4.0
+limb = arm at=0.81 side=0.5 length=8.5 out=0.5 fwd=0.85 up=-0.6 thick=1.35 taper=0.7 muscle=0.6 bend=0.18 knee=-1 joints=2 end=claw end_size=2.0
+part = plates at=0.08 to=0.91 size=2.8 count=17 glow=yes
+part = glands at=0.53 to=0.81 size=0.7 count=10 glow=yes
+base=#2c4a4c
+belly=#8c9a78
+mark=#14282c
+horn=#c8c0a0
+eye=#ffe060
+glow=#50f0d8
+glowing=0.45
+pattern=bands
+pattern_strength=0.6
+surface=scales
+gloss=0.45
+
+[beast ashwing]
+name = Ashwing
+size = 24
+temper = fierce
+spine = -13 8 0.3, -9 8.5 0.9, -5 9.5 2, -1 11 3.2, 2.5 13 3, 4.8 16.5 1.6, 6.6 19.5 1.2
+head = beak size=1.5 snout=1.5 wide=0.9 jaw=1 pitch=0.3 teeth=0 eye_size=0.18 eye_side=0.55
+limb = leg at=0.48 side=0.25 out=0.8 fwd=1.2 thick=1.5 taper=0.35 muscle=0.6 bend=0.2 end=talon end_size=3.0
+limb = wing at=0.66 side=0.82 length=24 chord=12 thick=1.0 taper=0.4 style=bat
+part = crest size=3.2
+part = spikes at=0.08 to=0.79 size=1.1 count=16 curl=0.9
+base=#4a4048
+belly=#a08878
+mark=#201a20
+horn=#d0a060
+eye=#ff6020
+glow=#ff6020
+glowing=0.3
+pattern=stripes
+surface=hide
+gloss=0.2
+gifts = wing_gale

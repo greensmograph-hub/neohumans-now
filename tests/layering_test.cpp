@@ -16,7 +16,7 @@ TEST(modules_include_only_what_they_declare) {
     if (!neo::readFile((d.path() / "CMakeLists.txt").string(), text)) continue;
     deps[name] = {name};
     const size_t at = text.find("DEPS");
-    if (at == std::string::npos) { deps[name].insert({"core", "client", "creator", "platform", "gfx"}); continue; }  // app
+    if (at == std::string::npos) { deps[name].insert({"core", "client", "creator", "lair", "platform", "gfx"}); continue; }  // app
     std::istringstream in(text.substr(at + 4, text.find(')', at) - at - 4));
     while (in >> word) deps[name].insert(word);
   }

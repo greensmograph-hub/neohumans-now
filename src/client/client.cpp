@@ -13,7 +13,10 @@ bool Client::init(Renderer& r, const std::string& assets, std::string& error) {
   const std::string rules = readFile(assets + "/combat/00_rules.def", probe) ? assets + "/combat" : assets + "/../combat/data";
   combatData_.addFolder(rules);
   combatData_.addFile(assets + "/data/battle.def");
+  combatData_.addFile(assets + "/data/beasts.def");
+  bestiary_.load(loadData(assets + "/data/beasts.txt", errors), errors);
   if (!combatData_.link()) errors.insert(errors.end(), combatData_.errors().begin(), combatData_.errors().end());
+  enlistAll();
   if (!looks_.load(r, assets, error)) return false;
   if (!errors.empty()) { error = errors[0]; return false; }
   return true;
@@ -30,7 +33,9 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   popups_.clear();
   fx_.clear();
   fieldFx_.clear();
-  game_ = std::make_unique<Game>(defs_, makeRules(combatData_, powerData_, seed, errors), seed, harbour ? MapSpec{} : map);
+  std::vector<DataBlock> powers = powerData_;
+  powers.insert(powers.end(), beastLooks_.begin(), beastLooks_.end());
+  game_ = std::make_unique<Game>(defs_, makeRules(combatData_, powers, seed, errors), seed, harbour ? MapSpec{} : map);
   tour_ = false;
   if (harbour) game_->startHarbour(heroes_); else if (map.biome != Biome::City) game_->startWilds(heroes_); else game_->startMission(heroes_);
   World& w = game_->world;
@@ -291,16 +296,8 @@ void Client::drawGroundMarks(float alpha) {
 }
 
 void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
-  const Look& l = looks_.forUnit(*r_, *u.def);
-  const Rig& g = *l.rig;
   const Object* inHand = game_->held(u);
-  const Pose want = targetPose(u, game_->time, inHand);
-  if (v.fresh) v.pose = want; else blendPose(v.pose, want, dt, u.scale.ratio);
   if (travelHidden(u)) { v.fresh = true; return; }
-  const Mat4 root = rootTransform(u, alpha, g.baseHeight);
-  Mat4 bones[kBones];
-  poseToMatrices(v.pose, g.joints, g.body >= 0 ? g.align : nullptr, root, bones);
-
   const Vitals vit = game_->vitals(u);
   Color glow = rgb(0, 0);
   if (vit.stunned) glow = withAlpha(rgb(0x90c8ff), .5f);
@@ -312,28 +309,42 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
   // Small bodies flash hard. A big one is hit so often that it would stay white.
   const float flash = u.hitFlash * .7f / std::sqrt(std::max(std::max(u.height, u.def->length * .3f) / 1.8f, 1.f));
 
-  FigureLight light;
-  light.glow = glow; light.flash = flash; light.silhouette = sil;
-  light.wingBeat = u.move == Move::Air ? .5f + length(u.vel) * .03f : 0;
-  light.tailSwing = u.act == Act::Slam ? std::sin(u.actTime * 9) * .3f : 0;
-  light.handsFull = inHand != nullptr;
-  drawFigure(*r_, l, bones, light, time_, float(u.id));
-  if (inHand) drawObject(*inHand, heldTransform(u, *inHand, transform(bones[HandL], g.joints[HandL]), transform(bones[HandR], g.joints[HandR]), u.prevYaw + wrapAngle(u.yaw - u.prevYaw) * alpha));
-  if (l.cape) {
-    CapeMotion m;
-    m.vel = u.vel; m.behind = yawDir(u.yaw) * -1.f; m.feet = u.pos; m.scale = u.height / 1.8f; m.time = time_; m.dt = dt; m.seed = float(u.id);
-    m.loose = u.move == Move::Thrown || u.move == Move::Air; m.fresh = v.fresh;
-    drawCape(*r_, l, bones, v.cape, m);
+  const BeastKind* creature = creatureOf(*u.def);
+  Color streak = rgb(0xffe0a0);
+  if (creature) { drawCreature(u, v, *creature, {glow, sil, flash}, alpha, dt); streak = creature->recipe.paint.base; if (inHand) { const Vec3 bite = v.beast.mouth() + (inHand->club ? Vec3{} : yawDir(u.yaw) * (inHand->box.z * .4f) - Vec3{0, inHand->box.y * .5f, 0});   // in its jaws
+      drawObject(*inHand, heldTransform(u, *inHand, bite, bite, u.prevYaw + wrapAngle(u.yaw - u.prevYaw) * alpha)); } }
+  else {
+    const Look& l = looks_.forUnit(*r_, *u.def);
+    const Rig& g = *l.rig;
+    const Pose want = targetPose(u, game_->time, inHand);
+    if (v.fresh) v.pose = want; else blendPose(v.pose, want, dt, u.scale.ratio);
+    const Mat4 root = rootTransform(u, alpha, g.baseHeight);
+    Mat4 bones[kBones];
+    poseToMatrices(v.pose, g.joints, g.body >= 0 ? g.align : nullptr, root, bones);
+    FigureLight light;
+    light.glow = glow; light.flash = flash; light.silhouette = sil;
+    light.wingBeat = u.move == Move::Air ? .5f + length(u.vel) * .03f : 0;
+    light.tailSwing = u.act == Act::Slam ? std::sin(u.actTime * 9) * .3f : 0;
+    light.handsFull = inHand != nullptr;
+    drawFigure(*r_, l, bones, light, time_, float(u.id));
+    if (inHand) drawObject(*inHand, heldTransform(u, *inHand, transform(bones[HandL], g.joints[HandL]), transform(bones[HandR], g.joints[HandR]), u.prevYaw + wrapAngle(u.yaw - u.prevYaw) * alpha));
+    if (l.cape) {
+      CapeMotion m;
+      m.vel = u.vel; m.behind = yawDir(u.yaw) * -1.f; m.feet = u.pos; m.scale = u.height / 1.8f; m.time = time_; m.dt = dt; m.seed = float(u.id);
+      m.loose = u.move == Move::Thrown || u.move == Move::Air; m.fresh = v.fresh;
+      drawCape(*r_, l, bones, v.cape, m);
+    }
+    streak = l.costume.accent;
+    if (!u.spine.empty()) drawSpine(u, l, alpha, flash);
+    drawTravel(u, v, l, bones, alpha, dt);
   }
-  if (!u.spine.empty()) drawSpine(u, l, alpha, flash);
-  drawTravel(u, v, l, bones, alpha, dt);
   v.fresh = false;
   // Streaks behind anything moving at superhero speed.
   const float speed = length(u.vel);
   if (dt > 0 && speed > 17 && !u.down && !(u.move == Move::Travel && !v.wakeFx.empty()) && (v.trail -= dt) <= 0) {
     v.trail = .02f;
     const bool energy = u.def->flies || u.move == Move::Dash;
-    fx_.trail(u.chest() - u.vel * .02f, energy ? .34f : .28f, energy ? l.costume.accent : rgb(0xb0a898), !energy);
+    fx_.trail(u.chest() - u.vel * .02f, energy ? .34f : .28f, energy ? streak : rgb(0xb0a898), !energy);
   }
   // What the rules say is happening to this body.
   const Vec3 feet = lerp(u.prevPos, u.pos, alpha);
@@ -421,7 +432,8 @@ void Client::drawWorld(float alpha, float dt) {
     if (!u.active) continue;
     UnitView& v = views_[u.id];
     v.alertAge += dt;
-    if (!r_->visible(u.chest(), u.height + u.def->length)) { v.fresh = true; continue; }
+    const BeastKind* creature = creatureOf(*u.def);   // may be far longer than tall
+    if (!r_->visible(u.chest(), u.height + std::max(u.def->length, creature ? creature->shape.skeleton.length * creature->scale(u.height) : 0.f))) { v.fresh = true; continue; }
     drawUnit(u, v, alpha, dt);
     if (u.team == Team::Heroes && !u.down && !strategic()) r_->reveal(lerp(u.prevPos, u.pos, alpha) + Vec3{0, u.height * .5f, 0}, 2.2f + u.height);
   }
