@@ -39,7 +39,7 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 
 **A way of moving** (vehicles, submarines, burrowing): a value in `enum class Move`, one function in `game/movement.cpp`, and a case in `moveUnit`. `steerTo` sends a unit somewhere whatever its mode. Flying and swimming already carry momentum, and are the ones to copy.
 
-**A building:** a function in `world/buildings.cpp` that fills a `Volume`, then a line in `city.cpp` to place it. Collapse works by itself.
+**A building:** a function in `world/buildings.cpp` that fills a `Volume`, then a line in `city.cpp` to place it. Collapse works by itself: a tall piece that lost one side topples that way and breaks what it lands on, anything else drops on its footprint (`Game::startFall`, `Game::topple` in `game/physics.cpp`).
 
 **A prop:** a `PropType`, a row in `propDef()` and a model in `client/looks.cpp`.
 

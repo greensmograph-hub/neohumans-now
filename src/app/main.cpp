@@ -18,12 +18,13 @@ static const char* kUsage =
     "  --frames N        quit after N frames\n"
     "  --shot F:PATH     save frame F as a PNG (repeatable)\n"
     "  --raw N:PATH      write every Nth frame as raw rgb24 video\n"
+    "  --undercut         cut the legs off the tallest building first\n"
     "  --zoom Z --focus X,Z --yaw DEG --no-hud\n";
 
 int main(int argc, char** argv) {
   uint32_t seed = 7;
   int w = 1280, h = 720, frames = 0;
-  bool demo = false, perf = false, hud = true;
+  bool demo = false, perf = false, hud = true, undercut = false;
   float skip = 0, zoom = 0, fx = -1, fz = -1, yaw = 1e9f;
   std::vector<std::pair<int, std::string>> shots;
   FILE* raw = nullptr;
@@ -36,6 +37,7 @@ int main(int argc, char** argv) {
     else if (a == "--demo") demo = true;
     else if (a == "--perf") perf = true;
     else if (a == "--no-hud") hud = false;
+    else if (a == "--undercut") undercut = true;
     else if (a == "--frames") frames = std::atoi(next());
     else if (a == "--skip") skip = float(std::atof(next()));
     else if (a == "--zoom") zoom = float(std::atof(next()));
@@ -64,6 +66,7 @@ int main(int argc, char** argv) {
   client.setDemo(demo);
   const bool scripted = frames > 0;
   if (scripted || demo) client.showHelp = false;
+  if (undercut) client.undercutTallest();
   client.skip(skip);
   if (zoom > 0) client.setZoom(zoom);
   if (fx >= 0) client.focusOn({fx, kCityLevel, fz});
