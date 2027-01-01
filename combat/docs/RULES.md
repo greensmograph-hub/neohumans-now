@@ -34,6 +34,33 @@ what gets through. Physical resistance is a plain percentage.
 
 Shots use Aim against distance, size, speed and Parry. Evasion counts half.
 
+## Guns
+
+Ranged weapons add a few things to that:
+
+- **Time.** Every gun on a body keeps its own clock, so a tank's machine gun
+  rattles on while the cannon reloads. Magazines run dry; ammunition as a whole
+  does not, because counting crates is not what this game is about.
+- **Bursts** climb: each further round of a pull loses Aim to recoil, less
+  *Recoil control*. Some guns jam.
+- **Pressure.** Fire that hits or passes close builds pressure, resisted by
+  Resolve. At 50 people are *under fire* (worse aim, slower), at 110 ordinary
+  fighters are *pinned down*. It fades within a couple of seconds. The fearless
+  do not care, and nobody minds bullets that could not hurt them anyway.
+- **Armour.** Rifles do next to nothing to a tank. Some missiles come down on
+  the thinnest plate. The AI sends rockets at armour and rifles at people.
+- **Crossfire.** Each shot a headliner has already faced this round makes the
+  next one miss more (up to -10). Twenty rifles on one thug is an execution;
+  on a hero it is a set piece. This is what keeps guns and capes in one film.
+- **Guided missiles** need a lock, then really fly and turn. Outrun them, out-turn
+  them, drop **flares**, or stand near someone with **point defence**, who shoots
+  rockets, missiles and bombs out of the air.
+- **Silenced** weapons do not give a hidden shooter away.
+
+Discs ricochet to the next person along, boomerangs hit again on the way home and
+are out of hand until then, and ropes tether, trip, yank or tie people up. Nobody
+ties up a kaiju, but a tow cable round the legs is worth trying.
+
 ## Exertion, and why it does not slow the game
 
 Attacks and powers add exertion, from 0 to 200. In Dominions a tired mage falls
@@ -88,6 +115,31 @@ What size does, without any special cases for kaiju:
   walkers flatten small things underfoot. Evasion is how you get out of the way.
 - **Growing and shrinking** is just `size +4` on a status. Might, toughness, health,
   stride, height and clumsiness all follow, and go back afterwards.
+
+- **Speed times size.** `rushHits` and `motionOf` weigh the two together. A fast
+  person knocks someone over and stops in a few metres. A fast giant flattens
+  them, tires sooner, and needs a couple of blocks to stop.
+
+## Getting about
+
+`travel.def` lists the styles: swinging, leaping, flipping, surfing, teleporting,
+super speed and thrusters. Each needs a flag that traits or gear give, costs
+exertion (more for the big), and changes the fight while it lasts: a flipping
+acrobat is very hard to hit, a speedster harder still to shoot. Finishing cleanly
+pays off for a moment: out of a swing you hit harder, and out of a teleport the
+first blow is an ambush. Being knocked, held or worn out cuts it short and pays
+nothing. Thrusters burn **fuel**, which comes back when they are off; run dry and
+you get a *flameout* and a fall. The exhaust shoves and burns whoever is behind,
+and a hit can knock the thrusters out.
+
+## Picking things up
+
+Anything in the world is a weight, a length and a material. Might 10 lifts about
+120 kg, 20 a small car, 40 a loaded truck, and giants multiply that by their frame,
+so a kaiju lifts a building. The closer to your limit, the slower you walk, the
+shorter the throw and the more it tires you. Weight, muscle and material set the
+damage, length the area. Glass cuts, fuel tanks go up, live cables stun. Held, it
+covers you until a blow too hard for the material breaks it.
 
 ## Air
 

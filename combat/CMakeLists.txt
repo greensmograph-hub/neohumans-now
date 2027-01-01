@@ -6,7 +6,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 add_library(nh_combat STATIC
-  src/data.cpp src/describe.cpp src/hero.cpp src/powers.cpp src/resolve.cpp src/world.cpp)
+  src/data.cpp src/describe.cpp src/guns.cpp src/hero.cpp src/powers.cpp src/resolve.cpp src/world.cpp)
 target_include_directories(nh_combat PUBLIC include)
 target_compile_features(nh_combat PUBLIC cxx_std_17)
 set(NH_COMBAT_DATA "${CMAKE_CURRENT_SOURCE_DIR}/data" CACHE PATH "Folder of .def files")

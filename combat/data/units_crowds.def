@@ -132,7 +132,7 @@ weapons = sonic_cannon
 value = 18
 [unit contractor_jet : contractor]
 name = Jump Contractor
-flags = flyer
+flags = flyer, thruster
 fly_speed = 170
 value = 20
 [unit loader_bot : base_human]

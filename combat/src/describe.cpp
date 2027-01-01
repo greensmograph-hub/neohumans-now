@@ -89,8 +89,35 @@ std::string describe(const Database& db, const PowerDef& p, float L) {
     return s;
 }
 
+std::string describe(const Database& db, const WeaponDef& w) {
+    std::string s = num(float(w.damage)) + " " + name(w.element) + (w.mightScale > 0 ? " damage plus Might" : " damage");
+    if (w.shots > 1) s += " x" + std::to_string(w.shots);
+    if (w.armour != Armour::Full) s += w.armour == Armour::Half ? ", halves armour" : ", ignores armour";
+    s += w.range > 0 ? ", range " + num(w.range) + "m" : ", reach " + num(w.reach) + "m";
+    if (w.minRange > 0) s += " (not under " + num(w.minRange) + "m)";
+    if (w.blast > 0) s += ", blast " + num(w.blast) + "m";
+    s += ", every " + num(w.rate) + "s.";
+    if (w.magazine) s += " " + std::to_string(w.magazine) + " rounds, " + num(w.reload) + "s to reload.";
+    if (w.lock > 0) s += " Locks on in " + num(w.lock) + "s.";
+    if (w.homing > 0) s += " Guided.";
+    if (w.topAttack) s += " Strikes the thinnest armour.";
+    if (w.falloff > 0) s += " Fades with distance.";
+    if (w.suppress >= 15) s += " Pins people down.";
+    if (w.pierce) s += " Goes through people.";
+    if (w.bounces) s += " Ricochets " + std::to_string(w.bounces) + (w.bounces > 1 ? " times." : " time.");
+    if (w.returns) s += " Comes back.";
+    if (w.quiet) s += " Silent.";
+    if (w.indirect) s += " Fires over walls.";
+    if (w.intercepts) s += " Shoots down rockets and missiles.";
+    if (w.underwater) s += " Works under water.";
+    if (!w.antiAir && w.range > 0) s += " Cannot hit flyers.";
+    if (!w.antiGround) s += " Only hits flyers.";
+    for (auto& e : w.effects) s += "\n- " + describe(db, e);
+    return s;
+}
+
 std::string describeKit(const Database& db, const Kit& k) {
-    static const char* when[] = {"On hitting", "When struck", "When hurt", "On a takedown", "When downed", "When an ally falls", "Each round", "On arrival", "At low health", "On using a power", "On dodging", "When it ends", "On landing"};
+    static const char* when[] = {"On hitting", "When struck", "When hurt", "On a takedown", "When downed", "When an ally falls", "Each round", "On arrival", "At low health", "On using a power", "On dodging", "When it ends", "On landing", "On shooting someone"};
     std::string s = k.text;
     for (auto& m : k.mods) s += std::string("\n- ") + label(m.first) + (m.second >= 0 ? " +" : " ") + std::to_string(m.second);
     if (k.grants) s += "\n- " + flagList(k.grants);
