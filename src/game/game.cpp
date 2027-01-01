@@ -2,8 +2,8 @@
 
 namespace neo {
 
-Game::Game(const Defs& d, std::unique_ptr<CombatRules> r, uint32_t seed) : defs(d), rules(std::move(r)), rng(seed) {
-  world.generate(seed);
+Game::Game(const Defs& d, std::unique_ptr<CombatRules> r, uint32_t seed, MapSpec map) : defs(d), rules(std::move(r)), rng(seed) {
+  world.generate(seed, map);
   units.reserve(512);  // references to units stay valid while others spawn
 }
 

@@ -12,7 +12,7 @@ app ── client ──┬── game ──┬── world ── nav, voxel
 | `platform` | window, input, OpenGL context, clock for macOS, Windows and Linux | `platform.h` |
 | `voxel` | materials, the destructible grid, meshing, finding what collapses | `voxel_world.h` |
 | `nav` | walkable grid and path finding | `nav_grid.h` |
-| `world` | terrain, river, moving water, city generator, buildings, props | `world.h` |
+| `world` | terrain, river, moving water, city and wilderness generators, buildings, props | `world.h` |
 | `gfx` | the renderer: pixel look, shadows, bodies, voxel models, particles, interface drawing | `renderer.h` |
 | `combat` | the boundary to the combat rules in the top-level `combat/` folder, and the one file that knows both sides | `combat.h` |
 | `game` | the battle: units, movement, orders, powers, physics, AI, mission | `game.h` |
@@ -47,7 +47,19 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 
 **A prop:** a `PropType`, a row in `propDef()` and a model in `client/looks.cpp`.
 
+**A landscape:** a `Biome` in `world/world.h`, its name in `world.cpp`, and in `world/wilds.cpp` a case in `raw` (shape of the land), one in `kind` (what the ground is made of) and a function that plants it. A new ground type also needs a colour in `kTerrainFS` and in the minimap list in `client/hud.cpp`.
+
+**A rock formation or a hut:** a function in `world/formations.cpp`, placed with `rocks` or `place` in `wilds.cpp`. It is a building like any other, so it breaks and falls by itself.
+
 **A mission:** `game/mission.cpp` holds the only one so far. Moving missions into data is the next step there.
+
+## Open country
+
+![Forest, desert, mountains and coast](img/wilds.jpg)
+
+`World::generate(seed, {Biome::Forest})` builds a wild map instead of the city; `cityEdge` adds the city's last street along the north side. Every wild map has the same plan: a trail from the heroes' start to a camp, and a lair where the big thing waits. Find them with `World::findSpawn("heroes" | "camp" | "lair")`; the `trail` spawns, in order, make patrol routes. The trail can always be walked and fords the river, whatever the seed, and `tests/wilds_test.cpp` holds the generator to that. `game/wilds.cpp` is the battle that is fought there.
+
+Trees are the expensive part of a picture. `plug` in `client/looks.cpp` closes holes in foliage nobody can see into; use it on every new tree.
 
 ## Water
 

@@ -11,5 +11,7 @@ struct Layout {
   static constexpr float bridgeX = 124;
 };
 float riverCentre(float x, uint32_t seed);
+// Wild maps: where the city's last street runs, and where the trail into the country leaves it.
+constexpr float kEdgeStreetZ = 24, kTrailX = 124;
 constexpr float kBayX = 200, kBayZ = 214;   // middle of the bay
 }

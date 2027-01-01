@@ -35,7 +35,9 @@ class Client {
   bool showPerf = false, showHelp = true, showHud = true, paused = false;
   bool wantFullscreen = false;
   bool harbour = false;      // which battle newBattle() sets up: the bank job, or the one in the bay
+  MapSpec map;               // where newBattle() fights if it is not in the bay
   float tickMs = 0, drawMs = 0, frameMs = 0;
+  float focusHeight(float x, float z) const;   // what the camera looks at there
   void focusOn(Vec3 p) { cam_.focus = wantFocus_ = p; }
   void setYaw(float y) { cam_.yaw = wantYaw_ = y; }
   void undercutTallest();

@@ -112,6 +112,8 @@ void Client::keyDown(const InputEvent& e) {
     case Key::Escape: if (showHelp) showHelp = false; else if (mode_ != Mode::Normal) mode_ = Mode::Normal; else selected_.clear(); break;
     case Key::F1: case Key::H: showHelp = !showHelp; break;
     case Key::F2: harbour = !harbour; newBattle(game_->world.seed); break;
+    case Key::F4: harbour = false; map.biome = Biome((int(map.biome) + 1) % int(Biome::Count)); newBattle(game_->world.seed); break;
+    case Key::F5: if (map.biome != Biome::City && !harbour) { map.cityEdge = !map.cityEdge; newBattle(game_->world.seed); } break;
     case Key::F3: case Key::P: showPerf = !showPerf; break;
     case Key::F11: wantFullscreen = true; break;
     case Key::Enter: if (game_->outcome != Outcome::Playing) newBattle(game_->world.seed + 1); break;
@@ -176,7 +178,7 @@ void Client::rightDown(const InputEvent& e) {
 void Client::clampCamera() {
   wantFocus_.x = std::clamp(wantFocus_.x, 6.f, kWorldSize - 6);
   wantFocus_.z = std::clamp(wantFocus_.z, 6.f, kWorldSize - 6);
-  wantFocus_.y = kCityLevel;
+  wantFocus_.y = focusHeight(wantFocus_.x, wantFocus_.z);
 }
 
 void Client::input(const InputState& in, float dt, int fbW, int fbH, float uiScale) {

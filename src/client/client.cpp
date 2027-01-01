@@ -28,8 +28,8 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   popups_.clear();
   fx_.clear();
   fieldFx_.clear();
-  game_ = std::make_unique<Game>(defs_, makeRules(combatData_, powerData_, seed, errors), seed);
-  if (harbour) game_->startHarbour(); else game_->startMission(heroes_);
+  game_ = std::make_unique<Game>(defs_, makeRules(combatData_, powerData_, seed, errors), seed, harbour ? MapSpec{} : map);
+  if (harbour) game_->startHarbour(); else if (map.biome != Biome::City) game_->startWilds(heroes_); else game_->startMission(heroes_);
   World& w = game_->world;
   r_->setTerrain(w.heights(), kTerrainN, kTerrainStep, w.groundTypes(), kGroundN, kWaterLevel);
   r_->syncVoxels(w.voxels, 1 << 30);
@@ -37,7 +37,8 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   for (auto& g : groups_) g.clear();
   for (auto& u : game_->units) if (u.team == Team::Heroes) { selected_.push_back(u.id); groups_[selected_.size()] = {u.id}; }
   active_ = 0;
-  focusOn(game_->units[0].pos + Vec3{0, 0, -6});
+  const Vec3 first = game_->units[0].pos;
+  focusOn({first.x, focusHeight(first.x, first.z), first.z + (map.biome == Biome::City || harbour ? -6.f : 6.f)});
   accumulator_ = 0;
   miniAge_ = 99;
   paused = false;
@@ -160,12 +161,13 @@ void Client::takeFx() {
         break;
       case Fx::PropGone: {
         const PropType t = PropType(f.unit);
-        const bool green = t == PropType::Tree || t == PropType::Pine || t == PropType::Palm || t == PropType::Bush;
+        const std::string made = propDef(t).material;
+        const bool green = t == PropType::Tree || t == PropType::Pine || t == PropType::Palm || t == PropType::Bush || made == "timber", rock = t == PropType::Rock || made == "rock";
         std::vector<RemovedVoxel> bits;
         const int n = green ? 26 : propDef(t).mass > 500 ? 34 : 12;
-        for (int i = 0; i < n; i++) { const float a = hash2f(i, int(f.pos.x * 8)) * kTau, h = hash2f(i, int(f.pos.z * 8), 3); bits.push_back({f.pos + Vec3{std::cos(a) * .8f, .3f + h * f.size, std::sin(a) * .8f}, uint8_t(green ? (h > .35f ? (i % 2 ? mat::Leaf : mat::LeafDark) : mat::Trunk) : i % 3 ? mat::MetalDark : mat::Steel)}); }
+        for (int i = 0; i < n; i++) { const float a = hash2f(i, int(f.pos.x * 8)) * kTau, h = hash2f(i, int(f.pos.z * 8), 3); bits.push_back({f.pos + Vec3{std::cos(a) * .8f, .3f + h * f.size, std::sin(a) * .8f}, uint8_t(green ? (h > .35f ? (i % 2 ? mat::Leaf : mat::LeafDark) : mat::Trunk) : rock ? (f.color.r > f.color.b + 60 ? mat::Sandstone : mat::Stone) : i % 3 ? mat::MetalDark : mat::Steel)}); }
         fx_.debris(bits, f.pos, f.to * .3f);
-        const char* broke = green ? "break_tree" : t == PropType::Hydrant ? "break_hydrant" : t == PropType::Lamp ? "break_power" : t == PropType::Bench ? "break_wood" : t == PropType::Rock ? "crater" : propDef(t).mass > 500 ? "break_car" : "break_metal";
+        const char* broke = green ? "break_tree" : t == PropType::Hydrant ? "break_hydrant" : t == PropType::Lamp ? "break_power" : t == PropType::Bench ? "break_wood" : rock ? "crater" : propDef(t).mass > 500 ? "break_car" : "break_metal";
         fx_.play(broke, f.pos + Vec3{0, green ? f.size * .5f : .8f, 0}, green ? std::min(f.size * .4f, 3.f) : t == PropType::Hydrant ? 1.f : 2.2f);
         break;
       }
@@ -360,6 +362,12 @@ void Client::drawConditions(float dt) {
   if (dt > 0) for (auto& s : game_->rules->scenes()) fx_.sustain("scene_" + s, cam_.focus, 22, dt);
 }
 
+// Stone is mottled with a darker shade of itself; on everything else the second colour is plain trim.
+static Color propTrim(PropType t, Color tint) { return t == PropType::Rock || t == PropType::Boulder ? mix(tint, rgb(0x1c1814), .24f) : rgb(0xd0ccc0); }
+
+// The camera rides over the land in the country. The city is level, so there it keeps still.
+float Client::focusHeight(float x, float z) const { const World& w = game_->world; return w.map.biome == Biome::City ? kCityLevel : w.broadHeight(x, z); }
+
 void Client::drawWorld(float alpha, float dt) {
   World& w = game_->world;
   // Map changes since the last frame.
@@ -392,9 +400,9 @@ void Client::drawWorld(float alpha, float dt) {
     ModelInstance m;
     m.model = looks_.prop(p.type);
     Quat q = rotY(p.yaw);
-    if (p.type == PropType::Tree || p.type == PropType::Palm) q = rotX(.012f * std::sin(time_ * 1.3f + p.pos.x)) * q;
+    if (p.type == PropType::Tree || p.type == PropType::Palm || p.type == PropType::Birch) q = rotX(.012f * std::sin(time_ * 1.3f + p.pos.x)) * q;
     m.xform = makeTransform(p.pos, q, {p.scale, p.scale, p.scale});
-    m.tintA = p.tint; m.tintB = rgb(0xd0ccc0);
+    m.tintA = p.tint; m.tintB = propTrim(p.type, p.tint);
     m.fixed = true;
     r_->model(m);
   }
@@ -413,7 +421,7 @@ void Client::drawWorld(float alpha, float dt) {
       m.model = looks_.prop(b.propType);
       const PropDef& d = propDef(b.propType);
       m.xform = makeTransform(p, axisAngle({.8f, .5f, .2f}, game_->time * b.spin)) * translation({0, -d.height * .4f, 0});
-      m.tintA = b.tint; m.tintB = rgb(0xd0ccc0);
+      m.tintA = b.tint; m.tintB = propTrim(b.propType, b.tint);
       r_->model(m);
       if (dt > 0) fx_.trail(p, .5f, rgb(0xa09888), true);
       continue;
