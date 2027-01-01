@@ -86,7 +86,12 @@ enum class Source : uint8_t {
     X(Fury, "fury", "Fury") \
     X(Lifesteal, "lifesteal", "Life drain %") \
     X(ChargesMax, "charges", "Surge charges") \
-    X(StatusResist, "status_resist", "Status resistance %")
+    X(StatusResist, "status_resist", "Status resistance %") \
+    X(GunDamage, "gun_damage", "Ranged damage") \
+    X(ArmorPierce, "armor_pierce", "Armour piercing shots") \
+    X(ReloadHaste, "reload_haste", "Reload speed %") \
+    X(Steady, "steady", "Recoil control") \
+    X(Flares, "flares", "Missile decoys")
 
 enum class Stat : uint8_t {
 #define X(a, n, l) a,
@@ -123,7 +128,9 @@ struct StatBlock {
     X(Blind, "blind") X(Charmed, "charmed") X(Helpless, "helpless") X(Protected, "protected") \
     X(Disarmed, "disarmed") X(Reflect, "reflect") X(Unhealing, "unhealing") \
     X(Untargetable, "untargetable") X(Inspiring, "inspiring") X(StormProof, "storm_proof") \
-    X(Winged, "winged") X(Submersible, "submersible")
+    X(Winged, "winged") X(Submersible, "submersible") \
+    X(Swinger, "swinger") X(Leaper, "leaper") X(Acrobat, "acrobat") X(Surfer, "surfer") X(Teleporter, "teleporter") \
+    X(Speedster, "speedster") X(Thruster, "thruster")
 enum class Flag : uint8_t {
 #define X(a, n) a,
     NH_FLAGS(X)
