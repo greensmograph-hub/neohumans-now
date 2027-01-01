@@ -61,6 +61,24 @@ class Client {
   bool wantFullscreen = false, wantHeroes = false;   // for main.cpp to act on
   bool harbour = false;      // which battle newBattle() sets up: the bank job, or the one in the bay
   MapSpec map;               // where newBattle() fights if it is not in the bay
+  // The story, which newBattle() plays instead while on. main.cpp keeps `saved` in a file.
+  struct StoryRun { bool on = false; int chapter = 0; float time = 0; uint32_t seed = 7; };
+  StoryRun story, saved{false, -1};   // saved.chapter is -1 when there is nothing to go on with
+  bool checkpoint();                  // true when `saved` has changed: a chapter began, or the story is over
+  void playAgain();                   // after a battle: the lost chapter once more, or a new battle
+  bool customBattle = false; // test mode: generate the chosen map with customSpawns instead of story stages
+  uint32_t customSeed = 7;   // seed used when customBattle is active
+  std::vector<SpawnEntry> customSpawns;
+  int customSpawnCount(const std::string& id) const {
+    for (auto& s : customSpawns) if (s.unit == id) return s.count;
+    return 0;
+  }
+  void setCustomSpawn(const std::string& id, int count) {
+    for (auto it = customSpawns.begin(); it != customSpawns.end(); ++it) {
+      if (it->unit == id) { if (count <= 0) customSpawns.erase(it); else it->count = count; return; }
+    }
+    if (count > 0) customSpawns.push_back({id, count});
+  }
   float tickMs = 0, drawMs = 0, frameMs = 0;
   // How much to spend on the picture: a level from gfx/quality.h, and whether it may change by itself.
   void setQuality(int level, bool automatic);
@@ -190,6 +208,7 @@ class Client {
 
   std::string banner_;
   float bannerAge_ = 99;
+  std::string heard_;        // the last radio line, to sound each one once
   bool demo_ = false;
   float demoNext_ = 0;
   Vec3 eyeDrift_;

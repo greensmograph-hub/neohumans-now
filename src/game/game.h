@@ -18,6 +18,7 @@ namespace neo {
 
 constexpr float kTick = 1.f / 30.f;
 constexpr int kPowerSlots = 4;
+constexpr size_t kMaxUnits = 1000;  // over a whole battle, the fallen included; the rules hold 1024
 constexpr float kGravity = 20.f;   // a little more than real, so landings are snappy
 
 using UnitId = int;
@@ -208,6 +209,11 @@ struct Fx {
 
 enum class Outcome { Playing, Won, Lost };
 
+struct SpawnEntry {
+  std::string unit;
+  int count = 1;
+};
+
 class Game {
  public:
   Game(const Defs& defs, std::unique_ptr<CombatRules> rules, uint32_t seed, MapSpec map = {});
@@ -249,9 +255,11 @@ class Game {
   float storyTime = 0;                  // seconds of story played, across saves
   std::string progress, radio, defeat;  // how the goal stands; the last thing said; why it was lost
   float radioAge = 0;
-  std::vector<Vec3> markers;            // where to go
+  struct Marker { Vec3 at; float radius = 3; bool guard = false; };   // guard: a place to keep enemies out of
+  std::vector<Marker> markers;          // where to go
   std::vector<int> targets;             // props that have to be wrecked
   UnitId quarry = -1;                   // the one that must not get where it is going
+  void startCustom(const std::vector<std::string>& heroes, const std::vector<SpawnEntry>& enemies, bool harbour = false);
   Outcome outcome = Outcome::Playing;
   std::string objective;
   int stage = 0;
@@ -389,13 +397,14 @@ class Game {
   void tickStory();
   void openChapter(int n);
   void restHeroes();
-  void lose(const std::string& title, const std::string& why);
+  void lose(const std::string& why);
   bool story_ = false;
   std::vector<UnitId> chapterFoes_;
   size_t waveAt_ = 0, lineAt_ = 0;
-  float breach_ = 0, doneFor_ = -1;
+  float breach_ = 0, waveTime_ = 0, doneFor_ = -1;
   int targetCount_ = 0;
-  bool harbour_ = false, wilds_ = false;
+  void tickCustom();
+  bool harbour_ = false, wilds_ = false, custom_ = false, customHadEnemies_ = false;
 
   std::map<std::string, UnitDef> summoned_;   // creatures the rules call up that units.txt does not describe
   std::vector<Fx> fx_;

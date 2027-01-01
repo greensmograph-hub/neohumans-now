@@ -9,6 +9,9 @@ The newest version comes first. The game and the Windows download take their num
   get-up, and hit flinches (from Antigravity)
 - Weapon-aware combat stances and 3-hit melee combos for swords/blades, heavy hammers/axes/mauls, spears/staffs/polearms,
   claws, and offhand shields with shield-bash finishers (from Antigravity)
+- Custom test battle mode on the Heroes screen: generate any map type (City, Bay, Forest, Desert, Peaks, Coast) with a
+  chosen or random seed and pick your own enemy spawns (or an empty sandbox) instead of the default staged missions
+  (from Antigravity)
 
 ## 0.2.1 (2027-01-01)
 

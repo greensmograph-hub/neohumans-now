@@ -71,6 +71,10 @@ StoryChapter readChapter(const DataBlock& b, std::vector<std::string>& errors) {
       if (part.size() != 2 || !spot(part[0], w.at)) bad("civilians needs x, z | how many"); else { w.count = std::atoi(part[1].c_str()); c.crowds.push_back(w); }
     } else bad("unknown key '" + key + "'");
   }
+  // Written in any order, played by the clock.
+  std::stable_sort(c.waves.begin(), c.waves.end(), [](auto& a, auto& b) { return a.after < b.after; });
+  std::stable_sort(c.lines.begin(), c.lines.end(), [](auto& a, auto& b) { return a.after < b.after; });
+  if (c.groups.empty() && c.waves.empty() && c.march.empty()) bad("a chapter needs enemies");
   return c;
 }
 
@@ -100,7 +104,10 @@ void Game::restHeroes() {
 void Game::openChapter(int n) {
   stage = n; stageTime = 0;
   chapterFoes_.clear(); targets.clear(); markers.clear();
-  waveAt_ = lineAt_ = 0; breach_ = 0; doneFor_ = -1; quarry = -1;
+  // The fallen of earlier chapters cost time every tick, so those nobody is standing near go.
+  for (auto& u : units) if (u.active && u.down && u.team != Team::Heroes)
+    if (std::none_of(units.begin(), units.end(), [&](const Unit& h) { return h.team == Team::Heroes && distXZ(h.pos, u.pos) < 45; })) u.active = false;
+  waveAt_ = lineAt_ = 0; breach_ = waveTime_ = 0; doneFor_ = -1; quarry = -1;
   radio.clear(); radioAge = 0; progress.clear();
   if (n >= int(defs.story.size())) return;
   const StoryChapter& c = defs.story[size_t(n)];
@@ -141,15 +148,26 @@ void Game::tickStory() {
   const StoryChapter& c = defs.story[size_t(stage)];
   storyTime += kTick;
   radioAge += kTick;
-  if (std::none_of(units.begin(), units.end(), [](const Unit& u) { return u.active && !u.down && u.team == Team::Heroes; })) { lose(c.title, "Your whole team is down."); return; }
+  if (std::none_of(units.begin(), units.end(), [](const Unit& u) { return u.active && !u.down && u.team == Team::Heroes; })) { lose("Your whole team is down."); return; }
 
   if (doneFor_ >= 0) {   // won: a moment to look at what is left, then on
     if ((doneFor_ += kTick) >= kInterlude) { restHeroes(); openChapter(stage + 1); }
     return;
   }
 
-  while (lineAt_ < c.lines.size() && stageTime >= c.lines[lineAt_].after) { radio = c.lines[lineAt_++].text; radioAge = 0; emit({Fx::Note, {}, {}, 1, {}, ""}); }
-  while (waveAt_ < c.waves.size() && stageTime >= c.waves[waveAt_].after) {
+  // Those who have broken and run are beaten too, so that nobody has to hunt the last one down.
+  std::vector<const Unit*> foes;
+  auto count = [&] {
+    foes.clear();
+    for (UnitId id : chapterFoes_) if (const Unit* u = unit(id); u && !u->down && hostile(Team::Heroes, u->team) && !(u->vitals.fleeing && !u->def->boss)) foes.push_back(u);
+  };
+  count();
+  // The next wave does not keep a team waiting that has nobody left to fight.
+  waveTime_ += kTick;
+  if (waveAt_ < c.waves.size() && foes.empty()) waveTime_ = std::max(waveTime_, c.waves[waveAt_].after - 4);
+
+  while (lineAt_ < c.lines.size() && waveTime_ >= c.lines[lineAt_].after) { radio = c.lines[lineAt_++].text; radioAge = 0; }
+  while (waveAt_ < c.waves.size() && waveTime_ >= c.waves[waveAt_].after) {
     const StoryChapter::Wave& w = c.waves[waveAt_++];
     for (int i = 0; i < int(w.who.size()); i++) {
       const UnitId id = spawn(w.who[size_t(i)], Team::Villains, w.at + Vec3{float(i % 3) * 2.2f - 2.2f, 0, float(i / 3) * 2.2f}, dirYaw(c.at - w.at));
@@ -163,9 +181,7 @@ void Game::tickStory() {
     if (const UnitId last = chapterFoes_.empty() ? -1 : chapterFoes_.back(); last >= 0) emit({Fx::Alerted, w.at + Vec3{0, 3, 0}, {}, 1, {}, "!", last});
   }
 
-  // Those who have broken and run are beaten too, so that nobody has to hunt the last one down.
-  std::vector<const Unit*> foes;
-  for (UnitId id : chapterFoes_) if (const Unit* u = unit(id); u && !u->down && hostile(Team::Heroes, u->team) && !(u->vitals.fleeing && !u->def->boss)) foes.push_back(u);
+  count();
 
   char buf[96] = "";
   markers.clear();
@@ -174,16 +190,21 @@ void Game::tickStory() {
     case StoryChapter::Clear: {
       done = waveAt_ == c.waves.size() && int(foes.size()) <= c.left;
       const int over = std::max(0, int(foes.size()) - c.left);
-      std::snprintf(buf, sizeof buf, "%d to go", over);
+      if (over || waveAt_ == c.waves.size()) std::snprintf(buf, sizeof buf, "%d to go%s", over, waveAt_ < c.waves.size() ? ", and more coming" : "");
+      else std::snprintf(buf, sizeof buf, "More are on the way");
       // One marker for each knot of them, so that the next fight is easy to find.
-      for (const Unit* f : foes) if (std::none_of(markers.begin(), markers.end(), [&](Vec3 m) { return distXZ(m, f->pos) < 18; })) markers.push_back(f->pos);
+      for (const Unit* f : foes) if (std::none_of(markers.begin(), markers.end(), [&](const Marker& m) { return distXZ(m.at, f->pos) < 18; })) markers.push_back({f->pos});
       break;
     }
     case StoryChapter::Destroy: {
       targets.erase(std::remove_if(targets.begin(), targets.end(), [&](int i) { return !world.props[size_t(i)].alive; }), targets.end());
-      for (int i : targets) markers.push_back(world.props[size_t(i)].pos);
-      done = targets.empty();
-      std::snprintf(buf, sizeof buf, "Wrecked %d of %d   (F, then click)", targetCount_ - int(targets.size()), targetCount_);
+      for (int i : targets) markers.push_back({world.props[size_t(i)].pos});
+      done = targets.empty() && waveAt_ == c.waves.size() && int(foes.size()) <= c.left;
+      if (!targets.empty()) std::snprintf(buf, sizeof buf, "Wrecked %d of %d: press F, then click one", targetCount_ - int(targets.size()), targetCount_);
+      else {
+        for (const Unit* f : foes) markers.push_back({f->pos});
+        std::snprintf(buf, sizeof buf, "All wrecked. Clear the yard: %d to go", std::max(0, int(foes.size()) - c.left));
+      }
       break;
     }
     case StoryChapter::Hold: {
@@ -192,8 +213,8 @@ void Game::tickStory() {
       for (const Unit* f : foes) inside += distXZ(f->pos, c.at) < c.radius;
       for (auto& u : units) held |= u.active && !u.down && u.team == Team::Heroes && distXZ(u.pos, c.at) < c.radius + 4;
       breach_ = inside && !held ? breach_ + kTick : std::max(0.f, breach_ - kTick * .5f);
-      markers.push_back(c.at);
-      if (breach_ >= c.breach) { lose(c.title, c.fail); return; }
+      markers.push_back({c.at, c.radius, true});
+      if (breach_ >= c.breach) { lose(c.fail); return; }
       const int left = std::max(0, int(std::ceil(c.seconds - stageTime)));
       if (inside && !held) std::snprintf(buf, sizeof buf, "OVERRUN! Get back there: %d s", int(std::ceil(c.breach - breach_)));
       else std::snprintf(buf, sizeof buf, "Help arrives in %d:%02d", left / 60, left % 60);
@@ -206,12 +227,13 @@ void Game::tickStory() {
       done = !standing && waveAt_ == c.waves.size() && int(foes.size()) <= c.left;
       if (standing) {
         const float to = distXZ(q->pos, c.at) - c.radius;
-        markers = {q->pos, c.at};
-        if (to <= 0) { lose(c.title, c.fail); return; }
+        markers = {{q->pos, q->radius() + 2}, {c.at, c.radius, true}};
+        if (to <= 0) { lose(c.fail); return; }
         std::snprintf(buf, sizeof buf, "%s is %d m from its target", q->def->name.c_str(), int(to));
       } else {
-        for (const Unit* f : foes) markers.push_back(f->pos);
-        std::snprintf(buf, sizeof buf, "Mop up: %d to go", std::max(0, int(foes.size()) - c.left));
+        for (const Unit* f : foes) markers.push_back({f->pos});
+        const int over = std::max(0, int(foes.size()) - c.left);
+        if (over || waveAt_ == c.waves.size()) std::snprintf(buf, sizeof buf, "Mop up: %d to go", over); else std::snprintf(buf, sizeof buf, "More are on the way");
       }
       break;
     }
@@ -231,7 +253,7 @@ void Game::tickStory() {
   emit({Fx::Message, {}, {}, 1, {}, "CHAPTER CLEAR"});
 }
 
-void Game::lose(const std::string& title, const std::string& why) {
+void Game::lose(const std::string& why) {
   outcome = Outcome::Lost;
   progress.clear(); markers.clear();
   defeat = why;

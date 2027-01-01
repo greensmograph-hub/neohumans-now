@@ -57,6 +57,11 @@ void Client::drawMinimap(float x, float y, float s) {
     const Color c = u.team == Team::Heroes ? rgb(0x70e8ff) : u.def->boss && std::fmod(time_, .75f) < .3f ? rgb(0xffffff) : rgb(0xff4a38);
     r_->rect(x + u.pos.x * k - d / 2, y + u.pos.z * k - d / 2, d, d, c);
   }
+  for (auto& m : game_->markers) {
+    const float d = (3.5f + 1.5f * std::sin(time_ * 5)) * ui_, px = x + m.at.x * k, py = y + m.at.z * k;
+    const Color c = m.guard ? rgb(0x70e8ff) : rgb(0xffc040);
+    for (auto& e : {Vec4{px - d, py - d, 2 * d, ui_}, Vec4{px - d, py + d - ui_, 2 * d, ui_}, Vec4{px - d, py - d, ui_, 2 * d}, Vec4{px + d - ui_, py - d, ui_, 2 * d}}) r_->rect(e.x, e.y, e.z, e.w, c);
+  }
   // What the camera sees.
   const Vec3 fwd = normalize(Vec3{-cam_.back.x, 0, -cam_.back.z}) * (cam_.halfH / std::sin(cam_.pitch)), side = cam_.right * cam_.halfW;
   const Vec3 c[4] = {cam_.focus - side + fwd, cam_.focus + side + fwd, cam_.focus + side - fwd, cam_.focus - side - fwd};
@@ -179,19 +184,37 @@ void Client::drawHud() {
     for (auto& e : {Vec4{x0, y0, x1 - x0, u}, Vec4{x0, y1 - u, x1 - x0, u}, Vec4{x0, y0, u, y1 - y0}, Vec4{x1 - u, y0, u, y1 - y0}}) r_->rect(e.x, e.y, e.z, e.w, kAmber);
   }
 
+  // Arrows at the edge of the screen for markers out of view.
+  for (auto& m : g.markers) {
+    const Vec2 p = r_->project({m.at.x, g.world.openHeight(m.at.x, m.at.z) + 1, m.at.z});
+    const float side = 130 * u, top = 70 * u, bottom = H - 70 * u;
+    if (p.x > 0 && p.x < W && p.y > 0 && p.y < H) continue;
+    const Vec2 mid{W / 2, H / 2}, d{p.x - mid.x, p.y - mid.y};
+    const float fit = std::min((W / 2 - side) / std::max(std::fabs(d.x), 1.f), (d.y < 0 ? mid.y - top : bottom - mid.y) / std::max(std::fabs(d.y), 1.f));
+    const Vec2 at{mid.x + d.x * fit, mid.y + d.y * fit}, n = d * (1 / std::max(length(d), 1.f)), s{-n.y, n.x};
+    const Color c = m.guard ? rgb(0x70e8ff) : rgb(0xffc040);
+    auto arrow = [&](float z, Color col) { r_->triangle(at + n * z, at - n * (z * .6f) + s * (z * .7f), at - n * (z * .6f) - s * (z * .7f), col); };
+    arrow(11 * u, rgb(0x081014, 220));
+    arrow(8 * u, c);
+  }
+
   // Objective.
+  const bool story = g.inStory();
   {
-    const float w = std::max(Renderer::textWidth(g.objective, u) + 24 * u, 150 * u), x = (W - w) / 2, y = 6 * u;
-    panel(x, y, w, 28 * u, true);
+    const float w = std::max(std::max(Renderer::textWidth(g.objective, u), Renderer::textWidth(g.progress, u)) + 24 * u, 150 * u), x = (W - w) / 2, y = 6 * u;
+    panel(x, y, w, (g.progress.empty() ? 28 : 39) * u, true);
+    if (!g.progress.empty()) label(x + 12 * u, y + 28 * u, g.progress, kAmber);
     label(x + 12 * u, y + 6 * u, g.objective, kInk);
     int foes = 0;
     for (auto& o : g.units) foes += o.active && !o.down && hostile(Team::Heroes, o.team);
     char buf[64];
-    std::snprintf(buf, sizeof buf, "%02d:%02d   Hostiles %d%s", int(g.time) / 60, int(g.time) % 60, foes, paused ? "   PAUSED" : "");
+    const int clock = int(story ? g.storyTime : g.time);
+    if (story) std::snprintf(buf, sizeof buf, "Chapter %d of %d   %02d:%02d%s", std::min(g.stage + 1, int(g.defs.story.size())), int(g.defs.story.size()), clock / 60, clock % 60, paused ? "   PAUSED" : "");
+    else std::snprintf(buf, sizeof buf, "%02d:%02d   Hostiles %d%s", clock / 60, clock % 60, foes, paused ? "   PAUSED" : "");
     label(x + 12 * u, y + 17 * u, buf, paused ? kAmber : kDim);
   }
   // Boss bar.
-  float by = 42 * u;
+  float by = (g.progress.empty() ? 42 : 53) * u;
   for (auto& o : g.units) {
     if (!o.active || o.down || !o.def->boss) continue;
     const Vitals v = g.vitals(o);
@@ -201,6 +224,17 @@ void Client::drawHud() {
     r_->rect(x + 5 * u, by + 12 * u, w - 10 * u, 3 * u, rgb(0x301814));
     r_->rect(x + 5 * u, by + 12 * u, (w - 10 * u) * v.health / v.maxHealth, 3 * u, rgb(0xe05840));
     by += 21 * u;
+  }
+
+  // The radio, over the team cards.
+  if (story && !g.radio.empty() && g.outcome == Outcome::Playing) {
+    if (g.radio != heard_) { heard_ = g.radio; audio_.playUi("ui_select"); }
+    if (g.radioAge < 5 + float(g.radio.size()) * .05f) {
+      const float w = Renderer::textWidth(g.radio, u) + 20 * u, x = (W - w) / 2, y = H - 72 * u;
+      panel(x, y, w, 18 * u);
+      r_->rect(x, y, 2 * u, 18 * u, kAmber);
+      label(x + 10 * u, y + 5 * u, g.radio, kInk);
+    }
   }
 
   // Team cards.
@@ -300,11 +334,13 @@ void Client::drawHud() {
   }
   if (g.outcome != Outcome::Playing && bannerAge_ > 2.6f) {
     const std::string s = g.outcome == Outcome::Won ? "VICTORY" : g.world.map.biome == Biome::City ? "THE CITY FALLS" : "LOST IN THE WILD";
-    const float k = std::round(u * 5), w = 260 * u, px = (W - w) / 2, py = H * .32f;
+    const std::string why = !story ? "" : g.outcome == Outcome::Lost ? g.defeat : "The Clockwork Night, in " + std::to_string(int(g.storyTime) / 60) + " min " + std::to_string(int(g.storyTime) % 60) + " s";
+    const float k = std::round(u * 5), w = std::max(260 * u, Renderer::textWidth(why, u) + 24 * u), px = (W - w) / 2, py = H * .32f;
     panel(px, py, w, 74 * u, true);
     r_->text(px + (w - Renderer::textWidth(s, k * .6f)) / 2, py + 14 * u, k * .6f, s, g.outcome == Outcome::Won ? kAmber : kBad);
-    const std::string t = "Enter: fight again on a new map    F2: menu";
-    label(px + (w - Renderer::textWidth(t, u)) / 2, py + 50 * u, t, kInk);
+    if (!why.empty()) label(px + (w - Renderer::textWidth(why, u)) / 2, py + 43 * u, why, kInk);
+    const std::string t = !story ? "Enter: fight again on a new map    F2: menu" : g.outcome == Outcome::Lost ? "Enter: try this chapter again    F2: menu" : "Enter: play it again    F2: menu";
+    label(px + (w - Renderer::textWidth(t, u)) / 2, py + (why.empty() ? 50 : 58) * u, t, kInk);
   }
 
   if (showHelp) {

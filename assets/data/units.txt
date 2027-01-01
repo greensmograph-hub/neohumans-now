@@ -408,6 +408,27 @@ torso = #3f6a5c
 accent = #c8b890
 legs = #2f5048
 
+# Carries the keys to the vault in the story.
+[unit paymaster]
+like = enforcer
+rules = paymaster
+name = The Paymaster
+role = Courier
+speed = 7
+torso = #e0d8c0
+legs = #b8a878
+accent = #e8b848
+mask = #20242a
+
+[unit scrapjack_refit]
+like = scrapjack
+rules = scrapjack_refit
+
+# The story's last fight: the same monster, in a worse mood.
+[unit old_brine_woken]
+like = old_brine
+rules = old_brine_woken
+
 # ---- On and under the water ----
 # draught: share of the height under water. dive: metres it can go under. See src/game/water.cpp.
 [unit low_tide]

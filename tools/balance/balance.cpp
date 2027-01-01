@@ -65,7 +65,7 @@ int main(int argc, char** argv) {
               length / count, 100. * standing / std::max(team, 1), bosses ? bossTime / bosses : 0.);
   for (int i = 0; i < 8; i++) if (stageSeen[i]) std::printf(" %.0f", stageTime[i] / stageSeen[i]);
   std::printf(" s; tick %.2f ms usual, %.2f 99%%, %.2f 99.9%%, %.1f worst\n", at(.5), at(.99), at(.999), at(1));
-  std::printf("          heroes fell in stages %d %d %d %d %d %d, battles lost in %d %d %d %d %d %d;", fellAt[0], fellAt[1], fellAt[2], fellAt[3], fellAt[4], fellAt[5], lostAt[0], lostAt[1], lostAt[2], lostAt[3], lostAt[4], lostAt[5]);
+  std::printf("          heroes fell in stages %d %d %d %d %d %d %d %d, battles lost in %d %d %d %d %d %d %d %d;", fellAt[0], fellAt[1], fellAt[2], fellAt[3], fellAt[4], fellAt[5], fellAt[6], fellAt[7], lostAt[0], lostAt[1], lostAt[2], lostAt[3], lostAt[4], lostAt[5], lostAt[6], lostAt[7]);
   for (auto& [who, n] : fell) std::printf(" %s %d", who.c_str(), n);
   std::printf("\n");
   return 0;

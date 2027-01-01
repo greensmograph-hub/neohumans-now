@@ -15,8 +15,8 @@ bool autoplay(Game& g, float& next) {
     if (g.inStory() && !g.markers.empty() && (!best || bd > 30)) {
       Command go;
       go.units = {u.id};
-      Vec3 to = g.markers[0];
-      for (Vec3 m : g.markers) if (distXZ(m, u.pos) < distXZ(to, u.pos)) to = m;
+      Vec3 to = g.markers[0].at;
+      for (auto& m : g.markers) if (!m.guard && distXZ(m.at, u.pos) < distXZ(to, u.pos)) to = m.at;
       if (!g.targets.empty() && distXZ(to, u.pos) < 16) {
         int prop = g.targets[0];
         for (int i : g.targets) if (distXZ(g.world.props[size_t(i)].pos, u.pos) < distXZ(g.world.props[size_t(prop)].pos, u.pos)) prop = i;
