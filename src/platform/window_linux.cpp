@@ -43,6 +43,7 @@ Key mapKey(KeySym s) {
     case XK_bracketleft: return Key::LBracket; case XK_bracketright: return Key::RBracket;
     case XK_minus: case XK_KP_Subtract: return Key::Minus; case XK_equal: case XK_KP_Add: return Key::Equals;
     case XK_comma: return Key::Comma; case XK_period: return Key::Period;
+    case XK_BackSpace: return Key::Backspace; case XK_apostrophe: return Key::Quote;
     case XK_Shift_L: case XK_Shift_R: return Key::Shift; case XK_Control_L: case XK_Control_R: return Key::Ctrl;
     case XK_Alt_L: case XK_Alt_R: return Key::Alt; case XK_Super_L: case XK_Super_R: return Key::Cmd;
   }

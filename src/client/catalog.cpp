@@ -13,6 +13,10 @@ bool Catalog::load(const std::string& path, std::string& error) {
     else if (b.type == "body") bodies.push_back(b);
     else if (b.type == "outfit") outfits.push_back(b);
     else if (b.type == "worn") worn.push_back(b);
+    else if (b.type == "form") forms.push_back(b);
+    else if (b.type == "travel") travels.push_back(b);
+    else if (b.type == "level") levels.push_back(b);
+    else if (b.type == "theme") themes.push_back(b);
     else if (b.type == "emblem") {
       Emblem e{b.id, {}};
       size_t row = 0;
@@ -23,6 +27,7 @@ bool Catalog::load(const std::string& path, std::string& error) {
   }
   for (const char* need : {"mask", "pattern", "cut", "belt", "backing", "glove_style", "boot_style", "skirt_style", "brow", "beard", "marks", "finish", "cape_style"}) if (styles[need].empty()) errors.push_back(path + ": no [style " + need + "]");
   if (bodies.empty()) errors.push_back(path + ": no [body] blocks");
+  if (forms.empty() || travels.empty() || levels.empty() || themes.empty()) errors.push_back(path + ": needs [form], [travel], [level] and [theme] blocks");
   for (char c = 'A'; c <= 'Z'; c++) {  // the interface's letters, twice the size
     Emblem e{std::string("letter ") + c, {}};
     const uint8_t* g = kFont[c - 32];

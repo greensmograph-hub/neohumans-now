@@ -5,7 +5,7 @@
 [style mask]
 names = none, domino, cowl, helmet, visor, bandana, featureless, skull, half mask, goggles, hood, full mask
 [style pattern]
-names = plain, side panels, centre stripe, split, plates, chevrons, yoke, harness, circuit, scales, tiger, camouflage, fade, hex weave, flames, sculpted, pinstripe, hoops, chequers, spots, starfield, cracks
+names = plain, side panels, center stripe, split, plates, chevrons, yoke, harness, circuit, scales, tiger, camouflage, fade, hex weave, flames, sculpted, pinstripe, hoops, chequers, spots, starfield, cracks
 [style cut]
 names = crew neck, open collar, bare midriff, strapless, one shoulder, bare chest, high neck, window, open back, braces
 [style belt]
@@ -37,6 +37,110 @@ colors = #0c0a0a, #1c1410, #30201a, #4c3020, #6e4424, #946034, #b88848, #dcc080,
 colors = #3a2414, #6a4424, #8a7430, #4a6a3a, #3a7a5a, #4a7a9a, #2a5ab0, #7a8a94, #8050c0, #c03030, #f0a020, #60f0f0, #f0f0ff
 [palette cloth]
 colors = #f2f0e8, #c4c6c8, #808488, #44484e, #1c1e22, #5a1018, #a01c20, #d83028, #f05a28, #f08a20, #f4b820, #f8e060, #b8c838, #5ca030, #1e6a38, #104838, #18a088, #30c8c8, #58a8e8, #2464c8, #183c88, #141e48, #4c2c98, #7c40c0, #b04cc8, #e058a8, #f098b0, #802050, #6a4428, #a87c4c, #d8b888, #3c3424
+
+# What kind of thing the character is. rules is the body the combat rules use. A form with a rig is
+# made of voxel parts and has no body, face or costume to edit, only colors.
+[form human]
+name = Human
+rules = humanoid
+text = A person of any build, wearing anything.
+[form mecha]
+name = Robot
+rules = humanoid
+rig = mecha
+text = A walking machine. Two colors and a lot of rivets.
+[form kaiju]
+name = Beast
+rules = beast
+rig = kaiju
+text = A scaled monster with a tail. Any size, from lap lizard to giant.
+
+# Ways of crossing the city. engine is the travel style in units.txt; any one trait or piece of gear
+# in the lists lets a hero use it, and choosing the style buys the first one.
+[travel run]
+name = Run
+engine = run
+text = On foot, fast. Costs nothing.
+[travel leap]
+name = Leap
+engine = leap
+traits = leaper, super_strength, titanic_strength
+text = Jumps over buildings in one bound.
+[travel dash]
+name = Super speed
+engine = dash
+traits = super_speed
+text = A blur at street level that knocks people flying.
+[travel fly]
+name = Fly
+engine = fly
+traits = flight, jet_flight
+gear = jetpack, glider_wings
+text = Takes to the air and fights from there.
+
+# How strong a hero may be, in creator points.
+[level street]
+name = Street
+points = 100
+[level city]
+name = City
+points = 150
+[level world]
+name = World
+points = 220
+[level cosmic]
+name = Cosmic
+points = 320
+
+# What random heroes of each power source tend to wear. colors: main, second, trim.
+[theme blaze]
+colors = #d83028 #5a1018 #f4b820, #f05a28 #1c1e22 #f8e060, #f4b820 #a01c20 #f2f0e8
+outfits = flame, classic, speed
+emblems = flame, sun, bolt
+[theme storm]
+colors = #2464c8 #141e48 #f8e060, #c4c6c8 #2464c8 #f4b820, #141e48 #1c1e22 #58a8e8
+outfits = classic, speed, mystic
+emblems = bolt, spiral, eye
+[theme tide]
+colors = #18a088 #141e48 #f2f0e8, #2464c8 #30c8c8 #c4c6c8, #58a8e8 #f2f0e8 #183c88
+outfits = classic, alien, gladiator
+emblems = drop, snowflake, trident
+[theme stone]
+colors = #a87c4c #6a4428 #44484e, #808488 #44484e #f08a20, #6a4428 #1c1e22 #f4b820
+outfits = brawler, gladiator, street
+emblems = hexagon, fist, diamond
+[theme cosmos]
+colors = #4c2c98 #141e48 #f098b0, #1c1e22 #7c40c0 #30c8c8, #f2f0e8 #4c2c98 #f4b820
+outfits = alien, mystic, classic
+emblems = four star, moon, atom
+[theme grave]
+colors = #1c1e22 #44484e #b8c838, #44484e #5a1018 #f2f0e8, #802050 #1c1e22 #c4c6c8
+outfits = night, mystic, agent
+emblems = skull, hourglass, moon
+[theme wild]
+colors = #1e6a38 #6a4428 #f4b820, #5ca030 #104838 #f05a28, #a87c4c #1e6a38 #f2f0e8
+outfits = primal, brawler, gladiator
+emblems = paw, leaf, claws
+[theme mirage]
+colors = #e058a8 #7c40c0 #f2f0e8, #7c40c0 #18a088 #f4b820, #f2f0e8 #1c1e22 #e058a8
+outfits = agent, classic, mystic
+emblems = mask, eye, diamond
+[theme blood]
+colors = #a01c20 #1c1e22 #c4c6c8, #5a1018 #f2f0e8 #d83028, #1c1e22 #a01c20 #f4b820
+outfits = night, mystic, gladiator
+emblems = drop, heart, tooth
+[theme beacon]
+colors = #f2f0e8 #f4b820 #2464c8, #f4b820 #f2f0e8 #d83028, #2464c8 #d83028 #f2f0e8
+outfits = classic, gladiator, mystic
+emblems = sun, star, wings
+[theme machine]
+colors = #d83028 #f4b820 #c4c6c8, #808488 #183c88 #30c8c8, #f08a20 #44484e #f2f0e8
+outfits = armour, agent, speed
+emblems = gear, atom, ring
+[theme psyche]
+colors = #b04cc8 #141e48 #f2f0e8, #18a088 #4c2c98 #f8e060, #f098b0 #802050 #f2f0e8
+outfits = classic, alien, agent
+emblems = eye, spiral, crown
 
 # Starting points for a body. "detail = crowd" draws it with fewer triangles in battle.
 [body heroic_m]
@@ -164,7 +268,7 @@ boot_start = 0.5
 ears = spikes
 finish_torso = satin
 [outfit armour]
-name = Powered armour
+name = Powered armor
 mask_style = helmet
 pattern = plates
 leg_pattern = plates

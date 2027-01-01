@@ -26,6 +26,7 @@ class Client {
   // Loaded by init(). The hero creator adds finished heroes to both before a battle starts.
   nh::combat::Database& combatData() { return combatData_; }
   Defs& unitDefs() { return defs_; }
+  Looks& looks() { return looks_; }
 
   void input(const InputState& in, float dt, int fbW, int fbH, float uiScale);   // controls.cpp
   void frame(float dt, int fbW, int fbH);                         // steps the game and draws it

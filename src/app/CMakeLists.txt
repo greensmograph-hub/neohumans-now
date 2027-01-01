@@ -1,5 +1,5 @@
 add_executable(neohumans main.cpp)
-target_link_libraries(neohumans PRIVATE neo_client)
+target_link_libraries(neohumans PRIVATE neo_creator)
 target_compile_definitions(neohumans PRIVATE NEO_SOURCE_ASSETS="${PROJECT_SOURCE_DIR}/assets")
 if(MINGW)
   target_link_options(neohumans PRIVATE -static)

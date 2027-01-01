@@ -16,6 +16,7 @@ struct Catalog {
   std::map<std::string, std::vector<Color>> palettes;
   std::vector<Emblem> emblems;                               // the letters A to Z follow the drawn ones
   std::vector<DataBlock> bodies, outfits, worn;
+  std::vector<DataBlock> forms, travels, levels, themes;     // for the hero creator
 
   bool load(const std::string& path, std::string& error);
   // A style by name or number. Unknown names give the fallback.

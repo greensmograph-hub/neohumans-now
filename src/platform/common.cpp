@@ -1,4 +1,5 @@
 #include <chrono>
+#include <cstdlib>
 #include <thread>
 #include "platform/platform.h"
 
@@ -9,6 +10,20 @@ double timeSeconds() {
   return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
 }
 void sleepSeconds(double s) { if (s > 0) std::this_thread::sleep_for(std::chrono::duration<double>(s)); }
+
+std::filesystem::path userDataDir() {
+  namespace fs = std::filesystem;
+#if defined(_WIN32)
+  // The wide version, so that a user name in any script works.
+  if (const wchar_t* d = _wgetenv(L"APPDATA"); d && *d) return fs::path(d) / "Neohumans";
+#elif defined(__APPLE__)
+  if (const char* d = std::getenv("HOME"); d && *d) return fs::path(d) / "Library" / "Application Support" / "Neohumans";
+#else
+  if (const char* d = std::getenv("XDG_DATA_HOME"); d && *d) return fs::path(d) / "neohumans";
+  if (const char* d = std::getenv("HOME"); d && *d) return fs::path(d) / ".local" / "share" / "neohumans";
+#endif
+  return "saved";
+}
 
 static void modifiers(const InputState& in, InputEvent& e) {
   e.shift = in.down[int(Key::Shift)];

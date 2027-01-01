@@ -2,6 +2,7 @@
 // window_mac.mm (Cocoa), window_linux.cpp (X11 + GLX), window_win32.cpp (Win32 + WGL).
 // To port to another system, implement this header and nothing else.
 #pragma once
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -11,7 +12,7 @@ enum class Key : int {
   None = 0,
   A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z,
   Num0, Num1, Num2, Num3, Num4, Num5, Num6, Num7, Num8, Num9,
-  Space, Tab, Enter, Escape, Left, Right, Up, Down, LBracket, RBracket, Minus, Equals, Comma, Period,
+  Space, Tab, Enter, Escape, Left, Right, Up, Down, LBracket, RBracket, Minus, Equals, Comma, Period, Backspace, Quote,
   F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12,
   Shift, Ctrl, Alt, Cmd,
   Count
@@ -54,6 +55,8 @@ void* glProc(const char* name);
 double timeSeconds();
 void sleepSeconds(double s);
 std::string executableDir();
+// A folder of this game's own in the player's profile, for saved heroes and settings. Not created here.
+std::filesystem::path userDataDir();
 
 // Shared by the backends.
 void pushKey(InputState& in, Key k, bool down);

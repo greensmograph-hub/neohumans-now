@@ -35,7 +35,7 @@ function(neo_module name)
   endforeach()
 endfunction()
 
-foreach(m core platform voxel nav world gfx combat game client app)
+foreach(m core platform voxel nav world gfx combat game client creator app)
   add_subdirectory(src/${m})
 endforeach()
 add_subdirectory(combat)  # the combat rules, which also build on their own
