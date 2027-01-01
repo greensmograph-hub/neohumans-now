@@ -1,4 +1,11 @@
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 #include <chrono>
+#include <cstdio>
 #include <cstdlib>
 #include <thread>
 #include "platform/platform.h"
@@ -9,6 +16,11 @@ double timeSeconds() {
   static const auto t0 = std::chrono::steady_clock::now();
   return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
 }
+#ifdef _WIN32
+void showError(const std::string& m) { std::fprintf(stderr, "%s\n", m.c_str()); MessageBoxA(nullptr, m.c_str(), "Neohumans", MB_OK | MB_ICONERROR); }
+#else
+void showError(const std::string& m) { std::fprintf(stderr, "%s\n", m.c_str()); }
+#endif
 void sleepSeconds(double s) { if (s > 0) std::this_thread::sleep_for(std::chrono::duration<double>(s)); }
 
 std::filesystem::path userDataDir() {

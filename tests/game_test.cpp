@@ -1,6 +1,8 @@
 #include "check.h"
 #include <cstdlib>
+#include "combat/data.h"
 #include "game/game.h"
+#include "world/terrain.h"
 using namespace neo;
 
 static const std::string kData = std::string(NEO_SOURCE_DIR) + "/assets/data/";
@@ -10,7 +12,15 @@ static const Defs& defs() {
 }
 static std::unique_ptr<Game> newGame(uint32_t seed = 7) {
   std::vector<std::string> e;
-  auto rules = makePlaceholderRules(loadData(kData + "powers.txt", e), seed, e);
+  static nh::combat::Database db;
+  if (!db.units.size()) {
+    db.addFolder(std::string(NEO_SOURCE_DIR) + "/combat/data");
+    db.addFile(kData + "battle.def");
+    CHECK(db.link());
+    for (auto& x : db.errors()) std::printf("  %s\n", x.c_str());
+  }
+  auto rules = makeRules(db, loadData(kData + "powers.txt", e), seed, e);
+  for (auto& x : e) std::printf("  %s\n", x.c_str());
   CHECK(e.empty());
   return std::make_unique<Game>(defs(), std::move(rules), seed);
 }
@@ -29,6 +39,7 @@ TEST(every_unit_has_real_powers) {
   auto g = newGame();
   for (auto& [name, d] : defs().units) {
     CHECK(d.basic.empty() || g->rules->power(d.basic));
+    CHECK(g->rules->nameOf(d.rules) != d.rules);
     for (auto& p : d.powers) if (!g->rules->power(p)) { CHECK(false); std::printf("  %s has no such power: %s\n", name.c_str(), p.c_str()); }
   }
 }
@@ -104,6 +115,30 @@ TEST(swimmers_float_and_come_ashore) {
   order(*g, id, moveTo({140, 0, 160}));
   run(*g, 12);
   CHECK(g->unit(id)->move == Move::Ground && g->unit(id)->pos.z < 168);
+}
+
+TEST(size_times_speed_decides_the_damage_done_in_passing) {
+  // The same street run by four bodies. Nothing but size and speed differs.
+  auto runDown = [](float height, float speed) {
+    auto g = newGame();
+    const float x = Layout::streetX[2] - 6.2f;   // along the pavement, past the shop windows
+    const UnitId id = g->spawn("old_brine", Team::Heroes, {x, 0, 140});
+    Unit& u = *g->unit(id);
+    UnitDef d = *u.def; d.height = height; d.speed = speed; d.accel = 400;
+    u.def = &d;
+    g->setHeight(u, height);
+    const uint64_t before = g->world.voxels.checksum();
+    int removed = 0;
+    order(*g, id, moveTo({x, 0, 60}));
+    for (int i = 0; i < 90; i++) { g->tick(); for (auto& f : g->takeFx()) if (f.type == Fx::WallBreak) removed += f.count; }
+    if (!removed) CHECK(g->world.voxels.checksum() == before);
+    return removed;
+  };
+  CHECK(runDown(1.8f, 15) == 0);                        // a runner
+  const int kaiju = runDown(24, 9), speedster = runDown(1.8f, 75), both = runDown(24, 75);
+  CHECK(speedster > 0);                                 // burst windows
+  CHECK(both > kaiju * 2 && both > speedster * 20);     // a giant with super speed
+  if (std::getenv("NEO_VERBOSE")) std::printf("  blocks broken: kaiju %d, speedster %d, kaiju with super speed %d\n", kaiju, speedster, both);
 }
 
 struct Battle { Outcome outcome; int stage; float time; uint64_t sum; int heroes; float stageAt[5] = {}; double worstMs = 0; };

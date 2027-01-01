@@ -1,5 +1,6 @@
 #include "creator/hero.h"
 #include <algorithm>
+#include <cctype>
 #include <fstream>
 #include <set>
 #include <sstream>
@@ -245,12 +246,6 @@ std::string enlist(const Rulebook& r, Defs& defs, const Hero& h, std::string& er
   set("travel", engine);
   set("flies", engine == "fly" ? "true" : "false");
   num("fly_speed", float(std::max(c.stats[Stat::FlySpeed], int(120))) * .1f);
-  num("health", float(c.stats[Stat::Hp]));
-  num("armor", float(c.stats[Stat::Armor]));
-  // Stand-ins until a unit's powers come from its combat rules.
-  const bool strong = c.stats[Stat::Might] >= c.stats[Stat::Aim] + 4;
-  set("basic", strong ? "haymaker" : "sun_bolt");
-  set("powers", strong ? "car_toss, thunderclap" : "lance_beam, starburst");
   std::vector<std::string> errors;
   Defs one = loadDefs({u}, errors);
   if (!errors.empty()) { error = errors[0]; return ""; }
@@ -271,8 +266,9 @@ void Roster::load(const Rulebook& r, const fs::path& folder, const fs::path& sta
       std::string text, error = "could not be read";
       Entry n;
       n.starter = starter;
-      const std::string stem = safeId(f.stem().u8string().empty() ? "" : std::string(reinterpret_cast<const char*>(f.stem().u8string().c_str()))) ? f.stem().string() : "";
-      if (stem.empty()) { problems_.push_back("A hero file has a name with more than a-z, 0-9 and _ in it."); continue; }
+      const auto wide = f.stem().u8string();          // never throws, whatever the file is called
+      const std::string stem(wide.begin(), wide.end());
+      if (!safeId(stem)) { problems_.push_back("A hero file has a name with more than a-z, 0-9 and _ in it."); continue; }
       if (!readSmall(f, text) || !loadHero(r, text, n.hero, error)) { problems_.push_back(stem + ": " + error); continue; }
       n.id = starter ? "starter_" + stem : stem;
       n.hero.build.id = n.id;      // the file's name decides, so a copied file is a new hero

@@ -867,12 +867,7 @@ void World::engage(Unit& u) {
     u.exertion = std::min(db_.rules.exertion_max, u.exertion + float(std::max(0, s[Stat::Strain]) + strain));
     u.lastAct = tick_;
     u.nextAttack = tick_ + uint32_t(std::max(1.0f, rate * tps_ * 100.0f / float(std::max(20, 100 + s[Stat::Haste]))));
-    for (int32_t prev = -1, i = u.firstStatus; i >= 0;) {
-        int32_t nx = statuses_[i].next;
-        if (db_.statuses[statuses_[i].def].breaksOnAct) { removeStatusAt(u, prev, i, false); emit(EventType::Reveal, u.id, 0, 0, u.pos); }
-        else prev = i;
-        i = nx;
-    }
+    reveal(u);
 }
 
 void World::act(Unit& u) {

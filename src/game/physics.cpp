@@ -43,9 +43,9 @@ void Game::explode(Vec3 c, float radius, float force, const BlastOptions& o) {
     const Vec3 d = u.chest() - c;
     const float reachR = radius + u.radius(), l = std::max(0.f, length(d) - u.height * .3f);
     if (l > reachR) continue;
-    const float k = 1 - .6f * l / reachR;
+    const float k = (1 - .6f * l / reachR) * o.strength;
     const Vec3 dir = normalize(Vec3{d.x, 0, d.z} + Vec3{0, .55f * length(Vec3{d.x, 0, d.z}) + .3f, 0});
-    if (o.power) hitUnit(src, u, *o.power, dir, k);
+    if (o.power) hitUnit(src, u, *o.power, c, k);
     else if (o.damage > 0) {
       if (src) u.lastHitBy = src->id;
       rules->worldDamage(u.combat, src ? src->combat : -1, o.damage * k);
@@ -101,15 +101,14 @@ void Game::tickProjectiles() {
         g.unit = int(b.propType);
         emit(std::move(g));
         shout(b.pos + Vec3{0, 2, 0}, p.shout, p.color, 1.3f);
-        PowerDef scaled = p;
-        scaled.damage *= heavy;
-        // The stored power outlives this call only inside explode(), which copies what it needs.
-        explode(b.pos, std::max(std::min(p.radius, 3.5f), d.blastRadius), std::max(p.force * heavy, d.blastForce), {&scaled, b.owner, b.team});
+        explode(b.pos, std::max(std::min(p.radius, 3.5f), d.blastRadius), std::max(p.force * heavy, d.blastForce), {&p, b.owner, b.team, false, 0, std::clamp(heavy, .4f, 2.f)});
+        if (src) rules->landed(src->combat, p, b.pos);
       } else if (p.radius > .6f) {
         shout(b.pos + Vec3{0, 2, 0}, p.shout, p.color, 1.1f);
         explode(b.pos - dir * .1f, p.radius, p.force, {&p, b.owner, b.team});
+        if (src) rules->landed(src->combat, p, b.pos);
       } else {
-        if (struck) hitUnit(src, *struck, p, normalize(dir + Vec3{0, .2f, 0}), 1);
+        if (struck) hitUnit(src, *struck, p, b.pos - dir, 1);
         else if (wall.hit && p.force > 0) { BlastResult r = world.blast(b.pos + dir * .1f, .3f, p.force); Fx f{Fx::WallBreak, b.pos, {}, .3f}; f.voxels = std::move(r.sample); f.count = r.removed; if (r.removed) emit(std::move(f)); }
         emit({Fx::Spark, b.pos, dir * -1.f, .5f, p.color});
       }

@@ -57,6 +57,7 @@ void sleepSeconds(double s);
 std::string executableDir();
 // A folder of this game's own in the player's profile, for saved heroes and settings. Not created here.
 std::filesystem::path userDataDir();
+void showError(const std::string& message);   // a box on Windows, where a game has no console
 
 // Shared by the backends.
 void pushKey(InputState& in, Key k, bool down);

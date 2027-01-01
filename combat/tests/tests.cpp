@@ -327,6 +327,104 @@ static void engineCanOwnMovementAndShots() {
     CHECK(count(w, EventType::ProjectileHit) == 1);
     CHECK(w.hasStatus(t, S("burning")));
 }
+// The contact calls: the engine decides who is touched, the rules what it means.
+struct Ring {
+    World w;
+    UnitId a, t;
+    static World::Config own() { World::Config c = cfg(5); c.moveUnits = c.flingBodies = c.flyShots = false; return c; }
+    Ring(const char* who, const char* whom) : w(db(), own()), a(w.spawn(U(who), 0, {0, 0, 0})), t(w.spawn(U(whom), 1, {3, 0, 0})) {
+        still(w, a);
+        still(w, t);
+        w.step();
+        w.clearEvents();
+    }
+};
+static void canUsePowerSaysNo() {
+    Ring r("cinder_king", "slagheap");
+    CHECK(r.w.canUsePower(r.a, P("cinder_lance")));
+    CHECK(!r.w.canUsePower(r.a, P("mind_spike")));
+    CHECK(r.w.payForPower(r.a, P("cinder_lance")) >= 0);
+    CHECK(!r.w.canUsePower(r.a, P("cinder_lance")));  // cooling down
+    CHECK(r.w.applyStatus(r.a, S("stunned"), 1));
+    CHECK(!r.w.canUsePower(r.a, P("sunburst")));
+}
+static void payForPowerChargesAndDoesNotDeliver() {
+    Ring r("cinder_king", "slagheap");
+    float before = r.w.get(r.a)->exertion, hp = r.w.get(r.t)->hp;
+    CHECK(r.w.payForPower(r.a, P("cinder_lance")) >= 0);
+    CHECK(r.w.get(r.a)->exertion > before);
+    CHECK(r.w.cooldownLeft(r.a, P("cinder_lance")) > 0);
+    CHECK(r.w.payForPower(r.a, P("cinder_lance")) == World::kRefused);
+    CHECK(r.w.get(r.t)->hp == hp && r.w.projectiles().empty());
+    CHECK(count(r.w, EventType::Structure) == 0);
+    CHECK(r.w.payForPower(r.a, P("cloak_of_flame")) >= 0);
+    CHECK(r.w.hasStatus(r.a, S("fire_shield")));
+    CHECK(!r.w.powerHits(r.a, P("cloak_of_flame"), r.a, {}, 0));
+    run(r.w, 3);
+    CHECK(r.w.payForPower(r.a, P("cloak_of_flame")) == World::kSwitchedOff);
+    CHECK(!r.w.hasStatus(r.a, S("fire_shield")));
+}
+static void powerHitsOneVictimAwayFromTheBlast() {
+    Ring r("cinder_king", "slagheap");
+    UnitId by = r.w.spawn(U("thug"), 1, {3, 1, 0});
+    float other = r.w.get(by)->hp, full = 0, edge = 0;
+    for (int i = 0; i < 30; ++i) {
+        for (float scale : {1.0f, 0.3f}) {
+            Ring q("cinder_king", "slagheap");
+            q.w.damageFromWorld(q.t, float(i), Element::Mind);  // shuffles the dice
+            float hp = q.w.get(q.t)->hp;
+            q.w.powerHits(q.a, P("sunburst"), q.t, {5, 0, 0}, 2, scale);
+            (scale == 1 ? full : edge) += hp - q.w.get(q.t)->hp;
+            for (auto& e : q.w.events()) if (e.type == EventType::Knockback) CHECK(e.vel.x < 0);
+        }
+    }
+    CHECK(full > edge && edge > 0);
+    r.w.powerHits(r.a, P("sunburst"), r.t, {5, 0, 0}, 2);
+    CHECK(r.w.get(by)->hp == other);
+    CHECK(!r.w.powerHits(r.a, P("sunburst"), r.a, {}, 2));
+}
+static void powerLandsOnceWithoutBreakingWalls() {
+    Ring r("cinder_king", "slagheap");
+    r.w.addField(db().fields.find("oil_slick"), {10, 0, 0}, 4, 20);
+    r.w.powerLands(r.a, P("sunburst"), {10, 0, 0}, 0);
+    bool flames = false;
+    for (auto& f : r.w.fields()) flames |= f.def == db().fields.find("flames");
+    CHECK(flames);
+    CHECK(count(r.w, EventType::Hit) == 0);
+}
+static void weaponHitsOneContact() {
+    DefId fist = db().weapons.find("giant_fists"), rifle = db().weapons.find("rifle");
+    int landed = 0, sneaky = 0, open = 0, shots = 0;
+    for (int i = 0; i < 60; ++i) {
+        Ring r("slagheap", "riot_cop");
+        for (int k = 0; k < i; ++k) r.w.damageFromWorld(r.a, 1, Element::Mind);
+        r.w.clearEvents();
+        float tired = r.w.get(r.a)->exertion;
+        landed += r.w.weaponHits(r.a, fist, r.t, {6, 0, 0}, 1, false);
+        CHECK(r.w.get(r.a)->exertion >= tired);
+        for (auto& e : r.w.events()) {
+            CHECK(e.type != EventType::Structure && e.type != EventType::Shot);
+            if (e.type == EventType::Knockback) CHECK(e.vel.x < 0);
+        }
+        for (bool ambush : {false, true}) {
+            Ring q("slagheap", "night_ledger");
+            for (int k = 0; k < i; ++k) q.w.damageFromWorld(q.a, 1, Element::Mind);
+            (ambush ? sneaky : open) += q.w.weaponHits(q.a, fist, q.t, {0, 0, 0}, 1, ambush);
+        }
+        Ring s("soldier", "thug");
+        for (int k = 0; k < i; ++k) s.w.damageFromWorld(s.a, 0.1f, Element::Mind);
+        shots += s.w.weaponHits(s.a, rifle, s.t, {0, 0, 0});
+        CHECK(s.w.projectiles().empty());
+    }
+    CHECK(landed > 30 && landed <= 60);
+    CHECK(sneaky > open + 5);
+    CHECK(shots > 35 && shots < 60);
+}
+static void weaponLandsLeavesFire() {
+    Ring r("soldier_rocket", "thug");
+    for (int i = 0; i < 40; ++i) r.w.weaponLands(r.a, db().weapons.find("rocket_launcher"), {20, 0, 0});
+    CHECK(!r.w.fields().empty());
+}
 static void buildsAreAudited() {
     Build b;
     b.name = "Test";
@@ -407,7 +505,8 @@ int main() {
         T(badDataIsExplained), T(swingIsOpenEnded), T(sameSeedSameBattle), T(thugsDropHeroesDuel), T(scaleDecidesWhatYouCanReach), T(growingIsReal),
         T(instantPowersLandInTheOrder), T(elementsReact), T(waterHasItsOwnRules), T(currentSpreadsThroughWater), T(flyersFallAndCrash), T(wingedCraftNeverHover),
         T(bodiesGoThroughWalls), T(machinesNeedPilots), T(controlEnds), T(headlinersGetBackUp), T(secondForm), T(togglesAndBreath), T(linkedMindsRaiseTheCeiling),
-        T(hidingWorksFromBehind), T(engineCanOwnMovementAndShots), T(buildsAreAudited), T(randomCharactersAreLegalAndFight), T(everyPowerDescribesItself), T(everythingFightsEverything),
+        T(hidingWorksFromBehind), T(engineCanOwnMovementAndShots), T(canUsePowerSaysNo), T(payForPowerChargesAndDoesNotDeliver), T(powerHitsOneVictimAwayFromTheBlast),
+        T(powerLandsOnceWithoutBreakingWalls), T(weaponHitsOneContact), T(weaponLandsLeavesFire), T(buildsAreAudited), T(randomCharactersAreLegalAndFight), T(everyPowerDescribesItself), T(everythingFightsEverything),
 #undef T
     };
     for (auto& t : all) {

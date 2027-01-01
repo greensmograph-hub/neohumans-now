@@ -59,7 +59,7 @@ bool Game::steerTo(Unit& u, Vec3 goal, float closeEnough) {
     }
   }
   Vec3 dir = normalize(Vec3{next.x - u.pos.x, 0, next.z - u.pos.z});
-  float speed = u.def->speed * (u.crouched ? .45f : 1) * (vitals(u).slowed ? .5f : 1);
+  float speed = u.def->speed * (u.crouched ? .45f : 1) * vitals(u).speed;
   if (next.x == goal.x && next.z == goal.z) speed = std::min(speed, std::max(1.f, (d - closeEnough * .5f) * 7));
   moveGround(u, dir * speed);
   return false;
@@ -171,7 +171,7 @@ void Game::moveAir(Unit& u, Vec3 goal, bool hover, float speedScale) {
   Vec3 flat{u.vel.x, 0, u.vel.z};
   const float speed = length(flat);
   const float brake = speed * speed / (2 * d.flyAccel * 1.3f);
-  float want = d.flySpeed * speedScale * (vitals(u).slowed ? .5f : 1);
+  float want = d.flySpeed * speedScale * vitals(u).flySpeed;
   if (hover && dist < brake + 1.5f) want = std::min(want, dist * 2.2f);
   if (!hover) want = std::max(want, d.flySpeed * .6f);
 
@@ -314,6 +314,7 @@ void Game::moveLeap(Unit& u) {
     emit({Fx::Wave, u.pos, {}, p2->radius, p2->color});
     shout(u.pos + Vec3{0, 2.5f, 0}, p2->shout, p2->color, 1.4f);
     explode(u.pos + Vec3{0, .4f, 0}, p2->radius, p2->force, {p2, u.id, u.team});
+    rules->landed(u.combat, *p2, u.pos);
   } else {
     emit({Fx::Impact, u.pos, {}, 1.6f, rgb(0xb0a890)});
     emit({Fx::Ring, u.pos, {}, 2.2f, rgb(0xd8d0c0)});
@@ -353,7 +354,7 @@ void Game::moveDash(Unit& u) {
       if (!o.active || o.down || !hostile(u.team, o.team) || length(o.chest() - u.chest()) > p->radius + o.radius()) continue;
       if (std::find(u.dashHit.begin(), u.dashHit.end(), o.id) != u.dashHit.end()) continue;
       u.dashHit.push_back(o.id);
-      hitUnit(&u, o, *p, normalize(dir + Vec3{0, .45f, 0}), 1);
+      hitUnit(&u, o, *p, o.chest() - dir, 1);
       if (u.dashHit.size() == 1) shout(o.chest() + Vec3{0, 1, 0}, p->shout, p->color, 1.2f);
     }
   }
@@ -363,7 +364,7 @@ void Game::moveDash(Unit& u) {
     u.vel = dir * (blocked ? 0.f : 5.f);
     setMove(u, u.def->flies ? Move::Air : Move::Ground);
     u.pathGoal = u.pos;
-    if (p) startAct(u, Act::Strike, .25f, u.pos + dir);
+    if (p) { startAct(u, Act::Strike, .25f, u.pos + dir); rules->landed(u.combat, *p, u.pos); }
   }
 }
 

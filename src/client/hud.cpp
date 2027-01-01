@@ -231,8 +231,8 @@ void Client::drawHud() {
     for (int i = 0; i < 4; i++) {
       const PowerDef* p = g.slotPower(*a, i);
       if (!p) continue;
-      const float w = pw * 1.25f, cd = g.rules->cooldownLeft(a->combat, p->id), e = g.vitals(*a).energy;
-      const bool ready = cd <= 0 && e >= p->cost;
+      const float w = pw * 1.25f, cd = g.rules->cooldownLeft(a->combat, *p), e = g.vitals(*a).energy;
+      const bool ready = g.rules->canUse(a->combat, *p);
       panel(px, py, w, ph);
       if (cd > 0) r_->rect(px, py, w * clamp01(cd / p->cooldown), ph, rgb(0x000000, 130));
       r_->rect(px + 3 * u, py + 4 * u, 16 * u, 16 * u, mix(p->color, rgb(0x101010), ready ? .35f : .75f));
@@ -275,8 +275,8 @@ void Client::drawHud() {
 
   if (showHelp) {
     static const char* lines[][2] = {
-        {"Left click, drag", "Select. Double click for everyone in view"}, {"Right click", "Move or attack"}, {"Right click twice", "Leap, dash or fly there"},
-        {"Q W E", "Use a power at the mouse"}, {"Tab", "Switch whose powers Q W E use"}, {"1 2 3 4", "Pick a hero. Twice to jump there"}, {"F, then click", "Smash a wall, car or street (or Cmd/Ctrl + right click)"},
+        {"Left click, drag", "Select. Double click for everyone"}, {"Right click", "Move or attack"}, {"Right click twice", "Leap, dash or fly there"},
+        {"Q W E", "Use a power at the mouse"}, {"Tab", "Switch whose powers Q W E use"}, {"1 2 3 4", "Pick a hero. Twice to jump there"}, {"F, then click", "Smash a wall, car or street"},
         {"A, then click", "Attack-move"}, {"Space", "Pause, and keep giving orders"}, {"Shift", "Queue orders"}, {"C", "Sneak. Flyers land"}, {"V", "Show where enemies are looking"}, {"S  D", "Stop, hold position"},
         {"Scroll, M", "Zoom, from street to whole city"}, {"Arrows, edges", "Move the camera. Z X turn it"}};
     const float w = 330 * u, h = (34 + 12 * 15) * u, px = (W - w) / 2, py = std::max((H - h) / 2, 40 * u);
