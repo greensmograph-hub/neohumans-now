@@ -122,6 +122,7 @@ struct Unit {
     DefId travel = kNone;
     float fuel = 1;             // share of a tank left, for thrusters
     Prop held;
+    bool heldCovers = true;
     float xp = 0;
     int kills = 0;
 };
@@ -263,7 +264,9 @@ public:
 
     // --- picking things up
     Grip grip(UnitId, const Prop&) const;
-    bool hold(UnitId, const Prop&);  // also serves as cover, until it breaks
+    // With `covers` it blocks blows until it breaks. Pass false if the engine
+    // works out for itself what the object stops; then it only slows them down.
+    bool hold(UnitId, const Prop&, bool covers = true);
     void drop(UnitId);
     // One contact with something swung or thrown.
     bool propHits(UnitId who, const Prop&, UnitId target, Vec3 from, float speed, bool thrown, float scale = 1, bool surprise = false);
