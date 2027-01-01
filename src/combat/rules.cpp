@@ -243,7 +243,7 @@ class Rules final : public CombatRules {
     }
     p.range = b.num("range", p.range); p.radius = b.num("radius", p.radius); p.push = b.num("push", p.push); p.force = b.num("force", p.force);
     p.speed = b.num("speed", p.speed); p.windup = b.num("windup", p.windup); p.spread = b.num("spread", p.spread); p.count = b.integer("count", p.count); p.arc = b.num("arc", p.arc);
-    p.heavy = b.flag("heavy", p.heavy); p.color = b.color("color", p.color); p.fx = b.str("fx", p.fx); p.shout = b.str("shout");
+    p.heavy = b.flag("heavy", p.heavy); p.torpedo = b.flag("torpedo", p.torpedo); p.color = b.color("color", p.color); p.fx = b.str("fx", p.fx); p.shout = b.str("shout");
     looks_[p.id] = l;
   }
 
@@ -283,8 +283,9 @@ class Rules final : public CombatRules {
     PowerDef p;
     p.id = p.rule = w.id; p.name = w.name; p.cooldown = w.rate; p.force = w.structure;
     p.color = elementColor(w.element); p.fx = elementLook(w.element);
+    p.torpedo = w.underwater;
     p.windup = std::min(.25f * w.rate, .3f) * std::min(std::sqrt(height / 1.8f), 1.6f);
-    if (w.range > 0) { p.shape = PowerShape::Bolt; p.range = w.range * .5f; p.radius = w.blast; p.count = w.shots; p.speed = w.speed > 0 ? w.speed : 95; p.spread = .04f; if (p.fx.empty()) p.fx = w.blast > 1 ? "rocket" : "bullet"; }
+    if (w.range > 0) { p.shape = PowerShape::Bolt; p.range = w.range * .5f; p.radius = w.blast; p.count = w.shots; p.speed = w.speed > 0 ? w.speed : 95; p.spread = .04f; if (w.look != "bolt" || p.fx.empty()) p.fx = "weapon_" + w.look; }
     else { p.shape = PowerShape::Strike; p.range = w.reach; p.radius = std::max(1.f, height * .15f); }
     return p;
   }

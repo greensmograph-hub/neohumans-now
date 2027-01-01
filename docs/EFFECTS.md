@@ -7,6 +7,7 @@ Everything you see flash, burn, splash or crackle is data. To add or change an e
 | `effects.txt` | palettes, particle layers, plain effects, beams and projectiles: the building blocks. Every key is explained at the top |
 | `effects_powers.txt` | one `[look]` per power, and the effects only that power uses |
 | `effects_arsenal.txt` | weapons by their `look` word, ropes, and ways of getting about (jets, swinging, teleporting) |
+| `effects_water.txt` | spray, splashes and bubbles |
 | `effects_world.txt` | ground hazards, statuses, scenes over the whole battlefield, chain reactions, things breaking |
 
 ## Seeing them

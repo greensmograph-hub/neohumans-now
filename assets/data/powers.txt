@@ -345,3 +345,100 @@ windup = 0.5
 color = #c0b090
 fx = tail_quake
 shout = RRRUMBLE!
+
+# ---- On and under the water ----
+[power undertow]
+name = Undertow
+shape = strike
+range = 1.8
+force = 50
+windup = 0.08
+color = #70e0e8
+shout = SPLOOSH!
+
+[power breaker]
+name = Breaker
+hint = Throw a wall of water in front of you
+shape = cone
+range = 13
+radius = 2
+force = 40
+windup = 0.14
+color = #58c8e0
+fx = water
+shout = CRASH!
+
+[power geyser]
+name = Geyser
+hint = Everything around you goes up
+shape = burst
+range = 6
+radius = 6.5
+force = 55
+windup = 0.18
+color = #90e8f8
+fx = water
+shout = FWOOOSH!
+
+[power deck_gun]
+name = Deck Gun
+shape = bolt
+range = 30
+radius = 0.3
+force = 20
+speed = 80
+spread = 0.035
+windup = 0.02
+color = #ffd080
+fx = bullet
+
+[power depth_charge]
+name = Depth Charge
+hint = Blasts anything under the water
+shape = bolt
+range = 20
+radius = 5
+force = 70
+speed = 20
+windup = 0.1
+torpedo = true
+color = #ff9040
+fx = rocket
+shout = BA-DOOM!
+
+[power torpedo]
+rule = pike_torpedo
+name = Torpedo
+hint = Runs under water and turns towards its target
+shape = bolt
+range = 42
+radius = 3.2
+force = 75
+speed = 17
+windup = 0.1
+torpedo = true
+color = #ff9040
+fx = rocket
+shout = BA-DOOM!
+
+[power eel_bite]
+name = Bite
+shape = strike
+range = 4
+radius = 2.2
+force = 70
+windup = 0.25
+color = #b0f0c0
+shout = SNAP!
+
+[power eel_storm]
+name = Live Wire
+hint = The water itself is charged
+shape = burst
+range = 13
+radius = 13
+force = 20
+windup = 0.5
+color = #b0ffe0
+fx = lightning
+shout = BZZZAP!

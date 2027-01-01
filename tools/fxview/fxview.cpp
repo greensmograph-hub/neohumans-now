@@ -221,7 +221,7 @@ int main(int argc, char** argv) {
       sheet = strip.substr(c + 1);
       s.start(s.items[size_t(i)]);
       const float when[12] = {.03f, .1f, .16f, .22f, .30f, .36f, .42f, .52f, .7f, .95f, 1.3f, 1.8f};
-      for (int n = 0, f = 0; n < 12; f++) { s.fx.draw(*s.r, s.cam, s.game->world); s.step(1 / 60.f); if (s.t >= when[n]) { s.draw(w, h); caption(s.item.id + " " + std::to_string(int(s.t * 1000)) + " ms"); paste(n++); } }
+      for (int n = 0; n < 12;) { s.fx.draw(*s.r, s.cam, s.game->world); s.step(1 / 60.f); if (s.t >= when[n]) { s.draw(w, h); caption(s.item.id + " " + std::to_string(int(s.t * 1000)) + " ms"); paste(n++); } }
     } else {
       int n = 0, k = 0;
       for (auto& it : s.items) {

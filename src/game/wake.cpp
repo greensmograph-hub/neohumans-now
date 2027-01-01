@@ -22,9 +22,12 @@ void Game::disturb(Unit& u) {
   if ((u.wake += moved) < std::max(radius * .8f, 2.f)) return;
   u.wake = 0;
   const Vec3 dir = normalize(u.pos - u.prevPos), mid = u.pos + Vec3{0, u.height * .4f, 0};
-  const float above = u.pos.y - std::max(world.groundHeight(u.pos.x, u.pos.z), kWaterLevel);
+  const float above = u.pos.y - std::max(world.groundHeight(u.pos.x, u.pos.z), world.waterSurface(u.pos.x, u.pos.z));
   const bool low = above < radius;
-  if (low && world.waterDepth(u.pos.x, u.pos.z) > .2f) { emit({Fx::Splash, {u.pos.x, kWaterLevel, u.pos.z}, dir, std::min(.5f * std::sqrt(wind) * u.scale.ratio, 14.f), {}, {}, u.id}); }
+  if (low && world.waterDepth(u.pos.x, u.pos.z) > .2f) {
+    // disturbWater draws the spray; the wind itself throws up a ridge of water.
+    world.water.displace(u.pos, std::min(radius * .6f, 7.f), std::min(radius * std::sqrt(wind) * .25f, 30.f));
+  }
   else if (low) emit({Fx::Gust, {u.pos.x, u.pos.y - above, u.pos.z}, dir, radius, {}, {}, u.id});
   if (wind < 3) return;
 

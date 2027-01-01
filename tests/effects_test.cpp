@@ -29,6 +29,9 @@ TEST(effects_cover_everything_in_the_rules) {
   for (size_t i = 0; i < db.fields.size(); i++) need(fx.has("field_" + db.fields[nh::combat::DefId(i)].id), "field " + db.fields[nh::combat::DefId(i)].id);
   for (size_t i = 0; i < db.scenes.size(); i++) need(fx.has("scene_" + db.scenes[nh::combat::DefId(i)].id), "scene " + db.scenes[nh::combat::DefId(i)].id);
   for (size_t i = 0; i < db.reactions.size(); i++) need(fx.has("react_" + db.reactions[nh::combat::DefId(i)].id), "reaction " + db.reactions[nh::combat::DefId(i)].id);
+  for (size_t i = 0; i < db.weapons.size(); i++) need(fx.hasLook("weapon_" + db.weapons[nh::combat::DefId(i)].look), "weapon look " + db.weapons[nh::combat::DefId(i)].look);
+  for (size_t i = 0; i < db.travels.size(); i++) need(fx.has("travel_" + db.travels[nh::combat::DefId(i)].id) || fx.has("travel_" + db.travels[nh::combat::DefId(i)].id + "_start"), "travel style " + db.travels[nh::combat::DefId(i)].id);
+  for (size_t i = 0; i < db.statuses.size(); i++) if (const auto& d = db.statuses[nh::combat::DefId(i)]; !d.injury) need(fx.has("status_" + d.id), "status " + d.id);
   for (auto& b : loadData(kRoot + "/assets/data/powers.txt", errors)) if (const std::string look = b.str("fx"); !look.empty()) need(fx.hasLook(look), b.where + " (fx = " + look + ")");
   need(fx.hasLook("no_such_power, fire") && !fx.hasLook("no_such_power"), "a second choice of look");
 }

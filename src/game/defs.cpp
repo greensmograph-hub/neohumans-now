@@ -24,6 +24,10 @@ Defs loadDefs(const std::vector<DataBlock>& data, std::vector<std::string>& erro
     u.flies = b.flag("flies", u.flies); u.hover = b.flag("hover", u.hover);
     u.flySpeed = b.num("fly_speed", u.flySpeed); u.flyAccel = b.num("fly_accel", u.flyAccel); u.flyTurn = b.num("fly_turn", u.flyTurn); u.cruise = b.num("cruise", u.cruise);
     u.swims = b.flag("swims", u.swims); u.swimSpeed = b.num("swim_speed", u.swimSpeed);
+    u.hull = b.flag("hull", u.hull); u.aquatic = b.flag("aquatic", u.aquatic) || u.hull; u.waterRun = b.flag("water_run", u.waterRun);
+    u.swimAccel = b.num("swim_accel", u.swimAccel > 0 ? u.swimAccel : u.swimSpeed * 1.6f); u.swimTurn = b.num("swim_turn", u.swimTurn > 0 ? u.swimTurn : 5);
+    u.draught = std::clamp(b.num("draught", u.draught), .1f, .95f); u.dive = b.num("dive", u.dive);
+    u.length = b.num("length", u.length); u.beam = b.num("beam", u.beam); u.spine = b.integer("spine", u.spine);
     u.sight = b.num("sight", u.sight); u.sightAngle = b.num("sight_angle", u.sightAngle);
     u.rules = b.str("rules", u.rules);
     u.basic = b.str("basic", u.basic);

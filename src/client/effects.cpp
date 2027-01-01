@@ -24,7 +24,7 @@ static Color strong(Color c) { c.a = 255; return c; }
 
 std::vector<DataBlock> Effects::read(const std::string& dir, std::vector<std::string>& errors) {
   std::vector<DataBlock> all;
-  for (const char* f : {"effects.txt", "effects_world.txt", "effects_powers.txt", "effects_arsenal.txt"}) { auto d = loadData(dir + "/" + f, errors); all.insert(all.end(), d.begin(), d.end()); }
+  for (const char* f : {"effects.txt", "effects_world.txt", "effects_powers.txt", "effects_arsenal.txt", "effects_water.txt"}) { auto d = loadData(dir + "/" + f, errors); all.insert(all.end(), d.begin(), d.end()); }
   return all;
 }
 

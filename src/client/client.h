@@ -34,6 +34,7 @@ class Client {
   Camera& camera() { return cam_; }
   bool showPerf = false, showHelp = true, showHud = true, paused = false;
   bool wantFullscreen = false;
+  bool harbour = false;      // which battle newBattle() sets up: the bank job, or the one in the bay
   float tickMs = 0, drawMs = 0, frameMs = 0;
   void focusOn(Vec3 p) { cam_.focus = wantFocus_ = p; }
   void setYaw(float y) { cam_.yaw = wantYaw_ = y; }
@@ -58,6 +59,12 @@ class Client {
   void groundRing(Vec3 c, float radius, float width, Color col);
   void demoThink();
   void message(const std::string& s) { banner_ = s; bannerAge_ = 0; }
+
+  // sea.cpp
+  void syncWater();
+  void drawSea(float dt);
+  void drawDiverMark(const Unit& u, Vec3 at, Color c);
+  void drawSpine(const Unit& u, const Look& l, float alpha, float flash);
 
   // controls.cpp
   void keyDown(const InputEvent& e);
