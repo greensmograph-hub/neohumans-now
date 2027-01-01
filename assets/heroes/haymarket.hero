@@ -23,6 +23,7 @@ shape=2.1 0.5 0.5 0.35 0.5 0.5
 x.form=human
 x.body=brute
 x.travel=leap
+x.personality=protector
 x.look.mask_style=none
 x.look.cut=braces
 x.look.belt=buckle

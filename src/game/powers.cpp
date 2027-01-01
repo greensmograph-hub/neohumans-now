@@ -210,7 +210,7 @@ void Game::applyCombatEvents() {
           summoned_[e.text] = d;
         }
         const UnitId id = spawn(known ? known->id : e.text, Team(rules->vitals(e.target).team), e.vec, 0, e.target);
-        if (Unit* u = unit(id)) { u->alert = Alert::Fighting; emit({Fx::Ring, u->pos, {}, u->height, rgb(0xd0c0ff), {}, id}); }
+        if (Unit* u = unit(id)) { u->alert = Alert::Fighting; if (u->team == Team::Heroes) { const Unit* by = fighter(e.source); u->minion = true; u->rank = id % 8; if (by) u->leader = by->id; } emit({Fx::Ring, u->pos, {}, u->height, rgb(0xd0c0ff), {}, id}); }
         continue;
       }
       if (e.type == CombatEvent::Reaction) { emit({Fx::Reaction, e.vec, {}, e.amount, {}, e.text}); continue; }
@@ -241,6 +241,11 @@ void Game::applyCombatEvents() {
           t->pending = nullptr;
           t->act = Act::None;
           emit({Fx::Down, t->pos, {}, t->scale.ratio, {}, t->def->name, t->id});
+          if (t->team == Team::Heroes && t->def->hero && !t->minion) { t->scars = rules->injuries(t->combat); mourn(*t); }
+          else if (hostile(Team::Heroes, t->team)) {
+            shareExperience(*t);
+            if (const Unit* by = unit(t->lastHitBy); by && by->team == Team::Heroes) say(*by, "kill", t->def->boss ? 1.f : .12f);
+          }
           if (!e.text.empty()) { emit({Fx::Note, over, {}, 1, rgb(0xffe080), e.text, t->id}); break; }
           if (t->def->boss) explode(t->chest(), t->height * .8f, 70, {nullptr, -1, Team::Civilians, true, 30});
           else if (t->move != Move::Thrown) launch(*t, Vec3{t->vel.x * .5f, 5, t->vel.z * .5f} + yawDir(t->yaw) * -3.f);

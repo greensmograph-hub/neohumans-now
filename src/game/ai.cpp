@@ -49,13 +49,15 @@ void Game::perceive(Unit& u) {
 }
 
 void Game::think(Unit& u) {
+  if (u.team == Team::Heroes && u.minion) { thinkMinion(u); return; }
   if (u.team == Team::Heroes) {
     // Heroes pick up a target by themselves only when idle, and only close by.
     if (u.orders.empty() && !u.crouched && (tickCount + u.id) % 6 == 0) {
       const Unit* t = unit(u.target);
-      if (!t || t->down) {
+      if ((!t || t->down) && !followTemper(u)) {
         const PowerDef* p = basicPower(u);
-        u.target = nearestEnemy(u, u.held && p ? p->range : std::max(13.f, p ? p->range : 0.f), true);
+        const Personality* mood = temperOf(u);
+        u.target = nearestEnemy(u, u.held && p ? p->range : std::max(mood ? mood->eager : 13.f, p ? p->range : 0.f), true);
       }
     }
     runOrders(u);

@@ -77,7 +77,7 @@ std::string saveHero(const Rulebook& r, const Hero& h) {
   b.name = cleanLine(b.name, 24); b.alias = cleanLine(b.alias, 32); b.lore = cleanLine(b.lore, 240); b.origin = cleanLine(b.origin, 24);
   for (auto& p : b.powers) p.nickname = cleanLine(p.nickname, 24);
   std::string s = nh::combat::save(r.combat, b);
-  s += "x.form=" + h.form + "\nx.body=" + h.body + "\nx.travel=" + h.travel + "\n";
+  s += "x.form=" + h.form + "\nx.body=" + h.body + "\nx.travel=" + h.travel + "\nx.personality=" + h.personality + "\n";
   for (auto& kv : h.look.values) s += "x.look." + kv.first + "=" + kv.second + "\n";
   return s;
 }
@@ -104,6 +104,7 @@ bool loadHero(const Rulebook& r, const std::string& text, Hero& out, std::string
     if (k == "form") h.form = v;
     else if (k == "body") h.body = v;
     else if (k == "travel") h.travel = v;
+    else if (k == "personality" && safeId(v)) h.personality = v;
     else if (k.rfind("look.", 0) == 0 && lookKey(k.substr(5))) setValue(h.look, k.substr(5), v);
   }
   if (!findBlock(r.catalog.forms, h.form)) h.form = r.catalog.forms[0].id;
@@ -201,6 +202,8 @@ bool canTravel(const Rulebook& r, const Hero& h, const DataBlock& t) {
 
 Hero randomHero(const Rulebook& r, uint32_t seed, int budget, bool villain) {
   Hero h;
+  static const std::vector<std::string> tempers = {"steady", "hothead", "protector", "showoff", "careful", "loner", "joker"};
+  h.personality = tempers[hash32(seed * 977u) % tempers.size()];
   h.build = nh::combat::randomBuild(r.combat, seed, budget, villain);
   h.build.id.clear();
   randomLook(r, h, seed * 31 + 7);
@@ -249,6 +252,7 @@ std::string enlist(const Rulebook& r, Defs& defs, const Hero& h, std::string& er
   set("name", h.build.name); set("role", h.build.alias); set("hero", "true"); set("body", rigOf(r, h)); set("rules", c.id);
   num("height", c.height);
   num("speed", float(c.stats[Stat::Speed]) * .1f * 1.2f);
+  set("personality", h.personality);
   set("flies", t && t->flag("flies") ? "true" : "false");
   num("fly_speed", float(std::max(c.stats[Stat::FlySpeed], int(120))) * .1f);
   std::vector<std::string> errors;

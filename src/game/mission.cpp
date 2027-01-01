@@ -38,6 +38,7 @@ void Game::startMission(const std::vector<std::string>& heroes) {
     UnitId id = spawn(rng.chance(.5f) ? "civilian_m" : "civilian_f", Team::Civilians, p, yaw);
     if (Unit* u = unit(id)) u->sinceSeen = 99;
   }
+  muster();
   objective = "Stop the Clockwork Syndicate at the bank";
   emit({Fx::Message, {}, {}, 1, {}, "THE BANK JOB"});
 }
@@ -50,7 +51,7 @@ void Game::tickMission() {
   if (harbour_) { tickHarbour(); return; }
   if (wilds_) { tickWilds(); return; }
   int heroes = 0, villains = 0, monsters = 0;
-  for (auto& u : units) if (u.active && !u.down) { heroes += u.team == Team::Heroes; villains += u.team == Team::Villains; monsters += u.team == Team::Monsters; }
+  for (auto& u : units) if (u.active && !u.down) { heroes += u.team == Team::Heroes && !u.minion; villains += u.team == Team::Villains; monsters += u.team == Team::Monsters; }
   if (!heroes) { outcome = Outcome::Lost; emit({Fx::Message, {}, {}, 1, {}, "THE CITY FALLS"}); return; }
   auto wake = [&](UnitId id) { if (Unit* u = unit(id)) { u->alert = Alert::Fighting; u->target = nearestEnemy(*u, 500, false); } };
   if (stage == 0 && villains <= 4) {
@@ -115,6 +116,8 @@ void Game::startCustom(const std::vector<std::string>& heroes, const std::vector
     spawn(team[size_t(i)], Team::Heroes, heroOrigin + off, heroYaw);
   }
 
+  muster();
+
   auto findWaterNear = [&](Vec3 nearPos, float minDepth) {
     Vec3 bestPos = nearPos;
     float bestCost = 1e9f;
@@ -166,7 +169,7 @@ void Game::tickCustom() {
   int heroes = 0, enemies = 0;
   for (auto& u : units) {
     if (!u.active || u.down) continue;
-    if (u.team == Team::Heroes) heroes++;
+    if (u.team == Team::Heroes) heroes += !u.minion;
     else if (hostile(Team::Heroes, u.team)) enemies++;
   }
   if (!heroes) { outcome = Outcome::Lost; emit({Fx::Message, {}, {}, 1, {}, "DEFEAT"}); return; }

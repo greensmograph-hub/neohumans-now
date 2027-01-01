@@ -103,6 +103,14 @@ class CombatRules {
   virtual Vitals vitals(CombatId id) const = 0;
   virtual std::vector<std::string> conditions(CombatId id) const = 0;   // names of statuses and injuries
   virtual std::vector<std::string> statuses(CombatId id) const = 0;     // ids, which the effects are named after
+  virtual std::vector<std::string> injuries(CombatId id) const = 0;     // ids of lasting harm
+  virtual std::string statusName(const std::string& status) const = 0;
+  virtual bool canSuffer(CombatId id, const std::string& injury) const = 0;
+  // Puts a status or injury on someone standing, or takes it off. seconds 0 is as long as it says; stacks add up.
+  virtual bool give(CombatId id, const std::string& status, float seconds = 0, int stacks = 1) = 0;
+  virtual void take(CombatId id, const std::string& status) = 0;
+  virtual void restore(CombatId id) = 0;                                // full health, after a give that changed how much that is
+  virtual int worth(CombatId id) const = 0;                             // what beating them is worth
   virtual std::vector<FieldView> fields() const = 0;
   virtual std::vector<std::string> scenes() const = 0;                  // ids of what hangs over the whole battlefield
 

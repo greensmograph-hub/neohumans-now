@@ -113,6 +113,29 @@ class Rules final : public CombatRules {
     for (auto& s : world_.statusesOf(bodies_[size_t(id)].unit)) ids.push_back(db_.statuses[s.def].id);
     return ids;
   }
+  std::vector<std::string> injuries(CombatId id) const override {
+    std::vector<std::string> ids;
+    for (auto& s : world_.statusesOf(bodies_[size_t(id)].unit)) if (db_.statuses[s.def].injury) ids.push_back(db_.statuses[s.def].id);
+    return ids;
+  }
+  std::string statusName(const std::string& s) const override { const nh::DefId d = db_.statuses.find(s); return d == nh::kNone ? s : db_.statuses[d].name; }
+  bool canSuffer(CombatId id, const std::string& injury) const override {
+    const nh::DefId d = db_.statuses.find(injury);
+    const nh::Unit* u = world_.get(unitOf(id));
+    if (d == nh::kNone || !u) return false;
+    const nh::Flags f = db_.units[u->originalDef].baked;
+    return !(f & db_.statuses[d].immuneFlags) && (!db_.statuses[d].only || (f & db_.statuses[d].only));
+  }
+  bool give(CombatId id, const std::string& status, float seconds, int stacks) override {
+    const nh::DefId d = db_.statuses.find(status);
+    bool on = d != nh::kNone;
+    for (int i = 0; i < stacks && on; i++) on = world_.applyStatus(unitOf(id), d, seconds);
+    collect();
+    return on;
+  }
+  void take(CombatId id, const std::string& status) override { if (const nh::DefId d = db_.statuses.find(status); d != nh::kNone) { world_.removeStatus(unitOf(id), d); collect(); } }
+  void restore(CombatId id) override { world_.restore(unitOf(id)); }
+  int worth(CombatId id) const override { const nh::Unit* u = world_.get(unitOf(id)); return u ? db_.units[u->originalDef].value : 0; }
   std::vector<std::string> scenes() const override {
     std::vector<std::string> ids;
     for (auto& s : world_.scenes()) ids.push_back(db_.scenes[s.def].id);

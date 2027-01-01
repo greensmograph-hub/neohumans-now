@@ -43,6 +43,7 @@ static const char* kUsage =
     "  --fight ID[:N],ID  creatures from beasts.txt to let loose at the start, N of each\n"
     "  --play ID,ID      fight as these creatures instead of the heroes\n"
     "  --story N         play the story from chapter N\n"
+    "  --career FILE     levels and injuries to start with, as in career.txt\n"
     "  --custom          sandbox test mode: no default bank job, robot or kaiju stages\n"
     "  --spawn ID[:N],.. enemies to place in custom mode (unit ids from units.txt or beast:id)\n"
     "For tests and screenshots, at a fixed 60 frames a second of game time:\n"
@@ -75,6 +76,8 @@ static void saveStory(const Client::StoryRun& s) {
   if (s.chapter < 0) { std::error_code e; std::filesystem::remove(storyFile(), e); return; }
   writeText(storyFile(), "[save story]\nchapter = " + std::to_string(s.chapter + 1) + "\nseconds = " + std::to_string(int(s.time)) + "\nseed = " + std::to_string(s.seed) + "\n");
 }
+// Levels, injuries and friendships (game/team.h). Apart from the story, which starts over while these stay.
+static std::filesystem::path careerFile() { return userDataDir() / "career.txt"; }
 static int qualityNamed(const std::string& s) {   // -1 for anything else
   for (int i = 0; i < kQualities; i++) { std::string n = kQuality[i].name; n[0] = char(std::tolower(n[0])); if (s == n) return i; }
   return -1;
@@ -96,7 +99,7 @@ int main(int argc, char** argv) {
   bool battle = false, creating = false, lurking = false, savedTeam = false, custom = false;
   std::vector<SpawnEntry> spawns;
   int chapter = 0;
-  std::string page = "heroes", heroId, beastId;
+  std::string page = "heroes", heroId, beastId, career;
   std::filesystem::path heroDir = userDataDir() / "heroes", beastDir = userDataDir() / "creatures";
   int dice = -1, points = 100, pose = 0;
   struct Click { int frame; float x, y; };
@@ -137,6 +140,7 @@ int main(int argc, char** argv) {
     else if (a == "--pose") pose = std::atoi(next());
     else if (a == "--saved-team") savedTeam = true;
     else if (a == "--story") { chapter = std::max(1, std::atoi(next())); battle = true; }
+    else if (a == "--career") career = next();
     else if (a == "--custom") { custom = true; battle = true; }
     else if (a == "--spawn") {
       std::stringstream list(next());
@@ -242,6 +246,8 @@ int main(int argc, char** argv) {
     const int n = b.integer("chapter", 0) - 1;
     if (n >= 0 && n < int(client.unitDefs().story.size())) client.saved = {false, n, std::max(0.f, b.num("seconds")), uint32_t(std::max(1, b.integer("seed", 7)))};
   }
+  if (!scripted && std::filesystem::exists(careerFile())) client.record = loadTeam(client.unitDefs().team, loadData(careerFile().string(), unread));
+  if (!career.empty()) client.record = loadTeam(client.unitDefs().team, loadData(career, unread));
   client.customBattle = custom;
   client.customSeed = seed;
   for (auto& s : spawns) client.setCustomSpawn(s.unit, client.customSpawnCount(s.unit) + s.count);
@@ -355,6 +361,7 @@ int main(int argc, char** argv) {
         if (std::exchange(options.wantClose, false)) { screen = optionsReturn; last = timeSeconds(); }
         break;
     }
+    if (std::exchange(client.recordChanged, false) && !scripted) writeText(careerFile(), saveTeam(client.record));
     if (std::exchange(client.wantFullscreen, false) || std::exchange(creator.wantFullscreen, false) || std::exchange(lair.wantFullscreen, false) || std::exchange(options.wantFullscreen, false)) win->toggleFullscreen();
     for (auto& s : shots) if (s.first == f) { std::vector<uint8_t> px; renderer->readPixels(fw, fh, px); if (!writePng(s.second, fw, fh, px.data())) std::fprintf(stderr, "could not write %s\n", s.second.c_str()); }
     if (raw && f % rawEvery == 0) { std::vector<uint8_t> px; renderer->readPixels(fw, fh, px); std::fwrite(px.data(), 1, px.size(), raw); }

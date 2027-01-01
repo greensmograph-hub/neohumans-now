@@ -2,6 +2,22 @@
 
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 
+## 0.4.0 (not handed out yet)
+
+Your team (from Claude):
+
+- Heroes gain experience and levels, up to level 10. Each level makes them stronger and lets you pick one of three
+  perks, in the fight (press L or the gold button over the card) or later on the new Team page. Everything is saved
+- Injuries last. Whoever is hurt or knocked out in a battle you win may limp, aim badly or tire sooner until you have won
+  another battle or two. Heroes who sit a battle out heal twice as fast. Losing a battle never adds injuries
+- Every hero has a character, such as Hothead, Protector or Joker. It changes how they fight and what they do when you
+  give no orders, and they talk, tease and worry in speech bubbles. Pick one for your own heroes on the Origin page
+- Heroes who win together become friends and fight better side by side. When a friend goes down, they get angry
+- Minions follow your team and fight for it: the Street Watch to begin with, then police, medics and dock loaders as you
+  win more. K picks them, right click sends them, J calls them back. All three keys can be changed in Options
+- Outside the story, and later on in it, enemies get tougher as your team does
+- The Speed test button in the menu is now called Speed, to make room for the Team page
+
 ## 0.3.1 (2027-01-01)
 
 - Added an Options menu (Options button in the menu bar or F10 in battle) with General settings (quality, fullscreen,

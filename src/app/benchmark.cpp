@@ -39,6 +39,7 @@ void Benchmark::begin(int i) {
   client_.harbour = s.bay;
   client_.map = {};
   client_.map.biome = s.biome;
+  client_.plain = true;
   client_.newBattle(7, {"skylance", "big_monday", "quickstep", "madame_static"});
   client_.setDemo(true);
   client_.showHelp = false;
@@ -53,6 +54,7 @@ void Benchmark::close() {
   scene_ = -1; done_ = false;
   client_.map = map_; client_.harbour = harbour_; client_.showHud = hud_;
   client_.setDemo(false);
+  client_.plain = false;
 }
 
 void Benchmark::frame(float ms, float cpu, float gpu) {

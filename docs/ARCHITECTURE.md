@@ -68,6 +68,8 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 
 **A story chapter:** a `[chapter id]` block in `assets/data/story.txt`, whose first lines explain the keys: a goal (clear, destroy, hold or stop), who is there, waves, radio lines. `game/story.cpp` plays them in order, and a saved game is just the chapter's number, so each chapter must work started on its own (`neohumans --story 5`; `tests/story_test.cpp` tries them all). `build/tools/balance/balance story 1 12` plays the whole story. A new kind of goal is a value in `StoryChapter::Goal` and a case in `tickStory`.
 
+**A perk, an injury, a personality, a talk between two heroes or a crew of minions:** a block in `assets/data/team.txt`, whose headings explain the keys. What it does in a fight is a status in `battle.def`, named by `rule`; one marked `lasting` stays through healing and being knocked out. `game/team.cpp` plays them. A `TeamRecord` is all that is kept between battles: give it to `Game::record` before `start...()`, and when `Game::settled` goes up, `absorb()` it back. The client saves it as `career.txt`, apart from the story. Code that counts heroes must leave out `Unit::minion`. `build/tools/balance/balance story 1 8 5 medics 6` tries a level, a crew and a friendship.
+
 **A single battle:** `game/mission.cpp`, `wilds.cpp` and `harbour.cpp`.
 
 ## Picking things up

@@ -23,7 +23,7 @@ static TravelStyle readStyle(const DataBlock& b, std::vector<std::string>& error
 Defs loadDefs(const std::string& folder, std::vector<std::string>& errors) {
   auto data = loadData(folder + "/travel.txt", errors);
   for (auto& b : loadData(folder + "/units.txt", errors)) data.push_back(b);
-  for (auto& b : loadData(folder + "/story.txt", errors)) data.push_back(b);
+  for (const char* more : {"/story.txt", "/team.txt"}) for (auto& b : loadData(folder + more, errors)) data.push_back(b);
   return loadDefs(data, errors);
 }
 
@@ -32,6 +32,7 @@ Defs loadDefs(const std::vector<DataBlock>& data, std::vector<std::string>& erro
   for (auto& b : data) {
     if (b.type == "style") { d.styles[b.id] = readStyle(b, errors); continue; }
     if (b.type == "chapter") { d.story.push_back(readChapter(b, errors)); continue; }
+    if (d.team.read(b, errors)) continue;
     if (b.type != "unit") { errors.push_back(b.where + ": unknown block type '" + b.type + "'"); continue; }
     UnitDef u;
     if (const std::string* base = b.find("like")) {  // start from another unit
@@ -61,6 +62,7 @@ Defs loadDefs(const std::vector<DataBlock>& data, std::vector<std::string>& erro
     u.sight = b.num("sight", u.sight); u.sightAngle = b.num("sight_angle", u.sightAngle);
     u.rules = b.str("rules", u.rules);
     u.basic = b.str("basic", u.basic);
+    u.personality = b.str("personality", u.personality);
     if (b.find("powers")) u.powers = b.list("powers");
     if (u.powers.size() > 4) { errors.push_back(b.where + ": at most four powers"); u.powers.resize(4); }
     DataBlock look = u.look;
@@ -75,6 +77,13 @@ Defs loadDefs(const std::vector<DataBlock>& data, std::vector<std::string>& erro
     for (auto& g : c.groups) who.insert(who.end(), g.who.begin(), g.who.end());
     for (auto& w : c.waves) who.insert(who.end(), w.who.begin(), w.who.end());
     for (auto& id : who) if (!d.find(id)) errors.push_back("story chapter " + c.id + ": there is no unit '" + id + "'");
+  }
+  // A single hero made in the creator is read without the rest, so this asks only a whole set of data.
+  if (!d.team.personalities.empty()) {
+    for (auto& [id, u] : d.units) if (!u.personality.empty() && !d.team.personality(u.personality)) errors.push_back("unit " + id + ": there is no personality '" + u.personality + "'");
+    for (auto& c : d.team.crews) for (auto& id : c.units) if (!d.find(id)) errors.push_back("crew " + c.id + ": there is no unit '" + id + "'");
+    for (auto& [id, w] : d.team.wounds) if (!w.becomes.empty() && !d.team.wounds.count(w.becomes)) errors.push_back("wound " + id + ": there is no wound '" + w.becomes + "'");
+    for (auto& t : d.team.talks) for (auto& l : t.lines) if (l.first.rfind("hero:", 0) != 0 && !d.find(l.first)) errors.push_back("talk " + t.id + ": there is no unit '" + l.first + "'");
   }
   return d;
 }

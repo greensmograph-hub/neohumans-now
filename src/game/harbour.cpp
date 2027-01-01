@@ -19,13 +19,14 @@ void Game::startHarbour(const std::vector<std::string>& heroes) {
     if (Unit* u = unit(id)) for (int k = 1; k <= 4; k++) u->patrol.push_back(bay + Vec3{std::sin(a + float(k) * kPi / 2) * 27, 0, std::cos(a + float(k) * kPi / 2) * 17});
   }
   spawn("brass_pike", Team::Villains, bay + Vec3{12, 0, 0}, -kPi / 2);
+  muster();
   objective = "Sink the Syndicate's harbor fleet";
   emit({Fx::Message, {}, {}, 1, {}, "TROUBLE IN THE BAY"});
 }
 
 void Game::tickHarbour() {
   int heroes = 0, villains = 0, monsters = 0;
-  for (auto& u : units) if (u.active && !u.down) { heroes += u.team == Team::Heroes; villains += u.team == Team::Villains; monsters += u.team == Team::Monsters; }
+  for (auto& u : units) if (u.active && !u.down) { heroes += u.team == Team::Heroes && !u.minion; villains += u.team == Team::Villains; monsters += u.team == Team::Monsters; }
   if (!heroes) { outcome = Outcome::Lost; emit({Fx::Message, {}, {}, 1, {}, "THE BAY IS LOST"}); return; }
   if (stage == 0 && villains == 0) {
     stage = 1; stageTime = 0;

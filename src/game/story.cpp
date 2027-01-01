@@ -91,10 +91,11 @@ void Game::startStory(const std::vector<std::string>& heroes, int chapter, float
 // A new chapter finds the team rested: patched up, back on their feet, powers ready.
 void Game::restHeroes() {
   for (auto& u : units) {
-    if (!u.active || u.team != Team::Heroes) continue;
+    if (!u.active || u.team != Team::Heroes || u.minion) continue;
     letGo(u);
     rules->renew(u.combat, {u.def->rules, int(u.team), u.pos});
     u.vitals = rules->vitals(u.combat);
+    applyCareer(u);
     u.down = false; u.dazed = 0; u.pending = nullptr; u.act = Act::None; u.target = -1;
     u.orders.clear(); u.path.clear();
     setHeight(u, u.def->height);
@@ -111,6 +112,8 @@ void Game::openChapter(int n) {
   radio.clear(); radioAge = 0; progress.clear();
   if (n >= int(defs.story.size())) return;
   const StoryChapter& c = defs.story[size_t(n)];
+  muster();
+  talkIn_ = 9; challenge_ = -1;
   objective = c.objective;
   emit({Fx::Message, {}, {}, 1, {}, c.title});
   for (auto& g : c.groups) {
@@ -148,7 +151,7 @@ void Game::tickStory() {
   const StoryChapter& c = defs.story[size_t(stage)];
   storyTime += kTick;
   radioAge += kTick;
-  if (std::none_of(units.begin(), units.end(), [](const Unit& u) { return u.active && !u.down && u.team == Team::Heroes; })) { lose("Your whole team is down."); return; }
+  if (!standing()) { lose("Your whole team is down."); return; }
 
   if (doneFor_ >= 0) {   // won: a moment to look at what is left, then on
     if ((doneFor_ += kTick) >= kInterlude) { restHeroes(); openChapter(stage + 1); }
@@ -250,6 +253,7 @@ void Game::tickStory() {
     return;
   }
   doneFor_ = 0;
+  settle(true);
   objective = "Chapter clear";
   emit({Fx::Message, {}, {}, 1, {}, "CHAPTER CLEAR"});
 }

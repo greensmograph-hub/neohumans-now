@@ -39,6 +39,7 @@ enum class Action : int {
   SpeedDown, SpeedUp,
   Mute, VolDown, VolUp,
   Help, Options,
+  Minions, CallMinions, LevelUp,
   Count
 };
 
@@ -92,6 +93,9 @@ struct ControlConfig {
     key[int(Action::VolUp)] = Key::RBracket;
     key[int(Action::Help)] = Key::H;
     key[int(Action::Options)] = Key::F10;
+    key[int(Action::Minions)] = Key::K;
+    key[int(Action::CallMinions)] = Key::J;
+    key[int(Action::LevelUp)] = Key::L;
   }
   void resetDefaults() { resetMouse(); resetKeys(); }
 };
@@ -140,6 +144,10 @@ class Client {
   StoryRun story, saved{false, -1};   // saved.chapter is -1 when there is nothing to go on with
   bool checkpoint();                  // true when `saved` has changed: a chapter began, or the story is over
   void playAgain();                   // after a battle: the lost chapter once more, or a new battle
+  // Levels, perks, injuries, friendships and the crew (game/team.h). main.cpp keeps it in a file, and
+  // writes it when recordChanged. plain: the same team every time, for the speed test and the tour.
+  TeamRecord record;
+  bool recordChanged = false, plain = false;
   bool customBattle = false; // test mode: generate the chosen map with customSpawns instead of story stages
   uint32_t customSeed = 7;   // seed used when customBattle is active
   std::vector<SpawnEntry> customSpawns;
@@ -220,6 +228,30 @@ class Client {
   void clampCamera();
   bool uiClick(float x, float y, bool right);
   Unit* lead();
+
+  // team_hud.cpp
+  void watchTeam(float dt);
+  bool mayPick(const Unit& u) const;
+  void openPerks(UnitId id = -1);
+  void closePerks();
+  void choosePerk(int which);
+  std::vector<UnitId> minions() const;
+  void selectMinions();
+  void callMinions();
+  void drawSpeech();
+  void drawCardExtras(const Unit& t, float x, float y, float w);
+  void drawMinionCard(float x, float y, float w, float h);
+  float drawReport(float x, float y, size_t most);
+  float reportWidth() const;
+  void drawChapterNews();
+  void drawPerkChoice();
+  bool counts_ = true;       // whether this battle goes into the record
+  UnitId perkFor_ = -1;      // whose perk is being chosen
+  bool pausedBefore_ = false;
+  std::map<UnitId, size_t> picked_;   // how many perks each had when one was last chosen
+  int settledSeen_ = 0;
+  size_t picksSeen_ = 0;
+  float reportAge_ = 99;
 
   // hud.cpp
   void drawHud();

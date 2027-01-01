@@ -12,6 +12,7 @@
 #include "combat/combat.h"
 #include "game/defs.h"
 #include "game/scale.h"
+#include "game/team.h"
 #include "world/world.h"
 
 namespace neo {
@@ -34,7 +35,7 @@ struct Order {
 };
 
 struct Command {
-  enum Type { Give, Stop, Hold, Crouch, Land, PutDown } type = Give;
+  enum Type { Give, Stop, Hold, Crouch, Land, PutDown, Follow, PickPerk } type = Give;   // Follow: minions, after order.target. PickPerk: number order.power of perkOffer()
   std::vector<UnitId> units;
   Order order;
   bool queue = false;  // add after the current orders
@@ -115,6 +116,17 @@ struct Unit {
   std::vector<Vec3> patrol;
   bool marching = false;        // heading for `march`, fighting only what gets in the way
   Vec3 march;
+
+  // The team (team.cpp).
+  bool minion = false;          // follows a hero and fights by itself; the battle is not lost while one hero stands
+  bool crew = false;            // one of the crew picked before the battle, rather than called up in it
+  UnitId leader = -1;
+  int rank = 0;                 // place in the block behind the leader
+  bool posted = false, placed = false;   // posted: sent somewhere by the player, and stays there
+  bool wary = false; Vec3 fear;  // minions: a monster is near their leader, and where
+  float nextRetreat = 0;
+  bool complained = false, announced = false;
+  std::vector<std::string> scars;        // injuries as they were when it went down
 
   Vec3 chest() const { return {pos.x, pos.y + height * .62f, pos.z}; }
   float radius() const { return scale.radius; }
@@ -197,7 +209,7 @@ struct Storm { const PowerDef* power = nullptr; Vec3 pos; UnitId owner = -1; int
 
 // Things that happened, for the client to show and sound out. The simulation never reads these.
 struct Fx {
-  enum Type { Explosion, Impact, WallBreak, Collapse, CollapseDust, Muzzle, BeamLine, Lightning, Slash, Wave, Ring, Footfall, Splash, Spray, Shout, Damage, Heal, Down, Dashed, Launch, Shield, Spark, PropGone, Roar, Message, Alerted, Miss, Status, Note, Gust, Reaction, Cue, Show } type;   // Show: play the effect called text
+  enum Type { Explosion, Impact, WallBreak, Collapse, CollapseDust, Muzzle, BeamLine, Lightning, Slash, Wave, Ring, Footfall, Splash, Spray, Shout, Damage, Heal, Down, Dashed, Launch, Shield, Spark, PropGone, Roar, Message, Alerted, Miss, Status, Note, Gust, Reaction, Cue, Show, LevelUp } type;   // Show: play the effect called text
   Vec3 pos, to;
   float size = 1;
   Color color;
@@ -259,6 +271,17 @@ class Game {
   std::vector<Marker> markers;          // where to go
   std::vector<int> targets;             // props that have to be wrecked
   UnitId quarry = -1;                   // the one that must not get where it is going
+
+  // team.cpp: levels, injuries, personalities and minions. Set record before start...(); settled goes up
+  // when a battle or chapter has been written into it, and report says what changed.
+  TeamRecord record{{}, {}, "none"};
+  struct TeamNews { std::string unit, text; bool bad = false; };
+  std::vector<TeamNews> report;
+  int settled = 0;
+  struct Speech { UnitId who; std::string text; float age = 0; float length() const { return 1.8f + float(text.size()) * .05f; } };
+  std::vector<Speech> speech;           // what is being said now
+  int standing() const;                 // heroes on their feet, minions not counted
+  const Personality* temperOf(const Unit& u) const;
   void startCustom(const std::vector<std::string>& heroes, const std::vector<SpawnEntry>& enemies, bool harbour = false);
   Outcome outcome = Outcome::Playing;
   std::string objective;
@@ -387,6 +410,29 @@ class Game {
 
   // wake.cpp
   void disturb(Unit& u);        // wind, water, broken glass and torn streets behind anything big or fast
+
+  // team.cpp
+  void applyCareer(Unit& u);
+  void harden(Unit& u);
+  void muster();
+  void thinkMinion(Unit& u);
+  bool followTemper(Unit& u);
+  void tickTeam();
+  bool say(const Unit& u, const char* when, float chance = 1, bool sure = false);   // sure: cuts a pause short
+  void speak(UnitId who, const std::string& words);
+  const Unit* anyHero(UnitId but = -1);
+  void openWithTalk();
+  void learn(Unit& u, float xp);
+  void shareExperience(const Unit& fallen);
+  bool pickPerk(Unit& u, int which);
+  void settle(bool won);
+  void mourn(const Unit& fallen);
+  Rng chatter_;
+  float quietUntil_ = 0, talkIn_ = 3.5f, idle_ = 0;
+  int challenge_ = -1;                  // how experienced the other side is, from the team at the start
+  const Talk* talk_ = nullptr;
+  size_t talkAt_ = 0;
+  std::vector<std::string> talked_;
 
   // ai.cpp
   void think(Unit& u);

@@ -513,3 +513,214 @@ traits = storm_proof
 weapons = eel_bite
 !powers =
 powers = eel_storm
+
+# ---------------------------------------------------------------- the team between battles
+# What levels, perks and personalities do in a fight. Who has which, and when, is in team.txt.
+[status seasoned]
+name = Seasoned
+lasting = yes
+boon = yes
+seconds = forever
+stacks = 9
+mods = hp_pct +9, fight +1, aim +1, power_damage +7
+[status veteran]
+name = Experience
+lasting = yes
+boon = yes
+seconds = forever
+stacks = 9
+mods = hp_pct +4, fight +1, aim +1, power_damage +4
+[status perk_tough]
+name = Hard to Kill
+lasting = yes
+boon = yes
+seconds = forever
+mods = hp_pct +18, toughness +20
+[status perk_thick_skin]
+name = Thick Skin
+lasting = yes
+boon = yes
+seconds = forever
+mods = hide +3, stability +3
+[status perk_heavy_hands]
+name = Heavy Hands
+lasting = yes
+boon = yes
+seconds = forever
+mods = might +3, fight +1
+[status perk_dead_eye]
+name = Dead Eye
+lasting = yes
+boon = yes
+seconds = forever
+mods = aim +3, gun_damage +3
+[status perk_focus]
+name = Deep Focus
+lasting = yes
+boon = yes
+seconds = forever
+mods = power_damage +20, penetration +2
+[status perk_quick]
+name = Quick Hands
+lasting = yes
+boon = yes
+seconds = forever
+mods = haste +15, cast_haste +15
+[status perk_nimble]
+name = Nimble
+lasting = yes
+boon = yes
+seconds = forever
+mods = evade +3, speed_pct +8
+[status perk_tireless]
+name = Tireless
+lasting = yes
+boon = yes
+seconds = forever
+mods = recover +3, strain -1
+[status perk_second_wind]
+name = Second Wind
+lasting = yes
+boon = yes
+seconds = forever
+on_low_health = heal 60 self
+on_low_health = refresh 50 self
+[status perk_finisher]
+name = Finisher
+lasting = yes
+boon = yes
+seconds = forever
+on_kill = heal 7 self
+on_kill = refresh 5 self
+[status perk_iron_will]
+name = Iron Nerve
+lasting = yes
+boon = yes
+seconds = forever
+mods = resolve +4, will +4, status_resist +25
+[status perk_avenger]
+name = Avenger
+lasting = yes
+boon = yes
+seconds = forever
+on_ally_down = status avenging for=15 self
+on_ally_down = heal 30 self
+
+[status temper_hothead]
+name = Hothead
+lasting = yes
+seconds = forever
+mods = fight +2, evade -1
+on_low_health = status seeing_red self
+[status seeing_red]
+name = Seeing red
+boon = yes
+seconds = 10
+mods = might +3, haste +20
+[status temper_protector]
+name = Protector
+lasting = yes
+seconds = forever
+mods = hide +1
+on_ally_down = status standing_guard self
+[status standing_guard]
+name = Standing guard
+boon = yes
+seconds = 12
+mods = armor +4, hide +2, might +3
+[status temper_showoff]
+name = Show-off
+lasting = yes
+seconds = forever
+mods = will -1
+on_kill = refresh 6 self
+[status temper_careful]
+name = Careful
+lasting = yes
+seconds = forever
+mods = evade +2, aim +1, resolve -1
+[status temper_loner]
+name = Loner
+lasting = yes
+seconds = forever
+mods = lead -2
+[status on_their_own]
+name = Better alone
+quiet = yes
+boon = yes
+seconds = 2
+mods = fight +2, aim +2, evade +2
+[status temper_joker]
+name = Joker
+lasting = yes
+seconds = forever
+mods = luck +5
+on_dodge = refresh 3 self
+[status temper_steady]
+name = Steady
+lasting = yes
+seconds = forever
+mods = resolve +4, stability +3
+[status temper_rookie]
+name = Rookie
+lasting = yes
+seconds = forever
+mods = fight -1, evade +1
+
+[status bond_1]
+name = Teammates
+quiet = yes
+boon = yes
+seconds = 2
+mods = resolve +2, fight +1
+[status bond_2]
+name = Friends
+quiet = yes
+boon = yes
+seconds = 2
+mods = resolve +3, fight +1, aim +1, evade +1
+[status bond_3]
+name = Inseparable
+quiet = yes
+boon = yes
+seconds = 2
+mods = resolve +5, fight +2, aim +2, evade +2
+[status avenging_friend]
+name = Avenging
+boon = yes
+seconds = 10
+mods = fight +2, aim +2, might +3, haste +15
+
+# The crews that follow the heroes.
+[unit crew_watch : thug]
+name = Street Watch
+hp = 44
+fight = 10
+armor = 2
+resolve = 13
+[unit crew_officer : beat_cop]
+name = Police Officer
+hp = 46
+aim = 11
+armor = 5
+resolve = 15
+!weapons =
+weapons = rifle
+[unit crew_riot : riot_cop]
+name = Riot Officer
+hp = 90
+fight = 11
+resolve = 16
+[trait field_medicine]
+name = Field medicine
+aura = 9 ally heal 2
+[unit crew_medic : beat_cop]
+name = Field Medic
+hp = 50
+resolve = 16
+traits = field_medicine
+!weapons =
+weapons = pistol
+[unit crew_loader : loader_bot]
+name = Loader
+hp = 150

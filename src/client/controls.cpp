@@ -52,7 +52,8 @@ const char* actionId(Action a) {
       "rotate_left", "rotate_right",
       "speed_down", "speed_up",
       "mute", "vol_down", "vol_up",
-      "help", "options"};
+      "help", "options",
+      "minions", "call_minions", "level_up"};
   return kIds[int(a)];
 }
 
@@ -66,7 +67,8 @@ const char* actionLabel(Action a) {
       "Rotate camera left", "Rotate camera right",
       "Slower speed", "Faster speed",
       "Mute sound", "Volume down", "Volume up",
-      "Toggle help", "Options menu"};
+      "Toggle help", "Options menu",
+      "Select minions", "Call minions back", "Choose a perk"};
   return kLabels[int(a)];
 }
 
@@ -206,9 +208,14 @@ void Client::keyDown(const InputEvent& e) {
   auto simple = [&](Command::Type t, bool on = true) { Command c; c.type = t; c.units = selected_; c.on = on; game_->command(c); };
   auto is = [&](Action a) { return e.key != Key::None && e.key == controls.key[int(a)]; };
 
+  if (perkFor_ >= 0) {
+    if (e.key >= Key::Num1 && e.key <= Key::Num3) choosePerk(int(e.key) - int(Key::Num1));
+    else if (e.key == Key::Escape || is(Action::LevelUp)) closePerks();
+    return;
+  }
   if (e.ctrl && e.key == Key::A) {
     selected_.clear();
-    for (auto& u : game_->units) if (u.team == Team::Heroes && !u.down) selected_.push_back(u.id);
+    for (auto& u : game_->units) if (u.active && u.team == Team::Heroes && !u.down && !u.minion) selected_.push_back(u.id);
     active_ = 0;
     return;
   }
@@ -260,6 +267,9 @@ void Client::keyDown(const InputEvent& e) {
   if (is(Action::ToggleMap)) { wantZoom_ = wantZoom_ < 4 ? 10.f : 2.1f; return; }
   if (is(Action::SpeedDown)) { changeSpeed(-.1f); return; }
   if (is(Action::SpeedUp)) { changeSpeed(.1f); return; }
+  if (is(Action::Minions)) { selectMinions(); return; }
+  if (is(Action::CallMinions)) { callMinions(); return; }
+  if (is(Action::LevelUp)) { openPerks(); return; }
   if (is(Action::Help)) { showHelp = !showHelp; return; }
   if (is(Action::Options)) { wantOptions = true; return; }
 
@@ -301,12 +311,15 @@ void Client::leftUp(const InputEvent& e) {
   std::vector<UnitId> got;
   if (dragging_) {
     for (auto& u : game_->units) if (u.active && !u.down && u.team == Team::Heroes) { const Vec2 p = r_->project(u.chest()); if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1) got.push_back(u.id); }
+    // A box round a fight means the heroes in it. Only a box with no hero in it takes minions.
+    auto minion = [&](UnitId id) { return game_->unit(id)->minion; };
+    if (!std::all_of(got.begin(), got.end(), minion)) got.erase(std::remove_if(got.begin(), got.end(), minion), got.end());
   } else {
     UnitId id = unitAt(e.x, e.y, false, true);   // a hero in a crowd wins over whoever stands in front
     const Unit* u = game_->unit(id);
     if (u && u->team == Team::Heroes) {
       got = {id};
-      if (e.clicks >= 2) { got.clear(); for (auto& o : game_->units) if (o.active && !o.down && o.team == Team::Heroes && (o.def == u->def || u->def->hero) && r_->visible(o.pos, 0)) got.push_back(o.id); }
+      if (e.clicks >= 2) { got.clear(); for (auto& o : game_->units) if (o.active && !o.down && o.team == Team::Heroes && o.minion == u->minion && r_->visible(o.pos, 0)) got.push_back(o.id); }
     }
   }
   if (e.shift) {
