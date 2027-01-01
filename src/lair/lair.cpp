@@ -8,7 +8,7 @@
 namespace neo {
 namespace fs = std::filesystem;
 namespace {
-const char* const kPageNames[] = {"Creatures", "Body", "Limbs", "Head", "Parts", "Skin", "Fighting"};
+const char* const kPageNames[] = {"Creatures", "Quick", "Body", "Limbs", "Head", "Parts", "Skin", "Fighting"};
 const char* const kPoses[] = {"Idle", "Walk", "Run", "Fly", "Swim", "Hit", "Roar", "Fall"};
 constexpr float kStageY = 400;       // far above any city, and out of its camera's reach
 constexpr float kLeft = 200, kRight = 176, kTop = 20, kBottom = 36;
@@ -313,6 +313,7 @@ void Lair::frame(float dt, int fbW, int fbH) {
     else if (e.ctrl && e.key == Key::S) save();
     else if (e.key == Key::Tab) { page_ = Page((int(page_) + (e.shift ? kPages - 1 : 1)) % kPages); picked_ = nullptr; }
     else if (e.key == Key::Escape) picked_ = nullptr;
+    else if (!e.ctrl) quickKey(e.key);
   }
   const float W = ui_.width(), H = ui_.height();
   ui_.rect({0, 0, W, 17}, ink::Back);
@@ -367,6 +368,43 @@ void Lair::frame(float dt, int fbW, int fbH) {
   r_.flushUi();
 }
 
+void Lair::replace(Beast b) {
+  remember();
+  beast_ = std::move(b);
+  picked_ = nullptr;
+  point_ = limb_ = part_ = 0;
+}
+
+void Lair::rollGroup(BeastGroup g) { replace(reroll(beast_, g, ++dice_, client_.bestiary().all())); }
+
+void Lair::neighbour(int by) {
+  // In the order of the list on the first page: the player's own, then the game's.
+  std::vector<const Beast*> all;
+  for (bool mine : {true, false}) for (auto& b : client_.bestiary().all()) if ((own_.count(b.id) > 0) == mine && b.id != "draft") all.push_back(&b);
+  if (all.empty()) return;
+  const int n = int(all.size());
+  int at = by > 0 ? -1 : n;
+  for (int i = 0; i < n; i++) if (all[size_t(i)]->id == beast_.id) at = i;
+  if (now_ != saved_ && !past_.empty()) say("The last creature was not saved.");
+  edit(Beast(*all[size_t(((at + by) % n + n) % n)]));
+}
+
+void Lair::quickKey(Key k) {
+  const int n = int(traits_.size());
+  switch (k) {
+    case Key::LBracket: neighbour(-1); break;
+    case Key::RBracket: neighbour(1); break;
+    case Key::Space: pose_ = pose_ == 1 ? 0 : 1; break;
+    case Key::R:
+      if (page_ >= BodyPage) rollGroup(BeastGroup(page_ - BodyPage));
+      else if (page_ == Quick && trait_ < n) rollGroup(traits_[size_t(trait_)].group);
+      break;
+    case Key::Up: case Key::Down: if (page_ == Quick && n) { trait_ = (trait_ + (k == Key::Up ? n - 1 : 1)) % n; traitMoved_ = true; } break;
+    case Key::Left: case Key::Right: if (page_ == Quick && trait_ < n) stepTrait(traits_[size_t(trait_)], beast_, k == Key::Left ? -1 : 1); break;
+    default: break;
+  }
+}
+
 void Lair::bottomBar(Rect r) {
   ui_.rect(r, ink::Back);
   const Rect line{r.x + 6, r.y + 20, r.w - 200, 12};
@@ -376,9 +414,9 @@ void Lair::bottomBar(Rect r) {
   auto press = [&](const char* name, float w, bool on, bool enabled, const char* tip) { const Rect b{x, r.y + 4, w, 13}; x += w + 3; if (ui_.hover(b)) ui_.tip(tip); return ui_.button(b, name, on, enabled); };
   if (press("Undo", 32, false, !past_.empty(), "Ctrl+Z")) undo(false);
   if (press("Redo", 32, false, !future_.empty(), "Ctrl+Y")) undo(true);
-  auto replace = [&](Beast b) { remember(); beast_ = std::move(b); picked_ = nullptr; point_ = limb_ = part_ = 0; };
   if (press("Mutate", 44, false, true, "A relative of this creature. Press again for stranger ones.")) { Beast b = mutate(beast_, ++dice_, .5f); replace(std::move(b)); }
   if (press("Random", 44, false, true, "A whole new creature.")) { Beast b = randomBeast(++dice_, client_.bestiary().all()); b.id.clear(); replace(std::move(b)); saved_.clear(); }
+  if (page_ >= BodyPage && press("This page", 62, false, true, "R. New dice for this page only. The rest stays as it is.")) rollGroup(BeastGroup(page_ - BodyPage));
   if (press("Save", 36, now_ != saved_, true, "Ctrl+S. A creature that came with the game is saved as a copy.")) save();
   const Rect play{r.x + r.w - 88, r.y + 4, 82, 27}, foe{r.x + r.w - 190, r.y + 4, 82, 13}, many{foe.x, r.y + 18, 98, 13};
   if (ui_.hover(play)) ui_.tip("Takes this creature into the city, with three heroes at its side.");

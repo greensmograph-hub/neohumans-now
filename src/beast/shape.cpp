@@ -283,6 +283,11 @@ struct Build {
       case LimbEnd::Blade: spike(at, flat - down * .3f, s * 3.2f, std::max(tip, s * .3f), 1.3f, down, bn, SkinPart::Horn, 0, 5, .35f); break;
       case LimbEnd::Point: spike(at, ground ? down : flat, ground ? ankle * 1.02f : s, tip, 0, down, bn, SkinPart::Shell); break;
       case LimbEnd::Club: ball(at + flat * (s * .4f), {s * .6f, s * .55f, s * .65f}, bn, SkinPart::Shell); for (int i = 0; i < 5 && !detail; i++) { const float a = float(i) * 1.257f; spike(at + flat * (s * .6f) + (cross_ * std::cos(a) + down * std::sin(a)) * (s * .45f), cross_ * std::cos(a) + down * std::sin(a) + flat * .4f, s * .4f, s * .14f, 0, down, bn, SkinPart::Horn); } break;
+      case LimbEnd::Tendrils: {
+        const int n = detail ? 3 : 5;
+        for (int i = 0; i < n; i++) { const float a = (float(i) / float(n - 1) - .5f) * 1.5f; const Vec3 d = flat * std::cos(a) + cross_ * std::sin(a); spike(at, d, s * (2.1f - .5f * std::fabs(a)), std::max(tip * .55f, s * .16f), i % 2 ? .9f : -.5f, down, bn, SkinPart::Membrane, i, 4); }
+        break;
+      }
       case LimbEnd::Count: break;
     }
   }
@@ -518,7 +523,7 @@ struct Build {
     }
 
     // Eyes sit on the skull wherever the line from its middle meets the skin.
-    const float er = h.eyeSize * s * .62f;
+    const float er = h.eyeSize * s * (h.gaze == Gaze::Compound ? .85f : .62f);
     for (int i = 0; i < h.eyes; i++) {
       const bool lone = h.eyes % 2 && i == h.eyes - 1;
       const float side = lone ? 0 : i % 2 ? -1.f : 1.f, row = float(i / 2);
@@ -529,9 +534,9 @@ struct Build {
       float t = .2f * s;
       for (int k = 0; k < 24 && tubeDistance(tubes[size_t(tube)], mid + d * t) < -er * .22f; k++) t += .05f * s;
       const Vec3 look = normalize(d + f * .35f);
-      ball(mid + d * t, {er, er, er}, hb, SkinPart::Eye, look, 8, int(h.eyes > 2));
+      ball(mid + d * t, {er, er, er}, hb, SkinPart::Eye, look, 8, int(h.gaze));
       // A brow throws the eye into shadow, which is most of what makes a face look fierce.
-      if (!detail && h.eyes <= 2 && !lone && h.mouth != Mouth::Mandibles) {
+      if (!detail && h.eyes <= 2 && !lone && h.mouth != Mouth::Mandibles && h.gaze != Gaze::Compound) {
         std::vector<Ring> g;
         const Vec3 b0 = mid + d * (t + er * .15f) + u * (er * .85f);
         for (float k : {-1.3f, 0.f, 1.2f}) { const Vec3 c = b0 + (f - u * .28f) * (k * er) - d * (std::fabs(k) * er * .35f); g.push_back({c, normalize(cross(u, f)), u, er * .62f * (1 - std::fabs(k) * .35f), er * .36f * (1 - std::fabs(k) * .3f), hb, hb, 1, .3f}); }
@@ -596,6 +601,16 @@ struct Build {
           for (int i = 0; i < n; i++) { const float k = float(i) / float(n - 1); spike(P(0, .85f * T - k * .15f, .45f - k * 1.1f), u * (1.2f - k * .7f) - f * (.3f + k), len * (.55f + .45f * std::sin(k * kPi)), .13f * s, p.curl, f * -1.f, hb, part, i, 2, .5f); }
           break;
         }
+        case PartKind::Antennae: for (float side : {1.f, -1.f}) for (int i = 0; i < std::clamp(p.count / 2, 1, 2); i++) {
+          // Swept in steps by hand, since the tip has to sit at the end of the curve.
+          Vec3 q = P(side * (.3f + .2f * float(i)) * W, .8f * T, .15f - .4f * float(i)), d = normalize(u * 1.1f + x * (side * (.45f + .4f * float(i))) + f * .25f);
+          const Vec3 axis = normalize(cross(d, f));
+          std::vector<Ring> g;
+          const int n = detail ? 3 : 6;
+          for (int k = 0; k < n; k++) { g.push_back(limbRing(q, d, s * .075f * (1 - .5f * float(k) / float(n)), 1, hb, hb, 1, float(k) / float(n))); q += d * (len / float(n)); d = rotate(axisAngle(axis, (.5f + p.curl) / float(n)), d); }
+          sweep(g, 4, SkinPart::Hide, -1, .9f);
+          ball(q - d * (len / float(n)), Vec3{1, 1, 1} * (s * .15f), hb, horn, d, 6);
+        } break;
         case PartKind::Glands: for (float side : {1.f, -1.f}) ball(P(side * .75f * W, -.1f * T, -.35f), Vec3{.3f, .3f, .36f} * len * 2, hb, p.glow ? SkinPart::Glow : SkinPart::Membrane, x * side, 7); break;
         default: break;
       }
@@ -609,6 +624,15 @@ struct Build {
     const Vec3 front = curve.centre(1) + curve.along(1) * (b.head.size * .25f);
     HeadRig first;
     first.neck = sk.shoulders + 1; first.necks = std::max(0, sk.spine - 1 - sk.shoulders);
+    if (b.head.seat == Seat::Chest) {   // sunk into the front of the body, wherever that is
+      const float t = lerp(clamp01((float(sk.shoulders) + .5f) / float(sk.spine)), .8f, .5f);
+      const Ring g = spineRing(t);
+      const float up = std::fabs(g.up.z), ahead = std::fabs(curve.along(t).z);
+      const float skin = std::min(up > .05f ? g.ru / up : 1e9f, ahead > .05f ? (1 - t) * curve.length / ahead + g.ru * .5f : 1e9f);
+      first.chest = true; first.necks = 0;
+      head(0, g.c + Vec3{0, 0, std::max(skin - b.head.size * .35f, 0.f)}, spineBone(t), 0, first);
+      return;
+    }
     head(0, front, sk.spine - 1, 0, first);
     // Extra heads: copies of the neck, fanned out from the shoulders.
     const float start = std::min((float(sk.shoulders) + .9f) / float(sk.spine), .9f);

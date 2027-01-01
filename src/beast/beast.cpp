@@ -8,11 +8,13 @@ namespace neo {
 
 using Names = std::vector<std::string>;
 const Names& limbNames() { static const Names n{"leg", "arm", "wing", "fin", "tentacle"}; return n; }
-const Names& endNames() { static const Names n{"paw", "hoof", "claw", "talon", "pad", "hand", "pincer", "blade", "point", "club"}; return n; }
+const Names& endNames() { static const Names n{"paw", "hoof", "claw", "talon", "pad", "hand", "pincer", "blade", "point", "club", "tendrils"}; return n; }
+const Names& gazeNames() { static const Names n{"round", "slit", "luminous", "compound"}; return n; }
+const Names& seatNames() { static const Names n{"neck", "chest"}; return n; }
 const Names& wingNames() { static const Names n{"bat", "feather", "insect"}; return n; }
 const Names& mouthNames() { static const Names n{"jaws", "beak", "mandibles", "maw", "trunk", "none"}; return n; }
 const Names& earNames() { static const Names n{"none", "point", "round", "long", "floppy", "fin"}; return n; }
-const Names& partNames() { static const Names n{"spikes", "plates", "sail", "mane", "shell", "horns", "antlers", "tusks", "nose_horn", "crest", "tail_club", "stinger", "tail_blade", "tail_fin", "fluke", "tuft", "glands"}; return n; }
+const Names& partNames() { static const Names n{"spikes", "plates", "sail", "mane", "shell", "horns", "antlers", "tusks", "nose_horn", "crest", "tail_club", "stinger", "tail_blade", "tail_fin", "fluke", "tuft", "glands", "antennae"}; return n; }
 const Names& patternNames() { static const Names n{"plain", "stripes", "spots", "patches", "bands", "saddle", "speckle"}; return n; }
 const Names& surfaceNames() { static const Names n{"hide", "fur", "scales", "feathers", "chitin", "slime", "stone", "metal", "bark"}; return n; }
 
@@ -58,8 +60,8 @@ template <class L> void visitLimb(L& l, Limb& b) {
   if (b.kind == LimbKind::Wing) l.word("style", wingNames(), b.style);
 }
 template <class L> void visitHead(L& l, BeastHead& h) {
-  l.num("count", h.count); l.num("spread", h.spread); l.num("size", h.size); l.num("snout", h.snout); l.num("wide", h.wide); l.num("tall", h.tall); l.num("jaw", h.jaw); l.num("pitch", h.pitch);
-  l.num("teeth", h.teeth); l.num("eyes", h.eyes); l.num("eye_size", h.eyeSize); l.num("eye_side", h.eyeSide); l.word("ears", earNames(), h.ears); l.num("ear_size", h.earSize);
+  l.word("seat", seatNames(), h.seat); l.num("count", h.count); l.num("spread", h.spread); l.num("size", h.size); l.num("snout", h.snout); l.num("wide", h.wide); l.num("tall", h.tall); l.num("jaw", h.jaw); l.num("pitch", h.pitch);
+  l.num("teeth", h.teeth); l.num("eyes", h.eyes); l.num("eye_size", h.eyeSize); l.num("eye_side", h.eyeSide); l.word("gaze", gazeNames(), h.gaze); l.word("ears", earNames(), h.ears); l.num("ear_size", h.earSize);
 }
 template <class L> void visitPart(L& l, BeastPart& p) {
   l.num("at", p.at); l.num("to", p.to); l.num("size", p.size); l.num("count", p.count); l.num("curl", p.curl); l.flag("glow", p.glow);
@@ -186,6 +188,21 @@ void tidy(Beast& b) {
   auto& s = b.paint;
   s.pattern = std::clamp(s.pattern, 0, int(patternNames().size()) - 1); s.surface = std::clamp(s.surface, 0, int(surfaceNames().size()) - 1);
   fit(s.patternSize, .2f, 5, 1); fit(s.patternStrength, 0, 1, .8f); fit(s.glowing, 0, 1, 0); fit(s.gloss, 0, 1, .15f);
+}
+
+Limb newLimb(LimbKind kind, float L) {
+  Limb l;
+  l.kind = kind;
+  l.thick = L * .035f; l.endSize = L * .05f; l.at = .6f; l.out = L * .03f;
+  switch (l.kind) {
+    case LimbKind::Arm: l.length = L * .35f; l.at = .78f; l.out = .4f; l.fwd = .8f; l.up = -.5f; l.end = LimbEnd::Claw; l.knee = -1; l.joints = 2; break;
+    case LimbKind::Wing: l.length = L * .8f; l.chord = L * .45f; l.at = .7f; l.side = .85f; l.thick = L * .02f; break;
+    case LimbKind::Fin: l.length = L * .2f; l.chord = L * .14f; l.out = 1; l.up = -.2f; l.fwd = -.5f; l.thick = L * .012f; break;
+    case LimbKind::Tentacle: l.length = L * .7f; l.at = .85f; l.out = .5f; l.up = -.4f; l.fwd = .8f; l.taper = .2f; break;
+    default: break;
+  }
+  if (l.kind == LimbKind::Arm || l.kind == LimbKind::Fin || l.kind == LimbKind::Tentacle) { const float k = l.length / length(Vec3{l.out, l.up, l.fwd}); l.out *= k; l.up *= k; l.fwd *= k; }
+  return l;
 }
 
 // ---- relatives and strangers ----
