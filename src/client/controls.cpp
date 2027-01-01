@@ -111,10 +111,8 @@ void Client::keyDown(const InputEvent& e) {
     case Key::Equals: wantZoom_ = std::min(wantZoom_ * 1.25f, 30.f); break;
     case Key::Escape: if (showHelp) showHelp = false; else if (mode_ != Mode::Normal) mode_ = Mode::Normal; else selected_.clear(); break;
     case Key::F1: case Key::H: showHelp = !showHelp; break;
-    case Key::F2: harbour = !harbour; newBattle(game_->world.seed); break;
-    case Key::F4: harbour = false; map.biome = Biome((int(map.biome) + 1) % int(Biome::Count)); newBattle(game_->world.seed); break;
-    case Key::F5: if (map.biome != Biome::City && !harbour) { map.cityEdge = !map.cityEdge; newBattle(game_->world.seed); } break;
     case Key::F3: case Key::P: showPerf = !showPerf; break;
+    case Key::F2: wantHeroes = true; break;
     case Key::F11: wantFullscreen = true; break;
     case Key::Enter: if (game_->outcome != Outcome::Playing) newBattle(game_->world.seed + 1); break;
     default: if (e.key >= Key::Num0 && e.key <= Key::Num9) group(int(e.key) - int(Key::Num0)); break;

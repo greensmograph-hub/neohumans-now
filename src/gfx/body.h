@@ -1,6 +1,5 @@
-// Human bodies baked from MakeHuman by tools/mhbake, and the 16-bone skeleton they share.
+// A human body mesh ready to draw, and the 16-bone skeleton everything shares. Made by gfx/morph.h.
 #pragma once
-#include <string>
 #include <vector>
 #include "core/math.h"
 
@@ -13,9 +12,10 @@ constexpr int kBoneParent[kBones] = {-1, Pelvis, Spine, Chest, Chest, ArmL, Fore
 struct BodyVertex {  // 24 bytes
   float x, y, z;     // rest position, metres, feet at y = 0
   int8_t nx, ny, nz;
-  uint8_t part;      // 0 torso, 1 head, 2 arm, 3 leg
+  uint8_t part;      // 0 torso, 1 head, 2 arm, 3 leg, 4 eye, 5 skirt, 6 neck
   uint8_t bone0, bone1, weight0, along;  // along: 0..255 from the start of the part to its end
-  uint8_t pad[4];
+  int16_t px, pz;    // where the costume is painted from: x and z on a middling body, 32767 = its height.
+                     // They stay put when the body is reshaped, so an emblem or a mask does too.
 };
 
 struct BodyMesh {
@@ -26,7 +26,8 @@ struct BodyMesh {
   float height = 1.8f;
 };
 
-bool loadBody(const std::string& path, BodyMesh& out, std::string& error);
+// Works out normals, height and alignment once positions, joints and triangles are in place.
+void finishBody(BodyMesh& m);
 
 // What an animation produces: a rotation for each bone relative to its parent, in the neutral pose,
 // plus an offset for the whole body. The same pose drives MakeHuman bodies, mecha and kaiju.

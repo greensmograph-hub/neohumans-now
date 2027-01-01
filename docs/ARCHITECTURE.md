@@ -1,9 +1,9 @@
 # How Neohumans is put together
 
 ```
-app ── client ──┬── game ──┬── world ── nav, voxel
-                │          └── combat (rules boundary)
-                └── gfx ── platform                      everything uses core
+app ── creator ── client ──┬── game ──┬── world ── nav, voxel
+                           │          └── combat (rules boundary)
+                           └── gfx ── platform                      everything uses core
 ```
 
 | Module | Owns | Start reading at |
@@ -17,6 +17,7 @@ app ── client ──┬── game ──┬── world ── nav, voxel
 | `combat` | the boundary to the combat rules in the top-level `combat/` folder, and the one file that knows both sides | `combat.h` |
 | `game` | the battle: units, movement, orders, powers, physics, AI, mission | `game.h` |
 | `client` | camera, controls, animation, costumes, effects, HUD | `client.h` |
+| `creator` | the hero creator: its screen and widgets, hero files, the roster, handing heroes to the battle | `hero.h`, `creator.h` |
 | `app` | `main()` and command-line options | `main.cpp` |
 
 Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists the only other modules it may include, and a test enforces that.
@@ -42,6 +43,10 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 **A way of crossing the city** (swinging, leaping, free running, surfing, teleporting, super speed, jets): a `[style id]` block in `assets/data/travel.txt`, then `travel = id` on a unit. List several and it uses the first that works where it stands. A plain move order is enough to set it off when there is far to go. Speeds are for a person; `span` and `pace` in `scale.h` stretch them to any size. A new kind of motion is a value in `Motion` (`game/travel.h`), one function in `game/travel.cpp` that moves the unit for a tick, and a pose in `client/travel_look.cpp`. Breaking things is not its business: `wake.cpp` does that from size and speed. Watch one with `neohumans --team guywire --tour 0`.
 
 **A boat, submarine or sea creature:** a `[unit]` with water keys (`hull`, `aquatic`, `length`, `beam`, `draught`, `dive`, `swim_*`, `spine`; see `game/defs.h`) and a model in `client/sea.cpp`. `gunboat`, `brass_pike` and `mother_eel` are the ones to copy.
+
+**Something for the hero creator:** see [HERO_CREATOR.md](HERO_CREATOR.md). Nearly all of it is data in `assets/data/creator.txt`.
+
+**A screen:** a value in `enum class Screen` in `app/main.cpp` and a case in its switch. `creator/ui.h` has the buttons, sliders and lists.
 
 **A gun, missile or thrown weapon:** a `[weapon]` in `combat/data` or `battle.def`. Its flight keys (burst_gap, homing, curve, fuse, gravity, pierce, bounces, returns, indirect) are flown by `game/flight.cpp`, which needs no change; ranges are halved to fit the city.
 
@@ -75,4 +80,4 @@ The scene is drawn at about 360 lines and enlarged with hard pixel edges, so a w
 
 ## Testing
 
-`neo_tests` checks each module and plays whole battles with no window. `neohumans --demo --skip 20 --shot 30:a.png` saves a picture of any moment.
+`neo_tests` checks each module and plays whole battles with no window. `neohumans --demo --skip 20 --shot 30:a.png` saves a picture of any moment. `--creator PAGE` does the same for the hero creator, and `--click F:X,Y` presses a button there.

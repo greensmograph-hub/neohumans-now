@@ -81,7 +81,7 @@ static void battle(Biome b) {
   db.addFolder(std::string(NEO_SOURCE_DIR) + "/combat/data");
   db.addFile(data + "battle.def");
   CHECK(db.link());
-  const Defs defs = loadDefs(loadData(data + "units.txt", e), e);
+  const Defs defs = loadDefs(data, e);
   Game g(defs, makeRules(db, loadData(data + "powers.txt", e), 7, e), 7, {b});
   CHECK(e.empty());
   g.startWilds();

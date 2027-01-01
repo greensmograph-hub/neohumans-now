@@ -205,7 +205,7 @@ class Game {
 
   // mission.cpp
   void startMission(const std::vector<std::string>& heroes = {});  // unit ids; empty for the usual four
-  void startHarbour();                // harbour.cpp: a fight on and under the water
+  void startHarbour(const std::vector<std::string>& heroes = {});   // harbour.cpp: a fight on and under the water
   void startWilds(const std::vector<std::string>& heroes = {});   // wilds.cpp: a camp and a monster in open country
   Outcome outcome = Outcome::Playing;
   std::string objective;

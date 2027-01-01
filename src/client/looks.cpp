@@ -3,91 +3,106 @@
 namespace neo {
 using namespace mat;
 
-static const char* kBodies[] = {"heroic_m", "heroic_f", "brute", "average_m", "average_f"};
-
 bool Looks::load(Renderer& r, const std::string& assets, std::string& error) {
-  for (const char* name : kBodies) {
-    BodyMesh m;
-    if (!loadBody(assets + "/bodies/" + name + ".body", m, error)) return false;
-    Rig& g = rigs_[name];
-    g.body = r.addBody(m);
-    g.baseHeight = m.height;
-    std::copy(m.joints, m.joints + kBones, g.joints);
-    std::copy(m.align, m.align + kBones, g.align);
-  }
+  if (!catalog_.load(assets + "/data/creator.txt", error) || !shapes_.load(assets + "/bodies/human.morph", error)) return false;
+  parts_.reference(shapes_.build({}, Detail::Close));
   buildProps(r);
   buildMecha(r);
   buildKaiju(r);
   buildSea(r);
-
-  // Hair, at 2.5 cm voxels. Origin is the neck joint.
-  const float s = .025f;
-  {
-    Volume v(12, 16, 13);
-    v.ellipsoid({6, 9.5f, 6}, {5.0f, 5.6f, 5.9f}, TintA, 3, .25f);
-    v.box(2, 0, 8, 9, 9, 12, Air);   // face
-    v.box(0, 0, 0, 11, 4, 12, Air);
-    shared_["short"] = r.addModel(v, s, {6, 0, 6});
-  }
-  {
-    Volume v(14, 22, 15);
-    v.ellipsoid({7, 15.5f, 7}, {5.4f, 5.9f, 6.2f}, TintA, 5, .3f);
-    v.box(3, 6, 9, 10, 15, 14, Air);
-    v.ellipsoid({7, 9, 3}, {5.2f, 9, 2.6f}, TintA, 9, .4f);
-    shared_["long"] = r.addModel(v, s, {7, 6, 7});
-  }
-  {
-    Volume v(26, 24, 24);
-    v.ellipsoid({13, 15, 10}, {11, 9, 9.5f}, TintA, 7, .7f);
-    v.box(9, 6, 14, 16, 16, 23, Air);
-    shared_["big"] = r.addModel(v, s, {13, 6, 11});
-  }
-  // Weapons hang along the arm (-y), so they point forward when the arm is raised.
-  {
-    Volume v(3, 26, 3);
-    v.box(0, 0, 0, 2, 13, 2, WoodLight); v.box(1, 14, 1, 1, 25, 1, WoodDark);
-    shared_["bat"] = r.addModel(v, .035f, {1.5f, 24, 1.5f});
-  }
-  {
-    Volume v(3, 28, 6);
-    v.box(1, 0, 2, 1, 12, 2, MetalDark); v.box(0, 10, 1, 2, 22, 3, MetalDark); v.box(1, 12, 4, 1, 16, 5, Black); v.box(1, 22, 1, 1, 27, 3, WoodDark);
-    shared_["rifle"] = r.addModel(v, .035f, {1.5f, 20, 2});
-  }
-  {
-    Volume v(5, 34, 6);
-    v.box(0, 0, 0, 4, 33, 4, MetalDark); v.box(1, 0, 1, 3, 4, 3, RedGlow); v.box(2, 14, 5, 2, 20, 5, Black); v.box(0, 24, 0, 4, 26, 4, TintB);
-    shared_["launcher"] = r.addModel(v, .04f, {2.5f, 18, 2.5f});
-  }
-  {
-    Volume v(9, 34, 9);
-    v.box(4, 6, 4, 5, 33, 5, WoodDark); v.box(0, 0, 1, 8, 8, 7, Steel); v.box(0, 3, 1, 8, 4, 7, TintB);
-    shared_["hammer"] = r.addModel(v, .04f, {4.5f, 27, 4.5f});
-  }
   return true;
+}
+
+BodyShape Looks::shapeOf(const std::string& body, const DataBlock& look) const {
+  const DataBlock* preset = catalog_.body(body);
+  DataBlock all = preset ? *preset : DataBlock{};
+  for (auto& kv : look.values) if (kv.first.rfind("shape.", 0) == 0) setValue(all, kv.first.substr(6), kv.second);
+  return shapes_.read(all);
+}
+
+Rig& Looks::human(Renderer& r, const std::string& body, const DataBlock& look, bool fine) {
+  const BodyShape shape = shapeOf(body, look);
+  Garment g;
+  g.length = clamp01(look.num("skirt_length", 0));
+  g.flare = std::clamp(look.num("skirt_flare", .1f), 0.f, 1.f);
+  g.shod = look.num("boot_start", .62f) < .97f;
+  const DataBlock* preset = catalog_.body(body);
+  const bool crowd = preset && preset->str("detail") == "crowd" && !look.flag("hero");
+  // Everyone with the same body shares one mesh.
+  std::string key = (fine ? "close" : crowd ? "crowd" : "") + std::to_string(int(g.length * 100)) + "," + std::to_string(int(g.flare * 100)) + (g.shod ? ",shod\n" : "\n");
+  shapes_.write(shape, key);
+  Rig& rig = rigs_[fine ? "#close" : key];
+  if (rig.made == key) return rig;
+  const BodyMesh m = shapes_.build(shape, fine ? Detail::Close : crowd ? Detail::Crowd : Detail::Battle, g);
+  if (rig.body < 0) rig.body = r.addBody(m); else r.updateBody(rig.body, m);
+  rig.baseHeight = m.height;
+  std::copy(m.joints, m.joints + kBones, rig.joints);
+  std::copy(m.align, m.align + kBones, rig.align);
+  rig.fit = parts_.fit(m);
+  rig.made = key;
+  return rig;
+}
+
+Look Looks::make(Renderer& r, const std::string& body, const DataBlock& k, bool fine) {
+  Look l;
+  const Catalog& cat = catalog_;
+  auto g = rigs_.find(body);
+  l.rig = g == rigs_.end() || body[0] == '#' ? &human(r, body, k, fine) : &g->second;
+  Costume& c = l.costume;
+  c.skin = k.color("skin", c.skin); c.hair = k.color("hair", c.hair); c.torso = k.color("torso", c.torso); c.legs = k.color("legs", c.legs);
+  c.gloves = k.color("gloves", c.gloves); c.boots = k.color("boots", c.boots); c.accent = k.color("accent", c.accent); c.mask = k.color("mask", c.mask);
+  c.maskStyle = cat.style("mask", k, "mask_style"); c.pattern = cat.style("pattern", k, "pattern");
+  c.sleeves = k.num("sleeves", 1); c.gloveStart = k.num("glove_start", .6f); c.bootStart = k.num("boot_start", .62f); c.trunks = k.flag("trunks");
+
+  CostumeDetail d;
+  d.second = k.color("second", c.legs); d.eyes = k.color("eyes", d.eyes); d.emblem = k.color("emblem_color", c.accent); d.paint = k.color("paint", d.paint); d.skirt = k.color("skirt", d.second);
+  d.cut = cat.style("cut", k, "cut"); d.belt = cat.style("belt", k, "belt", 1); d.backing = cat.style("backing", k, "backing");
+  d.brow = cat.style("brow", k, "brow", 1); d.beard = cat.style("beard", k, "beard"); d.marks = cat.style("marks", k, "marks");
+  d.legPattern = cat.style("pattern", k, "leg_pattern"); d.armPattern = cat.style("pattern", k, "arm_pattern", c.pattern == 1 ? 1 : 0);
+  d.gloves = cat.style("glove_style", k, "glove_style"); d.boots = cat.style("boot_style", k, "boot_style"); d.skirtStyle = cat.style("skirt_style", k, "skirt_style");
+  static const char* regions[] = {"finish_torso", "finish_legs", "finish_gloves", "finish_boots", "finish_mask", "finish_skirt"};
+  for (int i = 0; i < 6; i++) d.finish[i] = cat.style("finish", k, regions[i], i == 4 && c.maskStyle == 3 ? 1 : 0);
+  d.lipstick = k.flag("lipstick"); d.glowEyes = k.flag("glow_eyes"); d.glowEmblem = k.flag("glow_emblem"); d.glowTrim = k.flag("glow_trim");
+  d.legCover = clamp01(k.num("leg_cover", 1)); d.skirtLength = clamp01(k.num("skirt_length", 0)); d.emblemSize = std::clamp(k.num("emblem_size", .042f), .015f, .08f);
+  d.realEyes = fine;
+  const std::string hair = k.str("hair_style"), emblem = k.str("emblem");
+  d.bald = hair == "bald";
+  if (!emblemFromText(emblem, d.picture)) {
+    const int n = emblem.empty() || emblem[0] < '0' || emblem[0] > '9' ? 0 : std::atoi(emblem.c_str());
+    for (size_t i = 0; i < cat.emblems.size(); i++) if (cat.emblems[i].name == emblem || int(i) + 1 == n) { d.picture = cat.emblems[i].picture; break; }
+  }
+  d.pack(c.extra);
+
+  const bool person = l.rig->body >= 0;
+  l.partA = person ? c.hair : c.torso;
+  l.partB = c.accent;
+  l.cape = k.find("cape_style") ? cat.style("cape_style", k, "cape_style") : k.find("cape") ? LongCape : NoCape;
+  l.capeColor = k.color("cape", rgb(0xa02020));
+  l.capeLining = k.color("cape_lining", mix(l.capeColor, rgb(0), .35f));
+  if (!person) return l;
+  const Fit& f = l.rig->fit;
+  const int m = c.maskStyle;
+  const bool covered = m == 2 || m == 3 || m == 6 || m == 7 || m == 10 || m == 11;
+  // Hats sit right on the scalp, so only the painted hair stays under them.
+  const std::string hat = k.str("headgear");
+  const bool hatted = hat == "cap" || hat == "wide hat" || hat == "top hat" || hat == "hood" || hat == "winged helm";
+  if ((!covered && !hatted) || k.flag("hair_out") || hair == "fire") parts_.add(r, "hair_style", hair, fine, f, hair == "fire" ? k.color("hair", rgb(0xff7020)) : c.hair, c.accent, l.extras);
+  parts_.add(r, "headgear", k.str("headgear"), fine, f, k.color("headgear_color", c.mask), c.accent, l.extras);
+  parts_.add(r, "ears", k.str("ears"), fine, f, k.color("ears_color", covered ? c.mask : k.str("ears") == "elf" ? c.skin : c.hair), c.accent, l.extras);
+  parts_.add(r, "shoulders_part", k.str("shoulders_part"), fine, f, k.color("shoulders_color", d.second), c.accent, l.extras);
+  parts_.add(r, "back_part", k.str("back_part"), fine, f, k.color("back_color", d.second), c.accent, l.extras);
+  parts_.add(r, "weapon", k.str("weapon"), fine, f, k.color("weapon_color", d.second), c.accent, l.extras);
+  parts_.add(r, "offhand", k.str("offhand"), fine, f, k.color("offhand_color", c.torso), c.accent, l.extras);
+  l.tail = parts_.tail(r, k.str("tail_part"), fine);
+  l.tailA = k.color("tail_color", c.hair); l.tailB = c.accent;
+  return l;
 }
 
 const Look& Looks::forUnit(Renderer& r, const UnitDef& d) {
   if (auto i = looks_.find(d.id); i != looks_.end()) return i->second;
-  Look l;
-  auto g = rigs_.find(d.body);
-  l.rig = g == rigs_.end() ? &rigs_["average_m"] : &g->second;
-  const DataBlock& k = d.look;
-  Costume& c = l.costume;
-  c.skin = k.color("skin", c.skin); c.hair = k.color("hair", c.hair); c.torso = k.color("torso", c.torso); c.legs = k.color("legs", c.legs);
-  c.gloves = k.color("gloves", c.gloves); c.boots = k.color("boots", c.boots); c.accent = k.color("accent", c.accent); c.mask = k.color("mask", c.mask);
-  c.maskStyle = k.integer("mask_style", 0); c.emblem = k.integer("emblem", 0); c.pattern = k.integer("pattern", 0);
-  c.sleeves = k.num("sleeves", 1); c.gloveStart = k.num("glove_start", .6f); c.bootStart = k.num("boot_start", .62f); c.trunks = k.flag("trunks");
-  l.partA = l.rig->body >= 0 ? c.hair : c.torso;
-  l.partB = c.accent;
-  l.cape = k.find("cape") != nullptr;
-  l.capeColor = k.color("cape", rgb(0xa02020));
-  if (l.rig->body >= 0) {
-    if (auto h = shared_.find(k.str("hair_style")); h != shared_.end() && c.maskStyle < 2) l.extras.push_back({Head, h->second, {0, l.rig->baseHeight * .02f, .01f}});
-    if (auto w = shared_.find(k.str("weapon")); w != shared_.end()) l.extras.push_back({HandR, w->second, {0, -.06f, 0}});
-  }
-  (void)r;
-  return looks_[d.id] = l;
+  return looks_[d.id] = make(r, d.body, d.look, false);
 }
+Look Looks::closeUp(Renderer& r, const std::string& body, const DataBlock& look) { return make(r, body, look, true); }
 
 // Ragged foliage is full of holes nobody can see into, and every one of them costs triangles.
 // Plugs those that are closed in on four sides or more, over and over, which takes a pine from 12,500 triangles to 4,200.
@@ -269,7 +284,7 @@ void Looks::buildMecha(Renderer& r) {
     j[l] = {x * .85f, 3.0f, 0}; j[l + 1] = {x * .95f, 1.75f, 0}; j[l + 2] = {x * .95f, .45f, 0};
   }
   const float s = .125f;
-  auto part = [&](Bone b, const Volume& v, Vec3 origin) { g.parts.push_back({b, r.addModel(v, s, origin), {}}); };
+  auto part = [&](Bone b, const Volume& v, Vec3 origin) { g.parts.push_back({b, r.addModel(v, s, origin)}); };
   { Volume v(14, 8, 10); v.box(0, 2, 0, 13, 6, 9, MetalDark); v.box(4, 0, 1, 9, 7, 9, Steel); v.box(0, 3, 9, 13, 4, 9, TintB); part(Pelvis, v, {7, 4, 5}); }
   {
     Volume v(28, 22, 20);
@@ -305,7 +320,7 @@ void Looks::buildKaiju(Renderer& r) {
     j[l] = {x * 2.6f, 9, -1}; j[l + 1] = {x * 3.1f, 5, -1}; j[l + 2] = {x * 3.1f, 1.5f, -1};
   }
   const float s = .25f;
-  auto part = [&](Bone b, const Volume& v, Vec3 origin) { g.parts.push_back({b, r.addModel(v, s, origin), {}}); };
+  auto part = [&](Bone b, const Volume& v, Vec3 origin) { g.parts.push_back({b, r.addModel(v, s, origin)}); };
   auto hide = [](Volume& v, uint32_t seed) {  // mottle, and darken the back
     for (int y = 0; y < v.ny; y++) for (int z = 0; z < v.nz; z++) for (int x = 0; x < v.nx; x++) if (v.get(x, y, z) == TintA && valueNoise(float(x) * .3f + float(y) * .17f, float(z) * .3f + float(y) * .21f, seed) > .72f) v.set(x, y, z, LeafDark);
   };
@@ -348,9 +363,9 @@ void Looks::buildKaiju(Renderer& r) {
     v.ellipsoid({float(n) / 2, float(n) / 2, 10}, {rad, rad, 10}, TintA, uint32_t(20 + i), .1f);
     hide(v, uint32_t(30 + i));
     spine(v, n / 2, n / 2 + int(rad) - 2, 10, std::max(3, 11 - i * 2));
-    g.tail.push_back(r.addModel(v, s, {float(n) / 2, float(n) / 2, 15}));
+    g.tail.pieces.push_back(r.addModel(v, s, {float(n) / 2, float(n) / 2, 15}));
   }
-  g.tailStep = 3.3f;
+  g.tail.step = 3.3f; g.tail.root = {0, -.6f, -2.2f}; g.tail.droop = .35f;
 }
 
 }  // namespace neo

@@ -231,12 +231,12 @@ layout(location = 0) in vec3 aPos;
 layout(location = 1) in vec4 aNrm;    // xyz normal
 layout(location = 2) in uvec4 aBone;  // bone0, bone1, weight0, along
 layout(location = 3) in uint aPart;
+layout(location = 4) in vec2 aPaint;  // x and z on a middling body, as a share of its height
 uniform samplerBuffer uUnits;
 uniform int uFirst;
-uniform float uHeightScale;
-const int kStride = 60;
+const int kStride = 68;
 #ifndef SHADOW
-out vec3 vPos; out vec3 vN; out vec3 vRest; out float vAlong; flat out int vPart; flat out int vUnit;
+out vec3 vPos; out vec3 vN; out vec2 vPaint; out vec4 vOwn; out vec4 vOwnAlong; out float vAny; flat out int vPart; flat out int vUnit;
 #endif
 void main() {
   int u = (uFirst + gl_InstanceID) * kStride;
@@ -252,22 +252,63 @@ void main() {
 #else
   vPos = p;
   vN = vec3(dot(r0.xyz, aNrm.xyz), dot(r1.xyz, aNrm.xyz), dot(r2.xyz, aNrm.xyz));
-  vRest = aPos * uHeightScale;       // 0..1 up the body
-  vAlong = float(aBone.w) / 255.;
+  vPaint = aPaint;
+  // Where a triangle joins two parts, each corner measures "along" its own one. Keeping them apart
+  // lets the painter use only the corners that belong to the part it is painting.
+  vAny = float(aBone.w) / 255.;
   vPart = int(aPart);
+  vOwn = vec4(vPart == 0, vPart == 1, vPart == 2, vPart == 3);
+  vOwnAlong = vOwn * vAny;
   vUnit = u + 48;
   gl_Position = uViewProj * vec4(p, 1);
 #endif
 }
 )";
+// The costume painter. Everything is worked out from where a point lies on a middling body, so it
+// fits every shape. The choices are listed by name in assets/data/creator.txt, in this order, and
+// packed by gfx/costume.h.
 inline const char* kBodyFS = R"(
-in vec3 vPos; in vec3 vN; in vec3 vRest; in float vAlong; flat in int vPart; flat in int vUnit;
+in vec3 vPos; in vec3 vN; in vec2 vPaint; in vec4 vOwn; in vec4 vOwnAlong; in float vAny; flat in int vPart; flat in int vUnit;
 out vec4 oCol;
 uniform samplerBuffer uUnits;
 uniform int uSilhouette;
 vec3 col(int i) { return texelFetch(uUnits, vUnit + i).rgb; }
+int bits(float f, int at, int n) { return (int(f + .5) >> at) & ((1 << n) - 1); }
+
+// A pattern over q (head heights across and up, about 13 cm). Returns second colour, trim, and light or dark.
+vec3 pattern(int p, vec2 q, float along, bool limb) {
+  float x = abs(q.x);
+  if (p == 1) return vec3(limb ? 1. : step(.44, x), 0, 1);                                // side panels
+  if (p == 2) return vec3(0, step(x, .13), 1);                                            // centre stripe
+  if (p == 3) return vec3(step(0., q.x + (along - .5) * .5), 0, 1);                       // split
+  if (p == 4) { float s = fract(q.y * 2.2); return vec3(0, limb ? 0. : step(.62, along), s < .13 ? .55 : .9 + .2 * s); }  // plates
+  if (p == 5) { float s = fract(q.y * 1.3 - x * .9); return vec3(step(s, .45), 0, 1); }   // chevrons
+  if (p == 6) return vec3(step(.68, along - x * .22 + .1), 0, 1);                         // yoke
+  if (p == 7) { float d = abs(x - abs(along - .62) * 2.1); return vec3(0, step(d, .085), d < .12 && d > .085 ? .7 : 1.); }  // harness
+  if (p == 8) {                                                                           // circuit
+    vec2 g = q * 3.2, c = floor(g), f = fract(g) - .5;
+    float h = hash(c + 17.), r = hash(c + 5.);
+    float line = r < .5 ? min(abs(f.x), h < .5 ? abs(f.y) + step(0., f.x) : 9.) : abs(f.y);
+    return vec3(0, max(step(line, .11), h > .8 ? step(length(f), .28) : 0.), 1);
+  }
+  if (p == 9) { vec2 g = q * vec2(4.2, 5.); g.x += mod(floor(g.y), 2.) * .5; vec2 f = fract(g) - vec2(.5, 1.); float d = length(f); return vec3(step(.75, d), 0, d > .62 && d < .76 ? .62 : 1.1 - .25 * d); }  // scales
+  if (p == 10) { float s = sin(q.y * 11. + noise(q * 3.) * 5. + x * 3.); return vec3(step(.35, s), 0, 1); }  // tiger
+  if (p == 11) { float n = noise(q * 3.1 + 7.), m = noise(q * 2.7 + 31.); return vec3(step(.55, n), step(.66, m), n < .3 ? .75 : 1.); }  // camouflage
+  if (p == 12) return vec3(step(bayer(gl_FragCoord.xy), clamp(limb ? along * 1.3 : 1. - along, 0., 1.)), 0, 1);  // fade
+  if (p == 13) { vec2 g = q * 3.4, s = vec2(1, 1.732), a = mod(g, s) - s * .5, b = mod(g - s * .5, s) - s * .5, h = dot(a, a) < dot(b, b) ? a : b; h = abs(h); float d = max(dot(h, normalize(s)), h.x); return vec3(0, 0, d > .42 ? .55 : 1.08); }  // hex weave
+  if (p == 14) { float f = (limb ? 1. - along : along) - .18 - noise(vec2(q.x * 4.5, 3.)) * .42 - .05 * noise(q * 9.); return vec3(step(f, 0.), step(abs(f - .03), .03), 1); }  // flames
+  if (p == 15) { float s = min(abs(fract(q.y * 1.6) - .5), x * 1.1); return vec3(0, 0, limb ? .92 + .12 * sin(q.y * 7.) : s < .07 && along < .66 ? .7 : 1.05); }  // sculpted
+  if (p == 16) return vec3(step(fract(q.x * 3.6 + .5), .28), 0, 1);                       // pinstripe
+  if (p == 17) return vec3(step(fract(q.y * 1.5), .5), 0, 1);                             // hoops
+  if (p == 18) { vec2 c = floor(q * 1.8 + .5 * vec2(limb ? 0. : 1., 0)); return vec3(mod(c.x + c.y, 2.), 0, 1); }  // chequers
+  if (p == 19) { vec2 g = q * 2.6; g.x += mod(floor(g.y), 2.) * .5; return vec3(step(length(fract(g) - .5), .24), 0, 1); }  // spots
+  if (p == 20) { vec2 g = q * 2.; vec2 c = floor(g); float h = hash(c); return vec3(0, step(length(fract(g) - .2 - .6 * vec2(h, fract(h * 7.))), .05 + .09 * fract(h * 13.)), .8 + .3 * noise(q * 1.3)); }  // starfield
+  if (p == 21) { float d = abs(noise(q * 2.2 + 3.) - .5); return vec3(0, step(d, .035), d < .08 ? .75 : 1.); }  // cracks
+  return vec3(0, 0, 1);
+}
+
 void main() {
-  vec4 style = texelFetch(uUnits, vUnit + 8);   // mask, emblem, pattern, trunks
+  vec4 style = texelFetch(uUnits, vUnit + 8);   // mask, -, pattern, trunks
   vec4 cut = texelFetch(uUnits, vUnit + 9);     // sleeves, glove start, boot start, flash
   vec4 glow = texelFetch(uUnits, vUnit + 10);
   vec4 sil = texelFetch(uUnits, vUnit + 11);
@@ -277,56 +318,171 @@ void main() {
     oCol = vec4(sil.rgb, 0.); return;
   }
   if (fade > bayer(gl_FragCoord.xy)) discard;
-  vec3 skin = col(0), hair = col(1), torso = col(2), legs = col(3), gloves = col(4), boots = col(5), accent = col(6), mask = col(7);
-  vec3 c; float shine = 0.;
-  float x = abs(vRest.x);
-  bool front = vRest.z > .0;
-  if (vPart == 1) {                         // head: along runs chin to crown
-    c = skin;
-    bool hairline = vAlong > (front ? .80 : .30);
-    if (hairline) c = hair;
-    if (front && abs(vAlong - .52) < .07 && x > .006 && x < .026) c = vec3(.08);
-    int m = int(style.x);
-    if (m == 1 && abs(vAlong - .53) < .13) c = (front && x > .006 && x < .026 && abs(vAlong - .52) < .055) ? vec3(.95) : mask;
-    if (m == 2 && !(front && vAlong < .42)) c = (front && x > .006 && x < .028 && abs(vAlong - .52) < .06) ? vec3(.95) : mask;
-    if (m == 3) { c = mask; shine = .25; if (front && abs(vAlong - .54) < .10) c = accent; }
-  } else if (vPart == 2) {                  // arm: shoulder to fingertip
-    c = vAlong < cut.x ? torso : skin;
-    if (int(style.z) == 1) c = mix(c, legs, step(.0, vAlong) * step(vAlong, cut.x) * .999);
-    if (vAlong > cut.y) c = gloves;
-    if (vAlong > cut.y && vAlong < cut.y + .05) c = accent;
-  } else if (vPart == 3) {                  // leg: hip to toe
-    c = legs;
-    if (style.w > .5 && vAlong < .16) c = accent;
-    if (vAlong > cut.z) c = boots;
-    if (vAlong > cut.z && vAlong < cut.z + .035) c = accent;
-  } else {                                  // torso: along runs hips to neck
-    c = torso;
-    int p = int(style.z);
-    if (p == 1 && x > .058) c = legs;
-    if (p == 2 && x < .022) c = accent;
-    if (p == 3 && vRest.x + (vAlong - .5) * .25 > 0.) c = legs;
-    if (p == 4) { if (vAlong > .55) c = accent; shine = .2; if (abs(fract(vAlong * 5.) - .5) < .07) c *= .6; }
-    if (style.w > .5 && vAlong < .16) c = accent;
-    if (vAlong < .16) { if (style.w < .5) c = legs; }
-    if (abs(vAlong - .19) < .035) c = accent * .9;  // belt
-    int e = int(style.y);
-    vec2 q = vec2(vRest.x, (vAlong - .70) * .30) / .042;
-    if (front && e > 0) {
-      bool on = e == 1 ? length(q) < 1. : e == 2 ? abs(q.y + .7 - abs(q.x) * 1.2) < .42 && abs(q.x) < 1.3 :
-                e == 3 ? abs(q.x + (q.y > 0. ? -.35 : .35) + q.y * .55) < .38 && abs(q.y) < 1.2 :
-                         length(q) < .55 + .5 * abs(cos(atan(q.y, q.x) * 2.5 + .785));
-      if (on) c = accent;
+  vec4 e0 = texelFetch(uUnits, vUnit + 12), e1 = texelFetch(uUnits, vUnit + 13), e2 = texelFetch(uUnits, vUnit + 14), e3 = texelFetch(uUnits, vUnit + 15), e4 = texelFetch(uUnits, vUnit + 16);
+  vec3 skin = col(0), hair = col(1), torso = col(2), legs = col(3), gloves = col(4), boots = col(5), accent = col(6), mask = col(7), second = e0.rgb;
+  // Arms and legs start at 0 where they meet the torso, and the torso at 0 where it meets the legs.
+  float share = vPart == 0 ? vOwn.x + vOwn.w : vPart == 1 ? vOwn.y : vPart == 2 ? vOwn.z + vOwn.x : vOwn.w + vOwn.x;
+  float vAlong = vPart < 4 ? vOwnAlong[vPart] / max(share, .001) : vAny;
+  int m = int(style.x), marks = bits(e0.w, 20, 4);
+  vec3 c; float light = 1., lamp = 0.;
+  int finish = 0;                            // 0 cloth, 1 satin, 2 gloss, 3 metal, 4 glowing
+  float x = abs(vPaint.x);
+  bool bare = false, front = vPaint.y > .0;
+  if (vPart == 1) {                          // head: along runs chin to crown
+    front = vPaint.y > .046;
+    c = skin; bare = true;
+    vec2 f = vec2(x, vAlong);
+    float eye = length((f - vec2(.0174, .51)) * vec2(1., .13));       // head units to body units
+    if (bits(e2.w, 21, 1) == 0 && vAlong > (front ? .86 : .62 - x * 3.)) c = mix(skin, hair, .85);
+    // Features. Drawn slightly larger than life so that they read at this resolution.
+    if (front) {
+      float lip = (vAlong - .195) * .13;
+      c = mix(c, skin * vec3(.80, .60, .58), smoothstep(.0035, .002, abs(lip)) * step(x, .0145));
+      if (bits(e1.w, 23, 1) == 1 && abs(lip) < .0046 && x < .0135) c = e3.rgb;
+      if (abs(lip) < .0009 && x < .0135) c *= .45;
+      if (eye < .0115) c *= .78;
+      int brow = bits(e0.w, 12, 3);
+      float by = vAlong - (brow == 2 ? .60 + x * .9 : brow == 3 ? .655 - x * 1.6 : .625 - abs(x - .018) * 1.5);
+      if (brow > 0 && abs(by) < (brow == 4 ? .034 : .02) && x > .006 && x < .030) c = mix(hair, vec3(.05), .25);
+    }
+    int beard = bits(e0.w, 15, 3);
+    if (beard > 0 && vPaint.y > .03) {
+      float chinward = .26 + x * 2.6, lipGap = step(abs(vAlong - .195), .032) * step(x, .0125);
+      bool on = beard == 1 ? vAlong < chinward + .05 : beard == 2 ? abs(vAlong - .245 + x * 1.4) < .028 && x < .017 : beard == 3 ? vAlong < .30 - x * .5 && x < .0155 && lipGap < .5 : beard == 4 ? vAlong < chinward && lipGap < .5 : vAlong < .55 && vAlong > .2 && x > .036;
+      if (on) c = mix(c, hair, beard == 1 ? .38 : .95);
+    }
+    if (marks > 0) {                         // face paint and markings
+      bool on = marks == 1 ? abs(vAlong - .40) < .035 && x > .012 : marks == 2 ? vPaint.x > 0. : marks == 3 ? x > .009 && x < .028 && vAlong < .78 && fract(vAlong * 7.) < .6 :
+                marks == 4 ? x < .006 && vAlong > .55 : marks == 5 ? eye < .0125 || (abs(x - .0174) < .004 && vAlong > .25 && vAlong < .5) : marks == 6 ? abs(vPaint.x - .016 - (vAlong - .5) * .06) < .0022 && vAlong > .25 && vAlong < .78 :
+                marks == 7 ? fract(vAlong * 5.5 - x * 9.) < .35 && x > .02 : noise(vec2(vPaint.x * 120., vAlong * 15.)) > .62;
+      if (on && front) c = marks == 6 ? mix(c, vec3(.75, .38, .34), .7) : e3.rgb;
+    }
+    // Masks. The eyes of the lower-detail body are painted here; close up they are real geometry.
+    bool on = false, closed = false;
+    if (m == 1) on = front ? eye < .0155 || (abs(vAlong - .53) < .09 && x < .038) : abs(vAlong - .53) < .05;      // domino
+    if (m == 2) on = !(front && vAlong < .36 + x * 1.5 && x < .034);                 // cowl
+    if (m == 3) { on = true; closed = true; finish = bits(e2.w, 12, 3); if (front && abs(vAlong - .52 - x * .8) < .085) { c = accent; on = false; lamp = .35; finish = 2; } else if (front && vAlong < .32 && x < .012 && fract(vAlong * 16.) < .4) light = .5; }  // helmet
+    if (m == 4) { closed = front && abs(vAlong - .52) < .10; on = closed || (!front && abs(vAlong - .52) < .045); if (closed) { finish = 2; lamp = .25; } }      // visor
+    if (m == 5) on = vAlong < .40 + (front ? -x * 1.2 + .03 : .0);                    // bandana
+    if (m == 6) { on = true; closed = true; if (front) light = .88 + .25 * vAlong; }  // featureless
+    if (m == 7) { on = true; if (front && (eye < .0125 || (abs(vPaint.x) < .004 && abs(vAlong - .36) < .04) || (abs(vAlong - .19) < .05 && x < .020))) { c = abs(vAlong - .19) < .05 && fract(vPaint.x * 150.) < .6 ? mask : vec3(.05); on = false; } }  // skull
+    if (m == 8) { on = vPaint.x > -.003 && vAlong > .33; }                            // half mask
+    if (m == 9) { on = front && abs(eye - .0125) < .0030; if (front && eye < .011) { c = accent; closed = true; finish = 2; } if (!front && abs(vAlong - .54) < .035) on = true; }  // goggles
+    if (m == 10) on = !(front && vAlong < .74 - x * 4.5 && x < .037);                 // open hood
+    if (m == 11) on = !(front && eye < .0135);                                       // full mask, eyes showing
+    if (on) { c = mask; bare = false; if (finish == 0) finish = bits(e2.w, 12, 3); }
+    bool lens = m == 1 || m == 2 || m == 7 || m == 8 || m == 11;
+    if (front && !closed && bits(e2.w, 23, 1) == 0) {                                 // painted eyes, for the distance
+      if (eye < .0100 && abs((vAlong - .51) * .13) < .0060) c = lens ? vec3(.95) : x > .012 && x < .0225 ? vec3(.07) : vec3(.85);
+      if (eye < .0100 && bits(e2.w, 18, 1) == 1) { c = e1.rgb; lamp = 1.; }
+    }
+    if (closed && bits(e2.w, 18, 1) == 1 && front && abs(vAlong - .52) < .10) lamp = 1.;
+  } else if (vPart == 4) {                   // eyes, only on the close-up body
+    vec2 d = vec2(x - .0174, (vAlong - .51) * .13);
+    float r = length(d);
+    c = vec3(.90, .89, .87);
+    if (r < .0046) c = e1.rgb * (r > .0038 ? .45 : 1.1);
+    if (r < .0020) c = vec3(.03);
+    if (length(d - vec2(-.0016, .0018)) < .0011) c = vec3(1);
+    finish = 1;
+    bool lens = m == 1 || m == 2 || m == 7 || m == 8;
+    if (lens && !(m == 8 && vPaint.x < -.003)) { c = vec3(.96); }
+    if (bits(e2.w, 18, 1) == 1) { c = mix(e1.rgb, vec3(1), .25); lamp = 1.; }
+    if (m == 3 || m == 4 || m == 9) { c = accent; lamp = m == 9 ? 0. : .35; if (m == 4) c = mask; }
+    if (m == 6) { c = mask; finish = bits(e2.w, 12, 3); }
+  } else if (vPart == 6) {                   // neck
+    bool covered = m == 2 || m == 3 || m == 10 || m == 6 || m == 11 || bits(e0.w, 0, 4) == 6;
+    bare = !covered;
+    c = !covered ? skin : bits(e0.w, 0, 4) == 6 ? torso : mask;
+    if (covered) finish = bits(e2.w, bits(e0.w, 0, 4) == 6 ? 0 : 12, 3);
+  } else if (vPart == 2) {                   // arm: shoulder to fingertip
+    int p = bits(e1.w, 5, 5), g = bits(e1.w, 10, 4);
+    vec2 q = vec2((vPaint.y - .012) * 7.7, vAlong * 3.3);
+    c = skin; bare = true;
+    if (vAlong < cut.x) { vec3 k = pattern(p, q, vAlong, true); c = mix(mix(torso, second, k.x), accent, k.y); light = k.z; lamp = k.y * float(bits(e2.w, 20, 1)); bare = false; finish = bits(e2.w, 0, 3); }
+    float start = cut.y - (g == 3 ? abs(q.x) * .10 : g == 6 ? .05 * abs(fract(q.x * 2.) - .5) : 0.);
+    if (g == 4 && vAlong > start && fract(vAlong * 17. + q.x * .3) < .22) { light = .72; }
+    if (vAlong > start && !(g == 2 && vAlong > .90)) { c = gloves; bare = false; finish = bits(e2.w, 6, 3); }
+    if (g != 1 && g != 4 && vAlong > start && vAlong < start + .045) { c = accent; lamp = float(bits(e2.w, 20, 1)); }
+    if (g == 5 && vAlong > start + .045 && vAlong < .78) { c = fract(vAlong * 12.) < .2 ? gloves * .5 : mix(gloves, accent, step(abs(q.x), .12)); }
+  } else if (vPart == 3) {                   // leg: hip to toe
+    int p = bits(e1.w, 0, 5), b = bits(e1.w, 14, 4);
+    vec2 q = vec2((x - .055) * 7.7, -vAlong * 3.7);
+    vec3 k = pattern(p, p == 1 ? vec2(0) : q, vAlong, true);
+    if (p == 1) k.x = step(.066, x);
+    c = mix(mix(legs, second, k.x), accent, k.y); light = k.z; finish = bits(e2.w, 3, 3); lamp = k.y * float(bits(e2.w, 20, 1));
+    if (e3.w < 1. && vAlong > e3.w) { c = skin; bare = true; finish = 0; light = 1.; lamp = 0.; }
+    if (style.w > .5 && vAlong < .13) { c = accent; light = 1.; }
+    float start = cut.z - (b == 3 ? (front ? .05 - abs(q.x) * .12 : -.02) : 0.);
+    if (b == 2 && vAlong > start && fract(vAlong * 19. + q.x * .3) < .22) light = .72;
+    if (vAlong > start) { c = boots; bare = false; lamp = 0.; finish = bits(e2.w, 9, 3); if (b != 2) light = 1.; }
+    if (b != 1 && b != 2 && vAlong > start && vAlong < start + .032) { c = accent; lamp = float(bits(e2.w, 20, 1)); }
+    if (b == 4 && vAlong > start + .03 && vAlong < .86) c = fract(vAlong * 11.) < .15 ? boots * .5 : mix(boots, accent, step(abs(q.x), .10));
+    if (b == 5 && front && abs(vAlong - .47) < .05) { c = accent; light = 1.1; finish = 3; }   // knee guards
+    if (vAlong > .965 && vAlong > start) c *= .55;                                             // soles
+  } else if (vPart == 5) {                   // skirt, kilt or coat tails
+    int s = bits(e1.w, 18, 4);
+    float hem = e4.w - (s == 3 ? .10 * noise(vec2(atan(vPaint.x, vPaint.y) * 5., 2.)) + .05 * hash(vec2(floor(vPaint.x * 130.), 1.)) : 0.);
+    if (vAlong > hem) discard;
+    if (s == 2 && front && x < .012 + vAlong * .05) discard;                                   // open coat
+    if (s == 4 && !(x < .036)) discard;                                                       // tabard
+    c = e4.rgb; finish = bits(e2.w, 15, 3);
+    if (s == 1 && fract(atan(vPaint.x, vPaint.y) * 4.) < .3) light = .8;                       // pleats
+    if (s == 5) { vec2 g = fract(vec2(atan(vPaint.x, vPaint.y) * 3., vAlong * 5.)); if (g.x < .25) c = mix(c, second, .6); if (g.y < .25) c = mix(c, accent, .5); }  // tartan
+    if (vAlong > hem - .05) { c = accent; lamp = float(bits(e2.w, 20, 1)); }
+  } else {                                   // torso: along runs hips to neck
+    vec2 q = vec2(vPaint.x * 7.7, (vAlong - .5) * 2.75);
+    int p = int(style.z), k = bits(e0.w, 0, 4), belt = bits(e0.w, 4, 4);
+    vec3 t = pattern(p, q, vAlong, false);
+    c = mix(mix(torso, second, t.x), accent, t.y); light = t.z; finish = bits(e2.w, 0, 3); lamp = t.y * float(bits(e2.w, 20, 1));
+    // Cuts that show skin.
+    bool open = k == 1 ? front && x < (vAlong - .52) * .16 : k == 2 ? vAlong > .20 && vAlong < .50 : k == 3 ? vAlong > .84 : k == 4 ? vPaint.x < (vAlong - .62) * .5 - .02 && vAlong > .6 :
+                k == 5 ? vAlong > .20 : k == 7 ? front && abs(vAlong - .74) * .36 + x * .9 < .026 : k == 8 ? !front && vAlong > .35 && x < .055 : k == 9 ? vAlong > .20 && !(abs(x - .052) < .010) : false;
+    if (k == 0) open = front && vAlong > .97 - (.04 - x) * .6 && x < .04;
+    if (open) { c = skin; bare = true; finish = 0; lamp = 0.; light = 1.; }
+    if (vAlong < .16) { c = style.w > .5 ? accent : legs; bare = false; light = 1.; finish = bits(e2.w, 3, 3); lamp = 0.; if (e3.w <= .0) c = torso; }
+    if (belt > 0) {
+      float mid = belt == 4 ? .17 - max(0., .05 - x) * (front ? 1.6 : 0.) : .175, wide = belt == 5 ? .055 : .034;
+      if (abs(vAlong - mid) < wide) {
+        c = accent * .92; bare = false; light = 1.; finish = 1; lamp = 0.;
+        if (belt == 2 && front && x < .014) { c = e2.rgb; finish = 3; }
+        if (belt == 3 && fract(vPaint.x * 26. + .5) < .68) { c = accent * .7; light = abs(vAlong - mid) < .006 ? .6 : 1.05; }
+        if (belt == 5) { c = second; light = .85 + .3 * fract(vAlong * 22.); }
+      }
+      if (belt == 5 && front && vAlong < .175 && abs(vPaint.x - .035) < .010) { c = second; light = .9; bare = false; }
+    }
+    // The emblem: a 16 by 16 picture, with an optional backing shape.
+    vec2 d = vec2(vPaint.x, (vAlong - .74) * .356) / max(texelFetch(uUnits, vUnit + 19).w, .001);
+    if (front && abs(d.x) < 1.3 && abs(d.y) < 1.3) {
+      int back = bits(e0.w, 8, 4);
+      float r = length(d), h = max(abs(d.x), abs(d.y));
+      bool on = back == 1 ? r < 1.22 : back == 2 ? abs(d.x) + abs(d.y) < 1.3 : back == 3 ? h < 1.02 : back == 4 ? abs(d.x) < (d.y > -.1 ? 1.08 : 1.08 - (-.1 - d.y) * .95) && d.y < 1.05 : back == 5 ? d.y > -1.05 && abs(d.x) * 1.15 < 1.2 - (d.y + 1.05) * .58 : back == 6 ? r < 1.25 && r > 1.02 : false;
+      if (on) { c = second; bare = false; light = 1.; if (back == 1 && r > 1.06) c = accent; }
+      if (h < 1.) {
+        ivec2 g = ivec2(clamp((vec2(d.x, -d.y) * .5 + .5) * 16., 0., 15.));
+        int i = g.y * 16 + g.x, w = i / 24;
+        float word = texelFetch(uUnits, vUnit + 17 + w / 4)[w % 4];
+        if (((int(word + .5) >> (i % 24)) & 1) == 1) { c = e2.rgb; bare = false; light = 1.; lamp = float(bits(e2.w, 19, 1)); finish = 1; }
+      }
     }
   }
+  c *= light;
   vec3 n = normalize(vN);
   vec3 r = lit(c * 1.08, n, vPos, 1.);
-  float rim = pow(1. - max(dot(n, uBack.xyz), 0.), 3.);    // lifts figures off the street
+  float facing = max(dot(n, uBack.xyz), 0.), rim = pow(1. - facing, 3.);   // the rim lifts figures off the street
   r += (c * .35 + .06) * rim;
-  r += shine * pow(max(dot(reflect(-uSun.xyz, n), uBack.xyz), 0.), 8.);
+  if (bare) r += skin * vec3(.10, .03, .02) * (1. - facing);
+  if (finish > 0) {
+    float s = max(dot(reflect(-uSun.xyz, n), uBack.xyz), 0.);
+    if (finish == 1) r += .12 * pow(s, 6.);
+    if (finish == 2) r += .40 * pow(s, 22.) + .07 * smoothstep(.45, .5, n.y);
+    if (finish == 3) { vec3 f = reflect(-uBack.xyz, n); r = r * .62 + c * (smoothstep(-.15, .7, f.y) * .55 + .25 * smoothstep(.25, .3, f.y) - .1) + .5 * pow(s, 14.); }
+    if (finish == 4) lamp = max(lamp, .8);
+  }
+  r = mix(r, c * 1.25, lamp);
   r = mix(r, glow.rgb * 1.3, glow.a * (.25 + .75 * rim));
   r = mix(r, vec3(1), cut.w);
-  oCol = vec4(r, glow.a * .8);
+  oCol = vec4(r, max(glow.a * .8, lamp * .7));
 }
 )";
 

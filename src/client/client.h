@@ -7,6 +7,7 @@
 #include <set>
 #include "combat/data.h"
 #include "client/effects.h"
+#include "client/figure.h"
 #include "client/looks.h"
 #include "game/game.h"
 #include "gfx/renderer.h"
@@ -19,7 +20,7 @@ struct UnitView { Pose pose; bool fresh = true; Vec3 cape[6]; float alertAge = 9
   std::vector<Crumb> wakeline; std::string wakeFx; Color wakeColor;   // travel_look.cpp: where it has just been
 };
 
-// One hero for each way of crossing the city. F4 swaps them in.
+// One hero for each way of crossing the city. The menu can send them in as a team.
 inline const std::vector<std::string>& movers() { static const std::vector<std::string> v{"guywire", "eight_rail", "slipface", "second_stage", "overpass", "return_post"}; return v; }
 
 class Client {
@@ -31,6 +32,7 @@ class Client {
   // Loaded by init(). The hero creator adds finished heroes to both before a battle starts.
   nh::combat::Database& combatData() { return combatData_; }
   Defs& unitDefs() { return defs_; }
+  Looks& looks() { return looks_; }
 
   void input(const InputState& in, float dt, int fbW, int fbH, float uiScale);   // controls.cpp
   void frame(float dt, int fbW, int fbH);                         // steps the game and draws it
@@ -39,9 +41,10 @@ class Client {
   void tour(uint32_t seed, const std::vector<std::string>& heroes, int follow);
 
   Game& game() { return *game_; }
+  bool hasBattle() const { return game_ != nullptr; }
   Camera& camera() { return cam_; }
   bool showPerf = false, showHelp = true, showHud = true, paused = false;
-  bool wantFullscreen = false;
+  bool wantFullscreen = false, wantHeroes = false;   // for main.cpp to act on
   bool harbour = false;      // which battle newBattle() sets up: the bank job, or the one in the bay
   MapSpec map;               // where newBattle() fights if it is not in the bay
   float tickMs = 0, drawMs = 0, frameMs = 0;
@@ -64,7 +67,6 @@ class Client {
   void takeFx();
   void drawWorld(float alpha, float dt);
   void drawUnit(const Unit& u, UnitView& v, float alpha, float dt);
-  void drawCape(const Unit& u, UnitView& v, const Look& l, const Mat4* bones, float dt);
   void drawTravel(const Unit& u, UnitView& v, const Look& l, const Mat4* bones, float alpha, float dt);   // travel_look.cpp
   void drawGroundMarks(float alpha);
   void groundRing(Vec3 c, float radius, float width, Color col);
