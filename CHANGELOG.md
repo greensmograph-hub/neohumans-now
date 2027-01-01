@@ -14,4 +14,12 @@ The first numbered version, and the first that combines the work of all three ag
 - Wilderness maps: forest, desert, mountains and coast
 - Visual effects for every power
 - A hero creator, and a creature creator with 31 animals and monsters
-- Builds on older versions of Visual Studio (from Codex)
+- Nine new monsters, such as a three-headed Night Choir and a six-armed Void Walker, from the ideas in Codex's Creature
+  Lab
+- A Quick page in the creature creator: step through choices, or roll new dice for one page and keep the rest
+- Sound: explosions, guns, powers, footsteps, roars and a city background that changes as you zoom (from Antigravity).
+  Press U to mute, and [ or ] for volume
+- 16 new things in the streets to break or throw, such as forklifts, fountains, lunch carts, and generators and gas racks
+  that explode (from Codex)
+- 24 new hero costumes, with capes you can shape, fabrics and badges (from Codex)
+- Swinging heroes keep their speed when they touch the ground (from Codex)

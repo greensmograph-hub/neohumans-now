@@ -34,7 +34,7 @@ inline float svfBand(float in, float fc, float res, int sr, float& low, float& b
 }  // namespace
 
 void AmbientBed::reset() {
-  std::memset(ch_, 0, sizeof(ch_));
+  for (auto& c : ch_) c = {};
   ch_[0].rng = 0x12345678u;
   ch_[1].rng = 0x87654321u;
   cur_ = {};
