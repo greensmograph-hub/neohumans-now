@@ -1,0 +1,99 @@
+# zone = name low high weight [kind]    low/high are shares of body height.
+# Ground fighters only reach zones at their own height, so scale matters:
+# a street crew can only hurt a giant's legs; flyers go for the head.
+# slots = hand head body back trinket
+[body humanoid]
+zone = head  0.86 1.00 10
+zone = torso 0.48 0.86 50
+zone = arms  0.42 0.82 22
+zone = legs  0.00 0.48 18
+slots = 2 1 1 1 2
+[body winged]
+zone = head  0.86 1.00 9
+zone = torso 0.48 0.86 42
+zone = arms  0.42 0.82 16
+zone = wings 0.50 1.00 18
+zone = legs  0.00 0.48 15
+slots = 2 1 1 0 2
+[body four_armed]
+zone = head  0.86 1.00 8
+zone = torso 0.48 0.86 42
+zone = arms  0.35 0.85 34
+zone = legs  0.00 0.48 16
+slots = 4 1 1 1 2
+[body beast]
+zone = head  0.55 1.00 18
+zone = torso 0.35 0.90 50
+zone = legs  0.00 0.45 24
+zone = tail  0.30 0.70 8
+slots = 0 1 1 0 1
+[body serpent]
+zone = head  0.60 1.00 16
+zone = torso 0.00 0.80 64
+zone = tail  0.00 0.30 20
+slots = 0 1 1 0 2
+[body aquatic]
+zone = head  0.40 1.00 18
+zone = torso 0.10 0.90 60
+zone = tail  0.10 0.80 22
+slots = 0 1 1 0 1
+[body kaiju]
+zone = head  0.82 1.00 12
+zone = torso 0.42 0.84 40
+zone = arms  0.45 0.75 14
+zone = legs  0.00 0.45 24
+zone = tail  0.00 0.30 10
+slots = 0 0 0 0 0
+[body winged_kaiju]
+zone = head  0.75 1.00 12
+zone = torso 0.35 0.80 38
+zone = wings 0.40 1.00 30
+zone = legs  0.00 0.38 20
+slots = 0 0 0 0 0
+[body blob]
+zone = mass 0 1 100 torso
+slots = 0 0 0 0 2
+[body drone]
+zone = frame   0 1 70 hull
+zone = eye     0 1 15 sensors
+zone = rotors  0 1 15 drive
+slots = 0 0 0 0 1
+[body car]
+zone = body    0.25 1.0 70 hull
+zone = wheels  0.00 0.35 30 drive
+armour_front = 1.2
+armour_rear = 0.8
+rigid = yes
+slots = 0 0 0 0 2
+[body tank]
+zone = turret  0.60 1.0 30 turret
+zone = hull    0.20 0.7 45 hull
+zone = tracks  0.00 0.3 18 drive
+zone = optics  0.70 1.0 7 sensors
+armour_front = 1.5
+armour_side = 0.9
+armour_rear = 0.45
+rigid = yes
+slots = 0 0 0 0 2
+[body aircraft]
+zone = fuselage 0 1 50 hull
+zone = wings    0 1 30 wings
+zone = engine   0 1 15 drive
+zone = cockpit  0 1 5 sensors
+rigid = yes
+slots = 0 0 0 0 2
+[body ship]
+zone = hull    0.0 0.6 60 hull
+zone = deck    0.5 1.0 20 turret
+zone = bridge  0.7 1.0 8 sensors
+zone = screws  0.0 0.2 12 drive
+rigid = yes
+slots = 0 0 0 0 2
+[body mecha]
+zone = sensors 0.88 1.00 8 sensors
+zone = cockpit 0.60 0.88 36 hull
+zone = arms    0.45 0.85 24 turret
+zone = legs    0.00 0.55 32 drive
+armour_front = 1.15
+armour_rear = 0.7
+slots = 2 0 1 1 2

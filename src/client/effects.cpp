@@ -182,10 +182,18 @@ void Effects::clear() {
 std::vector<std::string> Effects::effectNames() const { std::vector<std::string> n; for (auto& e : effects_) n.push_back(e.first); return n; }
 std::vector<std::string> Effects::lookNames() const { std::vector<std::string> n; for (auto& e : looks_) n.push_back(e.first); return n; }
 static const std::string kNone, kPlainBeam = "laser", kPlainBolt = "energy";
-const std::string& Effects::moment(const std::string& look, Moment m) const { auto i = looks_.find(look); return i == looks_.end() ? kNone : i->second.moments[size_t(m)]; }
-const std::string& Effects::beamOf(const std::string& look) const { auto i = looks_.find(look); return i == looks_.end() ? kNone : i->second.beam; }
-const std::string& Effects::boltOf(const std::string& look) const { auto i = looks_.find(look); return i == looks_.end() ? kNone : i->second.bolt; }
+const std::string& Effects::moment(const std::string& look, Moment m) const { const auto i = lookFor(look); return i == looks_.end() ? kNone : i->second.moments[size_t(m)]; }
+const std::string& Effects::beamOf(const std::string& look) const { const auto i = lookFor(look); return i == looks_.end() ? kNone : i->second.beam; }
+const std::string& Effects::boltOf(const std::string& look) const { const auto i = lookFor(look); return i == looks_.end() ? kNone : i->second.bolt; }
 bool Effects::finite() const { return std::all_of(live_.begin(), live_.end(), [](const Live& p) { return std::isfinite(p.pos.x + p.pos.y + p.pos.z + p.vel.x + p.vel.y + p.vel.z + p.size); }); }
+
+// "a, b" is b when there is no a.
+std::map<std::string, Effects::Look>::const_iterator Effects::lookFor(const std::string& names) const {
+  const size_t comma = names.find(", ");
+  if (comma == std::string::npos) return looks_.find(names);
+  const auto first = looks_.find(names.substr(0, comma));
+  return first != looks_.end() ? first : lookFor(names.substr(comma + 2));
+}
 
 // ---- starting things ----
 
@@ -324,7 +332,7 @@ void Effects::play(const std::string& name, Vec3 pos, float size, Vec3 dir, Colo
 }
 
 void Effects::power(const std::string& look, Moment m, Vec3 pos, float size, Vec3 dir, Color tint, bool recolor) {
-  auto l = looks_.find(look);
+  auto l = lookFor(look);
   if (l == looks_.end()) l = looks_.find("energy");
   if (l == looks_.end()) return;
   auto e = effects_.find(l->second.moments[size_t(m)]);
@@ -347,7 +355,7 @@ void Effects::beam(const std::string& style, Vec3 a, Vec3 b, float width, Color 
 }
 
 void Effects::powerBeam(const std::string& look, Vec3 a, Vec3 b, float width, Color tint, float life, bool recolor) {
-  auto l = looks_.find(look);
+  const auto l = lookFor(look);
   const bool found = l != looks_.end();
   // A look with a palette of its own overrides the beam's.
   if (found && !recolor && !l->second.palette.empty()) if (auto p = palettes_.find(l->second.palette); p != palettes_.end()) { tint = p->second.main; recolor = true; }
@@ -356,7 +364,7 @@ void Effects::powerBeam(const std::string& look, Vec3 a, Vec3 b, float width, Co
 }
 
 void Effects::powerBolt(const std::string& look, Vec3 pos, Vec3 vel, float radius, Color tint, float dt, bool recolor) {
-  auto l = looks_.find(look);
+  const auto l = lookFor(look);
   auto s = boltStyles_.find(l == looks_.end() || l->second.bolt.empty() ? kPlainBolt : l->second.bolt);
   if (s == boltStyles_.end()) return;
   const BoltStyle& q = s->second;
@@ -590,7 +598,11 @@ void Effects::draw(Renderer& r, const Camera& cam, const World& world) {
     if (big) { covered += 4 * s * s; if (p.seed > keep_) continue; }
     float spin = p.spin;
     Vec3 at = p.pos;
-    if (l.family > 0 && (l.family == 2 ? l.style == 1 : l.style == 5)) spin = std::atan2(dot(p.vel, cam.up), dot(p.vel, cam.right));
+    if (l.family > 0 && (l.family == 2 ? l.style == 1 : l.style == 5)) {
+      // Streaks and flames point the way they travel, which for swirling ones is mostly round and round.
+      const Vec3 v = p.vel + Vec3{p.home.z - p.pos.z, 0, p.pos.x - p.home.x} * l.swirl;
+      spin = std::atan2(dot(v, cam.up), dot(v, cam.right));
+    }
     if (l.ground && l.family > 0) at += cam.back * p.home.y;
     out_[l.ground ? 0 : l.family == 1 && (l.style == 0 || l.style == 6) ? 1 : 2].push_back({at, s, c, spin, l.kind});
   }

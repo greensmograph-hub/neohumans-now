@@ -59,7 +59,7 @@ bool Game::steerTo(Unit& u, Vec3 goal, float closeEnough) {
     }
   }
   Vec3 dir = normalize(Vec3{next.x - u.pos.x, 0, next.z - u.pos.z});
-  float speed = u.def->speed * (u.crouched ? .45f : 1) * (vitals(u).slowed ? .5f : 1);
+  float speed = u.def->speed * (u.crouched ? .45f : 1) * vitals(u).speed;
   if (next.x == goal.x && next.z == goal.z) speed = std::min(speed, std::max(1.f, (d - closeEnough * .5f) * 7));
   moveGround(u, dir * speed);
   return false;
@@ -134,7 +134,7 @@ void Game::bargeTowards(Unit& u, Vec3 dir) {
   BlastResult r = world.carve(next + dir * .35f + Vec3{0, .1f, 0}, u.radius() + .35f, u.height + .15f, 400);
   if (r.removed > 0) {
     Fx f{Fx::WallBreak, next + dir * .5f + Vec3{0, u.height * .5f, 0}, u.vel * 1.5f, 1.2f};
-    f.voxels = std::move(r.sample);
+    f.voxels = std::move(r.sample); f.count = r.removed;
     emit(std::move(f));
     noise(u.pos, 18, u.id);
   }
@@ -152,7 +152,7 @@ void Game::treadThrough(Unit& u) {
   if (r.removed > 0) {
     u.vel = u.vel * std::max(.55f, 1 - float(r.removed) / (60 * u.scale.ratio * u.scale.ratio));
     Fx f{Fx::WallBreak, ahead + Vec3{0, u.height * .4f, 0}, u.vel, u.scale.ratio};
-    f.voxels = std::move(r.sample);
+    f.voxels = std::move(r.sample); f.count = r.removed;
     emit(std::move(f));
   }
   for (size_t i = 0; i < world.props.size(); i++) {
@@ -171,7 +171,7 @@ void Game::moveAir(Unit& u, Vec3 goal, bool hover, float speedScale) {
   Vec3 flat{u.vel.x, 0, u.vel.z};
   const float speed = length(flat);
   const float brake = speed * speed / (2 * d.flyAccel * 1.3f);
-  float want = d.flySpeed * speedScale * (vitals(u).slowed ? .5f : 1);
+  float want = d.flySpeed * speedScale * vitals(u).flySpeed;
   if (hover && dist < brake + 1.5f) want = std::min(want, dist * 2.2f);
   if (!hover) want = std::max(want, d.flySpeed * .6f);
 
@@ -259,7 +259,7 @@ void Game::moveThrown(Unit& u) {
       if (breaks) {
         BlastResult r = world.carve(next + yawDir(dirYaw(u.vel)) * .2f, u.radius() + .45f, u.height + .25f, punch);
         Fx f{Fx::WallBreak, lead, u.vel, u.scale.ratio};
-        f.voxels = std::move(r.sample);
+        f.voxels = std::move(r.sample); f.count = r.removed;
         emit(std::move(f));
         u.vel = u.vel * .8f;
         next = u.pos + u.vel * h;
@@ -314,6 +314,7 @@ void Game::moveLeap(Unit& u) {
     emit({Fx::Wave, u.pos, {}, p2->radius, p2->color});
     shout(u.pos + Vec3{0, 2.5f, 0}, p2->shout, p2->color, 1.4f);
     explode(u.pos + Vec3{0, .4f, 0}, p2->radius, p2->force, {p2, u.id, u.team});
+    rules->landed(u.combat, *p2, u.pos);
   } else {
     emit({Fx::Impact, u.pos, {}, 1.6f, rgb(0xb0a890)});
     emit({Fx::Ring, u.pos, {}, 2.2f, rgb(0xd8d0c0)});
@@ -343,7 +344,7 @@ void Game::moveDash(Unit& u) {
       if (p && p->force > material(world.voxels.at(mid)).strength) {
         BlastResult r = world.carve(next + dir * .3f, u.radius() + .4f, u.height + .2f, p->force);
         Fx f{Fx::WallBreak, mid, u.vel, 1};
-        f.voxels = std::move(r.sample);
+        f.voxels = std::move(r.sample); f.count = r.removed;
         emit(std::move(f));
       } else { blocked = true; break; }
     }
@@ -353,7 +354,7 @@ void Game::moveDash(Unit& u) {
       if (!o.active || o.down || !hostile(u.team, o.team) || length(o.chest() - u.chest()) > p->radius + o.radius()) continue;
       if (std::find(u.dashHit.begin(), u.dashHit.end(), o.id) != u.dashHit.end()) continue;
       u.dashHit.push_back(o.id);
-      hitUnit(&u, o, *p, normalize(dir + Vec3{0, .45f, 0}), 1);
+      hitUnit(&u, o, *p, o.chest() - dir, 1);
       if (u.dashHit.size() == 1) shout(o.chest() + Vec3{0, 1, 0}, p->shout, p->color, 1.2f);
     }
   }
@@ -363,7 +364,7 @@ void Game::moveDash(Unit& u) {
     u.vel = dir * (blocked ? 0.f : 5.f);
     setMove(u, u.def->flies ? Move::Air : Move::Ground);
     u.pathGoal = u.pos;
-    if (p) startAct(u, Act::Strike, .25f, u.pos + dir);
+    if (p) { startAct(u, Act::Strike, .25f, u.pos + dir); rules->landed(u.combat, *p, u.pos); }
   }
 }
 

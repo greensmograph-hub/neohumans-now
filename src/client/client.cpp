@@ -9,20 +9,27 @@ bool Client::init(Renderer& r, const std::string& assets, std::string& error) {
   powerData_ = loadData(assets + "/data/powers.txt", errors);
   defs_ = loadDefs(loadData(assets + "/data/units.txt", errors), errors);
   fx_.load(Effects::read(assets + "/data", errors), errors);
+  std::string probe;
+  const std::string rules = readFile(assets + "/combat/00_rules.def", probe) ? assets + "/combat" : assets + "/../combat/data";
+  combatData_.addFolder(rules);
+  combatData_.addFile(assets + "/data/battle.def");
+  if (!combatData_.link()) errors.insert(errors.end(), combatData_.errors().begin(), combatData_.errors().end());
   if (!looks_.load(r, assets, error)) return false;
   if (!errors.empty()) { error = errors[0]; return false; }
   return true;
 }
 
-void Client::newBattle(uint32_t seed) {
+void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
+  if (!heroes.empty()) heroes_ = heroes;
   std::vector<std::string> errors;
   for (auto& p : pieceModels_) r_->removeModel(p.second);
   pieceModels_.clear();
   views_.clear();
   popups_.clear();
   fx_.clear();
-  game_ = std::make_unique<Game>(defs_, makePlaceholderRules(powerData_, seed, errors), seed);
-  game_->startMission();
+  fieldFx_.clear();
+  game_ = std::make_unique<Game>(defs_, makeRules(combatData_, powerData_, seed, errors), seed);
+  game_->startMission(heroes_);
   World& w = game_->world;
   r_->setTerrain(w.heights(), kTerrainN, kTerrainStep, w.groundTypes(), kGroundN, kWaterLevel);
   r_->syncVoxels(w.voxels, 1 << 30);
@@ -101,24 +108,48 @@ void Client::takeFx() {
       }
       case Fx::Muzzle: fx_.power(f.text, Moment::Cast, f.pos, f.size, f.to, f.color); break;
       case Fx::BeamLine: fx_.powerBeam(f.text, f.pos, f.to, f.size * .8f, f.color); shake_ = std::max(shake_, .35f * near); hitStop_ = .04f; break;
-      case Fx::Lightning: fx_.beam("lightning", f.pos, f.to, .16f, f.color); if (near > .2f) flash_ = {.8f, .88f, 1, .07f * near}; break;
+      case Fx::Lightning:
+        // One link of a chain, or one strike of a storm coming down. A storm's own look brings its own sky.
+        if (!f.text.empty() && f.pos.y - f.to.y < 15) { fx_.powerBeam(f.text, f.pos, f.to, .5f, f.color); break; }
+        if (!f.text.empty() && fx_.beamOf(f.text) != "lightning") break;
+        fx_.beam("lightning", f.pos, f.to, .16f, f.color);
+        if (near > .2f) flash_ = {.8f, .88f, 1, .07f * near};
+        break;
       case Fx::Slash: fx_.power(f.text, Moment::Slash, f.pos, f.size, f.to, f.color); break;
       case Fx::Wave:
         if (f.text.empty()) { fx_.ring(f.pos + Vec3{0, .2f, 0}, f.size, f.color, .38f, f.to); fx_.play("wind", f.pos, f.size, f.to, f.color); }
         else fx_.power(f.text, Moment::Wave, f.pos, f.size, f.to, f.color);
         shake_ = std::max(shake_, .4f * near);
         break;
-      case Fx::Ring: fx_.ring(f.pos + Vec3{0, .15f, 0}, f.size, f.color, .5f); break;
+      case Fx::Ring:
+        if (f.unit >= 0 && !f.text.empty() && f.text != "wind") fx_.power(f.text, Moment::Wave, f.pos, std::min(f.size, 30.f), {}, f.color);
+        else fx_.ring(f.pos + Vec3{0, .15f, 0}, f.size, f.color, .5f);
+        break;
       case Fx::Footfall: fx_.play("footfall", f.pos, f.size * .5f); shake_ = std::max(shake_, std::min(.04f * f.size, .55f) * near); break;
+      case Fx::Gust: fx_.play("gust", f.pos, std::min(f.size * .4f, 5.f), f.to); break;
       case Fx::Splash: fx_.play(f.size > 4 ? "splash_big" : "splash", f.pos, f.size); break;
       case Fx::Shout: if (popups_.size() < 24) { Popup p{f.pos, f.text, f.color, f.size}; p.comic = true; p.life = .85f; p.tilt = (hash2f(int(f.pos.x * 9), int(time_ * 60)) - .3f) * .9f; popups_.push_back(p); } break;
       case Fx::Damage: if (f.size >= 3 && popups_.size() < 40) { Popup p{f.pos, std::to_string(int(f.size + .5f)), f.color, f.size > 30 ? 1.5f : 1.f}; p.life = .6f; p.drift = {(hash2f(int(f.size * 17), int(time_ * 90)) - .5f) * 40, -46}; popups_.push_back(p); } break;
+      case Fx::Miss: case Fx::Status: case Fx::Note: {
+        // Small words over heads: always for the team and bosses, otherwise only the important ones.
+        const Unit* who = game_->unit(f.unit);
+        if (popups_.size() >= 30 || !who || (f.type != Fx::Note && who->team != Team::Heroes && !who->def->boss)) break;
+        if (f.type == Fx::Miss && hash2f(f.unit, int(time_ * 60)) < .6f) break;
+        Popup p{f.pos, f.text, f.color, f.type == Fx::Note ? 1.1f : .9f};
+        p.life = f.type == Fx::Note ? 1.1f : .7f; p.drift = {0, -50};
+        popups_.push_back(p);
+        break;
+      }
       case Fx::Heal: fx_.play("heal", f.pos, 2, {0, 1, 0}, f.color); break;
       case Fx::Down: fx_.play("down", f.pos, f.size); if (const Unit* u = game_->unit(f.unit); u && u->team == Team::Heroes) message(f.text + " IS DOWN"); break;
       case Fx::Dashed: if (f.text.empty()) fx_.play("dash", f.pos, f.size * 1.4f, {0, 1, 0}, f.color); else fx_.power(f.text, Moment::Dash, f.pos, f.size * 1.4f, {0, 1, 0}, f.color); break;
       case Fx::Launch: if (f.size > 14) hitStop_ = std::max(hitStop_, .035f * near); break;
-      case Fx::Shield: views_[f.unit].shield = f.size; break;
-      case Fx::Spark: fx_.play("spark", f.pos, 1, length(f.to) > .1f ? f.to : Vec3{0, 1, 0}, f.color); break;
+      case Fx::Shield: if (!f.text.empty()) fx_.power(f.text, Moment::Hit, f.pos + Vec3{0, 1, 0}, 1.4f, {0, 1, 0}, f.color); break;
+      case Fx::Reaction: if (fx_.has("react_" + f.text)) fx_.play("react_" + f.text, f.pos, std::clamp(f.size, 1.f, 8.f)); break;
+      case Fx::Spark:
+        if (!f.text.empty()) fx_.power(f.text, Moment::Hit, f.pos, 1, f.to, f.color);
+        else fx_.play("spark", f.pos, 1, length(f.to) > .1f ? f.to : Vec3{0, 1, 0}, f.color);
+        break;
       case Fx::PropGone: {
         const PropType t = PropType(f.unit);
         const bool green = t == PropType::Tree || t == PropType::Pine || t == PropType::Palm || t == PropType::Bush;
@@ -255,7 +286,7 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
   if (vit.stunned) glow = withAlpha(rgb(0x90c8ff), .5f);
   if (vit.burning) glow = withAlpha(rgb(0xff8030), .55f);
   if (vit.shielded) glow = withAlpha(rgb(0x70c8ff), .6f + .2f * std::sin(time_ * 8));
-  if (u.pending && u.pending->damage > 20) glow = withAlpha(u.pending->color, .8f);
+  if (u.pending && u.pending->heavy) glow = withAlpha(u.pending->color, .8f);
   const bool chosen = std::find(selected_.begin(), selected_.end(), u.id) != selected_.end();
   const Color sil = u.down ? rgb(0, 0) : u.team == Team::Heroes ? withAlpha(chosen ? rgb(0xffe070) : rgb(0x70d8ff), 1) : u.team == Team::Civilians ? rgb(0, 0) : withAlpha(rgb(0xff5040), u.alert == Alert::Fighting ? 1.f : 0.f);
   const float flash = u.hitFlash * .7f;
@@ -290,7 +321,6 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
   }
   if (l.cape) drawCape(u, v, l, bones, dt);
   v.fresh = false;
-  v.shield -= dt;
   // Streaks behind anything moving at superhero speed.
   const float speed = length(u.vel);
   if (dt > 0 && speed > 17 && !u.down && (v.trail -= dt) <= 0) {
@@ -300,10 +330,22 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
   }
   // What the rules say is happening to this body.
   const Vec3 feet = lerp(u.prevPos, u.pos, alpha);
-  if (vit.burning) fx_.sustain("status_burning", feet, u.height, dt);
-  if (vit.stunned && !u.down) fx_.sustain("status_stunned", feet, u.height, dt);
-  if (vit.slowed && !u.down) fx_.sustain("status_slowed", feet, u.height, dt);
-  if (vit.shielded && !u.down) fx_.sustain("status_force_field", feet, u.height, dt);
+  if (!u.down && dt > 0) {
+    int shown = 0;
+    for (auto& s : game_->rules->statuses(u.combat)) if (shown < 4 && fx_.has("status_" + s)) { fx_.sustain("status_" + s, feet, u.height, dt); shown++; }
+  }
+}
+
+void Client::drawConditions(float dt) {
+  for (auto& f : fieldFx_) f.seen = false;
+  for (auto& f : game_->rules->fields()) {
+    auto known = std::find_if(fieldFx_.begin(), fieldFx_.end(), [&](const FieldFx& x) { return !x.seen && x.id == f.id && length(x.pos - f.pos) < .5f; });
+    if (known == fieldFx_.end()) known = fieldFx_.insert(known, {f.id, f.pos, fx_.field("field_" + f.id, f.pos, f.radius, 600), false});
+    known->seen = true;
+  }
+  for (auto& f : fieldFx_) if (!f.seen) fx_.stopField(f.fx);
+  fieldFx_.erase(std::remove_if(fieldFx_.begin(), fieldFx_.end(), [](const FieldFx& f) { return !f.seen; }), fieldFx_.end());
+  if (dt > 0) for (auto& s : game_->rules->scenes()) fx_.sustain("scene_" + s, cam_.focus, 22, dt);
 }
 
 void Client::drawWorld(float alpha, float dt) {
@@ -384,6 +426,7 @@ void Client::drawWorld(float alpha, float dt) {
   for (auto it = pieceModels_.begin(); it != pieceModels_.end();) if (!alive.count(it->first)) { r_->removeModel(it->second); it = pieceModels_.erase(it); } else ++it;
 
   drawGroundMarks(alpha);
+  drawConditions(dt);
   if (dt > 0) fx_.update(dt, w);
   fx_.draw(*r_, cam_, w);
   for (auto& p : pings_) p.age += dt > 0 ? dt : .016f;

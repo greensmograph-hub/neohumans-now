@@ -38,10 +38,7 @@ endfunction()
 foreach(m core platform voxel nav world gfx combat game client app)
   add_subdirectory(src/${m})
 endforeach()
-# The combat-rules module is developed on its own and picked up when present.
-if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/combat/CMakeLists.txt)
-  add_subdirectory(combat)
-endif()
+add_subdirectory(combat)  # the combat rules, which also build on their own
 
 add_subdirectory(tools/mhbake)
 add_subdirectory(tools/fxview)

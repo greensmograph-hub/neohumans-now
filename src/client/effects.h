@@ -52,7 +52,7 @@ class Effects {
   void clear();
 
   bool has(const std::string& effect) const { return effects_.count(effect) != 0; }
-  bool hasLook(const std::string& look) const { return looks_.count(look) != 0; }
+  bool hasLook(const std::string& look) const { return lookFor(look) != looks_.end(); }
   std::vector<std::string> effectNames() const;
   std::vector<std::string> lookNames() const;
   const std::string& moment(const std::string& look, Moment m) const;   // the effect's name, or ""
@@ -99,6 +99,7 @@ class Effects {
   struct Glow { Vec3 pos; float radius, age, life; Vec3 color; };
   struct Field { int id; const Effect* effect; Vec3 pos; float radius, left, total; Palette c; };
 
+  std::map<std::string, Look>::const_iterator lookFor(const std::string& names) const;
   static Palette tinted(Color c);
   Palette paletteFor(const std::string& own, const std::string& outer, Color tint, bool recolor) const;
   void run(const Effect& e, Vec3 pos, float size, Vec3 dir, const Palette& c);

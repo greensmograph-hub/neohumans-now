@@ -12,6 +12,7 @@
 #include "client/effects.h"
 #include "client/looks.h"
 #include "core/png.h"
+#include "combat/data.h"
 #include "game/game.h"
 #include "platform/platform.h"
 
@@ -27,7 +28,10 @@ class Stage {
     if (!win_ || !(r = Renderer::create(error)) || !looks_.load(*r, assets, error)) return false;
     std::vector<std::string> errors;
     defs_ = loadDefs(loadData(dir_ + "/units.txt", errors), errors);
-    game = std::make_unique<Game>(defs_, makePlaceholderRules(loadData(dir_ + "/powers.txt", errors), 1, errors), 7);
+    rules_.addFolder(assets + "/../combat/data");
+    rules_.addFile(dir_ + "/battle.def");
+    if (!rules_.link()) { error = rules_.errors().empty() ? "the combat rules did not load" : rules_.errors()[0]; return false; }
+    game = std::make_unique<Game>(defs_, makeRules(rules_, loadData(dir_ + "/powers.txt", errors), 1, errors), 7);
     World& world = game->world;
     // The widest flat, open spot near the middle of town.
     float best = -1;
@@ -164,6 +168,7 @@ class Stage {
   Color tint = rgb(0xffd060);
 
  private:
+  nh::combat::Database rules_;
   std::string dir_, aura_;
   std::vector<DataBlock> blocks_;
   Defs defs_;

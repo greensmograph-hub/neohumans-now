@@ -123,7 +123,7 @@ class CityBuilder {
     switch (plan[bz][bx]) {
       case Houses:
         rows(b, "house", makeHouse, 8.5f, 10, 10, 2.5f, 2.2f);
-        for (int i = 0; i < 9; i++) yardTree(rng.range(b.x0 + 1, b.x1 - 1), rng.range(b.z0 + 1, b.z1 - 1));
+        for (int i = 0; i < 9; i++) { const float x = rng.range(b.x0 + 1, b.x1 - 1), z = rng.range(b.z0 + 1, b.z1 - 1); yardTree(x, z); }
         break;
       case Shops:
         ground(b.x0, b.z0, b.x1, b.z1, Ground::Concrete);
@@ -159,7 +159,7 @@ class CityBuilder {
         }
         for (int i = 0; i < 46; i++) {
           float x = rng.range(b.x0 + 1, b.x1 - 1), z = rng.range(b.z0 + 1, b.z1 - 1);
-          if (w.groundType(x, z) != Ground::Dirt && clear(x, z, 1.6f)) prop(rng.chance(.25f) ? PropType::Pine : rng.chance(.3f) ? PropType::Bush : PropType::Tree, x, z, rng.range(0.f, kTau), rng.range(.8f, 1.2f));
+          if (w.groundType(x, z) != Ground::Dirt && clear(x, z, 1.6f)) plant(rng.chance(.25f) ? PropType::Pine : rng.chance(.3f) ? PropType::Bush : PropType::Tree, x, z, .8f, 1.2f);
         }
         for (int i = 0; i < 6; i++) { float x = rng.range(b.x0 + 4, b.x1 - 4), z = rng.range(b.z0 + 4, b.z1 - 4); if (clear(x, z, 1)) prop(PropType::Bench, x, z, rng.range(0.f, kTau)); }
         break;
@@ -167,17 +167,19 @@ class CityBuilder {
         ground(b.x0, b.z0, b.x1, b.z1, Ground::Concrete);
         place("warehouse", makeWarehouse(rng, 68, 72), b.x0 + 1, b.z0 + 2, 2);
         place("warehouse", makeWarehouse(rng, 64, 60), b.x1 - 17, b.z0 + 2, 2);
-        for (int i = 0; i < 16; i++) { float x = rng.range(b.x0 + 2, b.x1 - 2), z = rng.range(b.z1 - 11, b.z1 - 2); if (clear(x, z, .7f)) prop(rng.chance(.75f) ? PropType::Barrel : PropType::Dumpster, x, z, 0, 1, rng.chance(.5f) ? rgb(0xb03a26) : rgb(0x2f5f8f)); }
+        for (int i = 0; i < 16; i++) { float x = rng.range(b.x0 + 2, b.x1 - 2), z = rng.range(b.z1 - 11, b.z1 - 2); if (clear(x, z, .7f)) { const PropType t = rng.chance(.75f) ? PropType::Barrel : PropType::Dumpster; prop(t, x, z, 0, 1, rng.chance(.5f) ? rgb(0xb03a26) : rgb(0x2f5f8f)); } }
         break;
     }
   }
-  void yardTree(float x, float z) { if (clear(x, z, 1.4f)) prop(rng.chance(.3f) ? PropType::Palm : rng.chance(.4f) ? PropType::Bush : PropType::Tree, x, z, rng.range(0.f, kTau), rng.range(.75f, 1.05f)); }
+  void plant(PropType t, float x, float z, float small, float large) { const float yaw = rng.range(0.f, kTau), size = rng.range(small, large); prop(t, x, z, yaw, size); }
+  void yardTree(float x, float z) { if (clear(x, z, 1.4f)) plant(rng.chance(.3f) ? PropType::Palm : rng.chance(.4f) ? PropType::Bush : PropType::Tree, x, z, .75f, 1.05f); }
   void plazaTrees(float cx, float cz, float spread) { for (float x = cx - spread; x <= cx + spread; x += 7) if (clear(x, cz, 1.5f)) prop(PropType::Tree, x, cz, 0, .8f); }
 
   void car(float x, float z, float yaw) {
     static const uint32_t paint[] = {0xa63224, 0xc9c4b8, 0x2f4f72, 0x3a3d40, 0x6f7f5b, 0xd0a53a, 0x8b9aa5, 0x5a2b2b, 0xe8e6e0};
     PropType t = rng.chance(.6f) ? PropType::Sedan : rng.chance(.5f) ? PropType::Van : PropType::Pickup;
-    prop(t, x, z, yaw + rng.range(-.04f, .04f), 1, rgb(paint[rng.range(0, 8)]));
+    yaw += rng.range(-.04f, .04f);
+    prop(t, x, z, yaw, 1, rgb(paint[rng.range(0, 8)]));
   }
 
   void streetFurniture() {
@@ -197,7 +199,7 @@ class CityBuilder {
   void along(float px, float pz, float cx, float cz, float carYaw, float face) {
     const float r = rng.unit();
     if (r < .22f) prop(PropType::Lamp, px, pz, face);
-    else if (r < .42f) prop(rng.chance(.5f) ? PropType::Palm : PropType::Tree, px, pz, rng.range(0.f, kTau), .85f);
+    else if (r < .42f) plant(rng.chance(.5f) ? PropType::Palm : PropType::Tree, px, pz, .85f, .85f);
     else if (r < .47f) prop(PropType::Hydrant, px, pz, face, 1, rgb(0xc03a2b));
     else if (r < .51f) prop(PropType::Mailbox, px, pz, face, 1, rgb(0x2f5f9f));
     else if (r < .55f) prop(PropType::Bench, px, pz, face);
@@ -216,7 +218,7 @@ class CityBuilder {
       for (auto& p : w.props) if (p.pos.z > Layout::cityZ1 && length(Vec2{p.pos.x - x, p.pos.z - z}) < need) { ok = false; break; }
       if (!ok) continue;
       const float r = rng.unit();
-      prop(r < .55f ? PropType::Pine : r < .8f ? PropType::Tree : r < .95f ? PropType::Bush : PropType::Rock, x, z, rng.range(0.f, kTau), rng.range(.75f, 1.3f));
+      plant(r < .55f ? PropType::Pine : r < .8f ? PropType::Tree : r < .95f ? PropType::Bush : PropType::Rock, x, z, .75f, 1.3f);
     }
   }
 };

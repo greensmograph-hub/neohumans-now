@@ -53,7 +53,7 @@ void Game::think(Unit& u) {
     if (u.orders.empty() && !u.crouched && (tickCount + u.id) % 6 == 0) {
       const Unit* t = unit(u.target);
       if (!t || t->down) {
-        const PowerDef* p = rules->power(u.def->basic);
+        const PowerDef* p = basicPower(u);
         u.target = nearestEnemy(u, u.held && p ? p->range : std::max(13.f, p ? p->range : 0.f), true);
       }
     }
@@ -64,7 +64,9 @@ void Game::think(Unit& u) {
     if (u.sinceSeen < 3 && u.orders.empty()) {  // run from the noise
       Vec3 away = normalize(Vec3{u.pos.x - u.lastSeen.x + .01f, 0, u.pos.z - u.lastSeen.z});
       Order o;
-      o.pos = world.nav.nearestWalkable(u.pos + away * rng.range(14.f, 26.f) + Vec3{rng.range(-8.f, 8.f), 0, rng.range(-8.f, 8.f)}, .4f);
+      const float far = rng.range(14.f, 26.f);
+      const Vec3 stray{rng.range(-8.f, 8.f), 0, rng.range(-8.f, 8.f)};
+      o.pos = world.nav.nearestWalkable(u.pos + away * far + stray, .4f);
       if (world.inBounds(o.pos, 6)) u.orders.push_back(o);
       u.alert = Alert::Fighting;
     } else if (u.orders.empty() && rng.chance(.006f)) {
@@ -77,6 +79,20 @@ void Game::think(Unit& u) {
     return;
   }
   u.think -= kTick;
+  if (vitals(u).fleeing) {  // nerve has broken: get away from the nearest enemy
+    u.target = -1;
+    if (u.orders.empty() || u.think <= 0) {
+      u.think = 1.5f;
+      u.orders.clear(); u.path.clear();
+      const UnitId near = nearestEnemy(u, 60, false);
+      const Vec3 from = near >= 0 ? units[size_t(near)].pos : u.lastSeen;
+      Order o;
+      o.pos = world.nav.nearestWalkable(u.pos + normalize(Vec3{u.pos.x - from.x + .01f, 0, u.pos.z - from.z}) * 24.f, .4f);
+      if (world.inBounds(o.pos, 4)) u.orders.push_back(o);
+    }
+    runOrders(u);
+    return;
+  }
   if (u.alert == Alert::Fighting) {
     Unit* t = unit(u.target);
     if (t && t->down) t = nullptr;
@@ -88,8 +104,8 @@ void Game::think(Unit& u) {
     if (u.think <= 0 && !u.pending) {
       u.think = rng.range(.35f, .8f);
       const float d = distXZ(t->pos, u.pos);
-      for (size_t i = 0; i < u.def->powers.size(); i++) {
-        const PowerDef* p = slotPower(u, int(i));
+      for (int i = 0; i < kPowerSlots; i++) {
+        const PowerDef* p = slotPower(u, i);
         if (!p || !rules->canUse(u.combat, *p) || d > reach(u, *p, t) || !rng.chance(.6f)) continue;
         if ((p->shape == PowerShape::Burst && d > p->radius) || (p->shape == PowerShape::LeapSlam && d < 6)) continue;
         if (p->shape == PowerShape::Bolt && !world.lineOfSight(u.chest(), t->chest())) continue;

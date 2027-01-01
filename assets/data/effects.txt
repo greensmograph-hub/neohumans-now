@@ -668,11 +668,13 @@ size = 0.3, 1.0
 area = 0
 exact = true
 grow = swell
-color = core
+color = main
 color_end = main
 fade = 0, 0.3
 
 # ---------------------------------------------------------------- guns
+alpha = 0.45
+
 [layer muzzle_flame]
 kind = streak
 count = 4
@@ -1093,30 +1095,30 @@ color_end = main
 alpha = 0.55
 [layer twister]
 kind = puff
-count = 24
-life = 0.5, 1.1
-size = 0.3, 0.8
-speed = 3, 8
+count = 44
+life = 0.6, 1.2
+size = 0.5, 1.3
+speed = 1, 3.5
 shape = column
 area = 0.5
 rise = 1.4
-swirl = 9
+swirl = 7
 over = 0.35
 fixed_size = true
 color = #c8c4b8
 color_end = #e0ddd4
-alpha = 0.4
+alpha = 0.55
 [layer twister_lines]
 kind = streak
-count = 26
-life = 0.3, 0.6
-size = 0.5, 0.3
-speed = 2, 6
+count = 46
+life = 0.3, 0.7
+size = 1.1, 0.7
+speed = 0.5, 3
 shape = column
 area = 0.6
 rise = 1.4
-swirl = 12
-over = 0.3
+swirl = 9
+over = 0.5
 fixed_size = true
 color = #ffffff
 color_end = main
@@ -1257,6 +1259,8 @@ shake = 0.5
 layers = step_dust*2
 [effect footfall]
 layers = step_dust
+[effect gust]                   # the wind behind a fast or huge body
+layers = step_dust*1.5, speed_lines*0.4
 [effect splash]
 layers = spray*1.6, mist
 palette = water

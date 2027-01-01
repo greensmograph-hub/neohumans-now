@@ -25,7 +25,7 @@ void Game::startAct(Unit& u, Act a, float len, Vec3 at) { u.act = a; u.actTime =
 // Begins a power if it is ready and in range. The effect follows after its wind-up.
 bool Game::tryPower(Unit& u, const PowerDef& p, Vec3 at, UnitId target) {
   if (u.pending || u.dazed > 0 || u.move == Move::Thrown || u.move == Move::Leap || u.move == Move::Dash || !rules->canUse(u.combat, p)) return false;
-  rules->spend(u.combat, p);
+  if (!rules->spend(u.combat, p)) return false;
   u.pending = &p;
   u.pendingIn = p.windup;
   u.pendingPos = at;
@@ -36,7 +36,7 @@ bool Game::tryPower(Unit& u, const PowerDef& p, Vec3 at, UnitId target) {
   switch (p.shape) {
     case PowerShape::Strike: a = Act::Strike; u.combo++; len = p.windup + .2f; break;
     case PowerShape::Bolt: a = p.fx == "bullet" || p.fx == "rocket" ? Act::Shoot : Act::Cast; break;
-    case PowerShape::Beam: a = Act::Beam; len = p.windup + .5f; break;
+    case PowerShape::Beam: case PowerShape::Chain: a = Act::Beam; len = p.windup + .5f; break;
     case PowerShape::Cone: case PowerShape::Burst: a = Act::Slam; break;
     case PowerShape::Hurl: a = Act::Hurl; len = p.windup + .35f; break;
     default: break;
@@ -79,7 +79,7 @@ bool Game::travel(Unit& u, Vec3 to) {
 // Chase and hit. Returns false when the target is gone.
 bool Game::engage(Unit& u, UnitId id) {
   Unit* t = unit(id);
-  const PowerDef* p = rules->power(u.def->basic);
+  const PowerDef* p = basicPower(u);
   if (!t || t->down || !p) return false;
   const Vec3 flat = t->pos - u.pos;
   const float d = p->shape == PowerShape::Strike ? std::max(distXZ(u.pos, t->pos), std::fabs(flat.y) - u.height) : length(flat);
@@ -133,7 +133,7 @@ void Game::runOrders(Unit& u) {
     }
     case Order::Attack: if (!engage(u, o.target)) finishOrder(u); break;
     case Order::AttackGround: {
-      const PowerDef* p = rules->power(u.def->basic);
+      const PowerDef* p = basicPower(u);
       const Vec3 at = o.prop >= 0 ? world.props[size_t(o.prop)].pos + Vec3{0, .8f, 0} : o.pos;
       if (!p || (o.prop >= 0 && !world.props[size_t(o.prop)].alive)) { finishOrder(u); break; }
       const float r = p->range + u.radius() + (o.prop >= 0 ? propDef(world.props[size_t(o.prop)].type).radius : .6f);
@@ -145,11 +145,11 @@ void Game::runOrders(Unit& u) {
       const PowerDef* p = slotPower(u, o.power);
       if (!p) { finishOrder(u); break; }
       Unit* t = unit(o.target);
-      if (o.target >= 0 && (!t || t->down)) { finishOrder(u); break; }
+      if (o.target >= 0 && (!t || t->down != p->fallen)) { finishOrder(u); break; }
       const Vec3 at = t ? t->chest() : o.pos;
-      const bool self = p->shape == PowerShape::Ward || p->shape == PowerShape::Burst;
+      const bool self = (p->shape == PowerShape::Ward && (p->radius > 0 || p->range <= 2)) || p->shape == PowerShape::Burst;
       const bool inRange = self || distXZ(u.pos, at) <= reach(u, *p, t);
-      if (inRange) { if (tryPower(u, *p, at, o.target) || rules->cooldownLeft(u.combat, p->id) > .4f || !rules->canUse(u.combat, *p)) finishOrder(u); else moveGround(u, {}); }
+      if (inRange) { if (tryPower(u, *p, at, o.target) || rules->cooldownLeft(u.combat, *p) > .4f || !rules->canUse(u.combat, *p)) finishOrder(u); else moveGround(u, {}); }
       else steerTo(u, at, reach(u, *p, t) * .92f);
       break;
     }

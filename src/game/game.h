@@ -3,6 +3,7 @@
 // Same seed and same commands give the same battle.
 #pragma once
 #include <deque>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -14,6 +15,7 @@
 namespace neo {
 
 constexpr float kTick = 1.f / 30.f;
+constexpr int kPowerSlots = 4;
 constexpr float kGravity = 20.f;   // a little more than real, so landings are snappy
 
 using UnitId = int;
@@ -46,6 +48,7 @@ struct Unit {
   UnitId id = -1;
   const UnitDef* def = nullptr;
   CombatId combat = -1;
+  Vitals vitals;                // as of this tick
   Team team = Team::Villains;
   bool active = true, down = false, held = false, crouched = false;
   float height = 1.8f;          // live: characters may grow and shrink
@@ -66,6 +69,7 @@ struct Unit {
   Vec3 pathGoal;
   int repathIn = 0;
   float stuck = 0;
+  float wake = 0;               // metres covered since it last disturbed the surroundings
   float barge = 0;              // seconds left of going straight through whatever is in the way
   Vec3 home;
   float homeYaw = 0;
@@ -126,13 +130,14 @@ struct Storm { const PowerDef* power = nullptr; Vec3 pos; UnitId owner = -1; int
 
 // Things that happened, for the client to show and sound out. The simulation never reads these.
 struct Fx {
-  enum Type { Explosion, Impact, WallBreak, Collapse, CollapseDust, Muzzle, BeamLine, Lightning, Slash, Wave, Ring, Footfall, Splash, Shout, Damage, Heal, Down, Dashed, Launch, Shield, Spark, PropGone, Roar, Message, Alerted } type;
+  enum Type { Explosion, Impact, WallBreak, Collapse, CollapseDust, Muzzle, BeamLine, Lightning, Slash, Wave, Ring, Footfall, Splash, Shout, Damage, Heal, Down, Dashed, Launch, Shield, Spark, PropGone, Roar, Message, Alerted, Miss, Status, Note, Gust, Reaction } type;
   Vec3 pos, to;
   float size = 1;
   Color color;
-  std::string text;
+  std::string text;             // lettering, a name, or the look of the power behind it
   UnitId unit = -1;
-  std::vector<RemovedVoxel> voxels;
+  std::vector<RemovedVoxel> voxels;  // WallBreak: an even sample of what came out
+  int count = 0;                // WallBreak: how many voxels came out
 };
 
 enum class Outcome { Playing, Won, Lost };
@@ -144,11 +149,12 @@ class Game {
   void command(const Command& c);
   void tick();
 
-  UnitId spawn(const std::string& defId, Team team, Vec3 pos, float yaw = 0);
+  UnitId spawn(const std::string& defId, Team team, Vec3 pos, float yaw = 0, CombatId combat = -1);
   Unit* unit(UnitId id) { return id >= 0 && id < int(units.size()) && units[size_t(id)].active ? &units[size_t(id)] : nullptr; }
   const Unit* unit(UnitId id) const { return id >= 0 && id < int(units.size()) && units[size_t(id)].active ? &units[size_t(id)] : nullptr; }
-  Vitals vitals(const Unit& u) const { return rules->vitals(u.combat); }
-  const PowerDef* slotPower(const Unit& u, int slot) const;
+  const Vitals& vitals(const Unit& u) const { return u.vitals; }
+  const PowerDef* slotPower(const Unit& u, int slot) const;   // Q W E R
+  const PowerDef* basicPower(const Unit& u) const;
   bool canSee(const Unit& u, const Unit& other) const;
   void setHeight(Unit& u, float height);
   std::vector<Fx> takeFx() { return std::exchange(fx_, {}); }
@@ -166,14 +172,14 @@ class Game {
   int tickCount = 0;
 
   // mission.cpp
-  void startMission();
+  void startMission(const std::vector<std::string>& heroes = {});  // unit ids; empty for the usual four
   Outcome outcome = Outcome::Playing;
   std::string objective;
   int stage = 0;
   float stageTime = 0;
 
   // physics.cpp
-  struct BlastOptions { const PowerDef* power = nullptr; UnitId source = -1; Team team = Team::Villains; bool hurtsAll = false; float damage = 0; };
+  struct BlastOptions { const PowerDef* power = nullptr; UnitId source = -1; Team team = Team::Villains; bool hurtsAll = false; float damage = 0; float strength = 1; };
   void explode(Vec3 pos, float radius, float force, const BlastOptions& o);
   void launch(Unit& u, Vec3 velocity);
   void noise(Vec3 pos, float radius, UnitId by);
@@ -209,9 +215,11 @@ class Game {
 
   // powers.cpp
   void releasePower(Unit& u);
-  void hitUnit(Unit* source, Unit& target, const PowerDef& p, Vec3 dir, float strength);
+  void hitUnit(Unit* source, Unit& target, const PowerDef& p, Vec3 from, float strength);
   void startAct(Unit& u, Act a, float length, Vec3 at);
   void applyCombatEvents();
+  void tellRules();             // where everyone is, and back what state they are in
+  Unit* fighter(CombatId id);
   void tickStorms();
 
   // physics.cpp
@@ -220,15 +228,19 @@ class Game {
   void damageProp(size_t i, float amount, UnitId by);
   void crumble(FallingPiece& f);
 
+  // wake.cpp
+  void disturb(Unit& u);        // wind, water, broken glass and torn streets behind anything big or fast
+
   // ai.cpp
   void think(Unit& u);
   void perceive(Unit& u);
   void tickMission();
 
+  std::map<std::string, UnitDef> summoned_;   // creatures the rules call up that units.txt does not describe
   std::vector<Fx> fx_;
   std::vector<int> cellHead_, cellNext_;
   int nextPiece_ = 1;
-  int pathsThisTick_ = 0;
+  int pathsThisTick_ = 0, wakesThisTick_ = 0;
   std::vector<std::pair<size_t, UnitId>> propQueue_;
 };
 

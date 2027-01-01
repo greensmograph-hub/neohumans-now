@@ -1,0 +1,113 @@
+# Things left on the ground. Effects land once a second on whoever is inside.
+[field flames]
+name = Flames
+radius = 3
+seconds = 8
+tags = fire
+spread = 6
+effect = damage 4 fire an
+effect = status burning for=3 chance=50
+[field ice_sheet]
+name = Ice sheet
+radius = 5
+seconds = 12
+tags = cold
+effect = status chilled for=2
+effect = status knocked_down for=0.7 chance=12 save=evade not=flyer
+[field water_pool]
+name = Flooded ground
+radius = 5
+seconds = 20
+tags = wet
+effect = status soaked for=6
+[field live_water]
+name = Electrified water
+radius = 6
+seconds = 4
+tags = shock
+effect = damage 7 shock an
+effect = status stunned for=0.6 chance=25 save=might
+[field oil_slick]
+name = Oil slick
+radius = 5
+seconds = 30
+tags = oil
+effect = status oiled for=5
+effect = status knocked_down for=0.7 chance=15 save=evade not=flyer
+[field toxic_cloud]
+name = Toxic cloud
+radius = 5
+seconds = 10
+tags = poison
+rises = yes
+effect = status poisoned for=4 save=might
+[field smoke]
+name = Smoke
+radius = 6
+seconds = 12
+blocks_sight = yes
+rises = yes
+[field steam]
+name = Scalding steam
+radius = 5
+seconds = 5
+blocks_sight = yes
+rises = yes
+effect = damage 3 fire an
+[field acid_pool]
+name = Acid pool
+radius = 3
+seconds = 10
+tags = acid
+effect = damage 4 acid an
+effect = status corroded
+[field brambles]
+name = Brambles
+radius = 5
+seconds = 20
+effect = damage 3 pierce an
+effect = status rooted for=1.5 chance=25 save=might
+[field grave_mist]
+name = Grave mist
+radius = 7
+seconds = 15
+blocks_sight = yes
+rises = yes
+effect = frighten 1
+effect = status chilled for=2
+[field gravity_well]
+name = Gravity well
+radius = 7
+seconds = 5
+rises = yes
+effect = pull 9
+effect = status pinned_gravity for=1.5
+[field holy_ground]
+name = Hallowed light
+radius = 7
+seconds = 12
+effect = damage 7 radiant an only=undead,otherworldly
+effect = refresh 4 not=undead,otherworldly
+[field spore_bed]
+name = Dream spores
+radius = 5
+seconds = 10
+rises = yes
+effect = status asleep for=5 chance=40 save=will
+[field blood_pool]
+name = Blood mire
+radius = 5
+seconds = 12
+effect = drain 3 entropy an
+[field rubble]
+name = Rubble
+radius = 4
+seconds = 60
+effect = status slowed for=1 chance=30 save=evade not=flyer
+[field static_field]
+name = Static field
+radius = 6
+seconds = 10
+tags = shock
+effect = status charged for=6
+effect = damage 3 shock an

@@ -14,7 +14,7 @@ app ── client ──┬── game ──┬── world ── nav, voxel
 | `nav` | walkable grid and path finding | `nav_grid.h` |
 | `world` | terrain, river, city generator, buildings, props | `world.h` |
 | `gfx` | the renderer: pixel look, shadows, bodies, voxel models, particles, interface drawing | `renderer.h` |
-| `combat` | the boundary to the combat rules, and a placeholder behind it | `combat.h` |
+| `combat` | the boundary to the combat rules in the top-level `combat/` folder, and the one file that knows both sides | `combat.h` |
 | `game` | the battle: units, movement, orders, powers, physics, AI, mission | `game.h` |
 | `client` | camera, controls, animation, costumes, effects, HUD | `client.h` |
 | `app` | `main()` and command-line options | `main.cpp` |
@@ -24,18 +24,18 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 ## The rules that keep it in one piece
 
 1. **The simulation knows nothing about pictures.** `Game` advances in fixed steps of 1/30 s. Commands go in through `Game::command()`. What happened comes out as `Fx` events, which the client turns into particles, shake and lettering. Same seed and same commands give the same battle.
-2. **The engine owns where; the rules own what it means.** `game` decides who is touched, where things fly and what breaks. `CombatRules` decides damage, statuses and who is down. Replace the rules by implementing that interface.
-3. **Size is a number.** `scaleFor(height)` gives stride, mass, step height, what can be trodden flat, whether it walks round a building or through it. People, mecha and kaiju share all movement code. `Game::setHeight` changes it mid-fight.
+2. **The engine owns where; the rules own what it means.** `game` decides who is touched, where things fly and what breaks. The rules in the top-level `combat/` folder decide damage, statuses, exhaustion, nerve and who is down. The engine reports one contact at a time through `CombatRules` and acts out the events that come back. Knockback, for example, is the rules' idea, and the flight through a wall is the engine's.
+3. **Size is a number.** `scaleFor(height)` gives stride, mass, step height, what can be trodden flat, whether it walks round a building or through it. People, mecha and kaiju share all movement code. `Game::setHeight` changes it mid-fight. What a body does to its surroundings while it moves (wind, burst windows, torn streets, spray) is one rule in `game/wake.cpp`, from size and real speed alone, so every way of moving gets it at every scale.
 4. **Change the map only through `World`.** `blast`, `carve`, `paint`, `setHeight` and `killProp` keep navigation, collapse checks and meshes right.
 5. **Budgets.** Empty space costs nothing, dirty chunks are remeshed on worker threads, paths per tick are capped, particles come from a fixed pool.
 
 ## How to add things
 
-**A unit:** a `[unit id]` block in `assets/data/units.txt`. `like = other` copies one first. Give it a `height` and the movement rules follow.
+**A unit:** a `[unit id]` block in `assets/data/units.txt`. `like = other` copies one first. Give it a `height` and the movement rules follow, and `rules =` a unit from `combat/data` or `assets/data/battle.def`, which has its stats. With no `basic` or `powers` it uses the weapons and powers of that rules unit.
 
-**A power:** a `[power id]` block in `assets/data/powers.txt`. Pick one of the shapes in `combat.h` (bolt, beam, cone, dash, storm, hurl and so on). A new shape needs a case in `game/powers.cpp`.
+**A power:** what it does goes in `assets/data/battle.def` (the language is in `combat/docs`). It then works, with a plain look taken from its element. To shape its look and motion, add a `[power id]` block in `assets/data/powers.txt`. Pick one of the shapes in `combat.h` (bolt, beam, cone, dash, storm, hurl and so on). A new shape needs a case in `game/powers.cpp`.
 
-**An effect:** an `[effect]` with `[layer]`s in `assets/data/effects.txt`, played by name with `fx_.play("name", ...)`. Powers pick theirs with `fx =`.
+**An effect:** `[effect]`, `[layer]` and `[look]` blocks in `assets/data/effects*.txt`, shown by `fx_.play("name", ...)` or picked by a power's `fx =`. See them all with `build/tools/fxview/fxview`. Guide: [EFFECTS.md](EFFECTS.md).
 
 **A way of moving** (vehicles, submarines, burrowing): a value in `enum class Move`, one function in `game/movement.cpp`, and a case in `moveUnit`. `steerTo` sends a unit somewhere whatever its mode. Flying and swimming already carry momentum, and are the ones to copy.
 

@@ -4,10 +4,10 @@
 
 namespace neo {
 
-void Game::startMission() {
+void Game::startMission(const std::vector<std::string>& heroes) {
   const float sx = Layout::streetX[1], sz = 138;
-  const char* team[] = {"skylance", "big_monday", "quickstep", "madame_static"};
-  for (int i = 0; i < 4; i++) spawn(team[i], Team::Heroes, {sx - 3 + float(i % 2) * 6, 0, sz + float(i / 2) * 3}, kPi);
+  const std::vector<std::string> usual{"skylance", "big_monday", "quickstep", "madame_static"}, &team = heroes.empty() ? usual : heroes;
+  for (int i = 0; i < int(team.size()); i++) spawn(team[size_t(i)], Team::Heroes, {sx - 3 + float(i % 2) * 6, 0, sz + float(i / 2) * 3}, kPi);
 
   const Vec3 bank{150, 0, 112};
   auto group = [&](Vec3 c, std::initializer_list<const char*> who, float yaw) {
@@ -24,17 +24,18 @@ void Game::startMission() {
   };
   // One patrol walks the street to the heroes' north, the others hold the bank.
   patrol({"thug", "thug", "gunner"}, {{Layout::streetX[1] - 1, 0, 100}, {Layout::streetX[1] - 1, 0, 76}});
-  patrol({"thug", "gunner"}, {{96, 0, Layout::streetZ[2]}, {118, 0, Layout::streetZ[2]}});
-  patrol({"gunner", "gunner", "thug"}, {{Layout::streetX[2], 0, 104}, {Layout::streetX[2], 0, 72}});
-  group(bank + Vec3{-8, 0, 0}, {"gunner", "thug", "rocketeer", "thug"}, 0);
-  group(bank + Vec3{8, 0, 0}, {"gunner", "thug", "gunner", "enforcer"}, 0);
-  group(bank + Vec3{0, 0, -6}, {"enforcer", "rocketeer", "thug"}, 0);
+  patrol({"thug", "gunner", "thug", "thug"}, {{96, 0, Layout::streetZ[2]}, {118, 0, Layout::streetZ[2]}});
+  patrol({"gunner", "gunner", "thug", "rocketeer"}, {{Layout::streetX[2], 0, 104}, {Layout::streetX[2], 0, 72}});
+  group(bank + Vec3{-8, 0, 0}, {"gunner", "thug", "rocketeer", "thug", "thug", "gunner", "thug"}, 0);
+  group(bank + Vec3{8, 0, 0}, {"gunner", "thug", "gunner", "enforcer", "thug", "thug", "gunner"}, 0);
+  group(bank + Vec3{0, 0, -6}, {"enforcer", "rocketeer", "thug", "enforcer", "gunner", "rocketeer"}, 0);
 
   for (int i = 0; i < 26; i++) {
     const int s = rng.range(0, 3);
     Vec3 p{rng.range(30.f, 220.f), 0, Layout::streetZ[s] + (rng.chance(.5f) ? 5.7f : -5.7f)};
     if (distXZ(p, bank) < 26) continue;
-    UnitId id = spawn(rng.chance(.5f) ? "civilian_m" : "civilian_f", Team::Civilians, p, rng.range(0.f, kTau));
+    const float yaw = rng.range(0.f, kTau);
+    UnitId id = spawn(rng.chance(.5f) ? "civilian_m" : "civilian_f", Team::Civilians, p, yaw);
     if (Unit* u = unit(id)) u->sinceSeen = 99;
   }
   objective = "Stop the Clockwork Syndicate at the bank";
@@ -53,7 +54,8 @@ void Game::tickMission() {
     // It was waiting in the warehouse, and it does not use the door.
     UnitId id = spawn("scrapjack", Team::Villains, {190, 0, 80}, -kPi / 2);
     wake(id);
-    for (int i = 0; i < 4; i++) wake(spawn(i % 2 ? "gunner" : "thug", Team::Villains, {172, 0, 100 + float(i) * 2}, -kPi / 2));
+    static const char* const crew[] = {"thug", "gunner", "enforcer", "rocketeer"};
+    for (int i = 0; i < 12; i++) wake(spawn(crew[i % 4], Team::Villains, {172 + float(i / 6) * 2.5f, 0, 94 + float(i % 6) * 2.4f}, -kPi / 2));
     objective = "Scrap the Syndicate's war machine";
     emit({Fx::Message, {}, {}, 1, {}, "SCRAPJACK IS LOOSE"});
   } else if (stage == 1 && villains == 0) {

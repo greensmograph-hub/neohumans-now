@@ -25,8 +25,9 @@ struct UnitDef {
   float swimSpeed = 3;
   // Senses.
   float sight = 26, sightAngle = 1.9f;      // radians, full width of the cone when calm
-  // Handed to the combat rules.
-  float health = 100, energy = 100, armor = 0, regen = 0;
+  // Who they are to the combat rules: a unit in combat/data or assets/data/battle.def.
+  std::string rules;
+  // Entries in powers.txt. Left out, the weapons and powers of the rules unit are used.
   std::string basic;                        // the attack used when not told otherwise
   std::vector<std::string> powers;          // up to four, on Q W E R
   int count = 1;

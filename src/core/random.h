@@ -15,6 +15,8 @@ struct Rng {
   explicit Rng(uint64_t seed = 1) : s(seed * 0x9E3779B97F4A7C15ull + 0x1234567ull) { next(); next(); }
   uint32_t next() { s = s * 6364136223846793005ull + 1442695040888963407ull; uint32_t x = uint32_t(((s >> 18) ^ s) >> 27); int r = int(s >> 59); return (x >> r) | (x << ((-r) & 31)); }
   float unit() { return (next() >> 8) * (1.f / 16777216.f); }               // [0,1)
+  // Never call this twice among the arguments of one function: compilers differ on which goes first,
+  // and every city after that differs too. Use named values, or braces, which go left to right.
   float range(float a, float b) { return a + (b - a) * unit(); }
   int range(int a, int b) { return a + int(next() % uint32_t(b - a + 1)); }  // inclusive
   bool chance(float p) { return unit() < p; }
