@@ -60,6 +60,13 @@ struct Unit {
   float moveTime = 0;           // seconds in this mode
   bool hardThrown = false;      // thrown by a blow, rather than stepping off a ledge
   float dazed = 0;              // lying on the ground
+  // In water (water.cpp).
+  bool diving = false;          // wants to be under
+  float sinking = 0;            // a wreck going down, 0 to 1
+  float leaping = 0, wet = 0, splashIn = 0;
+  int swamAt = -1;
+  std::vector<Vec3> spine, prevSpine;   // where a serpent's body trails, head first
+
   float stridePhase = 0;        // in paces
   UnitId carrier = -1;
 
@@ -101,6 +108,7 @@ struct Unit {
 
   Vec3 chest() const { return {pos.x, pos.y + height * .62f, pos.z}; }
   float radius() const { return scale.radius; }
+  Vec3 nearest(Vec3 p) const;   // the point on the middle of the body closest to p; long bodies are long
 };
 
 struct Projectile {
@@ -123,6 +131,12 @@ struct FallingPiece {
   float speed = 0, tilt = 0, prevTilt = 0;
   float bottom = 0;         // height of the ground below
   float sunk = 0;
+  // A tall piece that lost one side goes over like a tree instead of sinking into its own footprint.
+  bool topples = false;
+  float spin = 0;           // radians a second
+  Vec3 hinge;               // what tilt turns about, from the volume's corner
+  Vec3 lean() const { return length(piece.tipDirection) > .02f ? normalize(piece.tipDirection) : Vec3{0, 0, 1}; }
+  Mat4 placed(Vec3 at, float angle) const;
   UnitId cause = -1;
 };
 
@@ -130,7 +144,7 @@ struct Storm { const PowerDef* power = nullptr; Vec3 pos; UnitId owner = -1; int
 
 // Things that happened, for the client to show and sound out. The simulation never reads these.
 struct Fx {
-  enum Type { Explosion, Impact, WallBreak, Collapse, CollapseDust, Muzzle, BeamLine, Lightning, Slash, Wave, Ring, Footfall, Splash, Shout, Damage, Heal, Down, Dashed, Launch, Shield, Spark, PropGone, Roar, Message, Alerted, Miss, Status, Note, Gust } type;
+  enum Type { Explosion, Impact, WallBreak, Collapse, CollapseDust, Muzzle, BeamLine, Lightning, Slash, Wave, Ring, Footfall, Splash, Spray, Shout, Damage, Heal, Down, Dashed, Launch, Shield, Spark, PropGone, Roar, Message, Alerted, Miss, Status, Note, Gust, Reaction } type;
   Vec3 pos, to;
   float size = 1;
   Color color;
@@ -173,6 +187,7 @@ class Game {
 
   // mission.cpp
   void startMission(const std::vector<std::string>& heroes = {});  // unit ids; empty for the usual four
+  void startHarbour(const std::vector<std::string>& heroes = {});                // harbour.cpp: a fight on and under the water
   Outcome outcome = Outcome::Playing;
   std::string objective;
   int stage = 0;
@@ -183,6 +198,7 @@ class Game {
   void explode(Vec3 pos, float radius, float force, const BlastOptions& o);
   void launch(Unit& u, Vec3 velocity);
   void noise(Vec3 pos, float radius, UnitId by);
+  bool underWater(const Unit& u) const;   // all of it: hard to see, and out of reach of most shots
 
  private:
   friend struct TestAccess;
@@ -193,7 +209,6 @@ class Game {
   void moveUnit(Unit& u);
   void moveGround(Unit& u, Vec3 wish);
   void moveAir(Unit& u, Vec3 goal, bool arrive, float speedScale);
-  void moveWater(Unit& u, Vec3 wish);
   void moveThrown(Unit& u);
   void moveLeap(Unit& u);
   void moveDash(Unit& u);
@@ -203,6 +218,14 @@ class Game {
   void bargeTowards(Unit& u, Vec3 dir);
   void faceTowards(Unit& u, Vec3 p, float rate = 1);
   void setMove(Unit& u, Move m) { u.move = m; u.moveTime = 0; }
+
+  // water.cpp
+  void moveWater(Unit& u, Vec3 wish);
+  bool steerWater(Unit& u, Vec3 goal, float closeEnough);
+  void circleWater(Unit& u, Vec3 centre, float range);
+  void disturbWater(Unit& u);
+  bool shotMeetsWater(Projectile& b);
+  void blastWater(Vec3 centre, float radius, float force);
 
   // orders.cpp
   void runOrders(Unit& u);
@@ -226,6 +249,8 @@ class Game {
   void tickProjectiles();
   void tickFalling();
   void damageProp(size_t i, float amount, UnitId by);
+  void startFall(LoosePiece&& p);
+  bool topple(FallingPiece& f);              // true when it is all down
   void crumble(FallingPiece& f);
 
   // wake.cpp
@@ -235,6 +260,8 @@ class Game {
   void think(Unit& u);
   void perceive(Unit& u);
   void tickMission();
+  void tickHarbour();
+  bool harbour_ = false;
 
   std::map<std::string, UnitDef> summoned_;   // creatures the rules call up that units.txt does not describe
   std::vector<Fx> fx_;

@@ -133,6 +133,12 @@ void Creator::heroesPage(Rows& rows) {
     if (ui_.button({r.x, r.y + 1, w, 14}, "New hero")) { edit(newHero(book())); saved_.clear(); open("origin"); }
     if (ui_.button({r.x + w + 4, r.y + 1, w, 14}, "Surprise me")) { edit(randomHero(book(), ++dice_, hero_.build.budget, hero_.build.villain)); saved_.clear(); }
   }});
+  rows.push_back({18, [this](Rect r) {
+    const float w = (r.w - 4) / 2;
+    if (ui_.button({r.x, r.y + 1, w, 14}, "City battle", !client_.harbour)) client_.harbour = false;
+    if (ui_.button({r.x + w + 4, r.y + 1, w, 14}, "Bay battle", client_.harbour)) client_.harbour = true;
+  }});
+  if (client_.hasBattle()) rows.push_back({18, [this](Rect r) { if (ui_.button({r.x, r.y + 1, r.w, 14}, "Back to the fight")) wantReturn = true; }});
   auto list = [&](bool starter) {
     for (auto& e : roster_.entries()) if (e.starter == starter) {
       const std::string id = e.id;
@@ -639,7 +645,7 @@ void Creator::rosterDetail(Rect r) {
   if (!b.alias.empty()) { ui_.textIn({r.x, y, r.w, 9}, b.alias, ink::Text); y += 11; }
   y += ui_.paragraph({r.x, y, r.w, 64}, b.lore) + 5;
   const DataBlock* t = findBlock(client_.looks().catalog().travels, hero_.travel);
-  ui_.textIn({r.x, y, r.w, 9}, (t ? t->str("name") : "Run") + std::string(", size ") + std::to_string(b.size) + ", " + std::to_string(b.budget) + " points"); y += 13;
+  ui_.textIn({r.x, y, r.w, 9}, (t ? t->str("name") : "Run") + std::string(", ") + std::to_string(b.budget) + " points"); y += 13;
   for (size_t i = 0; i < b.powers.size() && y < r.y + r.h - 46; i++, y += 10) {
     const auto& p = client_.combatData().powers[b.powers[i].power];
     ui_.textIn({r.x, y, 12, 9}, i < 4 ? std::string(1, "QWER"[i]) : "", ink::Gold);

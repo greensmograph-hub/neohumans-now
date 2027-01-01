@@ -15,7 +15,7 @@ constexpr int kBlock = 8;
 }  // namespace
 
 const char* name(EventType t) {
-    static const char* n[] = {"spawn", "attack", "shot", "hit", "miss", "blocked", "negated", "heal", "status_on", "status_off", "injury", "cast_start", "cast_done", "cast_fail", "projectile", "projectile_hit", "knockback", "impact", "structure", "field_on", "field_off", "scene_on", "scene_off", "downed", "died", "revived", "routed", "rallied", "surrendered", "exhausted", "reaction", "transform", "teleport", "board", "exit", "spotted", "reveal", "falling"};
+    static const char* n[] = {"spawn", "attack", "shot", "hit", "miss", "blocked", "negated", "heal", "status_on", "status_off", "injury", "cast_start", "cast_done", "cast_fail", "projectile", "projectile_hit", "knockback", "impact", "structure", "field_on", "field_off", "scene_on", "scene_off", "downed", "died", "revived", "routed", "rallied", "surrendered", "exhausted", "reaction", "transform", "teleport", "board", "exit", "spotted", "reveal", "falling", "reload", "jam", "lock_on", "decoy", "intercept", "prop_broke", "travel"};
     return n[int(t)];
 }
 
@@ -39,6 +39,8 @@ World::World(const Database& db, Config cfg, const Environment* env) : db_(db), 
     sBerserk_ = db.statuses.find("berserk");
     sDrowning_ = db.statuses.find("drowning");
     sStagger_ = db.statuses.find("staggered");
+    sSuppressed_ = db.statuses.find("suppressed");
+    sPinned_ = db.statuses.find("pinned_down");
     wObject_ = db.weapons.find("thrown_object");
 }
 
@@ -95,6 +97,7 @@ UnitId World::spawn(DefId d, int team, Vec3 pos, int squad, UnitId leader) {
         units_.emplace_back();
         stats_.emplace_back();
         cooldowns_.resize(cooldowns_.size() + kMaxPowers, 0);
+        mounts_.resize(mounts_.size() + kMaxGuns);
     }
     const UnitDef& ud = db_.units[d];
     Unit& u = units_[i];
@@ -108,10 +111,12 @@ UnitId World::spawn(DefId d, int team, Vec3 pos, int squad, UnitId leader) {
     u.squad = squad;
     u.leader = leader;
     std::fill_n(cooldowns_.begin() + i * kMaxPowers, kMaxPowers, 0u);
+    std::fill_n(mounts_.begin() + i * kMaxGuns, kMaxGuns, Mount{});
     refresh(u);
     u.hp = float(st(u)[Stat::Hp]);
     u.charges = uint8_t(std::min(255, std::max(0, st(u)[Stat::ChargesMax])));
     u.afterimages = uint8_t(std::min(20, std::max(0, st(u)[Stat::Afterimages])));
+    u.flares = uint8_t(std::clamp(st(u)[Stat::Flares], 0, 200));
     u.wantsAir = ud.baked & bit(Flag::Flyer);
     u.airborne = u.wantsAir && ((ud.baked & bit(Flag::NeedsPilot)) ? ud.pilot != kNone : !(u.flags & bit(Flag::NoFly)));
     u.diving = u.flags & (bit(Flag::Gills) | bit(Flag::Submersible));
@@ -194,6 +199,7 @@ void World::refresh(Unit& u) {
         u.triggerMask |= k.triggerMask;
     };
     for (int32_t i = u.firstStatus; i >= 0; i = statuses_[i].next) fold(db_.statuses[statuses_[i].def], statuses_[i].stacks);
+    if (u.travel != kNone) fold(db_.travels[u.travel], 1);
     for (auto& sc : scenes_) {
         if (!sceneCovers(sc, u)) continue;
         const SceneDef& k = db_.scenes[sc.def];
@@ -210,6 +216,11 @@ void World::refresh(Unit& u) {
         s.add(Stat::Stealth, -grow * 3);
         s.add(Stat::Hp, s[Stat::Hp] * std::max(-60, grow * 30) / 100);
         s.add(Stat::SpeedPct, grow * 10);
+    }
+    if (u.held.material != kNone) {  // a car door makes a fair shield
+        s.add(Stat::Parry, 2 + int(std::min(4.0f, u.held.metres)));
+        s.add(Stat::Ward, int(db_.materials[u.held.material].toughness * 0.3f));
+        s.add(Stat::SpeedPct, int(grip(u.id, u.held).speedPct));
     }
     // District mood.
     if (climate_.heat > 0 && s[resistStat(Element::Fire)] < 10) s.add(Stat::Strain, (climate_.heat + 1) / 2);
@@ -331,6 +342,7 @@ void World::rebuildGrid() {
     std::fill(blockTeams_.begin(), blockTeams_.end(), 0u);
     cellOf_.resize(units_.size());
     big_.clear();
+    guards_.clear();
     uint32_t n = 0;
     for (uint32_t i = 0; i < units_.size(); ++i) {
         const Unit& u = units_[i];
@@ -338,6 +350,7 @@ void World::rebuildGrid() {
         if (u.life != Life::Active) continue;
         int cx = cellX(u.pos.x), cy = cellX(u.pos.y);
         blockTeams_[size_t(cy / kBlock) * blockW_ + cx / kBlock] |= 1u << u.team;
+        if (def(u).interceptor != kNone) guards_.push_back(i);
         if (u.radius > kBig) { big_.push_back(i); continue; }
         cellOf_[i] = uint32_t(cy * gridW_ + cx);
         ++cellStart_[cellOf_[i] + 1];
@@ -376,6 +389,11 @@ UnitId World::pickTarget(const Unit& u) {
         float score = std::sqrt(dist2dSq(u.pos, t.pos)) - t.radius + float(t.harassed);
         if (t.routed) score += 15;
         if (t.flags & bit(Flag::Helpless)) score += 4;
+        if (score >= bestScore) return;
+        // Rifles leave tanks to the people who brought rockets, and they to them.
+        const StatBlock& ts = st(t);
+        if (d.antiArmour && ts[Stat::Size] >= 5) score -= 12;
+        else if (ts[Stat::Armor] + ts[Stat::Hide] > d.punch + 6) score += 15;
         if (score >= bestScore || !visibleTo(u, t)) return;
         bool shoot = t.airborne ? antiAir : antiGround;
         if (!powers && !shoot && !(d.meleeReach > 0 && reachable(u, t, d.meleeReach))) return;
@@ -538,7 +556,7 @@ void World::beginScene(DefId s, UnitId source, int team, float level, float seco
 // ---------------------------------------------------------------- upkeep
 void World::doRound(Unit& u) {
     StatBlock& s = st(u);
-    u.harassed = 0;
+    u.harassed = u.volley = 0;
     if (u.moraleMod < 0) ++u.moraleMod;
     else if (u.moraleMod > 0) --u.moraleMod;
     bool spent = hasStatus(u.id, sSpent_);
@@ -548,6 +566,21 @@ void World::doRound(Unit& u) {
     if (spent && u.exertion < 75) removeStatus(u.id, sSpent_);
     if (s[Stat::Regen] > 0 && !(u.flags & bit(Flag::Unhealing)) && u.hp < float(s[Stat::Hp]))
         u.hp = std::min(float(s[Stat::Hp]), u.hp + std::max(1.0f, float(s[Stat::Hp] * s[Stat::Regen]) * 0.01f));
+    if (u.pressure > 0) {  // heads come up again when the shooting stops
+        u.pressure = std::max(0.0f, u.pressure - db_.rules.pressure_relief);
+        if (u.pressure >= db_.rules.pressure_shaken) addStatus(u, sSuppressed_, 1.3f, 0, 0, false);
+        if (u.pressure >= db_.rules.pressure_pinned && (u.flags & bit(Flag::Minion))) addStatus(u, sPinned_, 1.3f, 0, 0, false);
+    }
+    if (u.flares < s[Stat::Flares] && rng_.pct(8)) ++u.flares;
+    // Legs pay for speed, and the more there is to move the more they pay.
+    if (u.moving && !u.airborne && !(u.flags & (bit(Flag::Vehicle) | bit(Flag::Mindless)))) u.exertion += motionOf(u.id, u.motion.len2d()).exertion;
+    if (!u.target && def(u).guns && tick_ - u.lastAct > uint32_t(2 * roundTicks_)) reload(u.id);
+    if (u.fuel < 1 && (u.travel == kNone || db_.travels[u.travel].fuel <= 0))
+        for (auto& tr : db_.travels.items) if (tr.fuel > 0) { u.fuel = std::min(1.0f, u.fuel + tr.refuel * db_.rules.round_seconds / tr.fuel); break; }
+    if (u.travel != kNone) {
+        u.exertion += db_.travels[u.travel].upkeep * std::pow(std::max(1.0f, bodyScale(s[Stat::Size])), 0.35f);
+        if (u.exertion >= 100 || (u.flags & (bit(Flag::NoMove) | bit(Flag::NoAct)))) endTravel(u.id, true);
+    }
     if (u.medium >= Medium::Surface && !(u.flags & (bit(Flag::Gills) | bit(Flag::Swimmer) | bit(Flag::Submersible) | bit(Flag::Undead) | bit(Flag::Construct)))) addStatus(u, sDrowning_, 3, 0, 0, false);
     u.dirty = true;  // medium, climate and scenes may have shifted
     refresh(u);
@@ -812,7 +845,7 @@ void World::think(Unit& u) {
         // Casters hang back while they have the breath to cast.
         bool caster = d.standOff > 0 && !berserk && !(u.flags & bit(Flag::NoPowers)) && u.exertion < 80;
         if (caster) want = d.standOff;
-        bool clear = gap <= want && (!d.ranged || env_->lineOfSight(u.pos + Vec3{0, 0, u.height * 0.8f}, t->pos + Vec3{0, 0, t->height * 0.6f}));
+        bool clear = gap <= want && (!d.ranged || (!d.weapons.empty() && db_.weapons[d.weapons[0]].indirect) || env_->lineOfSight(u.pos + Vec3{0, 0, u.height * 0.8f}, t->pos + Vec3{0, 0, t->height * 0.6f}));
         if (!clear) u.wish = t->pos;
         else if (u.airborne && !d.ranged && !caster) u.wish.z = t->pos.z + t->height * 0.6f;
     } else if (u.order == Order::Move || u.order == Order::AttackMove) {
@@ -833,7 +866,7 @@ bool World::waterBlocks(const Unit& a, const Unit& t, const WeaponDef& w) const 
 }
 bool World::inReach(const Unit& u, const Unit& t, const WeaponDef& w) const {
     float gap = std::sqrt(dist2dSq(u.pos, t.pos)) - t.radius - u.radius;
-    if (w.range > 0) return gap <= w.range && (t.airborne ? w.antiAir : w.antiGround) && !waterBlocks(u, t, w);
+    if (w.range > 0) return gap <= w.range && gap >= w.minRange && (t.airborne ? w.antiAir : w.antiGround) && !waterBlocks(u, t, w);
     return gap <= w.reach && reachable(u, t, w.reach);
 }
 
@@ -846,6 +879,8 @@ void World::engage(Unit& u) {
     bool disarmed = u.flags & bit(Flag::Disarmed);
     float rate = 0;
     int strain = 0;
+    bool bears = false, fired = false;
+    uint32_t soon = kForever;
     // Melee with everything that reaches; otherwise shoot with everything that bears.
     for (int pass = 0; pass < 2 && rate == 0; ++pass) {
         for (size_t i = 0; i < d.weapons.size(); ++i) {
@@ -853,21 +888,32 @@ void World::engage(Unit& u) {
             if ((w.range > 0) != (pass == 1)) continue;
             if (disarmed && w.hands > 0 && w.damage > 0 && i == 0 && d.weapons.size() > 1) continue;
             if (!inReach(u, *t, w)) continue;
-            if (pass == 1 && !env_->lineOfSight(u.pos + Vec3{0, 0, u.height * 0.8f}, t->pos + Vec3{0, 0, t->height * 0.6f})) continue;
-            if (w.range > 0) rangedAttack(u, *t, d.weapons[i]);
-            else meleeAttack(u, *t, d.weapons[i]);
-            rate = std::max(rate, w.rate);
+            if (pass == 1 && !w.indirect && !env_->lineOfSight(u.pos + Vec3{0, 0, u.height * 0.8f}, t->pos + Vec3{0, 0, t->height * 0.6f})) continue;
+            if (pass == 1) {  // every gun keeps its own time
+                if (w.heavy && d.guns > 1 && u.order != Order::Attack && !worthy(*t)) continue;
+                bears = true;
+                Mount& m = *mount(u, d.weapons[i]);
+                if (tick_ < m.ready) { soon = std::min(soon, m.ready); continue; }
+                if (aimAt(u.id, d.weapons[i], t->id) < 1) { soon = tick_ + 1; continue; }
+                fired = true;
+                rangedAttack(u, *t, d.weapons[i]);
+                soon = std::min(soon, m.ready);
+            } else {
+                meleeAttack(u, *t, d.weapons[i]);
+                rate = std::max(rate, w.rate);
+            }
             strain += w.strain;
             if (!usable(u)) return;
             if (!find(u.target) || t->life != Life::Active) break;
         }
     }
-    if (rate == 0) return;
+    if (bears) u.nextAttack = std::max(tick_ + 1, soon);
+    if (rate == 0 && !fired) return;
     const StatBlock& s = st(u);
     u.exertion = std::min(db_.rules.exertion_max, u.exertion + float(std::max(0, s[Stat::Strain]) + strain));
     u.lastAct = tick_;
-    u.nextAttack = tick_ + uint32_t(std::max(1.0f, rate * tps_ * 100.0f / float(std::max(20, 100 + s[Stat::Haste]))));
-    reveal(u);
+    if (rate > 0) u.nextAttack = tick_ + uint32_t(std::max(1.0f, rate * tps_ * 100.0f / float(std::max(20, 100 + s[Stat::Haste]))));
+    if (rate > 0) reveal(u);  // guns see to that themselves: some are silenced
 }
 
 void World::act(Unit& u) {
@@ -1090,6 +1136,9 @@ void World::step() {
         act(u);
         if (!usable(u) || u.tumbling) continue;
         move(u, dt);
+        if (u.travel != kNone && (tick_ + i) % uint32_t(std::max(1, tps_ / 4)) == 0) { travelTick(u); if (!usable(u)) continue; }
+        if (u.moving && (tick_ + i) % uint32_t(std::max(1, tps_ / 6)) == 0 && cfg_.moveUnits && !u.airborne && dist2dSq(u.motion, {}) > db_.rules.sprint_free * db_.rules.sprint_free) bowl(u);
+        if (!usable(u)) continue;
         if (u.moving && (u.flags & bit(Flag::Trample)) && (tick_ + i) % uint32_t(std::max(1, tps_ / 10)) == 0) trample(u);
     }
 }

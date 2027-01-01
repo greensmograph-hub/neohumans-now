@@ -11,4 +11,5 @@ struct Layout {
   static constexpr float bridgeX = 124;
 };
 float riverCentre(float x, uint32_t seed);
+constexpr float kBayX = 200, kBayZ = 214;   // middle of the bay
 }

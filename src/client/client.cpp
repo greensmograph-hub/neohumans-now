@@ -8,7 +8,7 @@ bool Client::init(Renderer& r, const std::string& assets, std::string& error) {
   std::vector<std::string> errors;
   powerData_ = loadData(assets + "/data/powers.txt", errors);
   defs_ = loadDefs(loadData(assets + "/data/units.txt", errors), errors);
-  fx_.load(loadData(assets + "/data/effects.txt", errors), errors);
+  fx_.load(Effects::read(assets + "/data", errors), errors);
   std::string probe;
   const std::string rules = readFile(assets + "/combat/00_rules.def", probe) ? assets + "/combat" : assets + "/../combat/data";
   combatData_.addFolder(rules);
@@ -27,8 +27,9 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   views_.clear();
   popups_.clear();
   fx_.clear();
+  fieldFx_.clear();
   game_ = std::make_unique<Game>(defs_, makeRules(combatData_, powerData_, seed, errors), seed);
-  game_->startMission(heroes_);
+  if (harbour) game_->startHarbour(heroes_); else game_->startMission(heroes_);
   World& w = game_->world;
   r_->setTerrain(w.heights(), kTerrainN, kTerrainStep, w.groundTypes(), kGroundN, kWaterLevel);
   r_->syncVoxels(w.voxels, 1 << 30);
@@ -71,6 +72,12 @@ void Client::step(float dt) {
   if (active_ >= int(selected_.size())) active_ = 0;
 }
 
+void Client::undercutTallest() {
+  const auto& all = game_->world.buildings;
+  auto it = std::max_element(all.begin(), all.end(), [](const Building& a, const Building& b) { return a.hi.y - a.lo.y < b.hi.y - b.lo.y; });
+  if (it != all.end()) game_->world.undercut(*it);
+}
+
 void Client::skip(float seconds) {
   for (float t = 0; t < seconds; t += kTick) {
     if (demo_) demoThink();
@@ -86,11 +93,17 @@ void Client::takeFx() {
     const float near = clamp01(1.4f - distXZ(f.pos, cam_.focus) / 60);
     switch (f.type) {
       case Fx::Explosion:
-        fx_.play(f.text.empty() ? "fire" : f.text == "bullet" ? "fire" : f.text, f.pos, f.size, {0, 1, 0}, f.color);
-        fx_.ring(f.pos + Vec3{0, .1f, 0}, f.size * 1.7f, mix(f.color, rgb(0xffffff), .4f), .32f);
-        if (f.size > 4 && near > .3f) { hitStop_ = .05f; flash_ = {1, .95f, .8f, .16f * near}; }
+        if (f.text.empty() || f.text == "fire") fx_.play(f.size > 4 ? "fire_big" : "fire", f.pos, f.size);
+        else fx_.power(f.text, Moment::Area, f.pos, f.size, {0, 1, 0}, f.color);
+        if (f.size > 4 && near > .3f) hitStop_ = .05f;
         break;
-      case Fx::Impact: fx_.play(f.size > 1.4f ? "thud" : "impact", f.pos, f.size, length(f.to) > .1f ? f.to : Vec3{0, 1, 0}, f.color); if (f.size > 1.4f) { fx_.play("impact", f.pos, f.size, f.to, f.color); shake_ = std::max(shake_, .25f * near); hitStop_ = std::max(hitStop_, .03f * near); } break;
+      case Fx::Impact: {
+        const Vec3 dir = length(f.to) > .1f ? f.to : Vec3{0, 1, 0};
+        if (!f.text.empty()) fx_.power(f.text, Moment::Hit, f.pos, f.size, dir, f.color);
+        else fx_.play(f.size > 1.4f ? "impact_heavy" : "impact", f.pos, f.size, dir, f.color);
+        if (f.size > 1.4f) { shake_ = std::max(shake_, .25f * near); hitStop_ = std::max(hitStop_, .03f * near); }
+        break;
+      }
       case Fx::WallBreak: fx_.debris(f.voxels, f.pos, f.to); shake_ = std::max(shake_, std::min(.05f * f.size, .4f) * near); break;
       case Fx::Collapse: fx_.play("collapse", f.pos, std::min(f.size, 5.f)); shake_ = std::max(shake_, .5f * near); break;
       case Fx::CollapseDust: {
@@ -99,15 +112,29 @@ void Client::takeFx() {
         shake_ = std::max(shake_, std::min(f.size * .03f, .6f) * near);
         break;
       }
-      case Fx::Muzzle: fx_.play(f.text == "bullet" || f.text == "rocket" ? "muzzle" : "spark", f.pos, f.size, f.to, f.color); break;
-      case Fx::BeamLine: fx_.beam(f.pos, f.to, f.size * .8f, f.color, .38f); fx_.play("energy", f.to, 2, {0, 1, 0}, f.color); shake_ = std::max(shake_, .35f * near); hitStop_ = .04f; break;
-      case Fx::Lightning: fx_.lightning(f.pos, f.to, f.color, .2f); if (near > .2f) flash_ = {.8f, .88f, 1, .07f * near}; break;
-      case Fx::Slash: fx_.slash(f.pos, f.to, f.size, f.color); break;
-      case Fx::Wave: fx_.ring(f.pos + Vec3{0, .2f, 0}, f.size, f.color, .38f, f.to); fx_.play("wind", f.pos, std::min(f.size * .4f, 4.f), {0, 1, 0}, f.color); if (f.text == "lightning") for (int i = 0; i < 7; i++) fx_.lightning(f.pos + Vec3{0, 1.2f, 0}, f.pos + yawDir((length(f.to) > .1f ? dirYaw(f.to) : 0) + (float(i) - 3) * .28f) * f.size + Vec3{0, .8f, 0}, f.color, .25f); shake_ = std::max(shake_, .4f * near); break;
-      case Fx::Ring: fx_.ring(f.pos + Vec3{0, .15f, 0}, f.size, f.color, .5f); break;
+      case Fx::Muzzle: fx_.power(f.text, Moment::Cast, f.pos, f.size, f.to, f.color); break;
+      case Fx::BeamLine: fx_.powerBeam(f.text, f.pos, f.to, f.size * .8f, f.color); shake_ = std::max(shake_, .35f * near); hitStop_ = .04f; break;
+      case Fx::Lightning:
+        // One link of a chain, or one strike of a storm coming down. A storm's own look brings its own sky.
+        if (!f.text.empty() && f.pos.y - f.to.y < 15) { fx_.powerBeam(f.text, f.pos, f.to, .5f, f.color); break; }
+        if (!f.text.empty() && fx_.beamOf(f.text) != "lightning") break;
+        fx_.beam("lightning", f.pos, f.to, .16f, f.color);
+        if (near > .2f) flash_ = {.8f, .88f, 1, .07f * near};
+        break;
+      case Fx::Slash: fx_.power(f.text, Moment::Slash, f.pos, f.size, f.to, f.color); break;
+      case Fx::Wave:
+        if (f.text.empty()) { fx_.ring(f.pos + Vec3{0, .2f, 0}, f.size, f.color, .38f, f.to); fx_.play("wind", f.pos, f.size, f.to, f.color); }
+        else fx_.power(f.text, Moment::Wave, f.pos, f.size, f.to, f.color);
+        shake_ = std::max(shake_, .4f * near);
+        break;
+      case Fx::Ring:
+        if (f.unit >= 0 && !f.text.empty() && f.text != "wind") fx_.power(f.text, Moment::Wave, f.pos, std::min(f.size, 30.f), {}, f.color);
+        else fx_.ring(f.pos + Vec3{0, .15f, 0}, f.size, f.color, .5f);
+        break;
       case Fx::Footfall: fx_.play("footfall", f.pos, f.size * .5f); shake_ = std::max(shake_, std::min(.04f * f.size, .55f) * near); break;
+      case Fx::Splash: fx_.play("sea_splash", f.pos, f.size * 1.3f); if (f.size > 5) shake_ = std::max(shake_, .3f * near); break;
+      case Fx::Spray: fx_.play("bow_spray", f.pos, f.size, normalize(f.to) + Vec3{0, .8f, 0}); break;
       case Fx::Gust: fx_.play("gust", f.pos, std::min(f.size * .4f, 5.f), f.to); break;
-      case Fx::Splash: fx_.play("splash", f.pos, f.size); break;
       case Fx::Shout: if (popups_.size() < 24) { Popup p{f.pos, f.text, f.color, f.size}; p.comic = true; p.life = .85f; p.tilt = (hash2f(int(f.pos.x * 9), int(time_ * 60)) - .3f) * .9f; popups_.push_back(p); } break;
       case Fx::Damage: if (f.size >= 3 && popups_.size() < 40) { Popup p{f.pos, std::to_string(int(f.size + .5f)), f.color, f.size > 30 ? 1.5f : 1.f}; p.life = .6f; p.drift = {(hash2f(int(f.size * 17), int(time_ * 90)) - .5f) * 40, -46}; popups_.push_back(p); } break;
       case Fx::Miss: case Fx::Status: case Fx::Note: {
@@ -121,11 +148,15 @@ void Client::takeFx() {
         break;
       }
       case Fx::Heal: fx_.play("heal", f.pos, 2, {0, 1, 0}, f.color); break;
-      case Fx::Down: if (const Unit* u = game_->unit(f.unit); u && u->team == Team::Heroes) message(f.text + " IS DOWN"); break;
-      case Fx::Dashed: fx_.play("whoosh", f.pos, f.size * 1.4f); fx_.ring(f.pos + Vec3{0, .1f, 0}, f.size * 1.6f, f.color, .25f); break;
+      case Fx::Down: fx_.play("down", f.pos, f.size); if (const Unit* u = game_->unit(f.unit); u && u->team == Team::Heroes) message(f.text + " IS DOWN"); break;
+      case Fx::Dashed: if (f.text.empty()) fx_.play("dash", f.pos, f.size * 1.4f, {0, 1, 0}, f.color); else fx_.power(f.text, Moment::Dash, f.pos, f.size * 1.4f, {0, 1, 0}, f.color); break;
       case Fx::Launch: if (f.size > 14) hitStop_ = std::max(hitStop_, .035f * near); break;
-      case Fx::Shield: views_[f.unit].shield = f.size; break;
-      case Fx::Spark: fx_.play("spark", f.pos, 1, length(f.to) > .1f ? f.to : Vec3{0, 1, 0}, f.color); break;
+      case Fx::Shield: if (!f.text.empty()) fx_.power(f.text, Moment::Hit, f.pos + Vec3{0, 1, 0}, 1.4f, {0, 1, 0}, f.color); break;
+      case Fx::Reaction: if (fx_.has("react_" + f.text)) fx_.play("react_" + f.text, f.pos, std::clamp(f.size, 1.f, 8.f)); break;
+      case Fx::Spark:
+        if (!f.text.empty()) fx_.power(f.text, Moment::Hit, f.pos, 1, f.to, f.color);
+        else fx_.play("spark", f.pos, 1, length(f.to) > .1f ? f.to : Vec3{0, 1, 0}, f.color);
+        break;
       case Fx::PropGone: {
         const PropType t = PropType(f.unit);
         const bool green = t == PropType::Tree || t == PropType::Pine || t == PropType::Palm || t == PropType::Bush;
@@ -133,22 +164,24 @@ void Client::takeFx() {
         const int n = green ? 26 : propDef(t).mass > 500 ? 34 : 12;
         for (int i = 0; i < n; i++) { const float a = hash2f(i, int(f.pos.x * 8)) * kTau, h = hash2f(i, int(f.pos.z * 8), 3); bits.push_back({f.pos + Vec3{std::cos(a) * .8f, .3f + h * f.size, std::sin(a) * .8f}, uint8_t(green ? (h > .35f ? (i % 2 ? mat::Leaf : mat::LeafDark) : mat::Trunk) : i % 3 ? mat::MetalDark : mat::Steel)}); }
         fx_.debris(bits, f.pos, f.to * .3f);
-        if (!green && propDef(t).mass > 500) { fx_.play("fire", f.pos + Vec3{0, .8f, 0}, 2.2f); }
+        const char* broke = green ? "break_tree" : t == PropType::Hydrant ? "break_hydrant" : t == PropType::Lamp ? "break_power" : t == PropType::Bench ? "break_wood" : t == PropType::Rock ? "crater" : propDef(t).mass > 500 ? "break_car" : "break_metal";
+        fx_.play(broke, f.pos + Vec3{0, green ? f.size * .5f : .8f, 0}, green ? std::min(f.size * .4f, 3.f) : t == PropType::Hydrant ? 1.f : 2.2f);
         break;
       }
-      case Fx::Roar: shake_ = std::max(shake_, std::min(.1f * f.size, .9f)); fx_.ring(f.pos, f.size * 1.6f, rgb(0xffffff), .6f); break;
+      case Fx::Roar: shake_ = std::max(shake_, std::min(.1f * f.size, .9f)); fx_.play("roar", f.pos, f.size); fx_.ring(f.pos, f.size * 1.6f, rgb(0xffffff), .6f); break;
       case Fx::Message: message(f.text); break;
       case Fx::Alerted: views_[f.unit].alertMark = f.text; views_[f.unit].alertAge = 0; break;
     }
   }
   shake_ = std::max(shake_, fx_.takeShake() * .8f);
+  if (const Color c = fx_.takeFlash(); float(c.a) / 255 > flash_.w) flash_ = {float(c.r) / 255, float(c.g) / 255, float(c.b) / 255, float(c.a) / 255};
 }
 
 void Client::groundRing(Vec3 c, float radius, float width, Color col) {
   const World& w = game_->world;
   const int n = std::clamp(int(radius * 8), 18, 56);
   std::vector<Vertex3> v;
-  auto at = [&](float a, float q) { Vec3 p = c + yawDir(a) * q; p.y = std::max(w.groundHeight(p.x, p.z), c.y) + .08f; return p; };
+  auto at = [&](float a, float q) { Vec3 p = c + yawDir(a) * q; p.y = std::max({w.groundHeight(p.x, p.z), w.waterSurface(p.x, p.z), c.y}) + .08f; return p; };
   for (int i = 0; i < n; i++) {
     const float a = kTau * float(i) / float(n), b = kTau * float(i + 1) / float(n);
     Vec3 p0 = at(a, radius - width), p1 = at(b, radius - width), q0 = at(a, radius), q1 = at(b, radius);
@@ -165,7 +198,7 @@ void Client::drawGroundMarks(float alpha) {
     if (!u) continue;
     Vec3 p = lerp(u->prevPos, u->pos, alpha);
     if (u->move == Move::Air || u->move == Move::Leap) {  // show the spot below a flyer
-      const float floor = std::max(w.floorHeight(p.x, p.y, p.z), kWaterLevel);
+      const float floor = std::max(w.floorHeight(p.x, p.y, p.z), w.waterSurface(p.x, p.z));
       std::vector<Vertex3> stalk;
       const Color c = withAlpha(rgb(0xffe080), .35f);
       const Vec3 s = cam_.right * .05f, a{p.x, floor, p.z};
@@ -173,6 +206,8 @@ void Client::drawGroundMarks(float alpha) {
       r_->overlay(stalk.data(), 6);
       p.y = floor;
     }
+    if (g.underWater(*u)) { drawDiverMark(*u, p, withAlpha(rgb(0x90f0ff), .7f)); p.y = w.waterSurface(p.x, p.z); }
+    else if (u->move == Move::Water) p.y = w.waterSurface(p.x, p.z);
     const bool act = id == (active_ < int(selected_.size()) ? selected_[size_t(active_)] : -1);
     groundRing(p, u->radius() + .45f, .14f, withAlpha(act ? rgb(0xffd860) : rgb(0xd8e8e0), .85f));
     Vec3 from = p;  // queued orders
@@ -185,7 +220,7 @@ void Client::drawGroundMarks(float alpha) {
       std::vector<Vertex3> v;
       for (int i = 0; i < n; i++) {
         Vec3 a = lerp(from, to, float(i) / float(n)), b = lerp(from, to, (float(i) + .5f) / float(n));
-        a.y = w.groundHeight(a.x, a.z) + .1f; b.y = w.groundHeight(b.x, b.z) + .1f;
+        a.y = w.waterSurface(a.x, a.z) + .1f; b.y = w.waterSurface(b.x, b.z) + .1f;
         v.insert(v.end(), {{a - s, c}, {a + s, c}, {b + s, c}, {a - s, c}, {b + s, c}, {b - s, c}});
       }
       r_->overlay(v.data(), int(v.size()));
@@ -247,8 +282,8 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
     m.loose = u.move == Move::Thrown || u.move == Move::Air; m.fresh = v.fresh;
     drawCape(*r_, l, bones, v.cape, m);
   }
+  if (!u.spine.empty()) drawSpine(u, l, alpha, flash);
   v.fresh = false;
-  v.shield -= dt;
   // Streaks behind anything moving at superhero speed.
   const float speed = length(u.vel);
   if (dt > 0 && speed > 17 && !u.down && (v.trail -= dt) <= 0) {
@@ -256,7 +291,24 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
     const bool energy = u.def->flies || u.move == Move::Dash;
     fx_.trail(u.chest() - u.vel * .02f, energy ? .34f : .28f, energy ? l.costume.accent : rgb(0xb0a898), !energy);
   }
-  if (vit.burning && dt > 0 && hash2f(int(time_ * 60), u.id) < .3f) fx_.play("muzzle", u.chest(), 1, {0, 1, 0});
+  // What the rules say is happening to this body.
+  const Vec3 feet = lerp(u.prevPos, u.pos, alpha);
+  if (!u.down && dt > 0) {
+    int shown = 0;
+    for (auto& s : game_->rules->statuses(u.combat)) if (shown < 4 && fx_.has("status_" + s)) { fx_.sustain("status_" + s, feet, u.height, dt); shown++; }
+  }
+}
+
+void Client::drawConditions(float dt) {
+  for (auto& f : fieldFx_) f.seen = false;
+  for (auto& f : game_->rules->fields()) {
+    auto known = std::find_if(fieldFx_.begin(), fieldFx_.end(), [&](const FieldFx& x) { return !x.seen && x.id == f.id && length(x.pos - f.pos) < .5f; });
+    if (known == fieldFx_.end()) known = fieldFx_.insert(known, {f.id, f.pos, fx_.field("field_" + f.id, f.pos, f.radius, 600), false});
+    known->seen = true;
+  }
+  for (auto& f : fieldFx_) if (!f.seen) fx_.stopField(f.fx);
+  fieldFx_.erase(std::remove_if(fieldFx_.begin(), fieldFx_.end(), [](const FieldFx& f) { return !f.seen; }), fieldFx_.end());
+  if (dt > 0) for (auto& s : game_->rules->scenes()) fx_.sustain("scene_" + s, cam_.focus, 22, dt);
 }
 
 void Client::drawWorld(float alpha, float dt) {
@@ -265,6 +317,7 @@ void Client::drawWorld(float alpha, float dt) {
   if (auto d = w.takeHeightDirty(); !d.empty()) r_->updateHeights(w.heights(), d.z0, d.z1);
   if (auto d = w.takeGroundDirty(); !d.empty()) r_->updateGround(w.groundTypes(), d.x0, d.z0, d.x1, d.z1);
   r_->syncVoxels(w.voxels, 32);
+  syncWater();
 
   // Camera.
   const float k = 1 - std::exp(-dt * 16), real = dt > 0 ? k : .25f;
@@ -300,7 +353,7 @@ void Client::drawWorld(float alpha, float dt) {
     if (!u.active) continue;
     UnitView& v = views_[u.id];
     v.alertAge += dt;
-    if (!r_->visible(u.chest(), u.height)) { v.fresh = true; continue; }
+    if (!r_->visible(u.chest(), u.height + u.def->length)) { v.fresh = true; continue; }
     drawUnit(u, v, alpha, dt);
     if (u.team == Team::Heroes && !u.down && !strategic()) r_->reveal(lerp(u.prevPos, u.pos, alpha) + Vec3{0, u.height * .5f, 0}, 2.2f + u.height);
   }
@@ -316,17 +369,7 @@ void Client::drawWorld(float alpha, float dt) {
       if (dt > 0) fx_.trail(p, .5f, rgb(0xa09888), true);
       continue;
     }
-    const std::string& fx = b.power->fx;
-    const Vec3 dir = normalize(b.vel);
-    const float len = fx == "bullet" ? 1.6f : fx == "rocket" ? .9f : 1.5f, wid = fx == "bullet" ? .09f : b.power->radius > 3 ? .8f : .3f;
-    const Vec3 a = p - dir * len, side = normalize(cross(dir, cam_.back));
-    const Color core = withAlpha(rgb(0xffffff), 1), halo = withAlpha(b.power->color, .8f), none = withAlpha(b.power->color, 0);
-    Vertex3 t[] = {{a, none}, {p - side * wid, halo}, {p + side * wid, halo}, {p - side * wid, halo}, {p + dir * wid, halo}, {p + side * wid, halo},
-                   {a + dir * (len * .4f), none}, {p - side * (wid * .45f), core}, {p + side * (wid * .45f), core}};
-    r_->glow(t, 9);
-    if (fx != "bullet") r_->light({p, 5, toVec3(b.power->color) * .9f});
-    if (dt > 0 && fx == "rocket") fx_.trail(a, .22f, rgb(0xb8b2a8), true);
-    if (dt > 0 && fx == "energy") fx_.trail(a, wid * .8f, b.power->color, false);
+    fx_.powerBolt(b.power->fx, p, b.vel, b.power->radius, b.power->color, dt);
   }
 
   // Falling masonry. Each piece gets a mesh of its own while it lasts.
@@ -335,18 +378,16 @@ void Client::drawWorld(float alpha, float dt) {
     alive.insert(f.id);
     auto it = pieceModels_.find(f.id);
     if (it == pieceModels_.end()) it = pieceModels_.emplace(f.id, r_->addModel(f.piece.volume, kVoxel, {})).first;
-    const Volume& v = f.piece.volume;
-    const Vec3 p = lerp(f.prevPos, f.pos, alpha), t = normalize(f.piece.tipDirection);
-    const float a = lerp(f.prevTilt, f.tilt, alpha);
-    const Vec3 pivot{float(v.nx) * kVoxel * .5f, 0, float(v.nz) * kVoxel * .5f};
     ModelInstance m;
     m.model = it->second;
-    m.xform = makeTransform(p + pivot, axisAngle(length(t) > .1f ? Vec3{t.z, 0, -t.x} : Vec3{1, 0, 0}, a)) * translation(pivot * -1.f);
+    m.xform = f.placed(lerp(f.prevPos, f.pos, alpha), lerp(f.prevTilt, f.tilt, alpha));
     r_->model(m);
   }
   for (auto it = pieceModels_.begin(); it != pieceModels_.end();) if (!alive.count(it->first)) { r_->removeModel(it->second); it = pieceModels_.erase(it); } else ++it;
 
   drawGroundMarks(alpha);
+  drawConditions(dt);
+  drawSea(dt);
   if (dt > 0) fx_.update(dt, w);
   fx_.draw(*r_, cam_, w);
   for (auto& p : pings_) p.age += dt > 0 ? dt : .016f;

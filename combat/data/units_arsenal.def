@@ -1,0 +1,289 @@
+# People and machines built around guns, thrown things, ropes and getting about.
+
+# ---------------------------------------------------------------- headliners
+[unit closing_time : base_headliner]
+stand_off = 20
+name = Closing Time
+title = Odalys Brandt
+lore = Ran the last honest bar on the waterfront. They burned it down with her regulars inside and she walked out carrying two of them. Counts her shots aloud, like a tab.
+flags = hero
+aim = 18
+armor = 6
+traits = gunslinger, danger_sense, iron_will
+gear = paired_automatics, mercy_rounds
+powers = called_shot, covering_fire, second_wind
+bark = That's last orders.
+bark = Put it on my tab.
+[unit guywire : base_headliner]
+name = Guywire
+title = Teodor Lisk
+lore = Rigger for a travelling circus, then for bridges, then for a city that keeps falling down. Afraid of elevators.
+flags = hero
+evade = 16
+traits = line_swinger, acrobat, martial_artist, danger_sense
+gear = lasso
+powers = lasso_yank, gift_wrap, tripwire, rope_around_the_world
+bark = Mind the gap.
+[unit eight_rail : base_headliner]
+stand_off = 16
+name = Eight Rail
+title = Juniper Vance
+lore = Banned from every pool hall in four states. Sees the whole table at once, including you, including where you will be when it comes off the fire escape.
+flags = hero
+aim = 18
+traits = acrobat, sharpshooter, lucky
+gear = star_steel_disc
+powers = pinball, trick_shot
+bark = Corner pocket.
+[unit return_post : base_headliner]
+stand_off = 14
+name = Return Post
+title = Abel Moncrieff
+lore = Forty years a letter carrier, and never once failed to deliver. The boomerangs were a retirement present.
+flags = hero
+aim = 17
+traits = leaper, weapon_master, loyal
+gear = great_boomerang
+powers = boomerang_sweep, trick_shot, pep_talk
+bark = Signature required.
+[unit second_stage : base_headliner]
+stand_off = 18
+name = Second Stage
+title = Dr. Imani Roe
+lore = Her launch was scrubbed eleven times, so she built a smaller rocket and wore it. The suit has opinions. She has overruled most of them.
+flags = hero
+machine = 3
+armor = 14
+head_armor = 12
+traits = thrusters, sharpshooter
+gear = plasma_rifle
+powers = comet_ram, micro_missiles, pop_flares, repulse
+bark = Main engine start.
+value = 150
+[unit slipface : base_headliner]
+name = Slipface
+title = Noor Halvorsen
+lore = Rode an avalanche for nine minutes and came out of it owing the mountain a favour. Leaves every street a little more fun to cross.
+flags = hero
+tide = 4
+traits = surfer, frozen_heart
+powers = carve, rime_armour, flash_freeze, pressure_jet
+bark = Mind the ice.
+[unit the_wholesaler : base_headliner]
+stand_off = 24
+name = The Wholesaler
+title = Cornelius Pyke
+lore = Sells to both sides and attends both funerals. Has never fired a weapon he did not have nine hundred more of.
+flags = villain
+hp = 280
+aim = 16
+armor = 12
+head_armor = 8
+machine = 2
+traits = gunslinger, notorious, tactician
+gear = rotary_gun, piercing_rounds
+powers = rocket_jump, call_airstrike, sentry_drop
+bark = Everything must go!
+value = 150
+[unit nobody_home : base_headliner]
+name = Nobody Home
+title = Name on file, file missing
+lore = Every door they have ever walked through still thinks they are on the other side of it.
+flags = villain
+evade = 16
+traits = teleporter, shadow, fearless, martial_artist, danger_sense
+gear = silenced_pistol, piercing_rounds
+powers = blindside, nerve_strike, smoke_bomb
+bark = Behind you. No, the other behind you.
+[unit iron_commuter : base_kaiju]
+name = The Iron Commuter
+title = Runs every night, stops for nothing
+lore = A subway line that closed in 1961 and did not take it well. Forty metres of rail, rust and lost property, and it can still make the whole route in nine minutes.
+flags = kaiju, construct, speedster
+hp = 1000
+might = 64
+armor = 16
+head_armor = 12
+size = 10
+height = 38
+radius = 5
+speed = 240
+weapons = kaiju_claws
+powers = seismic_stomp, shoulder_charge
+traits = fearless
+value = 1400
+
+# ---------------------------------------------------------------- soldiers and crews with a trade
+[unit machine_gunner : soldier]
+name = Machine Gunner
+!weapons =
+weapons = light_mg, knife
+speed = 48
+value = 16
+[unit shotgunner : soldier]
+name = Breacher
+armor = 9
+!weapons =
+weapons = shotgun, knife
+value = 13
+[unit grenadier : soldier]
+name = Grenadier
+!weapons =
+weapons = grenade_launcher, pistol
+value = 17
+[unit mortar_crew : soldier]
+name = Mortar Crew
+sight = 170
+!weapons =
+weapons = mortar, pistol
+value = 26
+[unit sky_guard : soldier]
+name = Anti-Air Trooper
+sight = 200
+!weapons =
+weapons = sky_lance, smg
+value = 24
+[unit tank_hunter : soldier]
+name = Tank Hunter
+sight = 120
+!weapons =
+weapons = tank_killer, pistol
+value = 28
+[unit swat_officer : riot_cop]
+name = Tactical Officer
+aim = 12
+!weapons =
+weapons = smg, flashbang, stun_baton
+value = 15
+[unit vault_breaker : thug]
+name = Vault Breaker
+hp = 20
+armor = 6
+!weapons =
+weapons = breaching_shotgun, crowbar
+value = 12
+[unit arsonist : thug]
+name = Firebug
+!weapons =
+weapons = fire_bottle, knife
+value = 10
+[unit wrangler : thug]
+name = Wrangler
+lore = Hired by people who want capes delivered alive.
+aim = 12
+!weapons =
+weapons = bolas, lasso, stun_baton
+value = 13
+[unit disc_jockey : thug]
+name = Disc Jockey
+aim = 12
+!weapons =
+weapons = buzz_disc, fists
+value = 13
+[unit strake_heavy : contractor]
+name = Strake Heavy
+hp = 55
+armor = 18
+head_armor = 12
+size = 4
+height = 2.2
+radius = 0.6
+speed = 42
+!weapons =
+weapons = carried_minigun, giant_fists
+value = 40
+[unit strake_disruptor : contractor]
+name = Strake Disruptor
+!weapons =
+weapons = emp_gun, stun_baton
+value = 20
+
+# ---------------------------------------------------------------- guns on wheels, tracks, wings and water
+[unit missile_truck : base_vehicle]
+name = SAM Truck
+pilot = soldier
+hp = 110
+size = 6
+height = 3
+radius = 2.4
+sight = 300
+weapons = sam_battery
+value = 130
+[unit flak_track : base_vehicle]
+name = Flak Track
+body = tank
+pilot = soldier
+hp = 150
+armor = 16
+head_armor = 14
+speed = 150
+size = 6
+height = 2.8
+radius = 2.4
+sight = 160
+weapons = flak_cannon, point_defence
+value = 130
+[unit self_propelled_gun : battle_tank]
+name = Self-Propelled Gun
+armor = 16
+head_armor = 14
+sight = 350
+!weapons =
+weapons = howitzer, heavy_mg
+value = 190
+[unit rocket_truck : base_vehicle]
+name = Rocket Truck
+pilot = soldier
+hp = 100
+size = 6
+height = 3
+radius = 2.4
+sight = 280
+weapons = rocket_artillery
+traits = volatile
+value = 170
+[unit gunship : attack_helicopter]
+name = Heavy Gunship
+hp = 220
+armor = 16
+size = 7
+fly_speed = 400
+flares = 8
+!weapons =
+weapons = minigun, rocket_pods, howitzer
+value = 260
+[unit missile_destroyer : patrol_boat]
+name = Missile Destroyer
+pilot = soldier
+hp = 900
+armor = 28
+head_armor = 22
+size = 10
+height = 22
+radius = 14
+crew = 20
+sight = 350
+flares = 8
+swim_speed = 140
+!weapons =
+weapons = naval_gun, sam_battery, point_defence, cruise_missile, depth_charge
+value = 900
+[unit missile_submarine : attack_submarine]
+name = Missile Submarine
+sight = 250
+weapons = cruise_missile
+value = 400
+[unit arsenal_mecha : base_mecha]
+name = Walking Arsenal
+pilot = soldier
+flares = 6
+!weapons =
+weapons = autocannon, swarm_missiles, point_defence, mecha_fist
+value = 420
+[unit lance_frame : base_mecha]
+name = Lance Frame "Long Division"
+pilot = soldier
+hp = 380
+!weapons =
+weapons = railgun, mecha_fist
+value = 420

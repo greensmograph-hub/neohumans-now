@@ -1,9 +1,9 @@
 # How Neohumans is put together
 
 ```
-app ── client ──┬── game ──┬── world ── nav, voxel
-                │          └── combat (rules boundary)
-                └── gfx ── platform                      everything uses core
+app ── creator ── client ──┬── game ──┬── world ── nav, voxel
+                           │          └── combat (rules boundary)
+                           └── gfx ── platform                      everything uses core
 ```
 
 | Module | Owns | Start reading at |
@@ -12,11 +12,12 @@ app ── client ──┬── game ──┬── world ── nav, voxel
 | `platform` | window, input, OpenGL context, clock for macOS, Windows and Linux | `platform.h` |
 | `voxel` | materials, the destructible grid, meshing, finding what collapses | `voxel_world.h` |
 | `nav` | walkable grid and path finding | `nav_grid.h` |
-| `world` | terrain, river, city generator, buildings, props | `world.h` |
+| `world` | terrain, river, moving water, city generator, buildings, props | `world.h` |
 | `gfx` | the renderer: pixel look, shadows, bodies, voxel models, particles, interface drawing | `renderer.h` |
 | `combat` | the boundary to the combat rules in the top-level `combat/` folder, and the one file that knows both sides | `combat.h` |
 | `game` | the battle: units, movement, orders, powers, physics, AI, mission | `game.h` |
 | `client` | camera, controls, animation, costumes, effects, HUD | `client.h` |
+| `creator` | the hero creator: its screen and widgets, hero files, the roster, handing heroes to the battle | `hero.h`, `creator.h` |
 | `app` | `main()` and command-line options | `main.cpp` |
 
 Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists the only other modules it may include, and a test enforces that.
@@ -35,15 +36,27 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 
 **A power:** what it does goes in `assets/data/battle.def` (the language is in `combat/docs`). It then works, with a plain look taken from its element. To shape its look and motion, add a `[power id]` block in `assets/data/powers.txt`. Pick one of the shapes in `combat.h` (bolt, beam, cone, dash, storm, hurl and so on). A new shape needs a case in `game/powers.cpp`.
 
-**An effect:** an `[effect]` with `[layer]`s in `assets/data/effects.txt`, played by name with `fx_.play("name", ...)`. Powers pick theirs with `fx =`.
+**An effect:** `[effect]`, `[layer]` and `[look]` blocks in `assets/data/effects*.txt`, shown by `fx_.play("name", ...)` or picked by a power's `fx =`. See them all with `build/tools/fxview/fxview`. Guide: [EFFECTS.md](EFFECTS.md).
 
 **A way of moving** (vehicles, submarines, burrowing): a value in `enum class Move`, one function in `game/movement.cpp`, and a case in `moveUnit`. `steerTo` sends a unit somewhere whatever its mode. Flying and swimming already carry momentum, and are the ones to copy.
 
-**A building:** a function in `world/buildings.cpp` that fills a `Volume`, then a line in `city.cpp` to place it. Collapse works by itself.
+**A boat, submarine or sea creature:** a `[unit]` with water keys (`hull`, `aquatic`, `length`, `beam`, `draught`, `dive`, `swim_*`, `spine`; see `game/defs.h`) and a model in `client/sea.cpp`. `gunboat`, `brass_pike` and `mother_eel` are the ones to copy.
+
+**Something for the hero creator:** see [HERO_CREATOR.md](HERO_CREATOR.md). Nearly all of it is data in `assets/data/creator.txt`.
+
+**A screen:** a value in `enum class Screen` in `app/main.cpp` and a case in its switch. `creator/ui.h` has the buttons, sliders and lists.
+
+**A building:** a function in `world/buildings.cpp` that fills a `Volume`, then a line in `city.cpp` to place it. Collapse works by itself: a tall piece that lost one side topples that way and breaks what it lands on, anything else drops on its footprint (`Game::startFall`, `Game::topple` in `game/physics.cpp`).
 
 **A prop:** a `PropType`, a row in `propDef()` and a model in `client/looks.cpp`.
 
 **A mission:** `game/mission.cpp` holds the only one so far. Moving missions into data is the next step there.
+
+## Water
+
+`world/water.h` is a shallow-water simulation on half-metre cells, run once a tick. Calm tiles sleep and cost nothing. Ask `World::waterDepth` and `World::waterSurface` for the water as it is now; `kWaterLevel` is only where it rests. Anything may move it: `push` (a body passing through), `displace` (something fell in), `addWater` and `addSpring` (a burst main). Terrain and rubble reach it through `World::refreshNav`, so a new kind of map needs only heights below `kWaterLevel`. Floodwater above that level soaks away.
+
+`game/water.cpp` moves bodies in it by weight, buoyancy and drag. `Game::disturbWater` is how every unit, wading, swimming or skimming above, makes its wake. Hulls find their way on `World::navWater`. `gfx/water_pass.cpp` draws it. `neohumans --harbor` starts a battle there.
 
 ## How a frame is drawn
 
@@ -51,4 +64,4 @@ The scene is drawn at about 360 lines and enlarged with hard pixel edges, so a w
 
 ## Testing
 
-`neo_tests` checks each module and plays whole battles with no window. `neohumans --demo --skip 20 --shot 30:a.png` saves a picture of any moment.
+`neo_tests` checks each module and plays whole battles with no window. `neohumans --demo --skip 20 --shot 30:a.png` saves a picture of any moment. `--creator PAGE` does the same for the hero creator, and `--click F:X,Y` presses a button there.

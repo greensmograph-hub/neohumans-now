@@ -21,6 +21,7 @@ struct Rig {
   std::vector<RigPart> parts;
   TailShape tail;
   std::string made;              // what it was made from
+  std::vector<ModelId> spine;    // rings of a serpent's body, from the neck back
 };
 
 enum CapeStyle { NoCape, LongCape, ShortCape, TatteredCape, SplitCape, Scarf };
@@ -57,6 +58,7 @@ class Looks {
   void buildProps(Renderer& r);
   void buildMecha(Renderer& r);
   void buildKaiju(Renderer& r);
+  void buildSea(Renderer& r);    // sea.cpp
   std::map<std::string, Rig> rigs_;
   std::map<std::string, Look> looks_;
   ModelId props_[int(PropType::Count)] = {};

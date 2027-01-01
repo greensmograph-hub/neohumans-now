@@ -7,6 +7,7 @@
 #include "core/random.h"
 #include "nav/nav_grid.h"
 #include "voxel/voxel_world.h"
+#include "world/water.h"
 
 namespace neo {
 
@@ -56,6 +57,8 @@ class World {
  public:
   VoxelWorld voxels;
   NavGrid nav;
+  NavGrid navWater;               // the same for hulls: open where a boat floats
+  WaterSim water;
   std::vector<Building> buildings;
   std::vector<Prop> props;
   std::vector<Spawn> spawns;      // named places the city generator picked out for missions
@@ -66,7 +69,8 @@ class World {
   float groundHeight(float x, float z) const;
   Vec3 groundNormal(float x, float z) const;
   Ground groundType(float x, float z) const;
-  float waterDepth(float x, float z) const { return std::max(0.f, kWaterLevel - groundHeight(x, z)); }
+  float waterDepth(float x, float z) const { return water.depth(x, z); }        // as it is now, waves and floods included
+  float waterSurface(float x, float z) const { return water.surface(x, z); }    // the ground where it is dry
   // The surface something standing at height y rests on: ground, floor, rubble or roof.
   float floorHeight(float x, float y, float z, float stepUp = .55f) const;
   // True if neither terrain nor voxels are between a and b.
@@ -81,7 +85,8 @@ class World {
   // Checks one queued building for collapse. Call once a tick.
   std::vector<LoosePiece> updateStructures();
   // Leaves a low mound of rubble voxels where a piece landed.
-  void depositRubble(const LoosePiece& piece, Vec3 landed);
+  void undercut(const Building& b);   // knocks out the west side of the ground floor, for tests and pictures
+  void depositRubble(const LoosePiece& piece, const Mat4& placed);   // placed: from the piece's corner to the world
   void paint(Vec3 centre, float radius, Ground g, float raggedness = .35f);
   void setHeight(int ix, int iz, float h);
   void killProp(size_t index);

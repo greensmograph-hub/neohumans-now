@@ -272,7 +272,16 @@ void World::deliver(Unit& u, DefId pid, UnitId target, Vec3 pos, float level) {
                 }
             }
             emit(EventType::Projectile, uid, aimed, float(i), from, pid, p.element, p.speed, to);
-            launch({from, to, uid, aimed, pid, kNone, level, p.speed, team, 0});
+            Projectile shot;
+            shot.pos = from;
+            shot.target = to;
+            shot.source = uid;
+            shot.aimed = aimed;
+            shot.power = pid;
+            shot.level = level;
+            shot.speed = p.speed;
+            shot.team = team;
+            launch(shot);
         }
         break;
     case Delivery::Beam: {
@@ -450,6 +459,7 @@ void World::finishShot(const Projectile& s) {
     emit(EventType::ProjectileHit, s.source, s.aimed, 0, s.target, s.power != kNone ? s.power : s.weapon);
     if (cfg_.emitEvents && !events_.empty()) events_.back().shot = s.id;
     Unit* src = find(s.source);
+    if (s.prop.material != kNone) { landProp(s); return; }
     if (s.power != kNone) {
         Vec3 at = s.target;
         if (Unit* t = find(s.aimed)) at = t->pos;
@@ -472,6 +482,18 @@ void World::stepShots(float dt) {
     if (!cfg_.flyShots) return;
     for (size_t i = 0; i < shots_.size();) {
         Projectile& s = shots_[i];
+        if (s.weapon != kNone && s.power == kNone) {
+            bool gone = !guards_.empty() && (tick_ + s.id) % 3 == 0 && tryIntercept(s.pos, s.team, s.weapon);
+            bool guided = db_.weapons[s.weapon].homing > 0;
+            if (gone || (guided && guide(s, dt))) {
+                Projectile done = s;
+                shots_[i] = shots_.back();
+                shots_.pop_back();
+                if (!gone) finishShot(done);
+                continue;
+            }
+            if (guided) { ++i; continue; }
+        }
         if (Unit* t = find(s.aimed)) { s.target = t->pos; s.target.z += t->height * 0.6f; }
         Vec3 d = s.target - s.pos;
         float l = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z), step = s.speed * dt;

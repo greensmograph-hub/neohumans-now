@@ -9,6 +9,7 @@ bool Looks::load(Renderer& r, const std::string& assets, std::string& error) {
   buildProps(r);
   buildMecha(r);
   buildKaiju(r);
+  buildSea(r);
   return true;
 }
 

@@ -36,6 +36,10 @@ const char* elementLook(nh::Element e) {
     case nh::Element::Cold: return "ice";
     case nh::Element::Shock: return "lightning";
     case nh::Element::Sonic: return "wind";
+    case nh::Element::Mind: return "psychic";
+    case nh::Element::Radiant: return "radiant";
+    case nh::Element::Entropy: return "grave";
+    case nh::Element::Cosmic: return "cosmic";
     default: return nh::isPhysical(e) ? "" : "energy";
   }
 }
@@ -93,6 +97,16 @@ class Rules final : public CombatRules {
     std::vector<std::string> names;
     for (auto& s : world_.statusesOf(bodies_[size_t(id)].unit)) names.push_back(db_.statuses[s.def].name);
     return names;
+  }
+  std::vector<std::string> statuses(CombatId id) const override {
+    std::vector<std::string> ids;
+    for (auto& s : world_.statusesOf(bodies_[size_t(id)].unit)) ids.push_back(db_.statuses[s.def].id);
+    return ids;
+  }
+  std::vector<std::string> scenes() const override {
+    std::vector<std::string> ids;
+    for (auto& s : world_.scenes()) ids.push_back(db_.scenes[s.def].id);
+    return ids;
   }
   std::vector<FieldView> fields() const override {
     std::vector<FieldView> v;
@@ -229,7 +243,7 @@ class Rules final : public CombatRules {
     }
     p.range = b.num("range", p.range); p.radius = b.num("radius", p.radius); p.push = b.num("push", p.push); p.force = b.num("force", p.force);
     p.speed = b.num("speed", p.speed); p.windup = b.num("windup", p.windup); p.spread = b.num("spread", p.spread); p.count = b.integer("count", p.count); p.arc = b.num("arc", p.arc);
-    p.heavy = b.flag("heavy", p.heavy); p.color = b.color("color", p.color); p.fx = b.str("fx", p.fx); p.shout = b.str("shout");
+    p.heavy = b.flag("heavy", p.heavy); p.torpedo = b.flag("torpedo", p.torpedo); p.color = b.color("color", p.color); p.fx = b.str("fx", p.fx); p.shout = b.str("shout");
     looks_[p.id] = l;
   }
 
@@ -240,7 +254,7 @@ class Rules final : public CombatRules {
     p.id = p.rule = d.id; p.name = d.name; p.hint = d.text.empty() ? nh::describe(db_, d) : d.text;
     p.range = d.range.at(0); p.radius = d.radius.at(0); p.speed = std::max(d.speed, 20.f); p.windup = std::min(d.cast, .6f);
     p.count = std::max(1, int(d.count.at(0))); p.cooldown = d.cooldown; p.cost = d.exertion * db_.rules.power_exertion;
-    p.color = elementColor(d.element); p.fx = elementLook(d.element); p.heavy = d.exertion >= 12;
+    p.color = elementColor(d.element); p.fx = d.id + ", " + elementLook(d.element); p.heavy = d.exertion >= 12;
     bool blink = false;
     for (auto& e : d.effects) {
       blink |= e.op == nh::Op::Blink;
@@ -269,6 +283,7 @@ class Rules final : public CombatRules {
     PowerDef p;
     p.id = p.rule = w.id; p.name = w.name; p.cooldown = w.rate; p.force = w.structure;
     p.color = elementColor(w.element); p.fx = elementLook(w.element);
+    p.torpedo = w.underwater;
     p.windup = std::min(.25f * w.rate, .3f) * std::min(std::sqrt(height / 1.8f), 1.6f);
     if (w.range > 0) { p.shape = PowerShape::Bolt; p.range = w.range * .5f; p.radius = w.blast; p.count = w.shots; p.speed = w.speed > 0 ? w.speed : 95; p.spread = .04f; if (p.fx.empty()) p.fx = w.blast > 1 ? "rocket" : "bullet"; }
     else { p.shape = PowerShape::Strike; p.range = w.reach; p.radius = std::max(1.f, height * .15f); }
@@ -300,6 +315,11 @@ class Rules final : public CombatRules {
         if (!spawning(e.source)) continue;
         adopt(e.source);
         c.type = CombatEvent::Summoned; c.target = bodyOf(e.source); c.vec = in(e.pos); c.text = db_.units[e.ref].id;
+        events_.push_back(c);
+        continue;
+      }
+      if (e.type == T::Reaction) {
+        c.type = CombatEvent::Reaction; c.vec = in(e.pos); c.text = db_.reactions[e.ref].id; c.amount = std::max(e.radius, 1.f);
         events_.push_back(c);
         continue;
       }
