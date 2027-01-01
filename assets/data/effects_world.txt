@@ -1,0 +1,1124 @@
+# The lasting and the large: ground hazards, statuses on a body, weather, chemistry and destruction.
+# In field_, status_ and scene_ effects, count means particles per second. Ids after the prefix match combat/data/*.def.
+
+# ---------------------------------------------------------------- layers only used here
+[layer f_flames]
+kind = flame
+count = 26
+life = 0.4, 1.0
+size = 0.85, 0.35
+shape = disc
+area = 0.9
+fixed_size = true
+color = main
+color_end = main
+fade = 0, 0.35
+[layer f_smoke]
+kind = puff
+count = 5
+life = 1.2, 2.6
+size = 0.4, 1.5
+speed = 0.5, 1.5
+shape = disc
+area = 0.7
+lift = 1.4
+drag = 1
+fixed_size = true
+color = #38322e
+color_end = #78726a
+alpha = 0.42
+[layer f_gas]
+kind = puff
+count = 11
+life = 1.4, 2.8
+size = 0.9, 1.8
+speed = 0.1, 0.5
+shape = disc
+area = 0.85
+rise = 0.25
+wobble = 0.7
+fixed_size = true
+color = main
+color_end = tail
+alpha = 0.42
+fade = 0.3, 0.5
+[layer f_thick]
+like = f_gas
+count = 17
+life = 1.6, 3.0
+size = 1.2, 2.2
+alpha = 0.62
+color = core
+color_end = main
+[layer f_motes]
+kind = glow
+count = 14
+life = 0.8, 1.8
+size = 0.09, 0.04
+speed = 0.3, 1.2
+shape = disc
+area = 0.95
+lift = 0.7
+wobble = 0.8
+fixed_size = true
+color = core
+color_end = main
+[layer f_bubbles]
+kind = bubble
+count = 8
+life = 0.4, 0.9
+size = 0.06, 0.24
+speed = 0.1, 0.4
+shape = disc
+area = 0.8
+fixed_size = true
+color = core
+color_end = main
+fade = 0, 0.9
+[layer f_glints]
+kind = star
+count = 5
+life = 0.15, 0.4
+size = 0.1, 0.4
+shape = disc
+area = 0.9
+offset = 0.02
+fixed_size = true
+color = #ffffff
+color_end = core
+[layer f_spin]
+kind = streak
+count = 34
+life = 0.5, 0.9
+size = 0.5, 0.2
+shape = column
+area = 1.0
+rise = 0.35
+swirl = 5
+pull = 16
+fixed_size = true
+color = core
+color_end = main
+[layer b_scorch]
+kind = scorch
+count = 1
+size = 1.1, 1.1
+area = 0
+exact = true
+color = #14100e
+fade = 0, 0.94
+[layer b_glow]
+kind = ground_light
+count = 1
+size = 1.0, 1.0
+area = 0
+exact = true
+color = main
+alpha = 0.26
+fade = 0, 0.9
+[layer b_ice]
+like = b_scorch
+kind = ice
+color = #b4e2f2
+fade = 0, 0.94
+[layer b_pool]
+like = b_scorch
+kind = pool
+color = main
+fade = 0, 0.94
+[layer b_oil]
+like = b_scorch
+kind = oil
+color = #1a181c
+fade = 0, 0.94
+[layer b_goo]
+like = b_scorch
+kind = goo
+color = main
+fade = 0, 0.94
+[layer b_vines]
+like = b_scorch
+kind = vines
+color = main
+fade = 0, 0.94
+[layer b_void]
+like = b_scorch
+kind = void
+color = tail
+fade = 0, 0.94
+[layer b_arcs]
+like = b_glow
+kind = ground_arcs
+color = main
+alpha = 1
+fade = 0, 0.94
+[layer b_rune]
+like = b_glow
+kind = rune
+color = main
+alpha = 0.9
+spin = 0.35, 0.35
+fade = 0, 0.9
+[layer b_swirl]
+like = b_rune
+kind = swirl
+color = core
+spin = -4, -4
+[layer b_ripples]
+like = b_rune
+kind = ripples
+color = core
+alpha = 0.5
+[layer b_rubble]
+kind = slab
+count = 22
+size = 0.3, 0.8
+shape = cover
+area = 0.9
+fixed_size = true
+color = core
+color_end = main
+[layer b_brambles]
+kind = spike
+count = 34
+size = 0.2, 0.75
+shape = cover
+area = 0.92
+fixed_size = true
+color = main
+color_end = tail
+[layer b_ice_spikes]
+like = b_brambles
+count = 9
+size = 0.2, 0.8
+color = core
+color_end = main
+
+# ---------------------------------------------------------------- ground hazards
+[effect field_flames]
+base = b_scorch, b_glow
+layers = f_flames, f_smoke, cinders*0.8
+palette = fire
+light = 1.4, 0.9
+[effect field_ice_sheet]
+base = b_ice, b_ice_spikes
+layers = f_glints, cold_mist*0.12
+palette = frost
+[effect field_water_pool]
+base = b_pool
+layers = f_bubbles*0.5, f_glints*0.5
+palette = water
+[effect field_live_water]
+base = b_pool, b_arcs
+layers = energy_sparks*0.5, f_bubbles
+palette = storm
+light = 1.1, 0.35
+[effect field_oil_slick]
+base = b_oil
+layers = f_bubbles*0.25
+palette = smoke
+[effect field_toxic_cloud]
+base = b_goo
+layers = f_gas, f_bubbles*0.6, f_motes*0.4
+palette = poison
+[effect field_smoke]
+layers = f_thick
+palette = smoke
+[effect field_steam]
+layers = f_thick*1.2, f_bubbles*0.3
+palette = sonic
+[effect field_acid_pool]
+base = b_goo
+layers = f_bubbles*1.8, f_gas*0.3, f_motes*0.5
+palette = acid
+light = 1.1, 0.25
+[effect field_brambles]
+base = b_vines, b_brambles
+layers = leaves*0.12
+palette = nature
+[effect field_grave_mist]
+base = b_void
+layers = f_gas, soul_orbs*0.4, ghosts*0.3
+palette = grave
+[effect field_gravity_well]
+base = b_void, b_swirl
+layers = f_spin, rocks*0.15
+palette = gravity
+light = 1.3, 0.9
+[effect field_holy_ground]
+base = b_glow, b_rune
+layers = f_motes*1.5, aura_column*0.5
+palette = radiant
+light = 1.3, 0.35
+[effect field_spore_bed]
+base = b_vines
+layers = spores*2, f_gas*0.5, f_motes*0.5
+palette = mirage
+[effect field_blood_pool]
+base = b_goo
+layers = f_bubbles*0.7
+palette = blood
+[effect field_rubble]
+base = b_rubble
+layers = step_dust*0.1
+palette = stone
+[effect field_static_field]
+base = b_arcs, b_glow
+layers = energy_sparks*0.9, f_motes
+palette = storm
+light = 1.2, 0.4
+
+# ---------------------------------------------------------------- statuses, worn by a body (pos = feet, size = height)
+[layer s_flames]
+kind = flame
+count = 20
+life = 0.25, 0.55
+size = 0.55, 0.25
+shape = column
+area = 0.16
+rise = 0.75
+color = main
+color_end = main
+fade = 0, 0.3
+[layer s_smoke]
+kind = puff
+count = 4
+life = 0.6, 1.3
+size = 0.2, 0.7
+speed = 0.5, 1.5
+shape = column
+area = 0.15
+rise = 0.9
+lift = 1.3
+color = #3c3632
+color_end = #807a72
+alpha = 0.4
+[layer s_motes]
+kind = glow
+count = 12
+life = 0.4, 0.9
+size = 0.08, 0.03
+speed = 0.3, 1
+shape = column
+area = 0.25
+rise = 0.9
+lift = 0.8
+fixed_size = true
+color = core
+color_end = main
+[layer s_orbit]
+kind = orb
+count = 9
+life = 0.6, 0.9
+size = 0.09, 0.05
+shape = column
+area = 0.38
+rise = 0.9
+swirl = 7
+fixed_size = true
+color = core
+color_end = main
+[layer s_orbit_low]
+like = s_orbit
+offset = 0.05
+rise = 0.1
+[layer s_halo_stars]
+kind = star
+count = 7
+life = 0.7, 0.9
+size = 0.24, 0.16
+shape = column
+area = 0.26
+rise = 0
+offset = 1.1
+swirl = 6
+fixed_size = true
+color = core
+color_end = main
+fade = 0.1, 0.8
+[layer s_drips]
+kind = drop
+count = 12
+life = 0.25, 0.5
+size = 0.14, 0.09
+shape = column
+area = 0.16
+rise = 0.9
+gravity = 12
+fixed_size = true
+color = core
+color_end = main
+[layer s_sparks]
+kind = streak
+count = 30
+life = 0.08, 0.24
+size = 0.36, 0.14
+speed = 2, 7
+area = 0.3
+offset = 0.5
+fixed_size = true
+color = core
+color_end = main
+[layer s_shards]
+kind = spike
+count = 9
+life = 0.4, 0.6
+size = 0.2, 0.55
+shape = disc
+area = 0.28
+fixed_size = true
+color = core
+color_end = main
+[layer s_wisps]
+kind = wisp
+count = 9
+life = 0.4, 0.9
+size = 0.28, 0.55
+speed = 0.3, 1
+shape = column
+area = 0.16
+rise = 0.85
+lift = 0.6
+color = main
+color_end = tail
+alpha = 0.6
+[layer s_bubbles]
+kind = bubble
+count = 6
+life = 0.5, 0.9
+size = 0.06, 0.16
+speed = 0.3, 0.8
+shape = column
+area = 0.2
+rise = 0.9
+lift = 0.5
+fixed_size = true
+color = core
+color_end = main
+fade = 0, 0.9
+[layer s_ring]
+kind = ripples
+count = 2.2
+life = 0.7, 0.7
+size = 0.25, 0.75
+area = 0
+exact = true
+color = core
+color_end = main
+fade = 0, 0.4
+[layer s_dome]
+kind = dome
+count = 9
+life = 0.28, 0.28
+size = 0.62, 0.62
+area = 0
+offset = 0.5
+exact = true
+color = core
+color_end = main
+alpha = 0.42
+fade = 0.4, 0.6
+spin = 0, 0
+[layer s_rock]
+kind = cube
+count = 7
+life = 0.8, 1.1
+size = 0.16, 0.14
+shape = column
+area = 0.4
+rise = 0.9
+swirl = 4
+fixed_size = true
+color = core
+color_end = main
+[layer s_icon]
+kind = icon
+icon = skull
+count = 1.1
+life = 0.9, 0.9
+size = 0.40, 0.40
+speed = 0.6, 0.6
+shape = up
+area = 0
+offset = 1.2
+fixed_size = true
+color = core
+color_end = main
+fade = 0.05, 0.6
+[layer s_icon_note]
+like = s_icon
+icon = note
+[layer s_icon_heart]
+like = s_icon
+icon = heart
+[layer s_icon_plus]
+like = s_icon
+icon = plus
+[layer s_icon_question]
+like = s_icon
+icon = question
+[layer s_icon_snooze]
+like = s_icon
+icon = snooze
+[layer s_icon_eye]
+like = s_icon
+icon = eye
+[layer s_icon_bolt]
+like = s_icon
+icon = bolt
+[layer s_icon_clover]
+like = s_icon
+icon = clover
+[layer s_icon_gear]
+like = s_icon
+icon = gear
+[layer s_icon_exclaim]
+like = s_icon
+icon = exclaim
+[layer s_icon_spiral]
+like = s_icon
+icon = spiral
+[layer s_icon_chain]
+like = s_icon
+icon = chain
+[layer s_icon_shield]
+like = s_icon
+icon = shield
+[layer s_icon_up]
+like = s_icon
+icon = up
+[layer s_icon_down]
+like = s_icon
+icon = down
+[effect status_stunned]
+layers = s_halo_stars
+palette = radiant
+[effect status_knocked_down]
+layers = s_halo_stars*0.6
+palette = radiant
+[effect status_staggered]
+layers = s_halo_stars*0.5, s_sparks*0.2
+palette = sonic
+[effect status_hiding]
+layers = s_wisps*0.25
+palette = smoke
+[effect status_spent]
+layers = s_drips*0.3, s_icon_down
+palette = smoke
+[effect status_berserk]
+layers = s_wisps, s_motes, s_icon_exclaim*0.6
+palette = rage
+[effect status_drowning]
+layers = s_bubbles*3, s_drips
+palette = water
+[effect status_burning]
+layers = s_flames, s_smoke, cinders*0.7
+palette = fire
+light = 1.6, 1.4
+[effect status_chilled]
+layers = s_motes*0.7, cold_mist*0.5
+palette = frost
+[effect status_frozen]
+layers = s_shards*2, cold_mist*0.4, f_glints*0.5
+palette = frost
+[effect status_soaked]
+layers = s_drips, s_ring*0.5
+palette = water
+[effect status_charged]
+layers = s_sparks*1.3, s_motes*0.4
+palette = storm
+light = 1.3, 0.8
+[effect status_oiled]
+layers = s_drips*0.8, s_bubbles*0.3
+palette = smoke
+[effect status_overheated]
+layers = s_smoke*1.5, cinders*1.5, s_motes*0.5
+palette = heat_metal
+light = 1.2, 0.6
+[effect status_poisoned]
+layers = s_bubbles*1.6, s_wisps*0.4
+palette = poison
+[effect status_corroded]
+layers = s_drips*1.2, s_smoke*0.6, s_bubbles
+palette = acid
+[effect status_withered]
+layers = s_wisps, s_icon_down
+palette = grave
+[effect status_plague]
+layers = s_wisps*1.4, s_bubbles, s_icon
+palette = poison
+[effect status_bleeding]
+layers = s_drips*1.3
+palette = blood
+[effect status_webbed]
+layers = s_shards*1.2, leaves*0.3
+palette = nature
+[effect status_rooted]
+layers = s_shards, s_ring*0.5
+palette = nature
+[effect status_pinned_gravity]
+layers = s_ring*2, s_wisps*0.6, s_icon_down
+palette = gravity
+[effect status_petrified]
+layers = s_rock*0.6, step_dust*0.6
+palette = stone
+[effect status_slowed]
+layers = s_ring, s_orbit*0.4
+palette = time
+[effect status_time_locked]
+layers = s_dome, s_orbit*0.5, s_ring*0.5
+palette = time
+[effect status_dazed]
+layers = s_halo_stars*0.8, s_icon_spiral*0.7
+palette = radiant
+[effect status_confused]
+layers = s_icon_question, s_halo_stars*0.5
+palette = psychic
+[effect status_asleep]
+layers = s_icon_snooze, s_motes*0.3
+palette = mirage
+[effect status_dominated]
+layers = s_icon_eye, s_orbit*0.7
+palette = psychic
+[effect status_hijacked]
+layers = s_icon_gear, s_sparks*0.6
+palette = tech
+[effect status_silenced]
+layers = s_icon_chain, s_ring*0.6
+palette = curse
+[effect status_blinded]
+layers = s_wisps, s_icon_eye*0.6
+palette = void
+[effect status_terrified]
+layers = s_icon_exclaim, s_wisps*0.7
+palette = void
+[effect status_provoked]
+layers = s_icon_exclaim, s_motes*0.5
+palette = rage
+[effect status_jinxed]
+layers = s_icon_clover*0.8, s_wisps*0.7
+palette = curse
+[effect status_marked_by_beyond]
+layers = s_icon_eye, s_motes, s_wisps*0.5
+palette = cosmic
+[effect status_exposed]
+layers = s_icon_down, s_ring*0.6
+palette = heat_metal
+[effect status_doomed]
+layers = s_sparks*1.4, s_ring*1.6, s_icon_exclaim
+palette = rage
+light = 1.3, 1
+[effect status_shrunk]
+layers = s_orbit*0.6, s_icon_down
+palette = mirage
+[effect status_unstable]
+layers = s_sparks*1.5, s_motes*1.5, s_wisps*0.4
+palette = cosmic
+light = 1.3, 0.9
+[effect status_hasted]
+layers = speed_lines*0.8, s_motes*0.7
+palette = time
+[effect status_giant_growth]
+layers = s_ring, s_icon_up, leaves*0.4
+palette = nature
+[effect status_titan_growth]
+layers = s_ring*1.4, s_icon_up, s_rock, leaves*0.6
+palette = nature
+[effect status_tiny]
+layers = s_orbit, s_motes*0.5
+palette = mirage
+[effect status_iron_skin]
+layers = f_glints*0.5, s_ring*0.4
+palette = sonic
+[effect status_stone_skin]
+layers = s_rock*0.8
+palette = stone
+[effect status_force_field]
+layers = s_dome
+palette = tech
+light = 1.2, 0.5
+[effect status_bubble]
+layers = s_dome*1.2, s_orbit*0.5
+palette = radiant
+light = 1.4, 0.8
+[effect status_fire_shield]
+layers = s_flames*0.9, s_orbit_low, cinders
+palette = fire
+light = 1.6, 1.4
+[effect status_frost_shield]
+layers = s_shards*0.8, s_orbit*0.8, cold_mist*0.3
+palette = frost
+[effect status_shock_shield]
+layers = s_sparks*1.6, s_orbit*0.7
+palette = storm
+light = 1.5, 1.1
+[effect status_thorn_shield]
+layers = s_shards*1.3, leaves*0.3
+palette = nature
+[effect status_phased]
+layers = s_wisps*1.5, s_motes*0.3
+palette = grave
+[effect status_blurred]
+layers = s_wisps*0.8, s_motes*0.8
+palette = mirage
+[effect status_invisible]
+layers = s_motes*0.2
+palette = sonic
+[effect status_lucky]
+layers = s_icon_clover, s_motes*0.6
+palette = nature
+[effect status_regenerating]
+layers = s_icon_plus, s_motes*0.8
+palette = life
+[effect status_inspired]
+layers = s_icon_up, s_motes*0.7
+palette = radiant
+[effect status_shielded_mind]
+layers = s_dome*0.6, s_icon_shield*0.7
+palette = psychic
+[effect status_reflecting]
+layers = s_dome, f_glints
+palette = sonic
+[effect status_surging]
+layers = s_sparks, s_motes*1.5, s_ring
+palette = rage
+light = 1.3, 0.8
+[effect status_levitating]
+layers = s_orbit_low*1.5, s_ring
+palette = sonic
+[effect status_battle_rage]
+layers = s_wisps*0.8, s_sparks*0.6
+palette = rage
+[effect status_avenging]
+layers = s_flames*0.5, s_ring, s_icon_bolt*0.7
+palette = rage
+light = 1.4, 1
+[effect status_exo_boost]
+layers = s_sparks*0.8, s_icon_bolt, s_motes*0.5
+palette = tech
+[effect status_gilled]
+layers = s_bubbles*1.2
+palette = water
+[effect status_bullet_time]
+layers = s_ring*1.5, s_orbit*0.6
+palette = time
+[effect status_guarded]
+layers = s_icon_shield, s_motes*0.3
+palette = radiant
+[effect status_bloodlust]
+layers = s_wisps*0.6, s_icon_heart*0.8
+palette = blood
+
+# ---------------------------------------------------------------- weather and city-wide events (pos = what the camera looks at, size = metres round it)
+[layer w_rain]
+kind = streak
+count = 120
+life = 0.45, 0.6
+size = 0.8, 0.8
+speed = 9, 11
+shape = fall
+area = 1
+rise = 16
+fixed_size = true
+color = #b0c8d8
+alpha = 0.5
+fade = 0, 1
+[layer w_ripples]
+kind = ripples
+count = 26
+life = 0.3, 0.5
+size = 0.1, 0.5
+shape = disc
+area = 1
+fixed_size = true
+color = #a0c0c8
+alpha = 0.5
+fade = 0, 0.3
+[layer w_snow]
+kind = glow
+count = 70
+life = 1.4, 2.4
+size = 0.10, 0.08
+speed = 2.5, 4
+shape = fall
+area = 1
+rise = 12
+wobble = 2
+fixed_size = true
+color = #ffffff
+color_end = #d0e8f8
+alpha = 0.95
+fade = 0.1, 0.8
+[layer w_squall]
+kind = puff
+count = 4
+life = 1.2, 2
+size = 2, 3.4
+speed = 2, 4
+shape = fall
+area = 1
+rise = 5
+fixed_size = true
+color = #e8f2f8
+color_end = #d0e0ec
+alpha = 0.28
+fade = 0.4, 0.5
+[layer w_drift]
+kind = glow
+count = 26
+life = 1.6, 3.2
+size = 0.11, 0.06
+speed = 0.2, 0.6
+shape = disc
+area = 1
+rise = 0.25
+lift = 0.3
+wobble = 1.6
+fixed_size = true
+color = core
+color_end = main
+fade = 0.2, 0.6
+[layer w_haze]
+kind = puff
+count = 3
+life = 2, 3.4
+size = 2, 3.6
+speed = 0.2, 0.7
+shape = disc
+area = 1
+rise = 0.05
+fixed_size = true
+color = main
+color_end = tail
+alpha = 0.25
+fade = 0.4, 0.5
+[layer w_leaves]
+kind = flake
+count = 9
+life = 2, 3.5
+size = 0.22, 0.2
+speed = 1, 2
+shape = fall
+area = 1
+rise = 9
+wobble = 3
+fixed_size = true
+color = core
+color_end = main
+[layer w_meteors]
+kind = fireball
+count = 1.4
+life = 0.7, 0.9
+size = 0.9, 0.5
+speed = 9, 12
+shape = fall
+area = 1
+rise = 26
+fixed_size = true
+color = core
+color_end = main
+fade = 0, 0.8
+[layer w_shooting]
+kind = streak
+count = 5
+life = 0.4, 0.7
+size = 2.2, 1
+speed = 9, 13
+shape = fall
+area = 1
+rise = 20
+fixed_size = true
+color = core
+color_end = main
+[layer w_spikes]
+kind = spike
+count = 5
+life = 1.2, 2.4
+size = 0.2, 1.1
+shape = disc
+area = 1
+fixed_size = true
+color = main
+color_end = tail
+[layer w_slabs]
+like = w_spikes
+kind = slab
+count = 12
+life = 0.5, 1
+color = core
+color_end = main
+[layer w_arcs]
+kind = ground_arcs
+count = 2.5
+life = 0.2, 0.4
+size = 1.2, 1.8
+shape = disc
+area = 1
+fixed_size = true
+color = core
+color_end = main
+[layer w_runes]
+kind = rune
+count = 1.2
+life = 1.2, 1.8
+size = 0.5, 2.2
+shape = disc
+area = 1
+fixed_size = true
+color = core
+color_end = main
+spin = -1, 1
+fade = 0, 0.5
+[layer w_icon]
+kind = icon
+icon = exclaim
+count = 2
+life = 1, 1.6
+size = 0.42, 0.42
+speed = 0.3, 0.6
+shape = disc
+area = 1
+fixed_size = true
+color = core
+color_end = main
+fade = 0.1, 0.6
+[layer w_icon_gear]
+like = w_icon
+icon = gear
+[layer w_icon_eye]
+like = w_icon
+icon = eye
+[layer w_icon_spiral]
+like = w_icon
+icon = spiral
+[effect scene_thunderstorm]
+layers = w_rain, w_ripples, w_arcs
+palette = storm
+[effect scene_downpour]
+layers = w_rain*1.5, w_ripples*1.6, w_haze
+palette = water
+[effect scene_blizzard]
+layers = w_snow, w_squall
+palette = frost
+[effect scene_heatwave]
+layers = w_drift, w_haze
+palette = fire
+[effect scene_meteor_shower]
+layers = w_meteors, w_drift*0.5
+palette = fire
+[effect scene_blackout]
+layers = w_haze*2
+palette = void
+[effect scene_quake_swarm]
+layers = w_slabs, w_haze
+palette = stone
+[effect scene_night_of_the_dead]
+layers = w_haze*1.6, w_drift*0.7
+palette = grave
+[effect scene_golden_hour]
+layers = w_drift*1.5
+palette = radiant
+[effect scene_null_field]
+layers = w_runes, w_drift*0.4
+palette = curse
+[effect scene_overgrowth]
+layers = w_leaves, w_spikes
+palette = nature
+[effect scene_panic_signal]
+layers = w_icon, w_ripples*0.2
+palette = psychic
+[effect scene_dreamscape]
+layers = w_drift, w_icon_spiral, w_haze
+palette = mirage
+[effect scene_blood_moon]
+layers = w_haze*1.4, w_drift
+palette = blood
+[effect scene_machine_uprising]
+layers = w_arcs*0.7, w_icon_gear
+palette = tech
+[effect scene_starfall_silence]
+layers = w_shooting, w_icon_eye*0.5, w_haze
+palette = cosmic
+
+# ---------------------------------------------------------------- chemistry: element meets state
+[effect react_conduct]
+layers = ground_arcs, spray, energy_sparks*1.5
+arcs = 7
+light = 3, 2
+palette = storm
+[effect react_flash_freeze]
+layers = frost_patch, ice_spikes, snow_burst, cold_mist, flare
+ring = 1.1, 0.3
+palette = frost
+[effect react_deep_freeze]
+layers = ice_spikes*0.6, snow_burst, cold_mist
+palette = frost
+[effect react_shatter]
+layers = ice_shatter*3, glass_glint*5, hit_star, cold_mist
+ring = 1.2, 0.25
+shake = 0.3
+palette = frost
+[effect react_shatter_sonic]
+like = react_shatter
+layers = ice_shatter*3, glass_glint*5, hoops_out, cold_mist
+[effect react_thaw]
+layers = mist*3, spray, bubbles, flash
+palette = water
+[effect react_ignite_oil]
+layers = flash, fireball, flames*2, black_smoke*1.5, embers
+light = 3.2, 2.4
+palette = fire
+[effect react_overload]
+layers = flare, energy_core, energy_sparks*2, ground_arcs
+arcs = 9
+light = 3.5, 2.6
+flash = 0.15
+shake = 0.35
+palette = storm
+[effect react_plasma]
+layers = flare, fireball, energy_shell, energy_sparks*2, flash
+arcs = 5
+light = 3.4, 3
+shake = 0.45
+flash = 0.15
+palette = cosmic
+[effect react_gas_fire]
+layers = flash, fireball*1.2, fire_glow, gas*0.5, embers
+light = 3, 2.2
+palette = acid
+[effect react_stone_crack]
+layers = rocks*1.5, hoops_out, dust, cracks
+palette = stone
+shake = 0.3
+[effect react_stone_hammer]
+layers = rocks*2, dust, hit_star, cracks
+palette = stone
+shake = 0.35
+[effect react_sear_wound]
+layers = smoke*0.4, cinders*1.5, hit_glow
+palette = blood
+[effect react_acid_quench]
+layers = mist*2, goo_burst, ice_shatter*0.6
+palette = acid
+[effect react_unmake]
+layers = implode, void_burst@0.15, stars*2@0.15, hoops_out@0.15
+ring = 1.4, 0.35, 0.15
+shake = 0.4
+flash = 0.15
+palette = cosmic
+[effect react_dream_break]
+layers = icon_skull, hoops_out, wisps, glass_glint*4
+palette = psychic
+[effect react_oil_field_fire]
+layers = flash, fire_wave, flames*2, black_smoke*2, embers*1.5, scorch
+light = 2.6, 3
+ring = 1.1, 0.35
+shake = 0.5
+flash = 0.15
+palette = fire
+[effect react_water_field_shock]
+layers = ground_arcs, energy_sparks*2, spray*0.8
+arcs = 10
+light = 2.4, 2.4
+flash = 0.12
+palette = storm
+[effect react_water_field_cold]
+layers = frost_patch, ice_wave, cold_mist, glass_glint*4
+ring = 1.0, 0.45
+palette = frost
+[effect react_ice_field_fire]
+layers = mist*4, spray, bubbles*2
+palette = water
+[effect react_gas_field_fire]
+layers = flash*2, flare, fire_wave, mushroom, fireball, embers*2, scorch
+light = 3, 3
+ring = 1.4, 0.4
+shake = 0.8
+flash = 0.25
+palette = acid
+[effect react_spore_fire]
+layers = flames, cinders*2, smoke*1.5, spores
+palette = fire
+[effect react_bramble_fire]
+layers = flames*2, leaves, cinders*1.5, smoke
+palette = fire
+[effect react_fire_out]
+layers = mist*3, smoke*0.6
+palette = water
+[effect react_gravity_collapse]
+layers = swirl_ground, implode*2, void_burst@0.25, stars*2@0.25, rocks@0.25, cracks@0.25
+ring = 1.5, 0.45, 0.25
+light = 3, 2
+shake = 0.9
+flash = 0.2
+palette = cosmic
+
+# ---------------------------------------------------------------- destruction
+[layer hydrant_jet]
+kind = drop
+count = 60
+life = 0.8, 1.2
+size = 0.4, 0.3
+speed = 9, 12
+shape = up
+area = 0.05
+over = 2.5
+gravity = 15
+fixed_size = true
+color = core
+color_end = main
+[layer car_bits]
+kind = flake
+count = 16
+life = 1.2, 2.4
+size = 0.5, 0.4
+speed = 6, 15
+shape = up
+area = 0.3
+gravity = 19
+bounce = true
+fixed_size = true
+color = #4a4e54
+color_end = #2c2e32
+[layer transformer]
+kind = streak
+count = 60
+life = 0.3, 0.8
+size = 0.3, 0.08
+speed = 4, 13
+over = 0.9
+gravity = 15
+fixed_size = true
+color = #f0f8ff
+color_end = #60a0ff
+[effect break_car]
+layers = flash*2, flare, fire_glow, fireball*1.2, burning_chips, car_bits, glass_glint*6, black_smoke*1.6, embers*1.4, scorch, flames@0.2, flames@0.6, flames@1.0
+palette = fire
+light = 3.4, 3
+ring = 1.8, 0.35
+shake = 0.7
+flash = 0.15
+[effect break_gas]
+like = fire_big
+layers = flash*2, flare, fire_glow, fireball*1.6, fire_column, burning_chips*2, mushroom*1.4, black_smoke*2, embers*2, chips, dust, scorch, hot_ground
+[effect break_hydrant]
+layers = hydrant_jet, mist, chips*0.4, puddle
+palette = water
+[effect break_power]
+layers = flare, transformer, energy_core, smoke*0.6
+arcs = 6
+palette = storm
+light = 3, 2.4
+[effect break_tree]
+layers = leaves*2, step_dust
+palette = nature
+[effect break_wood]
+layers = step_dust*1.5, chips*0.4
+[effect break_glass]
+layers = glass_glint*5
+[effect break_metal]
+layers = weld_sparks*2, chips*0.5, step_dust
+[effect collapse_big]
+layers = collapse_cloud*2, collapse_grit*2, dust_wave, cracks
+ring = 1.4, 0.6
+shake = 0.6

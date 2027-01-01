@@ -44,5 +44,6 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/combat/CMakeLists.txt)
 endif()
 
 add_subdirectory(tools/mhbake)
+add_subdirectory(tools/fxview)
 enable_testing()
 add_subdirectory(tests)

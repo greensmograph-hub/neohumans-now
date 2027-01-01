@@ -44,7 +44,7 @@ struct PowerDef {
   std::string status;      // burn, stun, slow, shield
   float statusTime = 0;
   Color color = rgb(0xffc060);
-  std::string fx;          // how it looks: fire, energy, lightning, bullet, rocket, wind, ice
+  std::string fx;          // how it looks: a [look] in assets/data/effects_powers.txt
   std::string shout;       // comic lettering on a solid hit
 };
 
