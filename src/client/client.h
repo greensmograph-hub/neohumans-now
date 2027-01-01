@@ -37,6 +37,7 @@ class Client {
   float tickMs = 0, drawMs = 0, frameMs = 0;
   void focusOn(Vec3 p) { cam_.focus = wantFocus_ = p; }
   void setYaw(float y) { cam_.yaw = wantYaw_ = y; }
+  void undercutTallest();
   void skip(float seconds);  // plays on without drawing
   void setZoom(float z) { zoom_ = wantZoom_ = z; }
   void select(std::vector<UnitId> ids) { selected_ = std::move(ids); active_ = 0; }
