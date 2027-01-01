@@ -15,3 +15,5 @@
 /assets/Snake's Authentic Gun Sounds/
 /assets/Snake's SECOND Authentic Gun Sounds/
 /assets/Water Spell Impacts/
+# Raw external animation zip packs (motion curves extracted into src/client/animation.cpp)
+/assets/*.zip
