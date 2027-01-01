@@ -132,8 +132,14 @@ class Client {
   bool showPerf = false, showHelp = true, showHud = true, paused = false;
   bool wantFullscreen = false, wantHeroes = false, wantOptions = false;   // for main.cpp to act on
   ControlConfig controls;
+  std::string keyOf(Action a) const { return keyName(controls.key[int(a)]); }   // for hints on the screen
   bool harbour = false;      // which battle newBattle() sets up: the bank job, or the one in the bay
   MapSpec map;               // where newBattle() fights if it is not in the bay
+  // The story, which newBattle() plays instead while on. main.cpp keeps `saved` in a file.
+  struct StoryRun { bool on = false; int chapter = 0; float time = 0; uint32_t seed = 7; };
+  StoryRun story, saved{false, -1};   // saved.chapter is -1 when there is nothing to go on with
+  bool checkpoint();                  // true when `saved` has changed: a chapter began, or the story is over
+  void playAgain();                   // after a battle: the lost chapter once more, or a new battle
   bool customBattle = false; // test mode: generate the chosen map with customSpawns instead of story stages
   uint32_t customSeed = 7;   // seed used when customBattle is active
   std::vector<SpawnEntry> customSpawns;
@@ -278,6 +284,7 @@ class Client {
 
   std::string banner_;
   float bannerAge_ = 99;
+  std::string heard_;        // the last radio line, to sound each one once
   bool demo_ = false;
   float demoNext_ = 0;
   Vec3 eyeDrift_;

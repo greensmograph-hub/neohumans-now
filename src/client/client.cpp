@@ -39,9 +39,10 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   battleHeat_ = 0;
   std::vector<DataBlock> powers = powerData_;
   powers.insert(powers.end(), beastLooks_.begin(), beastLooks_.end());
-  game_ = std::make_unique<Game>(defs_, makeRules(combatData_, powers, seed, errors), seed, harbour ? MapSpec{} : map);
+  game_ = std::make_unique<Game>(defs_, makeRules(combatData_, powers, seed, errors), seed, harbour || story.on ? MapSpec{} : map);
   tour_ = false;
-  if (customBattle) game_->startCustom(heroes_, customSpawns, harbour);
+  if (story.on) game_->startStory(heroes_, story.chapter, story.time);
+  else if (customBattle) game_->startCustom(heroes_, customSpawns, harbour);
   else if (harbour) game_->startHarbour(heroes_);
   else if (map.biome != Biome::City) game_->startWilds(heroes_);
   else game_->startMission(heroes_);
@@ -53,11 +54,29 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   for (auto& u : game_->units) if (u.team == Team::Heroes) { selected_.push_back(u.id); groups_[selected_.size()] = {u.id}; }
   active_ = 0;
   const Vec3 first = game_->units[0].pos;
-  focusOn({first.x, focusHeight(first.x, first.z), first.z + (map.biome == Biome::City || harbour ? -6.f : 6.f)});
+  focusOn({first.x, focusHeight(first.x, first.z), first.z + (game_->world.map.biome == Biome::City ? -6.f : 6.f)});
   accumulator_ = 0;
   miniAge_ = 99;
   quality_.restart();
   paused = false;
+}
+
+bool Client::checkpoint() {
+  if (!story.on || !game_ || !game_->inStory() || demo_) return false;
+  const Game& g = *game_;
+  if (g.outcome == Outcome::Won) { if (saved.chapter < 0) return false; saved.chapter = -1; return true; }
+  if (saved.chapter == g.stage && saved.seed == g.world.seed) return false;
+  saved = {false, g.stage, g.storyTime, g.world.seed};
+  return true;
+}
+
+void Client::playAgain() {
+  const Game& g = *game_;
+  if (!story.on) { newBattle(g.world.seed + 1); return; }
+  const bool won = g.outcome == Outcome::Won;
+  story.chapter = won ? 0 : g.stage;
+  story.time = won ? 0 : g.storyTime;
+  newBattle(g.world.seed);
 }
 
 void Client::setQuality(int level, bool automatic) {
@@ -477,6 +496,12 @@ void Client::groundRing(Vec3 c, float radius, float width, Color col) {
 void Client::drawGroundMarks(float alpha) {
   const Game& g = *game_;
   const World& w = g.world;
+  for (auto& m : g.markers) {   // where the story wants the player
+    const Color c = m.guard ? rgb(0x70e8ff) : rgb(0xffc040);
+    const float beat = std::fmod(time_, 1.4f) / 1.4f, wide = std::max(.16f, 1.2f / zoom_);
+    groundRing({m.at.x, w.openHeight(m.at.x, m.at.z), m.at.z}, m.radius, wide, withAlpha(c, .75f));
+    if (!m.guard) groundRing({m.at.x, w.openHeight(m.at.x, m.at.z), m.at.z}, m.radius * (1 + beat * .8f), wide, withAlpha(c, .6f * (1 - beat)));
+  }
   for (UnitId id : selected_) {
     const Unit* u = g.unit(id);
     if (!u) continue;

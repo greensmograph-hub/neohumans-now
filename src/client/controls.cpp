@@ -277,7 +277,7 @@ void Client::keyDown(const InputEvent& e) {
     }
     case Key::F2: wantHeroes = true; break;
     case Key::F11: wantFullscreen = true; break;
-    case Key::Enter: if (game_->outcome != Outcome::Playing) newBattle(game_->world.seed + 1); break;
+    case Key::Enter: if (game_->outcome != Outcome::Playing) playAgain(); break;
     default: if (e.key >= Key::Num0 && e.key <= Key::Num9) group(int(e.key) - int(Key::Num0)); break;
   }
 }

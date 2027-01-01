@@ -71,6 +71,16 @@ class Rules final : public CombatRules {
     return adopt(world_.spawn(d, f.team, out(f.pos)));
   }
 
+  void renew(CombatId id, const Fighter& f) override {
+    const nh::UnitId old = bodies_[size_t(id)].unit;
+    ids_.erase(old);
+    world_.remove(old);
+    const CombatId made = add(f);
+    bodies_[size_t(id)] = std::move(bodies_[size_t(made)]);
+    bodies_.pop_back();
+    ids_[bodies_[size_t(id)].unit] = id;
+  }
+
   Vitals vitals(CombatId id) const override {
     Vitals v;
     const Body& b = bodies_[size_t(id)];

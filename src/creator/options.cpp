@@ -65,7 +65,7 @@ void Options::generalRows(Rows& rows) {
     const bool m = client_.audio().muted();
     if (ui_.hover(r)) ui_.tip("Mute all game audio (U in battle).");
     ui_.textIn({r.x + 2, r.y, r.w - 48, r.h}, "Mute sound");
-    if (ui_.button({r.x + r.w - 42, r.y + 2, 40, 12}, m ? "Muted" : "On", m)) client_.setMuted(!m);
+    if (ui_.button({r.x + r.w - 42, r.y + 2, 40, 12}, m ? "Yes" : "No", m)) client_.setMuted(!m);
   }});
 
   heading(rows, "Gameplay");
@@ -102,7 +102,7 @@ void Options::controlRows(Rows& rows) {
         if (waiting) ui_.rect(r, rgb(0x3c3422));
         ui_.textIn({r.x + 2, r.y, r.w - 78, r.h}, actionLabel(a), waiting ? ink::Gold : ink::Text);
         const Rect btn{r.x + r.w - 74, r.y + 1, 72, 13};
-        if (ui_.hover(btn)) ui_.tip(waiting ? "Press any key to bind, or Esc to cancel." : "Click to rebind this control.");
+        if (ui_.hover(btn)) ui_.tip(waiting ? "Press any key but Enter or F2, or Esc to cancel." : "Click to rebind this control.");
         const std::string text = waiting ? "Press key..." : keyName(client_.controls.key[idx]);
         if (ui_.button(btn, text, waiting)) rebind_ = waiting ? -1 : idx;
       }});
@@ -131,6 +131,8 @@ void Options::frame(float dt, int fbW, int fbH) {
   for (auto& e : ui_.keys) {
     if (rebind_ >= 0) {
       if (e.key == Key::Escape) { rebind_ = -1; continue; }
+      // Enter and F2 always lead on from a battle, so no order can take them.
+      if (e.key == Key::Enter || e.key == Key::F2) continue;
       if (e.key != Key::None && e.key != Key::Shift && e.key != Key::Ctrl && e.key != Key::Alt && e.key != Key::Cmd && e.key != Key::F11) {
         auto& keys = client_.controls.key;
         const Key prev = keys[rebind_];
