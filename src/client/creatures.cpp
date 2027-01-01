@@ -53,7 +53,7 @@ void Client::drawCreature(const Unit& u, UnitView& v, const BeastKind& k, const 
   d.mode = u.move == Move::Travel && u.trip.airborne ? BeastMode::Leap : modes[size_t(u.move)];
   if (d.mode == BeastMode::Water || d.mode == BeastMode::Thrown) d.pitch = 0;
   if (u.move == Move::Thrown && u.hardThrown) d.tumble = u.moveTime * 7 / std::sqrt(std::max(u.scale.ratio, .5f));
-  d.leap = clamp01(u.leapTime / std::max(u.leapLength, .01f));
+  d.leap = u.move == Move::Travel ? clamp01(u.trip.phaseTime / std::max(u.trip.length, .01f)) : clamp01(u.leapTime / std::max(u.leapLength, .01f));
   d.down = u.down || u.dazed > .25f;
   d.crouched = u.crouched; d.alert = u.alert == Alert::Fighting;
   d.time = time_; d.dt = dt; d.seed = float(u.id);

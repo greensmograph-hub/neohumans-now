@@ -39,7 +39,7 @@ gifts = venom
 - `limb = leg, arm, wing, fin or tentacle`. `at` is the place along the spine, 0 tail to 1 head. `side` goes round the body, 0 belly to 1 back. A leg always reaches the ground. `pair=no` makes a single one. The other keys are fields of `Limb` in `beast.h`.
 - `head =` a mouth: jaws, beak, mandibles, maw, trunk or none. `count=3` gives three necks.
 - `part =` spikes, plates, sail, mane, shell, horns, antlers, tusks, nose horn, crest, glands, and for the tail a club, stinger, blade, fin, fluke or tuft. The exact words are in `partNames()` in `beast.cpp`. `glow=yes` lights it up.
-- `gifts` are traits and powers from `combat/data`, by id, plus `venom`.
+- `gifts` are traits and powers from `combat/data`, by id, plus `venom`. `leaper`, `super_speed` and `teleporter` also give their way of crossing the map.
 - `like = wolf` starts from a copy.
 - A misspelled key is reported when the game starts. Numbers are brought into range by `tidy()`, so files from other people are safe to load.
 
