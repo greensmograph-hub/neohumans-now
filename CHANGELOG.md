@@ -1,0 +1,43 @@
+# Neohumans Now changelog
+
+This log covers work on `codex/work` from its creation. Dates follow Git commit dates. Entries are newest first.
+
+## 2027-01-01
+
+### Project history
+
+- Added this changelog and a branch-specific maintenance instruction in [AGENTS.md](AGENTS.md). Backfilled the branch history through `9676266`.
+
+### Individual heights in Quick Battle · `9676266`
+
+- Added independent height controls for the preview and every player and enemy slot. Heroes, creatures, bosses and duplicate picks can each be 0.5–24 m tall.
+- Click **− / +** or scroll for 0.1 m steps. Hold **Shift** for 1 m steps. Click a height to restore its default. The preview also accepts **−**, **=** and **0** and shows a 1.8 m reference.
+- Heights apply when starting a battle. The existing scale rules adjust mass, collision radius, stride, reach and trampling. Health, powers and saved creature designs stay unchanged.
+- Verified all 32 tests passed. Tested the same Glass Mantis at 2.25 m and 7.55 m in one battle, plus automated checks at both height limits.
+
+### Quick Battle and playable creatures · `c7997ed`
+
+- Added [Quick Battle.cmd](Quick%20Battle.cmd), `--debug` and **F2** from battle or Creature Lab. Preview a roster entry, add it to either side and assemble up to four player units and eight opponents.
+- Added individual hero rolls, random squads and opposition, removable slots and repeatable rolls with `--seed`. Generated heroes remix existing abilities and costume colors.
+- Made creature presets, local saves and the active lab design playable with a selectable hero kit. Use **1–4** to select a unit, right-click to move or attack and **Q/W/E** for powers.
+- Added skirmishes with only the selected teams, free practice with no enemies, spacing for large units and creature portraits. **Esc** returns to the previous session without starting a new battle.
+- Verified all 31 tests passed. Tested a mixed creature and hero battle, movement orders, practice, reopening setup and resuming play.
+
+### Creature Lab · `bd13cd5`
+
+- Added [Creature Lab.cmd](Creature%20Lab.cmd), `--creatures`, `--species` and a [creator and battle guide](docs/CREATURES.md).
+- Added nine [data-driven presets](assets/data/creatures.txt) covering mammal, bird, insect, reptile, armored, multi-headed and headless forms. Added adjustable proportions, bent legs, jaws, eyes, crowns, hands, feet, back features, tails and colors.
+- Built procedural geometry on the shared 16-bone animation hierarchy, with separate preview and battle detail, cached designs and secondary motion for appendages.
+- Added live orbit, zoom, walk preview, page-specific mutation, 64-step undo and nine local text save slots. Entering the standard mission from the lab temporarily gives Skylance the design.
+- Fixed the Windows compiler's string-length error by splitting the costume shader literal without changing its contents.
+- Verified all 28 tests passed. Rendered all nine presets, checked 160 designs at both detail levels and compared a 30-frame battle checksum with the baseline.
+- Known limits include possible intersections at extreme proportions, shared head rotation and no independent attacks for extra arms. The generator currently supports bipeds.
+
+### Branch setup and creator integration · `35d68bf`
+
+- Created an isolated `codex/work` worktree from `origin/main` at `b8ae132`. Kept the existing Antigravity checkout and its edits intact.
+- Merged Claude's creator foundation at `d18c283`, including adjustable MakeHuman bodies, costume painting and modular parts. The snapshot exposed preview and rendering code without a connected editor screen.
+
+### First branch publication
+
+- Published `codex/work` to `origin` at `bd13cd5` after the Creature Lab work and verified the remote commit. No merge into main.
