@@ -5,6 +5,7 @@
 #include "gfx/font.h"
 #include "gfx/gl.h"
 #include "gfx/shaders.h"
+#include "gfx/skin_shaders.h"
 
 namespace neo {
 namespace {
@@ -62,6 +63,7 @@ class GlRenderer final : public Renderer {
     pWater_ = program(c + kWaterVS, c + l + kWaterFS);
     pBody_ = program(c + kBodyVS, c + l + kBodyFS);
     pBodyS_ = program(c + sh + kBodyVS, c + nothing);
+    const uint skin = program(c + kSkinVS, c + l + kSkinFS), skinShadow = program(c + sh + kSkinVS, c + nothing);
     pFlat_ = program(c + kFlatVS, c + l + kFlatFS);
     pFlatS_ = program(c + sh + kFlatVS, c + "in vec3 vPos; in vec4 vCol;\n" + nothing);
     pParticle_ = program(c + kParticleVS, c + l + kParticleFS);
@@ -71,11 +73,12 @@ class GlRenderer final : public Renderer {
     if (!ok_) { err = error_; return false; }
     for (auto& [p, names] : std::vector<std::pair<uint, std::vector<std::pair<const char*, int>>>>{
              {pVoxel_, {{"uShadow", 0}, {"uShadowMoving", 8}, {"uMaterials", 1}}}, {pVoxelS_, {{"uMaterials", 1}}}, {pTerrain_, {{"uShadow", 0}, {"uShadowMoving", 8}, {"uGround", 2}, {"uHeight", 3}}},
-             {pWater_, {{"uShadow", 0}, {"uShadowMoving", 8}, {"uHeight", 3}}}, {pBody_, {{"uShadow", 0}, {"uShadowMoving", 8}, {"uUnits", 4}}}, {pBodyS_, {{"uUnits", 4}}}, {pFlat_, {{"uShadow", 0}, {"uShadowMoving", 8}}},
+             {pWater_, {{"uShadow", 0}, {"uShadowMoving", 8}, {"uHeight", 3}}}, {pBody_, {{"uShadow", 0}, {"uShadowMoving", 8}, {"uUnits", 4}}}, {pBodyS_, {{"uUnits", 4}}}, {skin, {{"uShadow", 0}, {"uShadowMoving", 8}}}, {pFlat_, {{"uShadow", 0}, {"uShadowMoving", 8}}},
              {pParticle_, {{"uShadow", 0}, {"uShadowMoving", 8}}}, {pBloom_, {{"uTex", 5}}}, {pResolve_, {{"uTex", 5}, {"uDepth", 6}, {"uBloom", 7}}}, {pUi_, {{"uTex", 5}}}}) {
       gl::UseProgram(p);
       for (auto& [n, unit] : names) gl::Uniform1i(gl::GetUniformLocation(p, n), unit);
     }
+    skins_.init(skin, skinShadow);
 
     gl::GenVertexArrays(1, &emptyVao_);
     gl::GenBuffers(1, &frameUbo_);
@@ -169,6 +172,9 @@ class GlRenderer final : public Renderer {
     gl::BindVertexArray(0);
     b.indices = int(m.indices.size());
   }
+  SkinId addSkin(const SkinMesh lod[2], int bones, float height) override { return skins_.add(lod, bones, height); }
+  void updateSkin(SkinId id, const SkinMesh lod[2], int bones, float height) override { skins_.update(id, lod, bones, height); }
+  void removeSkin(SkinId id) override { skins_.remove(id); }
 
   // ---- map ----
   void setTerrain(const std::vector<float>& h, int n, float step, const std::vector<uint8_t>& ground, int groundN, float water) override {
@@ -286,6 +292,7 @@ class GlRenderer final : public Renderer {
     cubes_.clear(); puffs_.clear(); hot_.clear();
     for (auto& set : draws_) { set.resize(models_.size() * 2); for (auto& d : set) d.clear(); }
     for (auto& d : bodyDraws_) d.clear();
+    skins_.begin(c.pixelsPerMetre, time);
     flash_ = {0, 0, 0, 0};
     stats_ = {};
   }
@@ -338,6 +345,7 @@ class GlRenderer final : public Renderer {
     *t++ = col(b.silhouette, float(b.silhouette.a) / 255.f);
     for (const Vec4& e : c.extra) *t++ = e;
   }
+  void skin(const SkinInstance& s) override { skins_.submit(s); }
   void solid(const Vertex3* v, int n) override { solid_.insert(solid_.end(), v, v + n); }
   void overlay(const Vertex3* v, int n) override { overlay_.insert(overlay_.end(), v, v + n); }
   void glow(const Vertex3* v, int n) override { glow_.insert(glow_.end(), v, v + n); }
@@ -359,6 +367,7 @@ class GlRenderer final : public Renderer {
     gl::BufferData(gl::UNIFORM_BUFFER, sizeof frame_, &frame_, gl::DYNAMIC_DRAW);
     gl::BindBufferBase(gl::UNIFORM_BUFFER, 0, frameUbo_);
     uploadInstances();
+    skins_.upload();
     bindTextures();
 
     gl::Enable(gl::DEPTH_TEST);
@@ -374,7 +383,7 @@ class GlRenderer final : public Renderer {
       gl::Viewport(0, 0, kShadowSize[i], kShadowSize[i]);
       gl::Clear(gl::DEPTH_BUFFER_BIT);
       if (i == 0) { ground(true); chunks(true); models(SceneryShadow, true); }
-      else { models(Moving, true); drawBodies(pBodyS_, false); cloth(true); }
+      else { models(Moving, true); drawBodies(pBodyS_, false); skins_.draw(SkinPass::Shadow, stats_.draws, stats_.triangles); cloth(true); }
     }
     if (redrawScenery_) { shadowStale_ = false; shadowAge_ = 0; }
     gl::Disable(gl::POLYGON_OFFSET_FILL);
@@ -394,9 +403,11 @@ class GlRenderer final : public Renderer {
     gl::DepthFunc(gl::GREATER);
     gl::DepthMask(0);
     drawBodies(pBody_, true);
+    skins_.draw(SkinPass::Hidden, stats_.draws, stats_.triangles);
     gl::DepthFunc(gl::LEQUAL);
     gl::DepthMask(1);
     drawBodies(pBody_, false);
+    skins_.draw(SkinPass::Solid, stats_.draws, stats_.triangles);
     cloth(false);
     drawParticles(cubes_);
 
@@ -779,6 +790,7 @@ class GlRenderer final : public Renderer {
   std::vector<GpuInstance> instances_;
   std::vector<size_t> instFirst_[DrawSets];
   std::vector<Body> bodies_;
+  SkinPass skins_;
   std::vector<std::vector<Vec4>> bodyDraws_;
   std::vector<Vec4> units_;
   std::vector<int> bodyFirst_;
