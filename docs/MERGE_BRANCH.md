@@ -21,7 +21,7 @@ last one goes up with every build handed to Ashante within a step. Its heading t
 | `claude/project-thread-kctzdl` (pull request 12) | 9a8a84e | The Creature Lab's nine monsters, chest faces, the Quick page and one-page dice, rebuilt in our creature creator | Nothing |
 | `claude/project-thread-l1fnui` | 5b4b10c | Version 0.2.0: speed fixes, picture levels, hero outlines, speed test, balance tool; 0.2.1: game speed setting | Nothing |
 | `codex/work` | 33b8740 | 16 street props, costume parts, capes, fabrics and badges, faction design notes, split shader text | The Creature Lab and Quick Battle menus and their launchers: the game already has a creature creator and a menu |
-| `antigravity/work` | d1c93b3 | The sound engine with its tests, 84 recorded sound clips (56 events), and upgraded procedural humanoid animations modeled on UAL1 & UAL2 | Nothing. Its changelog is now `docs/CHANGELOG_TECHNICAL.md` |
+| `antigravity/work` | 7101ef9 | The sound engine with its tests, 84 recorded sound clips (56 events), upgraded UAL1/UAL2 procedural humanoid animations, and weapon-aware melee combos & shield stances | Nothing. Its changelog is now `docs/CHANGELOG_TECHNICAL.md` |
 
 `codex/work` is recorded in git as merged although those menus were left out. Later merges of it bring only its newer
 commits, and changes to the left-out files show up as "deleted by us" conflicts.

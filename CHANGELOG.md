@@ -7,6 +7,8 @@ The newest version comes first. The game and the Windows download take their num
 - More natural humanoid animations modeled on the Universal Animation Library: staggered idle, stealth crouch, boxer
   guard, hip roll and foot push-off while running, full-body punch/throw/swing follow-through, gun recoil, two-stage
   get-up, and hit flinches (from Antigravity)
+- Weapon-aware combat stances and 3-hit melee combos for swords/blades, heavy hammers/axes/mauls, spears/staffs/polearms,
+  claws, and offhand shields with shield-bash finishers (from Antigravity)
 
 ## 0.2.1 (2027-01-01)
 
