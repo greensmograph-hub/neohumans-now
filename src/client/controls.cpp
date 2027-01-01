@@ -27,6 +27,7 @@ const char* keyName(Key k) {
     case Key::F1: return "F1"; case Key::F2: return "F2"; case Key::F3: return "F3"; case Key::F4: return "F4";
     case Key::F5: return "F5"; case Key::F6: return "F6"; case Key::F7: return "F7"; case Key::F8: return "F8";
     case Key::F9: return "F9"; case Key::F10: return "F10"; case Key::F11: return "F11"; case Key::F12: return "F12";
+    case Key::CapsLock: return "Caps"; case Key::Shift: return "Shift"; case Key::Ctrl: return "Ctrl"; case Key::Alt: return "Alt"; case Key::Cmd: return "Cmd";
     default: return "None";
   }
 }
@@ -206,19 +207,21 @@ void Client::keyDown(const InputEvent& e) {
   auto simple = [&](Command::Type t, bool on = true) { Command c; c.type = t; c.units = selected_; c.on = on; game_->command(c); };
   auto is = [&](Action a) { return e.key != Key::None && e.key == controls.key[int(a)]; };
 
+  if (e.key == Key::Enter && game_->outcome != Outcome::Playing) { playAgain(); return; }
+  const bool queue = e.shift && e.key != Key::Shift;
   if (e.ctrl && e.key == Key::A) {
     selected_.clear();
     for (auto& u : game_->units) if (u.team == Team::Heroes && !u.down) selected_.push_back(u.id);
     active_ = 0;
     return;
   }
-  if (is(Action::Power1)) { castPower(0, e.shift); return; }
-  if (is(Action::Power2)) { castPower(1, e.shift); return; }
-  if (is(Action::Power3)) { castPower(2, e.shift); return; }
-  if (is(Action::Power4)) { castPower(3, e.shift); return; }
+  if (is(Action::Power1)) { castPower(0, queue); return; }
+  if (is(Action::Power2)) { castPower(1, queue); return; }
+  if (is(Action::Power3)) { castPower(2, queue); return; }
+  if (is(Action::Power4)) { castPower(3, queue); return; }
   if (is(Action::AttackMove)) { mode_ = Mode::AttackMove; return; }
   if (is(Action::ForceFire)) { mode_ = Mode::ForceFire; return; }
-  if (is(Action::GrabThrow)) { grabOrThrow(e.shift); return; }
+  if (is(Action::GrabThrow)) { grabOrThrow(queue); return; }
   if (is(Action::PutDown)) { simple(Command::PutDown); return; }
   if (is(Action::Stop)) { simple(Command::Stop); return; }
   if (is(Action::Hold)) { simple(Command::Hold); return; }

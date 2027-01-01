@@ -71,6 +71,7 @@ class MacWindow final : public Window {
           case NSEventTypeKeyUp: pushKey(in, mapKey(e.keyCode), false); forward = false; break;
           case NSEventTypeFlagsChanged: {
             NSEventModifierFlags f = e.modifierFlags;
+            pushKey(in, Key::CapsLock, (f & NSEventModifierFlagCapsLock) != 0);
             pushKey(in, Key::Shift, (f & NSEventModifierFlagShift) != 0);
             pushKey(in, Key::Ctrl, (f & NSEventModifierFlagControl) != 0);
             pushKey(in, Key::Alt, (f & NSEventModifierFlagOption) != 0);
