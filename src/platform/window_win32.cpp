@@ -20,7 +20,7 @@ Key mapKey(WPARAM v) {
     case VK_OEM_MINUS: case VK_SUBTRACT: return Key::Minus; case VK_OEM_PLUS: case VK_ADD: return Key::Equals;
     case VK_OEM_COMMA: return Key::Comma; case VK_OEM_PERIOD: return Key::Period;
     case VK_BACK: return Key::Backspace; case VK_OEM_7: return Key::Quote;
-    case VK_SHIFT: return Key::Shift; case VK_CONTROL: return Key::Ctrl; case VK_MENU: return Key::Alt;
+    case VK_CAPITAL: return Key::CapsLock; case VK_SHIFT: return Key::Shift; case VK_CONTROL: return Key::Ctrl; case VK_MENU: return Key::Alt;
   }
   return Key::None;
 }

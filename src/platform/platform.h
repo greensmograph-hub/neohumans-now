@@ -14,7 +14,7 @@ enum class Key : int {
   Num0, Num1, Num2, Num3, Num4, Num5, Num6, Num7, Num8, Num9,
   Space, Tab, Enter, Escape, Left, Right, Up, Down, LBracket, RBracket, Minus, Equals, Comma, Period, Backspace, Quote,
   F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12,
-  Shift, Ctrl, Alt, Cmd,
+  CapsLock, Shift, Ctrl, Alt, Cmd,
   Count
 };
 
