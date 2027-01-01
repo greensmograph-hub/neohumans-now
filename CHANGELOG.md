@@ -2,6 +2,12 @@
 
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 
+## 0.1.1 (not handed out yet)
+
+- Expanded the sound bank to 84 clips (56 sound events): deeper variation on blasts, gunfire, punches and roars, plus
+  live sounds for ice, fire hits, tech malfunctions, giant mech stomps, teleports, monster defeats, and ready-to-use
+  weapon and creature sounds (from Antigravity)
+
 ## 0.1.0 (2027-01-01)
 
 The first numbered version, and the first that combines the work of all three agents.

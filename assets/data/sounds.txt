@@ -585,17 +585,17 @@ jitter = 0
 # ============================================================
 
 [layer blast_foley]
-samples = sounds/blast_1.wav, sounds/blast_2.wav, sounds/blast_3.wav
+samples = sounds/blast_1.wav, sounds/blast_2.wav, sounds/blast_3.wav, sounds/blast_4.wav
 gain = 0.78
 jitter = 0.06
 
 [layer lightning_foley]
-samples = sounds/lightning_1.wav, sounds/lightning_2.wav, sounds/lightning_3.wav
+samples = sounds/lightning_1.wav, sounds/lightning_2.wav, sounds/lightning_3.wav, sounds/lightning_4.wav
 gain = 0.76
 jitter = 0.07
 
 [layer energy_foley]
-samples = sounds/energy_1.wav, sounds/energy_2.wav, sounds/energy_3.wav
+samples = sounds/energy_1.wav, sounds/energy_2.wav, sounds/energy_3.wav, sounds/energy_4.wav
 gain = 0.72
 jitter = 0.07
 
@@ -610,12 +610,12 @@ gain = 0.74
 jitter = 0.06
 
 [layer hit_foley]
-samples = sounds/hit_1.wav, sounds/hit_2.wav, sounds/hit_3.wav
+samples = sounds/hit_1.wav, sounds/hit_2.wav, sounds/hit_3.wav, sounds/hit_4.wav
 gain = 0.74
 jitter = 0.08
 
 [layer thud_foley]
-samples = sounds/thud_1.wav, sounds/thud_2.wav, sounds/thud_3.wav
+samples = sounds/thud_1.wav, sounds/thud_2.wav, sounds/thud_3.wav, sounds/thud_4.wav
 gain = 0.78
 jitter = 0.07
 
@@ -640,7 +640,7 @@ gain = 0.66
 jitter = 0.08
 
 [layer splash_foley]
-samples = sounds/splash_1.wav, sounds/splash_2.wav
+samples = sounds/splash_1.wav, sounds/splash_2.wav, sounds/splash_3.wav
 gain = 0.74
 jitter = 0.07
 
@@ -670,9 +670,109 @@ gain = 0.76
 jitter = 0.06
 
 [layer roar_foley]
-samples = sounds/roar_1.wav, sounds/roar_2.wav, sounds/roar_3.wav
+samples = sounds/roar_1.wav, sounds/roar_2.wav, sounds/roar_3.wav, sounds/roar_4.wav
 gain = 0.80
 jitter = 0.05
+
+[layer ice_foley]
+samples = sounds/ice_1.wav, sounds/ice_2.wav, sounds/ice_3.wav
+gain = 0.78
+jitter = 0.07
+
+[layer malfunction_foley]
+samples = sounds/malfunction_1.wav, sounds/malfunction_2.wav, sounds/malfunction_3.wav
+gain = 0.74
+jitter = 0.08
+
+[layer charge_foley]
+samples = sounds/charge_1.wav, sounds/charge_2.wav
+gain = 0.74
+jitter = 0.05
+
+[layer tech_on_foley]
+samples = sounds/tech_on_1.wav, sounds/tech_on_2.wav
+gain = 0.70
+jitter = 0.06
+
+[layer mech_step_foley]
+samples = sounds/mech_step_1.wav, sounds/mech_step_2.wav
+gain = 0.76
+jitter = 0.07
+
+[layer shotgun_foley]
+samples = sounds/shotgun_1.wav
+gain = 0.80
+jitter = 0.06
+
+[layer heavy_gun_foley]
+samples = sounds/heavy_gun_1.wav
+gain = 0.80
+jitter = 0.06
+
+[layer reload_foley]
+samples = sounds/reload_1.wav
+gain = 0.68
+jitter = 0.04
+
+[layer fire_hit_foley]
+samples = sounds/fire_hit_1.wav, sounds/fire_hit_2.wav
+gain = 0.78
+jitter = 0.07
+
+[layer crit_foley]
+samples = sounds/crit_1.wav, sounds/crit_2.wav
+gain = 0.74
+jitter = 0.08
+
+[layer leap_foley]
+samples = sounds/leap_1.wav, sounds/leap_2.wav
+gain = 0.70
+jitter = 0.08
+
+[layer fire_whoosh_foley]
+samples = sounds/fire_whoosh_1.wav, sounds/fire_whoosh_2.wav
+gain = 0.68
+jitter = 0.07
+
+[layer mystic_foley]
+samples = sounds/mystic_1.wav, sounds/mystic_2.wav
+gain = 0.72
+jitter = 0.05
+
+[layer circuit_foley]
+samples = sounds/circuit_1.wav, sounds/circuit_2.wav
+gain = 0.64
+jitter = 0.08
+
+[layer beast_down_foley]
+samples = sounds/beast_down_1.wav, sounds/beast_down_2.wav
+gain = 0.82
+jitter = 0.05
+
+[layer beast_growl_foley]
+samples = sounds/beast_growl_1.wav, sounds/beast_growl_2.wav, sounds/beast_growl_3.wav
+gain = 0.76
+jitter = 0.07
+
+[layer beast_grunt_foley]
+samples = sounds/beast_grunt_1.wav, sounds/beast_grunt_2.wav
+gain = 0.74
+jitter = 0.08
+
+[layer serpent_hiss_foley]
+samples = sounds/serpent_hiss.wav
+gain = 0.74
+jitter = 0.08
+
+[layer warg_growl_foley]
+samples = sounds/warg_growl.wav
+gain = 0.76
+jitter = 0.07
+
+[layer toad_croak_foley]
+samples = sounds/toad_croak.wav
+gain = 0.76
+jitter = 0.08
 
 
 # ============================================================
@@ -743,7 +843,7 @@ priority = 5
 max_voices = 6
 
 [sound muzzle_rocket]
-layers = rocket_ignite, rocket_thump
+layers = fire_whoosh_foley, rocket_ignite, rocket_thump
 gain = 0.78
 pitch = 0.92, 1.08
 radius = 65
@@ -761,7 +861,7 @@ priority = 5
 max_voices = 6
 
 [sound muzzle_lightning]
-layers = bolt_arc, spark_tick
+layers = circuit_foley, bolt_arc, spark_tick
 gain = 0.66
 pitch = 0.92, 1.16
 radius = 60
@@ -987,3 +1087,194 @@ pitch = 1.0, 1.0
 cooldown = 0.2
 priority = 7
 max_voices = 1
+
+# ---- Expanded combat, tech, elemental & creature bank ----
+
+[sound ice]
+layers = ice_foley, hit_body
+gain = 0.84
+pitch = 0.90, 1.12
+radius = 70
+cooldown = 0.04
+priority = 7
+max_voices = 5
+
+[sound fire_hit]
+layers = fire_hit_foley, hit_body
+gain = 0.82
+pitch = 0.90, 1.12
+radius = 60
+cooldown = 0.035
+priority = 6
+max_voices = 5
+
+[sound malfunction]
+layers = malfunction_foley, spark_tick
+gain = 0.80
+pitch = 0.90, 1.12
+radius = 65
+cooldown = 0.05
+priority = 6
+max_voices = 4
+
+[sound mech_step]
+layers = mech_step_foley, step_thump, step_grit
+gain = 0.82
+pitch = 0.86, 1.06
+radius = 90
+cooldown = 0.06
+priority = 5
+max_voices = 4
+
+[sound teleport]
+layers = mystic_foley, energy_sub
+gain = 0.78
+pitch = 0.95, 1.10
+radius = 65
+cooldown = 0.05
+priority = 6
+max_voices = 4
+
+[sound beast_down]
+layers = beast_down_foley, thud_low
+gain = 0.92
+pitch = 0.90, 1.06
+radius = 110
+cooldown = 0.12
+priority = 9
+max_voices = 2
+
+[sound shotgun]
+layers = shotgun_foley, gun_punch
+gain = 0.84
+pitch = 0.92, 1.08
+radius = 70
+cooldown = 0.04
+priority = 6
+max_voices = 5
+
+[sound heavy_gun]
+layers = heavy_gun_foley, gun_punch
+gain = 0.84
+pitch = 0.92, 1.08
+radius = 75
+cooldown = 0.04
+priority = 6
+max_voices = 5
+
+[sound reload]
+layers = reload_foley
+gain = 0.62
+pitch = 0.96, 1.05
+radius = 40
+cooldown = 0.08
+priority = 3
+max_voices = 3
+
+[sound beam_charge]
+layers = charge_foley, energy_sub
+gain = 0.82
+pitch = 0.94, 1.08
+radius = 80
+cooldown = 0.08
+priority = 7
+max_voices = 3
+
+[sound tech_on]
+layers = tech_on_foley, shield_hum
+gain = 0.74
+pitch = 0.95, 1.06
+radius = 60
+cooldown = 0.08
+priority = 5
+max_voices = 3
+
+[sound crit_hit]
+layers = crit_foley, thud_low
+gain = 0.86
+pitch = 0.90, 1.12
+radius = 65
+cooldown = 0.04
+priority = 7
+max_voices = 4
+
+[sound leap]
+layers = leap_foley, whoosh_air
+gain = 0.72
+pitch = 0.92, 1.12
+radius = 55
+cooldown = 0.05
+priority = 5
+max_voices = 4
+
+[sound fire_whoosh]
+layers = fire_whoosh_foley, wind_gust
+gain = 0.78
+pitch = 0.90, 1.12
+radius = 65
+cooldown = 0.05
+priority = 6
+max_voices = 4
+
+[sound mystic_cast]
+layers = mystic_foley, heal_chime_a
+gain = 0.76
+pitch = 0.94, 1.08
+radius = 65
+cooldown = 0.06
+priority = 6
+max_voices = 4
+
+[sound circuit_zap]
+layers = circuit_foley, spark_tick
+gain = 0.72
+pitch = 0.90, 1.14
+radius = 55
+cooldown = 0.04
+priority = 5
+max_voices = 5
+
+[sound beast_growl]
+layers = beast_growl_foley, kaiju_sub
+gain = 0.82
+pitch = 0.88, 1.10
+radius = 85
+cooldown = 0.10
+priority = 6
+max_voices = 3
+
+[sound beast_grunt]
+layers = beast_grunt_foley, hit_body
+gain = 0.76
+pitch = 0.88, 1.12
+radius = 70
+cooldown = 0.08
+priority = 5
+max_voices = 4
+
+[sound beast_hiss]
+layers = serpent_hiss_foley
+gain = 0.78
+pitch = 0.90, 1.12
+radius = 70
+cooldown = 0.10
+priority = 6
+max_voices = 3
+
+[sound beast_snarl]
+layers = warg_growl_foley
+gain = 0.80
+pitch = 0.88, 1.10
+radius = 75
+cooldown = 0.10
+priority = 6
+max_voices = 3
+
+[sound beast_croak]
+layers = toad_croak_foley
+gain = 0.80
+pitch = 0.88, 1.12
+radius = 75
+cooldown = 0.12
+priority = 5
+max_voices = 3

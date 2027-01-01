@@ -20,7 +20,7 @@ last one goes up with every build handed to Ashante within a step. Its heading t
 | `claude/project-thread-68oy9e` | 82c07af | Everything | Nothing |
 | `claude/project-thread-kctzdl` (pull request 12) | 9a8a84e | The Creature Lab's nine monsters, chest faces, the Quick page and one-page dice, rebuilt in our creature creator | Nothing |
 | `codex/work` | 33b8740 | 16 street props, costume parts, capes, fabrics and badges, faction design notes, split shader text | The Creature Lab and Quick Battle menus and their launchers: the game already has a creature creator and a menu |
-| `antigravity/work` | 4536a65 | The sound engine with its tests, and 40 recorded sound clips added later | Nothing. Its changelog is now `docs/CHANGELOG_TECHNICAL.md` |
+| `antigravity/work` | 4536a65 | The sound engine with its tests, and 84 recorded sound clips (56 events) added in `merge/integration` (`e595c1e`, `859318a`) | Nothing. Its changelog is now `docs/CHANGELOG_TECHNICAL.md` |
 
 `codex/work` is recorded in git as merged although those menus were left out. Later merges of it bring only its newer
 commits, and changes to the left-out files show up as "deleted by us" conflicts.
