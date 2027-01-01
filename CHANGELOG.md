@@ -4,6 +4,10 @@ This log covers work on `codex/work` from its creation. Dates follow Git commit 
 
 ## 2027-01-01
 
+### Civilization and faction design
+
+- Added the [faction generator proposal](docs/FACTIONS.md) with ten faction concepts, three eras of Tidekeeper history, a playable roster recipe and a staged test plan. Checked local references and kit IDs against the current data. No runtime, control or save changes.
+
 ### Mantles and the archive inventory
 
 - Added ten original Mantles outfits, ten animated cape cuts, ten procedural weaves, ten weapons, ten offhand props and ten armor pieces. Random hero rolls can draw from the collection. Existing numeric cape indices remain valid. The optional `cape_weave` look field defaults to plain.
