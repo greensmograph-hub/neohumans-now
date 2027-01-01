@@ -19,6 +19,7 @@ struct Rig {
   std::vector<RigPart> parts;
   std::vector<ModelId> tail;     // from the pelvis outwards
   float tailStep = 0;
+  std::vector<ModelId> spine;    // rings of a serpent's body, from the neck back
 };
 
 struct Look {
@@ -39,6 +40,7 @@ class Looks {
   void buildProps(Renderer& r);
   void buildMecha(Renderer& r);
   void buildKaiju(Renderer& r);
+  void buildSea(Renderer& r);    // sea.cpp
   std::map<std::string, Rig> rigs_;
   std::map<std::string, Look> looks_;
   std::map<std::string, ModelId> shared_;

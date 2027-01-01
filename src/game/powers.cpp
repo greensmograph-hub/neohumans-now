@@ -245,6 +245,7 @@ void Game::applyCombatEvents() {
         if (Unit* u = unit(id)) { u->alert = Alert::Fighting; emit({Fx::Ring, u->pos, {}, u->height, rgb(0xd0c0ff), {}, id}); }
         continue;
       }
+      if (e.type == CombatEvent::Reaction) { emit({Fx::Reaction, e.vec, {}, e.amount, {}, e.text}); continue; }
       Unit* t = fighter(e.target);
       if (!t) continue;
       const Vec3 over = t->chest() + Vec3{0, t->height * .5f, 0};

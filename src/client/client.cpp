@@ -29,7 +29,7 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   fx_.clear();
   fieldFx_.clear();
   game_ = std::make_unique<Game>(defs_, makeRules(combatData_, powerData_, seed, errors), seed);
-  game_->startMission(heroes_);
+  if (harbour) game_->startHarbour(); else game_->startMission(heroes_);
   World& w = game_->world;
   r_->setTerrain(w.heights(), kTerrainN, kTerrainStep, w.groundTypes(), kGroundN, kWaterLevel);
   r_->syncVoxels(w.voxels, 1 << 30);
@@ -132,8 +132,9 @@ void Client::takeFx() {
         else fx_.ring(f.pos + Vec3{0, .15f, 0}, f.size, f.color, .5f);
         break;
       case Fx::Footfall: fx_.play("footfall", f.pos, f.size * .5f); shake_ = std::max(shake_, std::min(.04f * f.size, .55f) * near); break;
+      case Fx::Splash: fx_.play("sea_splash", f.pos, f.size * 1.3f); if (f.size > 5) shake_ = std::max(shake_, .3f * near); break;
+      case Fx::Spray: fx_.play("bow_spray", f.pos, f.size, normalize(f.to) + Vec3{0, .8f, 0}); break;
       case Fx::Gust: fx_.play("gust", f.pos, std::min(f.size * .4f, 5.f), f.to); break;
-      case Fx::Splash: fx_.play(f.size > 4 ? "splash_big" : "splash", f.pos, f.size); break;
       case Fx::Shout: if (popups_.size() < 24) { Popup p{f.pos, f.text, f.color, f.size}; p.comic = true; p.life = .85f; p.tilt = (hash2f(int(f.pos.x * 9), int(time_ * 60)) - .3f) * .9f; popups_.push_back(p); } break;
       case Fx::Damage: if (f.size >= 3 && popups_.size() < 40) { Popup p{f.pos, std::to_string(int(f.size + .5f)), f.color, f.size > 30 ? 1.5f : 1.f}; p.life = .6f; p.drift = {(hash2f(int(f.size * 17), int(time_ * 90)) - .5f) * 40, -46}; popups_.push_back(p); } break;
       case Fx::Miss: case Fx::Status: case Fx::Note: {
@@ -180,7 +181,7 @@ void Client::groundRing(Vec3 c, float radius, float width, Color col) {
   const World& w = game_->world;
   const int n = std::clamp(int(radius * 8), 18, 56);
   std::vector<Vertex3> v;
-  auto at = [&](float a, float q) { Vec3 p = c + yawDir(a) * q; p.y = std::max(w.groundHeight(p.x, p.z), c.y) + .08f; return p; };
+  auto at = [&](float a, float q) { Vec3 p = c + yawDir(a) * q; p.y = std::max({w.groundHeight(p.x, p.z), w.waterSurface(p.x, p.z), c.y}) + .08f; return p; };
   for (int i = 0; i < n; i++) {
     const float a = kTau * float(i) / float(n), b = kTau * float(i + 1) / float(n);
     Vec3 p0 = at(a, radius - width), p1 = at(b, radius - width), q0 = at(a, radius), q1 = at(b, radius);
@@ -197,7 +198,7 @@ void Client::drawGroundMarks(float alpha) {
     if (!u) continue;
     Vec3 p = lerp(u->prevPos, u->pos, alpha);
     if (u->move == Move::Air || u->move == Move::Leap) {  // show the spot below a flyer
-      const float floor = std::max(w.floorHeight(p.x, p.y, p.z), kWaterLevel);
+      const float floor = std::max(w.floorHeight(p.x, p.y, p.z), w.waterSurface(p.x, p.z));
       std::vector<Vertex3> stalk;
       const Color c = withAlpha(rgb(0xffe080), .35f);
       const Vec3 s = cam_.right * .05f, a{p.x, floor, p.z};
@@ -205,6 +206,8 @@ void Client::drawGroundMarks(float alpha) {
       r_->overlay(stalk.data(), 6);
       p.y = floor;
     }
+    if (g.underWater(*u)) { drawDiverMark(*u, p, withAlpha(rgb(0x90f0ff), .7f)); p.y = w.waterSurface(p.x, p.z); }
+    else if (u->move == Move::Water) p.y = w.waterSurface(p.x, p.z);
     const bool act = id == (active_ < int(selected_.size()) ? selected_[size_t(active_)] : -1);
     groundRing(p, u->radius() + .45f, .14f, withAlpha(act ? rgb(0xffd860) : rgb(0xd8e8e0), .85f));
     Vec3 from = p;  // queued orders
@@ -217,7 +220,7 @@ void Client::drawGroundMarks(float alpha) {
       std::vector<Vertex3> v;
       for (int i = 0; i < n; i++) {
         Vec3 a = lerp(from, to, float(i) / float(n)), b = lerp(from, to, (float(i) + .5f) / float(n));
-        a.y = w.groundHeight(a.x, a.z) + .1f; b.y = w.groundHeight(b.x, b.z) + .1f;
+        a.y = w.waterSurface(a.x, a.z) + .1f; b.y = w.waterSurface(b.x, b.z) + .1f;
         v.insert(v.end(), {{a - s, c}, {a + s, c}, {b + s, c}, {a - s, c}, {b + s, c}, {b - s, c}});
       }
       r_->overlay(v.data(), int(v.size()));
@@ -325,6 +328,7 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
       r_->model(m);
     }
   }
+  if (!u.spine.empty()) drawSpine(u, l, alpha, flash);
   if (l.cape) drawCape(u, v, l, bones, dt);
   v.fresh = false;
   // Streaks behind anything moving at superhero speed.
@@ -360,6 +364,7 @@ void Client::drawWorld(float alpha, float dt) {
   if (auto d = w.takeHeightDirty(); !d.empty()) r_->updateHeights(w.heights(), d.z0, d.z1);
   if (auto d = w.takeGroundDirty(); !d.empty()) r_->updateGround(w.groundTypes(), d.x0, d.z0, d.x1, d.z1);
   r_->syncVoxels(w.voxels, 32);
+  syncWater();
 
   // Camera.
   const float k = 1 - std::exp(-dt * 16), real = dt > 0 ? k : .25f;
@@ -395,7 +400,7 @@ void Client::drawWorld(float alpha, float dt) {
     if (!u.active) continue;
     UnitView& v = views_[u.id];
     v.alertAge += dt;
-    if (!r_->visible(u.chest(), u.height)) { v.fresh = true; continue; }
+    if (!r_->visible(u.chest(), u.height + u.def->length)) { v.fresh = true; continue; }
     drawUnit(u, v, alpha, dt);
     if (u.team == Team::Heroes && !u.down && !strategic()) r_->reveal(lerp(u.prevPos, u.pos, alpha) + Vec3{0, u.height * .5f, 0}, 2.2f + u.height);
   }
@@ -429,6 +434,7 @@ void Client::drawWorld(float alpha, float dt) {
 
   drawGroundMarks(alpha);
   drawConditions(dt);
+  drawSea(dt);
   if (dt > 0) fx_.update(dt, w);
   fx_.draw(*r_, cam_, w);
   for (auto& p : pings_) p.age += dt > 0 ? dt : .016f;

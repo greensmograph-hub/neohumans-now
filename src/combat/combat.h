@@ -44,6 +44,7 @@ struct PowerDef {
   float windup = .12f;     // seconds before it takes effect
   float spread = 0;        // aiming error, radians
   int count = 1;           // shots per use, strikes in a storm, or links in a chain
+  bool torpedo = false;    // runs under water, and only there
   float arc = 0;           // 0 flies straight; more lobs
   bool heavy = false;      // the user glows while winding up
   bool fallen = false;     // a ward for friends who are down

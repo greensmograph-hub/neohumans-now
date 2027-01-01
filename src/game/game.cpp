@@ -16,8 +16,10 @@ UnitId Game::spawn(const std::string& defId, Team team, Vec3 pos, float yaw, Com
   u.def = d;
   u.team = team;
   setHeight(u, d->height);
-  if (u.scale.usesPaths && !d->flies) pos = world.nav.nearestWalkable(pos, u.radius());
+  if (d->aquatic) pos = world.navWater.nearestWalkable(pos, std::min(u.radius(), 3.f), 40);
+  else if (u.scale.usesPaths && !d->flies) pos = world.nav.nearestWalkable(pos, u.radius());
   pos.y = world.floorHeight(pos.x, kCityLevel + .5f, pos.z);
+  if (world.waterDepth(pos.x, pos.z) > u.height * d->draught && d->swims) { pos.y = std::max(pos.y, world.waterSurface(pos.x, pos.z) - u.height * d->draught); u.move = Move::Water; }
   u.pos = u.prevPos = u.home = pos;
   u.yaw = u.prevYaw = u.homeYaw = yaw;
   u.think = rng.unit() * .4f;
@@ -27,7 +29,11 @@ UnitId Game::spawn(const std::string& defId, Team team, Vec3 pos, float yaw, Com
   return units.back().id;
 }
 
-void Game::setHeight(Unit& u, float h) { u.height = h; u.scale = scaleFor(h, u.def->density); }
+void Game::setHeight(Unit& u, float h) {
+  u.height = h;
+  u.scale = scaleFor(h, u.def->density);
+  if (u.def->beam > 0) u.scale.radius = u.def->beam * .5f * h / u.def->height;
+}
 
 const PowerDef* Game::slotPower(const Unit& u, int slot) const {
   if (slot < 0 || slot >= kPowerSlots) return nullptr;
@@ -39,8 +45,10 @@ const PowerDef* Game::basicPower(const Unit& u) const { return u.def->basic.empt
 void Game::tellRules() {
   for (auto& u : units) {
     if (!u.active || u.down) continue;
-    const float depth = u.move == Move::Water ? world.waterDepth(u.pos.x, u.pos.z) : std::clamp(kWaterLevel - u.pos.y, 0.f, u.height * .5f);
-    rules->place(u.combat, u.pos, u.yaw, u.move == Move::Air || (u.def->flies && u.move == Move::Dash), false, depth);
+    // Afloat, the whole depth counts. On foot it is how far the water reaches up the body, so a bridge keeps you dry.
+    const float water = world.waterDepth(u.pos.x, u.pos.z);
+    const float depth = u.move == Move::Water || water <= 0 ? water : std::clamp(world.waterSurface(u.pos.x, u.pos.z) - u.pos.y, 0.f, water);
+    rules->place(u.combat, u.pos, u.yaw, u.move == Move::Air || (u.def->flies && u.move == Move::Dash), underWater(u), depth);
   }
   rules->tick();
   for (auto& u : units) {
@@ -68,7 +76,7 @@ void Game::command(const Command& c) {
     switch (c.type) {
       case Command::Stop: u->orders.clear(); u->path.clear(); u->pending = nullptr; u->held = false; u->target = -1; break;
       case Command::Hold: u->orders.clear(); u->path.clear(); u->held = true; break;
-      case Command::Crouch: u->crouched = c.on && u->scale.usesPaths; break;
+      case Command::Crouch: if (u->move == Move::Water) { u->diving = u->crouched = c.on && u->def->dive > 0; break; } u->crouched = c.on && u->scale.usesPaths; break;
       case Command::Land: if (u->move == Move::Air) { u->orders.clear(); u->pathGoal = u->pos; u->held = false; u->crouched = true; } break;
       case Command::Give: {
         Order o = c.order;
@@ -102,7 +110,9 @@ void Game::tick() {
     if (u.pending && !u.down && (u.pendingIn -= kTick) <= 0) releasePower(u);
     moveUnit(u);
     disturb(u);
+    disturbWater(u);
   }
+  world.water.tick();
   separate();
   tickStorms();
   tickProjectiles();
@@ -117,7 +127,7 @@ uint64_t Game::checksum() const {
   uint64_t h = world.voxels.checksum();
   auto add = [&](float v) { h = (h ^ uint64_t(int64_t(std::lround(v * 1000)))) * 1099511628211ull; };
   for (auto& u : units) { add(u.pos.x); add(u.pos.y); add(u.pos.z); add(u.yaw); add(u.vitals.health); }
-  return h;
+  return h ^ world.water.checksum();
 }
 
 }  // namespace neo
