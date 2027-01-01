@@ -273,7 +273,8 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
   if (u.pending && u.pending->heavy) glow = withAlpha(u.pending->color, .8f);
   const bool chosen = std::find(selected_.begin(), selected_.end(), u.id) != selected_.end();
   const Color sil = u.down ? rgb(0, 0) : u.team == Team::Heroes ? withAlpha(chosen ? rgb(0xffe070) : rgb(0x70d8ff), 1) : u.team == Team::Civilians ? rgb(0, 0) : withAlpha(rgb(0xff5040), u.alert == Alert::Fighting ? 1.f : 0.f);
-  const float flash = u.hitFlash * .7f;
+  // Small bodies flash hard. A big one is hit so often that it would stay white.
+  const float flash = u.hitFlash * .7f / std::sqrt(std::max(std::max(u.height, u.def->length * .3f) / 1.8f, 1.f));
 
   if (g.body >= 0) {
     BodyInstance b;
