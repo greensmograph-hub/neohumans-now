@@ -40,7 +40,7 @@ bool Game::tryPower(Unit& u, const PowerDef& p, Vec3 at, UnitId target) {
   float len = p.windup + .3f;
   switch (p.shape) {
     case PowerShape::Strike: a = Act::Strike; u.combo++; len = p.windup + .2f; break;
-    case PowerShape::Bolt: a = p.fx == "bullet" || p.fx == "rocket" ? Act::Shoot : Act::Cast; break;
+    case PowerShape::Bolt: a = p.fx == "bullet" || p.fx == "rocket" || p.fx.rfind("weapon_", 0) == 0 ? Act::Shoot : Act::Cast; break;
     case PowerShape::Beam: case PowerShape::Chain: a = Act::Beam; len = p.windup + .5f; break;
     case PowerShape::Cone: case PowerShape::Burst: a = Act::Slam; break;
     case PowerShape::Hurl: a = Act::Hurl; len = p.windup + .35f; break;

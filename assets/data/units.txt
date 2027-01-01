@@ -161,6 +161,25 @@ mask = #7a4630
 pattern = 4
 weapon = launcher
 
+[unit grenadier]
+like = gunner
+rules = syndicate_grenadier
+name = Syndicate Grenadier
+role = Grenades
+basic =
+torso = #5a5638
+mask = #6c683c
+pattern = 3
+
+[unit hornet]
+like = rocketeer
+rules = syndicate_hornet
+name = Syndicate Hornet
+role = Homing missiles
+basic =
+torso = #6a2f4a
+mask = #8a3c5c
+
 [unit enforcer]
 rules = syndicate_enforcer
 name = Syndicate Enforcer

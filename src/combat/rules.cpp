@@ -314,11 +314,12 @@ class Rules final : public CombatRules {
     p.torpedo = w.underwater;
     p.windup = std::min(.25f * w.rate, .3f) * std::min(std::sqrt(height / 1.8f), 1.6f);
     if (w.range > 0) {
-      // Real rounds are too quick to see. These are as fast as a comic can draw them.
-      p.burstGap = w.burstGap; p.homing = w.homing * kPi / 180; p.curve = w.curve * kPi / 180; p.fuse = w.fuse; p.pierce = w.pierce; p.bounces = w.bounces;
+      // Real rounds are too quick to see. These are as fast as a comic can draw them. Ranges are
+      // halved to fit the city, so guided missiles fly slower and turn tighter to match.
+      p.burstGap = w.burstGap; p.homing = w.homing * 2 * kPi / 180; p.curve = w.curve * kPi / 180; p.fuse = w.fuse; p.pierce = w.pierce; p.bounces = w.bounces;
       p.returns = w.returns; p.indirect = w.indirect; p.topAttack = w.topAttack; p.arc = w.gravity * 20; p.minRange = w.minRange * .5f; p.look = w.look;
     }
-    if (w.range > 0) { p.shape = PowerShape::Bolt; p.range = w.range * .5f; p.radius = w.blast; p.count = w.shots; p.speed = w.speed > 0 && w.speed < 180 ? w.speed : 180; p.spread = .04f; if (p.fx.empty()) p.fx = w.blast > 1 ? "rocket" : "bullet"; }
+    if (w.range > 0) { p.shape = PowerShape::Bolt; p.range = w.range * .5f; p.radius = w.blast; p.count = w.shots; p.speed = w.speed > 0 && w.speed < 180 ? w.speed : 180; if (w.homing > 0) p.speed = std::min(p.speed, 45.f); p.spread = .04f; if (w.look != "bolt" || p.fx.empty()) p.fx = "weapon_" + w.look; }
     else { p.shape = PowerShape::Strike; p.range = w.reach; p.radius = std::max(1.f, height * .15f); }
     return p;
   }
@@ -342,6 +343,12 @@ class Rules final : public CombatRules {
     world_.clearEvents();
     for (auto& e : all) {
       CombatEvent c{CombatEvent::Message, bodyOf(e.target), bodyOf(e.source), e.value, {}, {}, false};
+      if (const char* cue = e.type == T::LockOn ? "event_lock_on" : e.type == T::Decoy ? "event_decoy" : e.type == T::Jam ? "event_jam" : e.type == T::Reload ? "event_reload" : nullptr) {
+        c.type = CombatEvent::Cue; c.text = cue;
+        if (e.type != T::LockOn) c.target = c.source;
+        if (c.target >= 0) events_.push_back(c);
+        continue;
+      }
       const bool self = e.type == T::Routed || e.type == T::Rallied || e.type == T::Surrendered || e.type == T::Exhausted || e.type == T::Falling;
       if (self) c.target = c.source;
       if (e.type == T::Spawn) {

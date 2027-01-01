@@ -31,7 +31,7 @@ void Game::fireRound(Unit& u, const PowerDef& p, UnitId target, Vec3 at, int rou
   const float stray = rules->scatter(u.combat, p, round);
   const float a = rng.range(-1.f, 1.f) * stray, b2 = rng.range(-1.f, 1.f) * stray;
   if (p.indirect) {  // up and over whatever is in between
-    const float time = std::clamp(flat / 26, 1.f, 3.f), miss = std::tan(std::min(stray, .5f)) * flat;
+    const float time = std::clamp(flat / 18, 2.f, 3.2f), miss = std::tan(std::min(stray, .5f)) * flat;
     d += Vec3{a, 0, b2} * (miss / std::max(stray, .001f));
     b.gravity = kGravity;
     b.vel = {d.x / time, d.y / time + .5f * kGravity * time, d.z / time};
@@ -86,7 +86,7 @@ bool Game::steerShot(Projectile& b) {
     b.vel = {d.x * flat, b.vel.y, d.z * flat};
   }
   if (b.age % 5 == 0 && rules->shotDown(p, int(b.team), b.pos)) {
-    emit({Fx::Explosion, b.pos, {}, std::max(p.radius * .6f, 1.f), p.color, p.fx, b.owner});
+    emit({Fx::Cue, b.pos, {}, 1, {}, "event_intercept"});
     shout(b.pos + Vec3{0, 1, 0}, "INTERCEPTED", rgb(0xa0e0ff), .8f);
     b.dead = true;
     return false;
@@ -98,11 +98,11 @@ bool Game::steerShot(Projectile& b) {
   const float l = length(to);
   if (!b.tricked && l < p.speed * .7f) {
     b.tricked = true;
-    if (rules->decoyed(t->combat)) { b.target = -1; emit({Fx::Spark, t->chest(), {0, 1, 0}, 2, rgb(0xfff0a0), "fire", t->id}); return false; }
+    if (rules->decoyed(t->combat)) { b.target = -1; return false; }
   }
   if (l < t->radius() + p.speed * kTick * .5f + p.radius * .3f) return true;
-  if (p.topAttack && length(xz(to)) > 7) to.y += std::min(length(xz(to)) * .6f, 14.f);   // climbs, then comes down on top
-  b.vel = turned(b.vel, normalize(to), p.homing * kTick);
+  if (p.topAttack && length(xz(to)) > 12) to.y += std::min(length(xz(to)) * .5f, 12.f);   // climbs, then comes down on top
+  b.vel = turned(b.vel, normalize(to), p.homing * (1 + float(b.age) * .06f) * kTick);   // ever tighter, so it never circles
   return false;
 }
 

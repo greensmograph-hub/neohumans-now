@@ -159,7 +159,7 @@ struct Storm { const PowerDef* power = nullptr; Vec3 pos; UnitId owner = -1; int
 
 // Things that happened, for the client to show and sound out. The simulation never reads these.
 struct Fx {
-  enum Type { Explosion, Impact, WallBreak, Collapse, CollapseDust, Muzzle, BeamLine, Lightning, Slash, Wave, Ring, Footfall, Splash, Spray, Shout, Damage, Heal, Down, Dashed, Launch, Shield, Spark, PropGone, Roar, Message, Alerted, Miss, Status, Note, Gust, Reaction } type;
+  enum Type { Explosion, Impact, WallBreak, Collapse, CollapseDust, Muzzle, BeamLine, Lightning, Slash, Wave, Ring, Footfall, Splash, Spray, Shout, Damage, Heal, Down, Dashed, Launch, Shield, Spark, PropGone, Roar, Message, Alerted, Miss, Status, Note, Gust, Reaction, Cue } type;
   Vec3 pos, to;
   float size = 1;
   Color color;

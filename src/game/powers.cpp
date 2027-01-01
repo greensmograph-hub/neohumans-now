@@ -239,6 +239,7 @@ void Game::applyCombatEvents() {
         case CombatEvent::Heal: emit({Fx::Heal, t->chest(), {}, e.amount, rgb(0x80ff90), {}, t->id}); break;
         case CombatEvent::Miss: emit({Fx::Miss, over, {}, 1, rgb(0xb8c0c8), e.text, t->id}); break;
         case CombatEvent::Status: emit({Fx::Status, over, {}, 1, e.bad ? rgb(0xff9060) : rgb(0x90e0ff), e.text, t->id}); break;
+        case CombatEvent::Cue: emit({Fx::Cue, t->chest(), {}, t->scale.ratio, {}, e.text, t->id}); if (e.text == "event_reload" && t->team == Team::Heroes) emit({Fx::Note, over, {}, 1, rgb(0xffe080), "Reloading", t->id}); break;
         case CombatEvent::Message: emit({Fx::Note, over, {}, 1, rgb(0xffe080), e.text, t->id}); break;
         case CombatEvent::Knockback: {
           const float v = length(e.vec);

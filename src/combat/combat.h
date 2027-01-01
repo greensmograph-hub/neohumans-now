@@ -76,11 +76,11 @@ struct Vitals {
 };
 
 struct CombatEvent {
-  enum Type { Damage, Heal, Status, Down, Revived, Knockback, Miss, Fall, Summoned, Message, Reaction } type;
+  enum Type { Damage, Heal, Status, Down, Revived, Knockback, Miss, Fall, Summoned, Message, Reaction, Cue } type;
   CombatId target = -1, source = -1;
   float amount = 0;        // damage or healing
   Vec3 vec;                // Knockback and Fall: velocity. Summoned and Reaction: where.
-  std::string text;        // Status, Miss, Message: what to show. Summoned: the unit in the rules' data. Reaction: its id.
+  std::string text;        // Status, Miss, Message: what to show. Summoned: the unit in the rules' data. Reaction: its id. Cue: an effect to show on the target, such as event_reload.
   bool bad = false;        // Status: harmful
 };
 

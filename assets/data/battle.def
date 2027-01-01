@@ -289,6 +289,23 @@ weapons = rifle
 name = Syndicate Rocketeer
 !weapons =
 weapons = rocket_launcher
+[weapon syndicate_swarm : swarm_missiles]
+name = Hornet Launcher
+damage = 12
+shots = 4
+rate = 3
+magazine = 8
+reload = 5
+burst_gap = 0.14
+hands = 2
+[unit syndicate_grenadier : syndicate_gunner]
+name = Syndicate Grenadier
+!weapons =
+weapons = grenade_launcher
+[unit syndicate_hornet : syndicate_gunner]
+name = Syndicate Hornet
+!weapons =
+weapons = syndicate_swarm
 [unit syndicate_enforcer : bruiser]
 name = Syndicate Enforcer
 hp = 110
@@ -319,7 +336,7 @@ powers = rocket_rack, piston_slam
 [unit old_brine : base_kaiju]
 name = Old Brine
 flags = swimmer, gills
-hp = 4200
+hp = 3300
 might = 60
 hide = 19
 size = 9
