@@ -1,9 +1,9 @@
 # How Neohumans is put together
 
 ```
-app ── creator ── client ──┬── game ──┬── world ── nav, voxel
-                           │          └── combat (rules boundary)
-                           └── gfx ── platform                      everything uses core
+app ── lair ── creator ── client ──┬── beast ── game ──┬── world ── nav, voxel
+                                   │                   └── combat (rules boundary)
+                                   └── gfx ── platform              everything uses core
 ```
 
 | Module | Owns | Start reading at |
@@ -16,8 +16,10 @@ app ── creator ── client ──┬── game ──┬── world ─�
 | `gfx` | the renderer: pixel look, shadows, bodies, voxel models, particles, interface drawing | `renderer.h` |
 | `combat` | the boundary to the combat rules in the top-level `combat/` folder, and the one file that knows both sides | `combat.h` |
 | `game` | the battle: units, movement, orders, powers, physics, AI, mission | `game.h` |
+| `beast` | creatures: recipe to skin, skeleton, motion and fighting traits | `beast.h` |
 | `client` | camera, controls, animation, costumes, effects, HUD | `client.h` |
 | `creator` | the hero creator: its screen and widgets, hero files, the roster, handing heroes to the battle | `hero.h`, `creator.h` |
+| `lair` | the creature creator | `lair.h` |
 | `app` | `main()` and command-line options | `main.cpp` |
 
 Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists the only other modules it may include, and a test enforces that.
@@ -41,6 +43,8 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 **A way of moving** (vehicles, submarines, burrowing): a value in `enum class Move`, one function in `game/movement.cpp`, and a case in `moveUnit`. `steerTo` sends a unit somewhere whatever its mode. Flying and swimming already carry momentum, and are the ones to copy.
 
 **A boat, submarine or sea creature:** a `[unit]` with water keys (`hull`, `aquatic`, `length`, `beam`, `draught`, `dive`, `swim_*`, `spine`; see `game/defs.h`) and a model in `client/sea.cpp`. `gunboat`, `brass_pike` and `mother_eel` are the ones to copy.
+
+**An animal, monster or kaiju:** a `[beast id]` block in `assets/data/beasts.txt`, or make it in the game. See [CREATURES_GUIDE.md](CREATURES_GUIDE.md).
 
 **Something for the hero creator:** see [HERO_CREATOR.md](HERO_CREATOR.md). Nearly all of it is data in `assets/data/creator.txt`.
 
@@ -66,4 +70,4 @@ The scene is drawn at about 360 lines and enlarged with hard pixel edges, so a w
 
 ## Testing
 
-`neo_tests` checks each module and plays whole battles with no window. `neohumans --demo --skip 20 --shot 30:a.png` saves a picture of any moment. `--creator PAGE` does the same for the hero creator, and `--click F:X,Y` presses a button there.
+`neo_tests` checks each module and plays whole battles with no window. `neohumans --demo --skip 20 --shot 30:a.png` saves a picture of any moment. `--creator PAGE` does the same for the hero creator, and `--lair PAGE` for the creature creator. `--click F:X,Y` presses a button there and `--drag` pulls something.

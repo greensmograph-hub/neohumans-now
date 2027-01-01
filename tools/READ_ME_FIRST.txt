@@ -7,6 +7,8 @@ NEOHUMANS, early battle
 
 The game opens on your heroes. Pick one or make your own, tick up to four,
 and choose INTO BATTLE. Press F2 in a battle to come back.
+Creatures, at the top right, is where you make animals and monsters. You can
+fight them or play as them.
 
 Press H in a battle for the controls.
 Press P to see the frame rate.
