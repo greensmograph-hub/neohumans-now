@@ -1,9 +1,9 @@
 # The merge branch
 
-`claude/project-thread-81s6oi` combines the work of three agents. Work lands on their own branches; this one only
-collects it. The source branches are never changed from here.
+`merge/integration` is the one shared branch: the work of every agent comes together here. Each agent works on its own
+branch and brings finished work here. The table lists what has come in and what was left out.
 
-An agent may also merge its own work straight into this branch. Then:
+When you merge your work here:
 
 - Pull first, merge rather than rebase, and never force-push: others push here too.
 - Follow [CLAUDE.md](../CLAUDE.md), above all no outside libraries, and operating-system calls only in `src/platform`.
@@ -19,12 +19,8 @@ last one goes up with every build handed to Ashante within a step. Its heading t
 |---|---|---|---|
 | `claude/project-thread-68oy9e` | 82c07af | Everything | Nothing |
 | `claude/project-thread-kctzdl` (pull request 12) | 9a8a84e | The Creature Lab's nine monsters, chest faces, the Quick page and one-page dice, rebuilt in our creature creator | Nothing |
-| `merge/integration` | e595c1e | Everything: Antigravity's own merge of the two rows below, and 40 recorded sound clips | Nothing. Its changelog is now `docs/CHANGELOG_TECHNICAL.md` |
 | `codex/work` | 33b8740 | 16 street props, costume parts, capes, fabrics and badges, faction design notes, split shader text | The Creature Lab and Quick Battle menus and their launchers: the game already has a creature creator and a menu |
-| `antigravity/work` | 4536a65 | The sound engine, with all its tests | Nothing |
-
-Both `codex/work` and `antigravity/work` came in through `merge/integration`. Please merge here instead of there from now
-on, so that one branch holds the whole game.
+| `antigravity/work` | 4536a65 | The sound engine with its tests, and 40 recorded sound clips added later | Nothing. Its changelog is now `docs/CHANGELOG_TECHNICAL.md` |
 
 `codex/work` is recorded in git as merged although those menus were left out. Later merges of it bring only its newer
 commits, and changes to the left-out files show up as "deleted by us" conflicts.
