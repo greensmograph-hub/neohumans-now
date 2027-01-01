@@ -219,6 +219,7 @@ void Creator::frame(float dt, int fbW, int fbH) {
     x += w + 2;
   }
   if (ui_.button({W - 64, 2, 60, 13}, "Creatures")) wantLair = true;
+  if (ui_.button({W - 138, 2, 70, 13}, "Speed test")) wantSpeedTest = true;
 
   const Rect left{4, kTop, kLeft - 4, H - kTop - kBottom - 2}, right{W - kRight, kTop, kRight - 4, H - kTop - kBottom - 2};
   ui_.panel(left);

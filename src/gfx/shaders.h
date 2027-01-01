@@ -86,12 +86,14 @@ in vec3 vPos; in vec3 vVox; flat in vec3 vN; flat in vec3 vLN; in float vAo; fla
 out vec4 oCol;
 void main() {
   // Cut a dithered hole in any building that stands between the camera and someone who matters.
-  if (vPar.z > .5) for (int i = 0; i < int(uMisc.z); i++) {
+#ifdef REVEAL
+  for (int i = 0; i < int(uMisc.z); i++) {
     vec3 d = vPos - uReveal[i].xyz;
     if (d.y < .25 || dot(d, uBack.xyz) < .6) continue;
     float r = length(vec2(dot(d, uRight.xyz), dot(d, uUp.xyz) * .9)) / uReveal[i].w;
     if (r < .75 + .5 * bayer(gl_FragCoord.xy)) discard;
   }
+#endif
   vec3 an = abs(vLN);
   vec3 v = vVox - vLN * .5;   // inside the voxel that owns this face
   vec2 uv = an.x > .5 ? v.zy : an.y > .5 ? v.xz : v.xy;
@@ -140,6 +142,10 @@ void main() {
   r = mix(r, vec3(1), vPar.x);
   oCol = vec4(r, glow);
 }
+)";
+inline const char* kVoxelMarkFS = R"(
+flat in vec4 vPar; out vec4 oCol;
+void main() { oCol = vec4(vPar.w); }
 )";
 
 // ---- ground ----
@@ -308,7 +314,7 @@ vec3 pattern(int p, vec2 q, float along, bool limb) {
 }
 
 void main() {
-  vec4 style = texelFetch(uUnits, vUnit + 8);   // mask, -, pattern, trunks
+  vec4 style = texelFetch(uUnits, vUnit + 8);   // mask, outline, pattern, trunks
   vec4 cut = texelFetch(uUnits, vUnit + 9);     // sleeves, glove start, boot start, flash
   vec4 glow = texelFetch(uUnits, vUnit + 10);
   vec4 sil = texelFetch(uUnits, vUnit + 11);
@@ -466,6 +472,7 @@ void main() {
       }
     }
   }
+  if (uSilhouette == 2) { oCol = vec4(style.y / 255.); return; }   // after everything that cuts holes
   c *= light;
   vec3 n = normalize(vN);
   vec3 r = lit(c * 1.08, n, vPos, 1.);
@@ -509,7 +516,8 @@ void main() {
     vec3 n = normalize(cross(dFdx(vPos), dFdy(vPos)));
     if (dot(n, uBack.xyz) < 0.) n = -n;
     oCol = vec4(lit(vCol.rgb, n, vPos, 1.), 0.);
-  } else if (uLit == 2) oCol = vec4(vCol.rgb * vCol.a, vCol.a);
+  } else if (uLit == 3) oCol = vec4(vCol.r);      // who an outline is for
+  else if (uLit == 2) oCol = vec4(vCol.rgb * vCol.a, vCol.a);
   else oCol = vCol;
 }
 )";
@@ -722,7 +730,8 @@ void main() { oCol = vec4(s(vec2(0)) * .28 + (s(vec2(1.3)) + s(vec2(-1.3))) * .2
 )";
 inline const char* kResolveFS = R"(#version 330 core
 in vec2 vUv; out vec4 oCol;
-uniform sampler2D uTex, uDepth, uBloom; uniform vec4 uFlash; uniform float uDepthRange;
+uniform sampler2D uTex, uDepth, uBloom, uMark; uniform vec4 uFlash; uniform int uMarked;
+float who(ivec2 p) { return texelFetch(uMark, p, 0).r; } uniform float uDepthRange;
 float z(ivec2 p) { return texelFetch(uDepth, p, 0).r * uDepthRange; }
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
@@ -735,7 +744,12 @@ void main() {
   c = mix(c, c * c * (3. - 2. * c), .28);                     // contrast
   c = mix(vec3(dot(c, vec3(.3, .59, .11))), c, 1.02);         // a little more colour
   vec2 v = vUv - .5; c *= 1. - dot(v, v) * .38;
-  oCol = vec4(mix(c, uFlash.rgb, uFlash.a), 1);
+  c = mix(c, uFlash.rgb, uFlash.a);
+  if (uMarked == 1 && who(p) < .002) {
+    float k = max(max(who(p + ivec2(1, 0)), who(p - ivec2(1, 0))), max(who(p + ivec2(0, 1)), who(p - ivec2(0, 1))));
+    if (k > .002) { int i = int(k * 255. + .5); c = i == 1 ? vec3(.50, .93, 1.) : i == 2 ? vec3(1., .88, .36) : vec3(1., .34, .24); }
+  }
+  oCol = vec4(c, 1);
 }
 )";
 

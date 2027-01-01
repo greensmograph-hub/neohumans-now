@@ -55,7 +55,7 @@ void SkinPass::remove(SkinId id) { Skin& s = skins_[size_t(id)]; if (s.used) dro
 void SkinPass::drop(Skin& s) { for (auto& m : s.lod) if (m.vao) { gl::DeleteVertexArrays(1, &m.vao); gl::DeleteBuffers(2, m.buf); } s = {}; }
 
 void SkinPass::begin(float ppm, float time) {
-  ppm_ = ppm; time_ = time; any_ = false;
+  ppm_ = ppm; time_ = time; any_ = marked_ = false;
   for (auto& s : skins_) for (auto& q : s.queue) q.clear();
 }
 
@@ -70,11 +70,12 @@ void SkinPass::submit(const SkinInstance& in) {
   auto col = [](Color c, float w) { const Vec3 v = toVec3(c); return Vec4{v.x, v.y, v.z, w}; };
   *t++ = col(p.base, in.fade); *t++ = col(p.belly, in.flash); *t++ = col(p.mark, p.gloss); *t++ = col(p.horn, p.glowing); *t++ = col(p.eye, in.blink ? 1.f : 0.f); *t++ = col(p.glow, 0);
   *t++ = {float(p.pattern), float(p.surface), p.patternSize, p.patternStrength};
-  *t++ = {pixels, time_, 0, 0};
+  *t++ = {pixels, time_, float(in.outline), 0};
   *t++ = col(in.glow, float(in.glow.a) / 255.f);
   *t++ = col(in.silhouette, float(in.silhouette.a) / 255.f);
   for (int i = 0; i < s.bones; i++) for (int r = 0; r < 3; r++) { const float* m = in.bones[i].m; *t++ = {m[r], m[4 + r], m[8 + r], m[12 + r]}; }
   any_ = true;
+  marked_ |= in.outline != 0;
 }
 
 void SkinPass::upload() {
@@ -95,17 +96,17 @@ void SkinPass::upload() {
 }
 
 void SkinPass::draw(Mode mode, int& draws, int& triangles) {
-  if (!any_) return;
+  if (!any_ || (mode == Mark && !marked_)) return;
   const Places& at = at_[mode == Shadow];
   gl::UseProgram(mode == Shadow ? shadow_ : program_);
   gl::ActiveTexture(gl::TEXTURE0 + uint(kUnit));
   gl::BindTexture(gl::TEXTURE_BUFFER, texture_);
   gl::TexBuffer(gl::TEXTURE_BUFFER, gl::RGBA32F, buffer_);
-  if (mode != Shadow) gl::Uniform1i(at.hidden, mode == Hidden);
+  if (mode != Shadow) gl::Uniform1i(at.hidden, mode == Hidden ? 1 : mode == Mark ? 2 : 0);
   for (auto& s : skins_) for (int i = 0; i < 2; i++) {
     const int stride = kPaint + s.bones * 3, n = int(s.queue[i].size()) / stride;
     // A handful of triangles is plenty for a shadow or a flat pattern.
-    const Mesh& m = s.lod[mode == Solid ? i : 1];
+    const Mesh& m = s.lod[mode == Solid || mode == Mark ? i : 1];
     if (!n || !m.indices) continue;
     gl::Uniform1i(at.first, s.first[i]);
     gl::Uniform1i(at.stride, stride);

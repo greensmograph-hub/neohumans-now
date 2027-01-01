@@ -1,9 +1,11 @@
 #include <cstdio>
+#include <fstream>
 #include <filesystem>
 #include <cstdlib>
 #include <cstring>
 #include <sstream>
 #include <utility>
+#include "app/benchmark.h"
 #include "client/client.h"
 #include "core/png.h"
 #include "creator/creator.h"
@@ -13,7 +15,7 @@
 using namespace neo;
 
 // Which screen has the window. Each has its own input and frame calls in the loop below.
-enum class Screen { Battle, HeroCreator, Lair };
+enum class Screen { Battle, HeroCreator, Lair, SpeedTest };
 
 static const char* kUsage =
     "neohumans [options]\n"
@@ -32,6 +34,9 @@ static const char* kUsage =
     "  --beasts DIR      keep saved creatures in this folder\n"
     "  --heroes DIR      keep saved heroes in this folder\n"
     "  --perf            show timings\n"
+    "  --benchmark       the speed test: three fights, then one result to read out\n"
+    "  --bench-scale S   a shorter or longer one\n"
+    "  --quality NAME    lowest, low, medium, high or auto; kept for next time unless scripted\n"
     "  --fight ID[:N],ID  creatures from beasts.txt to let loose at the start, N of each\n"
     "  --play ID,ID      fight as these creatures instead of the heroes\n"
     "For tests and screenshots, at a fixed 60 frames a second of game time:\n"
@@ -51,6 +56,19 @@ static const char* kUsage =
     "  --drag F:X,Y:X,Y  press on frame F at the first place, let go four frames later at the second\n"
     "  --saved-team      take the picked heroes, or the one shown, straight into battle\n";
 
+// The player's own settings. Only the picture quality so far; saved heroes live beside it.
+static std::filesystem::path settingsFile() { return userDataDir() / "settings.txt"; }
+static void writeText(const std::filesystem::path& p, const std::string& text) {
+  std::error_code e;
+  std::filesystem::create_directories(p.parent_path(), e);
+  std::ofstream(p, std::ios::binary | std::ios::trunc) << text;
+}
+static int qualityNamed(const std::string& s) {   // -1 for anything else
+  for (int i = 0; i < kQualities; i++) { std::string n = kQuality[i].name; n[0] = char(std::tolower(n[0])); if (s == n) return i; }
+  return -1;
+}
+static std::string qualityName(int i) { std::string n = kQuality[i].name; n[0] = char(std::tolower(n[0])); return n; }
+
 int main(int argc, char** argv) {
   uint32_t seed = 7;
   MapSpec map;
@@ -60,6 +78,9 @@ int main(int argc, char** argv) {
   int tour = -1;
   std::vector<std::string> team;
   std::vector<std::pair<int, std::string>> shots;
+  bool bench = false;
+  float benchScale = 1;
+  std::string quality;
   bool battle = false, creating = false, lurking = false, savedTeam = false;
   std::string page = "heroes", heroId, beastId;
   std::filesystem::path heroDir = userDataDir() / "heroes", beastDir = userDataDir() / "creatures";
@@ -85,6 +106,9 @@ int main(int argc, char** argv) {
     else if (a == "--map") { const std::string n = next(); if (!biomeFromName(n, map.biome)) { std::fprintf(stderr, "no such map: %s\n", n.c_str()); return 2; } }
     else if (a == "--city-edge") map.cityEdge = true;
     else if (a == "--perf") perf = true;
+    else if (a == "--benchmark") bench = true;
+    else if (a == "--bench-scale") benchScale = std::max(.02f, float(std::atof(next())));
+    else if (a == "--quality") { quality = next(); if (quality != "auto" && qualityNamed(quality) < 0) { std::fprintf(stderr, "no such quality: %s\n", quality.c_str()); return 2; } }
     else if (a == "--lift") lift = true;
     else if (a == "--battle") battle = true;
     else if (a == "--creator") { creating = true; page = next(); }
@@ -139,6 +163,26 @@ int main(int argc, char** argv) {
     for (auto& [id, n] : foes) client.unleash(id, n);
     std::printf("Map ready in %.2f s\n", timeSeconds() - t0);
   };
+  // Scripted runs always look the same. Players start where the last session left off; the first time,
+  // at a level that suits the graphics chip, and from there it finds its own way.
+  {
+    int level = kQualities - 1;
+    bool automatic = !scripted;
+    const std::string chip = renderer->chip();
+    if (!scripted) {
+      auto has = [&](const char* s) { return chip.find(s) != std::string::npos; };
+      if (has("Intel") && !has("Arc") && !has("Iris")) level = kQualities - 2;
+      if (has("llvmpipe") || has("Basic Render") || has("softpipe")) level = 0;
+      std::vector<std::string> ignored;
+      for (auto& b : std::filesystem::exists(settingsFile()) ? loadData(settingsFile().string(), ignored) : std::vector<DataBlock>{}) if (b.type == "settings") {
+        if (const int q = qualityNamed(b.str("quality")); q >= 0) level = q;
+        automatic = b.flag("automatic", true);
+      }
+    }
+    if (!quality.empty()) { automatic = quality == "auto"; if (!automatic) level = qualityNamed(quality); }
+    client.setQuality(level, automatic);
+  }
+  Benchmark speed(client);
   client.harbour = harbour;
   client.map = map;
   Creator creator(*renderer, client, heroDir, assets + "/heroes");
@@ -155,6 +199,7 @@ int main(int argc, char** argv) {
   // Players meet their heroes first; demos and scripted runs go straight to the fight.
   Screen screen = creating || (!battle && !demo && !scripted && team.empty() && tour < 0) ? Screen::HeroCreator : Screen::Battle;
   if (lurking) screen = Screen::Lair;
+  if (bench) screen = Screen::SpeedTest;
   if (savedTeam) { if (!creator.enlistTeam(error)) { showError(error); return 1; } screen = Screen::Battle; }
   for (auto& id : team) if (!client.unitDefs().find(id)) { showError("There is no character called " + id); return 1; }
   for (auto& id : play) if (!client.unitDefs().find(id)) { showError("There is no creature called " + id.substr(6)); return 1; }
@@ -170,10 +215,12 @@ int main(int argc, char** argv) {
   if (zoom > 0) client.setZoom(zoom);
   if (fx >= 0) client.focusOn({fx, screen == Screen::Battle ? client.focusHeight(fx, fz) : kCityLevel, fz});
   if (yaw < 1e8f) { client.setYaw(yaw); creator.turn(yaw); lair.turn(yaw); }
-  win->setVsync(!scripted);
+  win->setVsync(!scripted && !bench);
+  if (bench) speed.start(benchScale);
+  auto menu = [&] { screen = Screen::HeroCreator; creator.open("heroes"); };
 
   InputState in;
-  double last = timeSeconds(), simMax = 0, total = 0;
+  double began = timeSeconds(), last = began, simMax = 0, total = 0;
   for (int f = 0; !in.quit && (!scripted || f < frames); f++) {
     win->poll(in);
     const double now = timeSeconds();
@@ -200,10 +247,24 @@ int main(int argc, char** argv) {
       case Screen::HeroCreator:
         creator.input(in);
         creator.frame(dt, fw, fh);
+        if (std::exchange(creator.wantSpeedTest, false)) { screen = Screen::SpeedTest; win->setVsync(false); speed.start(benchScale); last = timeSeconds(); break; }
         if (std::exchange(creator.wantLair, false)) { screen = Screen::Lair; lair.open("creatures"); }
         if (std::exchange(creator.wantBattle, false)) { screen = Screen::Battle; startBattle(creator.battleTeam); last = timeSeconds(); }
         else if (std::exchange(creator.wantReturn, false)) screen = Screen::Battle;
         break;
+      case Screen::SpeedTest: {
+        bool stop = false, again = false;
+        for (auto& e : in.events) if (e.type == InputEvent::KeyDown) { stop |= e.key == Key::Escape; again |= e.key == Key::Enter && speed.finished(); if (e.key == Key::F11) client.wantFullscreen = true; }
+        if (stop) { speed.close(); win->setVsync(!scripted); menu(); break; }
+        if (again) { win->setVsync(false); speed.start(benchScale); last = timeSeconds(); }
+        InputState still;
+        still.focused = false;
+        client.input(still, dt, fw, fh, std::max(1.f, std::round(float(fh) / 540)));
+        client.frame(dt, fw, fh);
+        speed.draw(*renderer, fw, fh);
+        renderer->flushUi();
+        break;
+      }
       case Screen::Lair:
         lair.input(in);
         lair.frame(dt, fw, fh);
@@ -222,19 +283,32 @@ int main(int argc, char** argv) {
     if (std::exchange(client.wantFullscreen, false) || std::exchange(creator.wantFullscreen, false) || std::exchange(lair.wantFullscreen, false)) win->toggleFullscreen();
     for (auto& s : shots) if (s.first == f) { std::vector<uint8_t> px; renderer->readPixels(fw, fh, px); if (!writePng(s.second, fw, fh, px.data())) std::fprintf(stderr, "could not write %s\n", s.second.c_str()); }
     if (raw && f % rawEvery == 0) { std::vector<uint8_t> px; renderer->readPixels(fw, fh, px); std::fwrite(px.data(), 1, px.size(), raw); }
+    const float cpuMs = float(timeSeconds() - now) * 1000, frameMs = f ? float(now - began) * 1000 : 0;
+    began = now;
     win->swap();
+    if (!scripted && in.focused && (screen == Screen::Battle || speed.running())) client.tune(frameMs, cpuMs);
+    if (speed.running()) {
+      speed.frame(frameMs, cpuMs, renderer->stats().gpuMs);
+      if (speed.finished()) {
+        win->setVsync(!scripted);
+        std::fputs(speed.report().c_str(), stdout);
+        std::fflush(stdout);
+        writeText(userDataDir() / "speed test.txt", speed.report());
+      }
+    }
     const double spent = timeSeconds() - now;
     total += spent;
     simMax = std::max(simMax, spent);
     // Without working vsync (some drivers ignore it) do not spin flat out.
     if (!scripted && spent < 1 / 250.) sleepSeconds(1 / 250. - spent);
-    if (!scripted && !in.focused) sleepSeconds(.02);
+    if (!scripted && !in.focused && !speed.running()) sleepSeconds(.02);
   }
   if (scripted) {
     const RenderStats& s = renderer->stats();
     std::printf("%d frames, %.1f ms average, %.1f ms worst; sim %.2f ms, draw %.2f ms; last frame %d draws, %dk triangles; checksum %016llx\n", frames, total / frames * 1000, simMax * 1000, double(client.tickMs), double(client.drawMs), s.draws,
                 s.triangles / 1000, static_cast<unsigned long long>(client.hasBattle() ? client.game().checksum() : 0));
   }
+  if (!scripted) writeText(settingsFile(), "[settings picture]\nquality = " + qualityName(client.quality()) + "\nautomatic = " + (client.autoQuality() ? "true" : "false") + "\n");
   if (raw) std::fclose(raw);
   renderer.reset();
   return 0;

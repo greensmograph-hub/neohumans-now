@@ -16,7 +16,7 @@ struct BeastKind {
   SkinId skin = -1;
   float scale(float height) const { return height / shape.skeleton.height; }   // metres per recipe unit at this height
 };
-struct BeastLight { Color glow = rgb(0, 0), silhouette = rgb(0, 0); float flash = 0; };
+struct BeastLight { Color glow = rgb(0, 0), silhouette = rgb(0, 0); float flash = 0; Outline outline = Outline::None; };
 
 class Bestiary {
  public:

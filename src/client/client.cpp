@@ -49,7 +49,29 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   focusOn({first.x, focusHeight(first.x, first.z), first.z + (map.biome == Biome::City || harbour ? -6.f : 6.f)});
   accumulator_ = 0;
   miniAge_ = 99;
+  quality_.restart();
   paused = false;
+}
+
+void Client::setQuality(int level, bool automatic) {
+  quality_.set(std::clamp(level, 0, kQualities - 1));
+  autoQuality_ = automatic;
+  const Quality& q = kQuality[quality_.level()];
+  r_->setQuality(q);
+  fx_.setBudget(q.particles, q.smoke);
+}
+
+void Client::tune(float frame, float cpu) {
+  if (autoQuality_ && !paused && quality_.frame(frame, cpu, r_->stats().gpuMs)) setQuality(quality_.level(), true);
+}
+
+// Slow motion on a big blow reads as power. On every blow of a brawl it only makes the game slow, so
+// there is a small allowance that fills up again with time.
+void Client::holdBreath(float seconds) {
+  seconds = std::min(seconds, hitStop_ + breath_);
+  if (seconds <= hitStop_) return;
+  breath_ -= seconds - std::max(hitStop_, 0.f);
+  hitStop_ = seconds;
 }
 
 void Client::frame(float dt, int fbW, int fbH) {
@@ -71,6 +93,7 @@ void Client::frame(float dt, int fbW, int fbH) {
 void Client::step(float dt) {
   time_ += dt;
   // Hit-stop: the world holds its breath for a few frames on a big blow. Presentation only.
+  breath_ = std::min(breath_ + dt * .05f, .12f);
   float scale = 1;
   if (hitStop_ > 0) { hitStop_ -= dt; scale = .12f; }
   accumulator_ += dt * scale;
@@ -134,13 +157,13 @@ void Client::takeFx() {
       case Fx::Explosion:
         if (f.text.empty() || f.text == "fire") fx_.play(f.size > 4 ? "fire_big" : "fire", f.pos, f.size);
         else fx_.power(f.text, Moment::Area, f.pos, f.size, {0, 1, 0}, f.color);
-        if (f.size > 4 && near > .3f) hitStop_ = .05f;
+        if (f.size > 4 && near > .3f) holdBreath(.05f);
         break;
       case Fx::Impact: {
         const Vec3 dir = length(f.to) > .1f ? f.to : Vec3{0, 1, 0};
         if (!f.text.empty()) fx_.power(f.text, Moment::Hit, f.pos, f.size, dir, f.color);
         else fx_.play(f.size > 1.4f ? "impact_heavy" : "impact", f.pos, f.size, dir, f.color);
-        if (f.size > 1.4f) { shake_ = std::max(shake_, .25f * near); hitStop_ = std::max(hitStop_, .03f * near); }
+        if (f.size > 1.4f) { shake_ = std::max(shake_, .25f * near); holdBreath(.03f * near); }
         break;
       }
       case Fx::WallBreak: fx_.debris(f.voxels, f.pos, f.to); shake_ = std::max(shake_, std::min(.05f * f.size, .4f) * near); break;
@@ -152,7 +175,7 @@ void Client::takeFx() {
         break;
       }
       case Fx::Muzzle: fx_.power(f.text, Moment::Cast, f.pos, f.size, f.to, f.color); break;
-      case Fx::BeamLine: fx_.powerBeam(f.text, f.pos, f.to, f.size * .8f, f.color); shake_ = std::max(shake_, .35f * near); hitStop_ = .04f; break;
+      case Fx::BeamLine: fx_.powerBeam(f.text, f.pos, f.to, f.size * .8f, f.color); shake_ = std::max(shake_, .35f * near); holdBreath(.04f); break;
       case Fx::Lightning:
         // One link of a chain, or one strike of a storm coming down. A storm's own look brings its own sky.
         if (!f.text.empty() && f.pos.y - f.to.y < 15) { fx_.powerBeam(f.text, f.pos, f.to, .5f, f.color); break; }
@@ -190,7 +213,7 @@ void Client::takeFx() {
       case Fx::Heal: fx_.play("heal", f.pos, 2, {0, 1, 0}, f.color); break;
       case Fx::Down: fx_.play("down", f.pos, f.size); if (const Unit* u = game_->unit(f.unit); u && u->team == Team::Heroes) message(f.text + " IS DOWN"); break;
       case Fx::Dashed: if (f.text.empty()) fx_.play("dash", f.pos, f.size * 1.4f, {0, 1, 0}, f.color); else fx_.power(f.text, Moment::Dash, f.pos, f.size * 1.4f, {0, 1, 0}, f.color); break;
-      case Fx::Launch: if (f.size > 14) hitStop_ = std::max(hitStop_, .035f * near); break;
+      case Fx::Launch: if (f.size > 14) holdBreath(.035f * near); break;
       case Fx::Shield: if (!f.text.empty()) fx_.power(f.text, Moment::Hit, f.pos + Vec3{0, 1, 0}, 1.4f, {0, 1, 0}, f.color); break;
       case Fx::Cue: if (fx_.has(f.text)) fx_.play(f.text, f.pos, std::clamp(f.size, .7f, 8.f)); break;
       case Fx::Reaction: if (fx_.has("react_" + f.text)) fx_.play("react_" + f.text, f.pos, std::clamp(f.size, 1.f, 8.f)); break;
@@ -309,9 +332,12 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
   // Small bodies flash hard. A big one is hit so often that it would stay white.
   const float flash = u.hitFlash * .7f / std::sqrt(std::max(std::max(u.height, u.def->length * .3f) / 1.8f, 1.f));
 
+  // Heroes keep a bright edge whatever goes on around them. So does the enemy under the mouse.
+  const Outline edge = u.down ? Outline::None : u.team == Team::Heroes ? chosen ? Outline::Chosen : Outline::Friend : u.id == hover_ ? Outline::Target : Outline::None;
+
   const BeastKind* creature = creatureOf(*u.def);
   Color streak = rgb(0xffe0a0);
-  if (creature) { drawCreature(u, v, *creature, {glow, sil, flash}, alpha, dt); streak = creature->recipe.paint.base; if (inHand) { const Vec3 bite = v.beast.mouth() + (inHand->club ? Vec3{} : yawDir(u.yaw) * (inHand->box.z * .4f) - Vec3{0, inHand->box.y * .5f, 0});   // in its jaws
+  if (creature) { drawCreature(u, v, *creature, {glow, sil, flash, edge}, alpha, dt); streak = creature->recipe.paint.base; if (inHand) { const Vec3 bite = v.beast.mouth() + (inHand->club ? Vec3{} : yawDir(u.yaw) * (inHand->box.z * .4f) - Vec3{0, inHand->box.y * .5f, 0});   // in its jaws
       drawObject(*inHand, heldTransform(u, *inHand, bite, bite, u.prevYaw + wrapAngle(u.yaw - u.prevYaw) * alpha)); } }
   else {
     const Look& l = looks_.forUnit(*r_, *u.def);
@@ -322,7 +348,7 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
     Mat4 bones[kBones];
     poseToMatrices(v.pose, g.joints, g.body >= 0 ? g.align : nullptr, root, bones);
     FigureLight light;
-    light.glow = glow; light.flash = flash; light.silhouette = sil;
+    light.glow = glow; light.flash = flash; light.silhouette = sil; light.outline = edge;
     light.wingBeat = u.move == Move::Air ? .5f + length(u.vel) * .03f : 0;
     light.tailSwing = u.act == Act::Slam ? std::sin(u.actTime * 9) * .3f : 0;
     light.handsFull = inHand != nullptr;
@@ -331,7 +357,7 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
     if (l.cape) {
       CapeMotion m;
       m.vel = u.vel; m.behind = yawDir(u.yaw) * -1.f; m.feet = u.pos; m.scale = u.height / 1.8f; m.time = time_; m.dt = dt; m.seed = float(u.id);
-      m.loose = u.move == Move::Thrown || u.move == Move::Air; m.fresh = v.fresh;
+      m.loose = u.move == Move::Thrown || u.move == Move::Air; m.fresh = v.fresh; m.outline = edge;
       drawCape(*r_, l, bones, v.cape, m);
     }
     streak = l.costume.accent;
@@ -392,7 +418,7 @@ void Client::drawWorld(float alpha, float dt) {
   // Map changes since the last frame.
   if (auto d = w.takeHeightDirty(); !d.empty()) r_->updateHeights(w.heights(), d.z0, d.z1);
   if (auto d = w.takeGroundDirty(); !d.empty()) r_->updateGround(w.groundTypes(), d.x0, d.z0, d.x1, d.z1);
-  r_->syncVoxels(w.voxels, 32);
+  r_->syncVoxels(w.voxels, 12);
   syncWater();
 
   // Camera.

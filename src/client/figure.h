@@ -7,6 +7,7 @@ namespace neo {
 struct FigureLight {
   Color glow = rgb(0, 0), silhouette = rgb(0, 0);
   float flash = 0;
+  Outline outline = Outline::None;
   float wingBeat = 0;    // 0 folded and breathing, 1 beating hard
   float tailSwing = 0;
   bool handsFull = false;   // put their own weapon away
@@ -19,6 +20,7 @@ struct CapeMotion {
   float scale = 1, time = 0, dt = 0, seed = 0;
   bool loose = false;    // in the air, where it need not clear the legs
   bool fresh = false;    // start the chain anew
+  Outline outline = Outline::None;
 };
 void drawCape(Renderer& r, const Look& l, const Mat4 bones[kBones], Vec3 chain[6], const CapeMotion& m);
 

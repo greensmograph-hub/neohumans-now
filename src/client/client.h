@@ -56,6 +56,11 @@ class Client {
   bool harbour = false;      // which battle newBattle() sets up: the bank job, or the one in the bay
   MapSpec map;               // where newBattle() fights if it is not in the bay
   float tickMs = 0, drawMs = 0, frameMs = 0;
+  // How much to spend on the picture: a level from gfx/quality.h, and whether it may change by itself.
+  void setQuality(int level, bool automatic);
+  int quality() const { return quality_.level(); }
+  bool autoQuality() const { return autoQuality_; }
+  void tune(float frameMs, float cpuMs);   // after every frame of a battle
   float focusHeight(float x, float z) const;   // what the camera looks at there
   void focusOn(Vec3 p) { cam_.focus = wantFocus_ = p; }
   void setYaw(float y) { cam_.yaw = wantYaw_ = y; }
@@ -74,6 +79,7 @@ class Client {
   // client.cpp
   void enlistAll();                                  // creatures.cpp
   void step(float dt);
+  void holdBreath(float seconds);
   void drawConditions(float dt);   // fields on the ground and what hangs over the whole battlefield
   void takeFx();
   void drawWorld(float alpha, float dt);
@@ -118,7 +124,7 @@ class Client {
   void drawUnitTags();
   void drawIcons();
   void drawMinimap(float x, float y, float size);
-  void refreshMinimap();
+  void refreshMinimap(bool all);
   void drawPortrait(const Unit& u, float x, float y, float size);
   bool strategic() const { return zoom_ < 4.2f; }
 
@@ -139,7 +145,9 @@ class Client {
   Vec3 wantFocus_;
   int propsStanding_ = -1;
   float zoom_ = 10, wantZoom_ = 10, wantYaw_ = kPi * .25f;
-  float shake_ = 0, time_ = 0, accumulator_ = 0, hitStop_ = 0;
+  float shake_ = 0, time_ = 0, accumulator_ = 0, hitStop_ = 0, breath_ = .12f;
+  AutoQuality quality_;
+  bool autoQuality_ = true;
   Vec4 flash_;
   int w_ = 1280, h_ = 720;
   float ui_ = 2;             // pixels per interface unit
@@ -163,7 +171,8 @@ class Client {
   std::vector<Button> buttons_;
   float miniX_ = 0, miniY_ = 0, miniS_ = 0;
   float miniAge_ = 99;
-  std::vector<Color> miniBase_;
+  int miniRow_ = 0;
+  std::vector<Color> mini_;
 
   std::string banner_;
   float bannerAge_ = 99;

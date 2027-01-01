@@ -159,6 +159,12 @@ void Client::keyDown(const InputEvent& e) {
     case Key::Escape: if (showHelp) showHelp = false; else if (mode_ != Mode::Normal) mode_ = Mode::Normal; else selected_.clear(); break;
     case Key::F1: case Key::H: showHelp = !showHelp; break;
     case Key::F3: case Key::P: showPerf = !showPerf; break;
+    case Key::F4: {   // automatic, then from the best picture to the fastest
+      const int next = autoQuality_ ? kQualities - 1 : quality() - 1;
+      setQuality(next < 0 ? kQualities - 1 : next, next < 0);
+      message(next < 0 ? "PICTURE: AUTOMATIC" : std::string("PICTURE: ") + kQuality[next].name);
+      break;
+    }
     case Key::F2: wantHeroes = true; break;
     case Key::F11: wantFullscreen = true; break;
     case Key::Enter: if (game_->outcome != Outcome::Playing) newBattle(game_->world.seed + 1); break;

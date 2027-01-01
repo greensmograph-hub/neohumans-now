@@ -35,7 +35,8 @@ using sizei = ptrdiff_t;
   X(int, GetUniformLocation, (uint, const char*)) X(uint, GetUniformBlockIndex, (uint, const char*)) X(void, UniformBlockBinding, (uint, uint, uint)) \
   X(void, Uniform1i, (int, int)) X(void, Uniform1f, (int, float)) X(void, Uniform2f, (int, float, float)) X(void, Uniform4f, (int, float, float, float, float)) \
   X(void, GenFramebuffers, (int, uint*)) X(void, DeleteFramebuffers, (int, const uint*)) X(void, BindFramebuffer, (uint, uint)) X(void, FramebufferTexture2D, (uint, uint, uint, uint, int)) \
-  X(uint, CheckFramebufferStatus, (uint)) X(void, BlitFramebuffer, (int, int, int, int, int, int, int, int, uint, uint)) X(void, DrawBuffer, (uint)) X(void, ReadBuffer, (uint)) X(void, Finish, (void))
+  X(uint, CheckFramebufferStatus, (uint)) X(void, BlitFramebuffer, (int, int, int, int, int, int, int, int, uint, uint)) X(void, DrawBuffer, (uint)) X(void, ReadBuffer, (uint)) X(void, Finish, (void)) \
+  X(void, GenQueries, (int, uint*)) X(void, BeginQuery, (uint, uint)) X(void, EndQuery, (uint)) X(void, GetQueryObjectiv, (uint, uint, int*)) X(void, GetQueryObjectui64v, (uint, uint, uint64_t*))
 
 #define X(ret, name, args) extern ret(NEO_GLAPI* name) args;
 NEO_GL_FUNCS(X)
@@ -53,7 +54,7 @@ enum : uint {
   TEXTURE_COMPARE_MODE = 0x884C, TEXTURE_COMPARE_FUNC = 0x884D, COMPARE_REF_TO_TEXTURE = 0x884E, TEXTURE0 = 0x84C0, TEXTURE_BUFFER = 0x8C2A,
   ARRAY_BUFFER = 0x8892, ELEMENT_ARRAY_BUFFER = 0x8893, UNIFORM_BUFFER = 0x8A11, STREAM_DRAW = 0x88E0, STATIC_DRAW = 0x88E4, DYNAMIC_DRAW = 0x88E8,
   FRAGMENT_SHADER = 0x8B30, VERTEX_SHADER = 0x8B31, COMPILE_STATUS = 0x8B81, LINK_STATUS = 0x8B82, FRAMEBUFFER = 0x8D40, READ_FRAMEBUFFER = 0x8CA8, DRAW_FRAMEBUFFER = 0x8CA9,
-  COLOR_ATTACHMENT0 = 0x8CE0, DEPTH_ATTACHMENT = 0x8D00, FRAMEBUFFER_COMPLETE = 0x8CD5, COLOR_BUFFER_BIT = 0x4000, DEPTH_BUFFER_BIT = 0x100, RENDERER = 0x1F01, VERSION = 0x1F02
+  COLOR_ATTACHMENT0 = 0x8CE0, DEPTH_ATTACHMENT = 0x8D00, FRAMEBUFFER_COMPLETE = 0x8CD5, COLOR_BUFFER_BIT = 0x4000, DEPTH_BUFFER_BIT = 0x100, TIME_ELAPSED = 0x88BF, QUERY_RESULT = 0x8866, QUERY_RESULT_AVAILABLE = 0x8867, RENDERER = 0x1F01, VERSION = 0x1F02
 };
 
 }  // namespace neo::gl
