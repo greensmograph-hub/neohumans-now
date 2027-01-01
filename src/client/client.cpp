@@ -326,11 +326,14 @@ void Client::takeFx() {
         if (f.text.find("blink") != std::string::npos || f.text.find("tele") != std::string::npos) audio_.play("teleport", f.pos, 0.9f, 1.f, spatialFor(f.pos));
         else if (audio_.hasSound(f.text)) audio_.play(f.text, f.pos, std::clamp(f.size, 0.5f, 1.3f), 1.f, spatialFor(f.pos));
         break;
-      case Fx::Footfall:
+      case Fx::Footfall: {
         fx_.play("footfall", f.pos, f.size * .5f);
-        audio_.play(f.size > 2.5f ? "mech_step" : "footfall", f.pos, std::clamp(0.35f + f.size * 0.1f, 0.3f, 1.4f), std::clamp(1.25f - f.size * 0.06f, 0.45f, 1.2f), spatialFor(f.pos));
+        const Unit* u = game_->unit(f.unit);
+        const bool mech = u && u->def->body == "mecha";
+        audio_.play(mech ? "mech_step" : "footfall", f.pos, std::clamp(0.35f + f.size * 0.1f, 0.3f, 1.4f), std::clamp(1.25f - f.size * 0.06f, 0.45f, 1.2f), spatialFor(f.pos));
         shake_ = std::max(shake_, std::min(.04f * f.size, .55f) * near);
         break;
+      }
       case Fx::Splash:
         fx_.play("sea_splash", f.pos, f.size * 1.3f);
         audio_.play("splash", f.pos, std::clamp(0.6f + f.size * 0.18f, 0.5f, 1.35f), std::clamp(1.12f - f.size * 0.06f, 0.6f, 1.15f), spatialFor(f.pos));
