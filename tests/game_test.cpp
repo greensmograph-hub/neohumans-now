@@ -141,6 +141,30 @@ TEST(size_times_speed_decides_the_damage_done_in_passing) {
   if (std::getenv("NEO_VERBOSE")) std::printf("  blocks broken: kaiju %d, speedster %d, kaiju with super speed %d\n", kaiju, speedster, both);
 }
 
+TEST(undercut_tower_falls_over_onto_its_neighbour) {
+  auto g = newGame(7);
+  size_t tower = 0;
+  auto tall = [&](size_t i) { return g->world.buildings[i].hi.y - g->world.buildings[i].lo.y; };
+  for (size_t i = 0; i < g->world.buildings.size(); i++) if (tall(i) > tall(tower)) tower = i;
+  auto blocks = [&](size_t i) {
+    const auto& b = g->world.buildings[i];
+    long n = 0;
+    for (int y = b.lo.y + 8; y <= b.hi.y; y++) for (int z = b.lo.z; z <= b.hi.z; z++) for (int x = b.lo.x; x <= b.hi.x; x++) n += g->world.voxels.get(x, y, z) != 0;
+    return n;
+  };
+  std::vector<long> before;
+  for (size_t i = 0; i < g->world.buildings.size(); i++) before.push_back(blocks(i));
+  g->world.undercut(g->world.buildings[tower]);
+  bool toppled = false;
+  for (int i = 0; i < 450; i++) { g->tick(); g->takeFx(); for (auto& f : g->falling) toppled |= f.topples; }
+  CHECK(toppled);
+  CHECK(blocks(tower) < before[tower] / 4);
+  CHECK(g->falling.empty());
+  int hurt = 0;
+  for (size_t i = 0; i < before.size(); i++) hurt += i != tower && blocks(i) < before[i] * 9 / 10;
+  CHECK(hurt > 0);
+}
+
 struct Battle { Outcome outcome; int stage; float time; uint64_t sum; int heroes; float stageAt[5] = {}; double worstMs = 0; };
 static Battle fight(uint32_t seed, float limit) {
   auto g = newGame(seed);

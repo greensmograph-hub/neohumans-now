@@ -131,6 +131,12 @@ struct FallingPiece {
   float speed = 0, tilt = 0, prevTilt = 0;
   float bottom = 0;         // height of the ground below
   float sunk = 0;
+  // A tall piece that lost one side goes over like a tree instead of sinking into its own footprint.
+  bool topples = false;
+  float spin = 0;           // radians a second
+  Vec3 hinge;               // what tilt turns about, from the volume's corner
+  Vec3 lean() const { return length(piece.tipDirection) > .02f ? normalize(piece.tipDirection) : Vec3{0, 0, 1}; }
+  Mat4 placed(Vec3 at, float angle) const;
   UnitId cause = -1;
 };
 
@@ -243,6 +249,8 @@ class Game {
   void tickProjectiles();
   void tickFalling();
   void damageProp(size_t i, float amount, UnitId by);
+  void startFall(LoosePiece&& p);
+  bool topple(FallingPiece& f);              // true when it is all down
   void crumble(FallingPiece& f);
 
   // wake.cpp

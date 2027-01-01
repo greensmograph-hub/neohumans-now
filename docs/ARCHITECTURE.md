@@ -41,7 +41,7 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 
 **A boat, submarine or sea creature:** a `[unit]` with water keys (`hull`, `aquatic`, `length`, `beam`, `draught`, `dive`, `swim_*`, `spine`; see `game/defs.h`) and a model in `client/sea.cpp`. `gunboat`, `brass_pike` and `mother_eel` are the ones to copy.
 
-**A building:** a function in `world/buildings.cpp` that fills a `Volume`, then a line in `city.cpp` to place it. Collapse works by itself.
+**A building:** a function in `world/buildings.cpp` that fills a `Volume`, then a line in `city.cpp` to place it. Collapse works by itself: a tall piece that lost one side topples that way and breaks what it lands on, anything else drops on its footprint (`Game::startFall`, `Game::topple` in `game/physics.cpp`).
 
 **A prop:** a `PropType`, a row in `propDef()` and a model in `client/looks.cpp`.
 

@@ -162,37 +162,59 @@ std::vector<LoosePiece> World::updateStructures() {
   return pieces;
 }
 
-void World::depositRubble(const LoosePiece& piece, Vec3 landed) {
+void World::undercut(const Building& b) {
+  const Vec3 lo = Vec3{float(b.lo.x), float(b.lo.y), float(b.lo.z)} * kVoxel, hi = Vec3{float(b.hi.x), 0, float(b.hi.z)} * kVoxel;
+  const float ground = groundHeight((lo.x + hi.x) * .5f, hi.z + 1);
+  for (float z = lo.z; z <= hi.z; z += 2) for (float x = lo.x; x < lo.x + (hi.x - lo.x) * .72f; x += 2)
+    for (float y = ground + .5f; y < ground + 4; y += 1.5f) blast({x, y, z}, 1.8f, 300);
+}
+
+// Every block lands on the ground below where it ended up. Deep heaps are squashed.
+void World::depositRubble(const LoosePiece& piece, const Mat4& placed) {
   const Volume& v = piece.volume;
   if (piece.voxels < 60) return;
-  const int ox = int(std::round(landed.x / kVoxel)), oz = int(std::round(landed.z / kVoxel));
-  BlastResult touched;
-  for (int z = 0; z < v.nz; z++)
-    for (int x = 0; x < v.nx; x++) {
-      int n = 0;
-      uint8_t top = 0;
-      for (int y = 0; y < v.ny; y++) if (uint8_t m = v.v[v.idx(x, y, z)]) { n++; top = m; }
-      if (!n) continue;
-      const float pile = valueNoise(float(ox + x) * .22f, float(oz + z) * .22f, seed + 5) * 1.5f + hash2f(ox + x, oz + z, seed) * .5f;
-      const int height = std::min(int(std::sqrt(float(n)) * .55f * pile), 5);
-      const int wx = ox + x, wz = oz + z;
-      const float fx = (float(wx) + .5f) * kVoxel, fz = (float(wz) + .5f) * kVoxel;
-      const int y0 = int(std::floor(groundHeight(fx, fz) / kVoxel));
-      const Pattern pat = material(top).pattern;
-      const uint8_t rub = pat == Pattern::Brick || pat == Pattern::Tiles ? uint8_t(mat::RubbleBrick) : hash2f(wx, wz, 3) < .25f ? top : uint8_t(mat::Rubble);
-      for (int k = 0; k < height; k++) {
-        // Ends up under anything still standing rather than replacing it.
-        if (voxels.get(wx, y0 + k, wz)) continue;
-        voxels.set(wx, y0 + k, wz, hash2f(wx + k * 9, wz, 7) < .15f ? uint8_t(mat::Char) : rub);
-      }
-      if (height) {
-        if (touched.lo.x > touched.hi.x) { touched.lo = touched.hi = {wx, y0, wz}; }
-        touched.lo = {std::min(touched.lo.x, wx), std::min(touched.lo.y, y0), std::min(touched.lo.z, wz)};
-        touched.hi = {std::max(touched.hi.x, wx), std::max(touched.hi.y, y0 + height), std::max(touched.hi.z, wz)};
-      }
+  IVec3 lo{1 << 30, 0, 1 << 30}, hi{-1, 0, -1};
+  for (int c = 0; c < 8; c++) {
+    const Vec3 p = transform(placed, Vec3{c & 1 ? float(v.nx) : 0, c & 2 ? float(v.ny) : 0, c & 4 ? float(v.nz) : 0} * kVoxel) * (1 / kVoxel);
+    lo = {std::min(lo.x, int(p.x) - 1), 0, std::min(lo.z, int(p.z) - 1)};
+    hi = {std::max(hi.x, int(p.x) + 1), 0, std::max(hi.z, int(p.z) + 1)};
+  }
+  const int cells = int(kWorldSize / kVoxel);
+  lo = {std::max(lo.x, 0), 0, std::max(lo.z, 0)};
+  hi = {std::min(hi.x, cells - 1), 0, std::min(hi.z, cells - 1)};
+  if (lo.x > hi.x || lo.z > hi.z) return;
+  const int w = hi.x - lo.x + 1, d = hi.z - lo.z + 1;
+  std::vector<uint16_t> amount(size_t(w) * size_t(d), 0);
+  std::vector<uint8_t> kind(amount.size(), 0);
+  for (int y = 0; y < v.ny; y++) for (int z = 0; z < v.nz; z++) for (int x = 0; x < v.nx; x++) {
+    const uint8_t m = v.v[v.idx(x, y, z)];
+    if (!m) continue;
+    const Vec3 p = transform(placed, Vec3{float(x) + .5f, float(y) + .5f, float(z) + .5f} * kVoxel) * (1 / kVoxel);
+    const int cx = int(p.x) - lo.x, cz = int(p.z) - lo.z;
+    if (cx < 0 || cz < 0 || cx >= w || cz >= d) continue;
+    const size_t i = size_t(cx) + size_t(w) * size_t(cz);
+    amount[i]++; kind[i] = m;
+  }
+  IVec3 a{1 << 30, 0, 1 << 30}, b{-1, 0, -1};
+  for (int z = 0; z < d; z++) for (int x = 0; x < w; x++) {
+    const size_t i = size_t(x) + size_t(w) * size_t(z);
+    if (!amount[i]) continue;
+    const int wx = lo.x + x, wz = lo.z + z;
+    const float pile = valueNoise(float(wx) * .22f, float(wz) * .22f, seed + 5) * 1.5f + hash2f(wx, wz, seed) * .5f;
+    const int height = std::min(int(std::sqrt(float(amount[i])) * .55f * pile), 5);
+    if (!height) continue;
+    const int y0 = int(std::floor(groundHeight((float(wx) + .5f) * kVoxel, (float(wz) + .5f) * kVoxel) / kVoxel));
+    const Pattern pat = material(kind[i]).pattern;
+    const uint8_t rub = pat == Pattern::Brick || pat == Pattern::Tiles ? uint8_t(mat::RubbleBrick) : hash2f(wx, wz, 3) < .25f ? kind[i] : uint8_t(mat::Rubble);
+    for (int k = 0; k < height; k++) {
+      // Ends up under anything still standing rather than replacing it.
+      if (voxels.get(wx, y0 + k, wz)) continue;
+      voxels.set(wx, y0 + k, wz, hash2f(wx + k * 9, wz, 7) < .15f ? uint8_t(mat::Char) : rub);
     }
-  if (touched.lo.x <= touched.hi.x)
-    refreshNav({float(touched.lo.x) * kVoxel, 0, float(touched.lo.z) * kVoxel}, {float(touched.hi.x + 1) * kVoxel, 0, float(touched.hi.z + 1) * kVoxel});
+    a = {std::min(a.x, wx), 0, std::min(a.z, wz)};
+    b = {std::max(b.x, wx), 0, std::max(b.z, wz)};
+  }
+  if (b.x >= 0) refreshNav({float(a.x) * kVoxel, 0, float(a.z) * kVoxel}, {float(b.x + 1) * kVoxel, 0, float(b.z + 1) * kVoxel});
 }
 
 void World::killProp(size_t i) {
