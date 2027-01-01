@@ -11,6 +11,20 @@ bool autoplay(Game& g, float& next) {
     const Unit* best = nullptr;
     float bd = 1e9f;
     for (auto& o : g.units) if (o.active && !o.down && hostile(u.team, o.team)) { const float d = distXZ(o.pos, u.pos); if (d < bd) { bd = d; best = &o; } }
+    // In the story, go where the chapter wants them when nobody is in their face.
+    if (g.inStory() && !g.markers.empty() && (!best || bd > 30)) {
+      Command go;
+      go.units = {u.id};
+      Vec3 to = g.markers[0];
+      for (Vec3 m : g.markers) if (distXZ(m, u.pos) < distXZ(to, u.pos)) to = m;
+      if (!g.targets.empty() && distXZ(to, u.pos) < 16) {
+        int prop = g.targets[0];
+        for (int i : g.targets) if (distXZ(g.world.props[size_t(i)].pos, u.pos) < distXZ(g.world.props[size_t(prop)].pos, u.pos)) prop = i;
+        go.order.type = Order::AttackGround; go.order.prop = prop; go.order.pos = g.world.props[size_t(prop)].pos;
+      } else { go.order.type = distXZ(to, u.pos) > 45 ? Order::TravelTo : Order::AttackMove; go.order.pos = to; }
+      if (u.orders.empty() || u.orders.front().type != go.order.type || distXZ(u.orders.front().pos, go.order.pos) > 6) g.command(go);
+      continue;
+    }
     if (!best) continue;
     Command c;
     c.units = {u.id};

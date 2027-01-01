@@ -23,6 +23,7 @@ static TravelStyle readStyle(const DataBlock& b, std::vector<std::string>& error
 Defs loadDefs(const std::string& folder, std::vector<std::string>& errors) {
   auto data = loadData(folder + "/travel.txt", errors);
   for (auto& b : loadData(folder + "/units.txt", errors)) data.push_back(b);
+  for (auto& b : loadData(folder + "/story.txt", errors)) data.push_back(b);
   return loadDefs(data, errors);
 }
 
@@ -30,6 +31,7 @@ Defs loadDefs(const std::vector<DataBlock>& data, std::vector<std::string>& erro
   Defs d;
   for (auto& b : data) {
     if (b.type == "style") { d.styles[b.id] = readStyle(b, errors); continue; }
+    if (b.type == "chapter") { d.story.push_back(readChapter(b, errors)); continue; }
     if (b.type != "unit") { errors.push_back(b.where + ": unknown block type '" + b.type + "'"); continue; }
     UnitDef u;
     if (const std::string* base = b.find("like")) {  // start from another unit
@@ -67,6 +69,12 @@ Defs loadDefs(const std::vector<DataBlock>& data, std::vector<std::string>& erro
     u.look = look;
     if (u.height <= 0 || u.rules.empty()) errors.push_back(b.where + ": a unit needs a height above 0 and a rules unit");
     d.units[u.id] = u;
+  }
+  for (auto& c : d.story) {
+    std::vector<std::string> who = c.march.empty() ? std::vector<std::string>{} : std::vector<std::string>{c.march};
+    for (auto& g : c.groups) who.insert(who.end(), g.who.begin(), g.who.end());
+    for (auto& w : c.waves) who.insert(who.end(), w.who.begin(), w.who.end());
+    for (auto& id : who) if (!d.find(id)) errors.push_back("story chapter " + c.id + ": there is no unit '" + id + "'");
   }
   return d;
 }

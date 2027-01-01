@@ -94,6 +94,17 @@ void Game::think(Unit& u) {
     runOrders(u);
     return;
   }
+  if (u.marching) {   // on its way somewhere: it stops only for who is close, or has just hurt it
+    const float close = u.def->boss ? 14.f + u.radius() : 12.f;
+    const UnitId near = nearestEnemy(u, u.sinceHit < 2.5f ? std::max(close, 28.f) : close, false);
+    u.alert = Alert::Fighting;
+    if (near < 0) {
+      u.target = -1; u.orders.clear();
+      if (u.move == Move::Ground || u.move == Move::Air || u.move == Move::Water) { if (!u.pending && u.dazed <= 0 && !vitals(u).stunned) steerTo(u, u.march, 3); }
+      return;
+    }
+    u.target = near;
+  }
   if (u.alert == Alert::Fighting) {
     Unit* t = unit(u.target);
     if (t && t->down) t = nullptr;

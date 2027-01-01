@@ -45,6 +45,7 @@ void Game::startMission(const std::vector<std::string>& heroes) {
 void Game::tickMission() {
   if (outcome != Outcome::Playing || objective.empty()) return;
   stageTime += kTick;
+  if (story_) { tickStory(); return; }
   if (harbour_) { tickHarbour(); return; }
   if (wilds_) { tickWilds(); return; }
   int heroes = 0, villains = 0, monsters = 0;

@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include "core/datafile.h"
+#include "game/story.h"
 #include "game/travel.h"
 
 namespace neo {
@@ -43,6 +44,7 @@ struct UnitDef {
 struct Defs {
   std::map<std::string, UnitDef> units;
   std::map<std::string, TravelStyle> styles;
+  std::vector<StoryChapter> story;   // story.txt, in order
   const UnitDef* find(const std::string& id) const { auto i = units.find(id); return i == units.end() ? nullptr : &i->second; }
 };
 // travel.txt first: units name the styles in it.

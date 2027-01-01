@@ -112,6 +112,8 @@ struct Unit {
   UnitId wall = -1;
   int patrolStep = 0;
   std::vector<Vec3> patrol;
+  bool marching = false;        // heading for `march`, fighting only what gets in the way
+  Vec3 march;
 
   Vec3 chest() const { return {pos.x, pos.y + height * .62f, pos.z}; }
   float radius() const { return scale.radius; }
@@ -241,6 +243,15 @@ class Game {
   void startMission(const std::vector<std::string>& heroes = {});  // unit ids; empty for the usual four
   void startHarbour(const std::vector<std::string>& heroes = {});   // harbour.cpp: a fight on and under the water
   void startWilds(const std::vector<std::string>& heroes = {});   // wilds.cpp: a camp and a monster in open country
+  // story.cpp: the chapters of assets/data/story.txt. stage is the chapter.
+  void startStory(const std::vector<std::string>& heroes = {}, int chapter = 0, float playedAlready = 0);
+  bool inStory() const { return story_; }
+  float storyTime = 0;                  // seconds of story played, across saves
+  std::string progress, radio, defeat;  // how the goal stands; the last thing said; why it was lost
+  float radioAge = 0;
+  std::vector<Vec3> markers;            // where to go
+  std::vector<int> targets;             // props that have to be wrecked
+  UnitId quarry = -1;                   // the one that must not get where it is going
   Outcome outcome = Outcome::Playing;
   std::string objective;
   int stage = 0;
@@ -375,6 +386,15 @@ class Game {
   void tickMission();
   void tickHarbour();
   void tickWilds();
+  void tickStory();
+  void openChapter(int n);
+  void restHeroes();
+  void lose(const std::string& title, const std::string& why);
+  bool story_ = false;
+  std::vector<UnitId> chapterFoes_;
+  size_t waveAt_ = 0, lineAt_ = 0;
+  float breach_ = 0, doneFor_ = -1;
+  int targetCount_ = 0;
   bool harbour_ = false, wilds_ = false;
 
   std::map<std::string, UnitDef> summoned_;   // creatures the rules call up that units.txt does not describe
