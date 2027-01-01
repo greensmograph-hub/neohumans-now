@@ -16,6 +16,8 @@ struct ScaleRules {
   float trample;      // characters shorter than this are trodden underfoot
   float knockScale;   // how far a given blow throws it
   float shake;        // how much each footfall shakes the camera
+  float span;         // how far it reaches in one bound, line or blink, compared with a person
+  float pace;         // how fast it crosses the map: gentler than size, or ants would never arrive
   bool usesPaths;     // small things walk round obstacles; large ones go through or over them
 };
 
@@ -30,6 +32,8 @@ inline ScaleRules scaleFor(float height, float density = 1) {
   s.trample = r < 1.9f ? 0 : height * .45f;
   s.knockScale = 1 / std::pow(std::max(s.mass / 85, .05f), .45f);
   s.shake = r < 1.9f ? 0 : std::min(.05f * r, .6f);
+  s.span = std::sqrt(r);
+  s.pace = std::pow(r, r < 1 ? .2f : .3f);
   s.usesPaths = r < 1.9f;
   return s;
 }

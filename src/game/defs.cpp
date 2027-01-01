@@ -2,9 +2,34 @@
 
 namespace neo {
 
+static TravelStyle readStyle(const DataBlock& b, std::vector<std::string>& errors) {
+  static const std::pair<const char*, Motion> motions[] = {{"leap", Motion::Leap}, {"flip", Motion::Flip}, {"swing", Motion::Swing}, {"surf", Motion::Surf},
+                                                           {"teleport", Motion::Teleport}, {"sprint", Motion::Sprint}, {"jet", Motion::Jet}};
+  TravelStyle s;
+  s.id = b.id;
+  s.name = b.str("name", b.id);
+  const std::string m = b.str("motion");
+  bool known = false;
+  for (auto& [n, v] : motions) if (m == n) { s.motion = v; known = true; }
+  if (!known) errors.push_back(b.where + ": unknown motion '" + m + "'");
+  s.rule = b.str("rule");
+  s.speed = b.num("speed", s.speed); s.accel = b.num("accel", s.accel); s.range = b.num("range", s.range); s.minTrip = b.num("min_trip", s.minTrip);
+  s.height = b.num("height", s.height); s.turn = b.num("turn", s.turn); s.burst = b.flag("burst"); s.color = b.color("color", s.color);
+  s.fx = b.str("fx"); s.start = b.str("start"); s.land = b.str("land");
+  if (s.speed <= 0 || s.accel <= 0 || s.range <= 0) errors.push_back(b.where + ": speed, accel and range must be above 0");
+  return s;
+}
+
+Defs loadDefs(const std::string& folder, std::vector<std::string>& errors) {
+  auto data = loadData(folder + "/travel.txt", errors);
+  for (auto& b : loadData(folder + "/units.txt", errors)) data.push_back(b);
+  return loadDefs(data, errors);
+}
+
 Defs loadDefs(const std::vector<DataBlock>& data, std::vector<std::string>& errors) {
   Defs d;
   for (auto& b : data) {
+    if (b.type == "style") { d.styles[b.id] = readStyle(b, errors); continue; }
     if (b.type != "unit") { errors.push_back(b.where + ": unknown block type '" + b.type + "'"); continue; }
     UnitDef u;
     if (const std::string* base = b.find("like")) {  // start from another unit
@@ -16,9 +41,12 @@ Defs loadDefs(const std::vector<DataBlock>& data, std::vector<std::string>& erro
     u.body = b.str("body", u.body);
     u.height = b.num("height", u.height); u.density = b.num("density", u.density);
     u.hero = b.flag("hero", u.hero); u.boss = b.flag("boss", u.boss); u.civilian = b.flag("civilian", u.civilian);
-    if (auto* t = b.find("travel")) {
-      if (*t == "run") u.travel = Travel::Run; else if (*t == "fly") u.travel = Travel::Fly; else if (*t == "leap") u.travel = Travel::Leap; else if (*t == "dash") u.travel = Travel::Dash;
-      else errors.push_back(b.where + ": unknown travel '" + *t + "'");
+    if (b.find("travel")) {
+      u.travel.clear();
+      for (auto& t : b.list("travel")) {
+        if (t == "run" || t == "fly") continue;   // on foot, or by its own wings
+        if (auto i = d.styles.find(t); i != d.styles.end()) u.travel.push_back(i->second); else errors.push_back(b.where + ": unknown travel style '" + t + "'");
+      }
     }
     u.speed = b.num("speed", u.speed); u.accel = b.num("accel", u.accel); u.turn = b.num("turn", u.turn);
     u.flies = b.flag("flies", u.flies); u.hover = b.flag("hover", u.hover);

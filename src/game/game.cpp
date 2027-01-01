@@ -40,7 +40,7 @@ void Game::tellRules() {
   for (auto& u : units) {
     if (!u.active || u.down) continue;
     const float depth = u.move == Move::Water ? world.waterDepth(u.pos.x, u.pos.z) : std::clamp(kWaterLevel - u.pos.y, 0.f, u.height * .5f);
-    rules->place(u.combat, u.pos, u.yaw, u.move == Move::Air || (u.def->flies && u.move == Move::Dash), false, depth);
+    rules->place(u.combat, u.pos, u.yaw, u.move == Move::Air || (u.def->flies && u.move == Move::Dash) || (u.move == Move::Travel && u.def->travel[size_t(u.trip.style)].motion == Motion::Jet), false, depth);
   }
   rules->tick();
   for (auto& u : units) {
@@ -97,6 +97,7 @@ void Game::tick() {
     u.moveTime += kTick;
     u.hitFlash = std::max(0.f, u.hitFlash - kTick * 6);
     u.sinceHit += kTick;
+    u.travelRest = std::max(0.f, u.travelRest - kTick);
     if (u.act != Act::None && (u.actTime += kTick) > u.actLength) u.act = Act::None;
     if (!u.down) { perceive(u); think(u); }
     if (u.pending && !u.down && (u.pendingIn -= kTick) <= 0) releasePower(u);

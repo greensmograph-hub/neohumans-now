@@ -108,6 +108,7 @@ void Client::keyDown(const InputEvent& e) {
     case Key::Escape: if (showHelp) showHelp = false; else if (mode_ != Mode::Normal) mode_ = Mode::Normal; else selected_.clear(); break;
     case Key::F1: case Key::H: showHelp = !showHelp; break;
     case Key::F3: case Key::P: showPerf = !showPerf; break;
+    case Key::F4: newBattle(game_->world.seed, heroes_ == movers() ? std::vector<std::string>{"skylance", "big_monday", "quickstep", "madame_static"} : movers()); break;
     case Key::F11: wantFullscreen = true; break;
     case Key::Enter: if (game_->outcome != Outcome::Playing) newBattle(game_->world.seed + 1); break;
     default: if (e.key >= Key::Num0 && e.key <= Key::Num9) group(int(e.key) - int(Key::Num0)); break;

@@ -16,8 +16,7 @@ bool autoplay(Game& g, float& next) {
     c.units = {u.id};
     c.order.target = best->id;
     c.order.pos = best->pos;
-    c.order.type = bd > 30 && u.def->travel != Travel::Run && u.def->travel != Travel::Fly ? Order::TravelTo : Order::Attack;
-    if (c.order.type == Order::TravelTo) c.order.target = -1;
+    c.order.type = Order::Attack;
     for (int s = 0; s < kPowerSlots; s++) {
       const PowerDef* p = g.slotPower(u, s);
       if (!p || !g.rules->canUse(u.combat, *p) || bd > p->range + 2 || (p->shape == PowerShape::Ward && g.vitals(u).health > g.vitals(u).maxHealth * .7f)) continue;

@@ -7,7 +7,7 @@ bool Client::init(Renderer& r, const std::string& assets, std::string& error) {
   r_ = &r;
   std::vector<std::string> errors;
   powerData_ = loadData(assets + "/data/powers.txt", errors);
-  defs_ = loadDefs(loadData(assets + "/data/units.txt", errors), errors);
+  defs_ = loadDefs(assets + "/data", errors);
   fx_.load(loadData(assets + "/data/effects.txt", errors), errors);
   std::string probe;
   const std::string rules = readFile(assets + "/combat/00_rules.def", probe) ? assets + "/combat" : assets + "/../combat/data";
@@ -28,6 +28,7 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   popups_.clear();
   fx_.clear();
   game_ = std::make_unique<Game>(defs_, makeRules(combatData_, powerData_, seed, errors), seed);
+  tour_ = false;
   game_->startMission(heroes_);
   World& w = game_->world;
   r_->setTerrain(w.heights(), kTerrainN, kTerrainStep, w.groundTypes(), kGroundN, kWaterLevel);
@@ -65,7 +66,7 @@ void Client::step(float dt) {
   if (hitStop_ > 0) { hitStop_ -= dt; scale = .12f; }
   accumulator_ += dt * scale;
   int n = 0;
-  while (accumulator_ >= kTick && n < 4) { if (demo_) demoThink(); game_->tick(); accumulator_ -= kTick; n++; }
+  while (accumulator_ >= kTick && n < 4) { if (tour_) tourThink(); else if (demo_) demoThink(); game_->tick(); accumulator_ -= kTick; n++; }
   if (n == 4) accumulator_ = 0;  // too slow to keep up: run slower rather than spiral
   selected_.erase(std::remove_if(selected_.begin(), selected_.end(), [&](UnitId id) { const Unit* u = game_->unit(id); return !u || u->down; }), selected_.end());
   if (active_ >= int(selected_.size())) active_ = 0;
@@ -79,7 +80,7 @@ void Client::undercutTallest() {
 
 void Client::skip(float seconds) {
   for (float t = 0; t < seconds; t += kTick) {
-    if (demo_) demoThink();
+    if (tour_) tourThink(); else if (demo_) demoThink();
     game_->tick();
     for (auto& f : game_->takeFx()) if (f.type == Fx::Message) message(f.text);
   }
@@ -111,6 +112,7 @@ void Client::takeFx() {
       case Fx::Slash: fx_.slash(f.pos, f.to, f.size, f.color); break;
       case Fx::Wave: fx_.ring(f.pos + Vec3{0, .2f, 0}, f.size, f.color, .38f, f.to); fx_.play("wind", f.pos, std::min(f.size * .4f, 4.f), {0, 1, 0}, f.color); if (f.text == "lightning") for (int i = 0; i < 7; i++) fx_.lightning(f.pos + Vec3{0, 1.2f, 0}, f.pos + yawDir((length(f.to) > .1f ? dirYaw(f.to) : 0) + (float(i) - 3) * .28f) * f.size + Vec3{0, .8f, 0}, f.color, .25f); shake_ = std::max(shake_, .4f * near); break;
       case Fx::Ring: fx_.ring(f.pos + Vec3{0, .15f, 0}, f.size, f.color, .5f); break;
+      case Fx::Show: fx_.play(f.text, f.pos, f.size, {0, 1, 0}, f.color); break;
       case Fx::Footfall: fx_.play("footfall", f.pos, f.size * .5f); shake_ = std::max(shake_, std::min(.04f * f.size, .55f) * near); break;
       case Fx::Gust: fx_.play("gust", f.pos, std::min(f.size * .4f, 5.f), f.to); break;
       case Fx::Splash: fx_.play("splash", f.pos, f.size); break;
@@ -170,7 +172,7 @@ void Client::drawGroundMarks(float alpha) {
     const Unit* u = g.unit(id);
     if (!u) continue;
     Vec3 p = lerp(u->prevPos, u->pos, alpha);
-    if (u->move == Move::Air || u->move == Move::Leap) {  // show the spot below a flyer
+    if (u->move == Move::Air || u->move == Move::Leap || u->move == Move::Travel) {  // show the spot below a flyer
       const float floor = std::max(w.floorHeight(p.x, p.y, p.z), kWaterLevel);
       std::vector<Vertex3> stalk;
       const Color c = withAlpha(rgb(0xffe080), .35f);
@@ -257,6 +259,7 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
   const Rig& g = *l.rig;
   const Pose want = targetPose(u, game_->time);
   if (v.fresh) v.pose = want; else blendPose(v.pose, want, dt, u.scale.ratio);
+  if (travelHidden(u)) { v.fresh = true; return; }
   const Mat4 root = rootTransform(u, alpha, g.baseHeight);
   Mat4 bones[kBones];
   poseToMatrices(v.pose, g.joints, g.body >= 0 ? g.align : nullptr, root, bones);
@@ -300,11 +303,12 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
     }
   }
   if (l.cape) drawCape(u, v, l, bones, dt);
+  drawTravel(u, v, l, bones, alpha, dt);
   v.fresh = false;
   v.shield -= dt;
   // Streaks behind anything moving at superhero speed.
   const float speed = length(u.vel);
-  if (dt > 0 && speed > 17 && !u.down && (v.trail -= dt) <= 0) {
+  if (dt > 0 && speed > 17 && !u.down && !(u.move == Move::Travel && !v.wakeFx.empty()) && (v.trail -= dt) <= 0) {
     v.trail = .02f;
     const bool energy = u.def->flies || u.move == Move::Dash;
     fx_.trail(u.chest() - u.vel * .02f, energy ? .34f : .28f, energy ? l.costume.accent : rgb(0xb0a898), !energy);
@@ -322,7 +326,9 @@ void Client::drawWorld(float alpha, float dt) {
   // Camera.
   const float k = 1 - std::exp(-dt * 16), real = dt > 0 ? k : .25f;
   zoom_ = lerp(zoom_, wantZoom_, real);
-  cam_.focus = lerp(cam_.focus, wantFocus_, real);
+  const Unit* star = tour_ ? game_->unit(follow_) : nullptr;
+  if (star) wantFocus_ = lerp(star->prevPos, star->pos, alpha) + Vec3{0, star->height * .5f, 0};
+  cam_.focus = lerp(cam_.focus, wantFocus_, star ? std::min(real * 2.5f, 1.f) : real);
   cam_.yaw += wrapAngle(wantYaw_ - cam_.yaw) * real;
   cam_.pixelsPerMetre = zoom_;
   cam_.pitch = lerp(1.12f, .76f, smoothstep(2.5f, 7, zoom_));   // more like a map when far out
@@ -402,6 +408,28 @@ void Client::drawWorld(float alpha, float dt) {
   pings_.erase(std::remove_if(pings_.begin(), pings_.end(), [](const Ping& p) { return p.age > .45f; }), pings_.end());
   if (flash_.w > .004f) { r_->setFlash({uint8_t(flash_.x * 255), uint8_t(flash_.y * 255), uint8_t(flash_.z * 255), uint8_t(flash_.w * 255)}); flash_.w *= .78f; }
   r_->end();
+}
+
+void Client::tour(uint32_t seed, const std::vector<std::string>& heroes, int follow) {
+  newBattle(seed, heroes);
+  for (auto& u : game_->units) if (u.team != Team::Heroes && u.team != Team::Civilians) u.active = false;
+  game_->objective.clear();   // nothing to win
+  banner_.clear();
+  tour_ = true;
+  follow_ = follow;
+  if (const Unit* u = game_->unit(follow_)) selected_ = {u->id};
+}
+
+void Client::tourThink() {
+  Game& g = *game_;
+  static constexpr float stops[][2] = {{190, 64}, {124, 16}, {72, 64}, {124, 112}, {210, 158}, {72, 160}};
+  for (auto& u : g.units) {
+    if (u.team != Team::Heroes || u.down || !u.orders.empty()) continue;
+    Command c;
+    c.units = {u.id};
+    c.order.type = Order::TravelTo;
+    for (auto& s : stops) { c.order.pos = {s[0] + float(u.id) * 2, kCityLevel, s[1]}; g.command(c); c.queue = true; }
+  }
 }
 
 // Plays the battle by itself, for screenshots and watching, and keeps the camera on the action.

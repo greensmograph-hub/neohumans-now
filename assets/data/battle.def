@@ -252,7 +252,7 @@ evade = 10
 size = 4
 height = 2.35
 radius = 0.5
-traits = titanic_strength, dense_body, invulnerable, inspiring, healing_factor
+traits = titanic_strength, leaper, dense_body, invulnerable, inspiring, healing_factor
 weapons = monday_fists
 powers = car_toss, monday_clap, monday_slam
 [unit quickstep_neo : battle_hero]
@@ -269,9 +269,19 @@ hp = 230
 aim = 15
 will = 16
 storm = 4
-traits = storm_proof, living_battery
+traits = storm_proof, living_battery, teleporter
 weapons = arc_bolt
 powers = storm_call, galvanise, static_wave
+[unit overpass : battle_hero]
+name = Overpass
+title = Wilhelmina "Billie" Sorrel
+lore = Traffic reporter until the helicopter was cut from the budget. Kept the job, lost the helicopter, built the boots.
+hp = 240
+aim = 17
+traits = boot_jets, gunslinger, lucky
+gear = paired_automatics
+powers = covering_fire, called_shot
+bark = Expect delays.
 
 # ---------------------------------------------------------------- Clockwork Syndicate
 [unit syndicate_thug : thug]

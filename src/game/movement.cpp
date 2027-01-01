@@ -22,6 +22,8 @@ void Game::launch(Unit& u, Vec3 v) {
 // Walks towards a goal, round obstacles if the body is small enough to need to.
 bool Game::steerTo(Unit& u, Vec3 goal, float closeEnough) {
   const float d = distXZ(u.pos, goal);
+  if (u.move == Move::Travel) { u.trip.wanted = true; u.trip.goal = goal; u.trip.closeEnough = closeEnough; return false; }
+  if (startTrip(u, goal, closeEnough, false)) return false;
   if (u.move == Move::Air || u.def->flies) {
     if (u.move == Move::Ground && d > closeEnough + 3) { setMove(u, Move::Air); u.vel.y = 9; emit({Fx::Dashed, u.pos, {}, 1, rgb(0xd8d0c0), {}, u.id}); }
     if (u.move == Move::Air) { u.pathGoal = goal; return d < closeEnough + 1.5f; }
@@ -82,6 +84,7 @@ void Game::moveUnit(Unit& u) {
     case Move::Thrown: moveThrown(u); break;
     case Move::Leap: moveLeap(u); break;
     case Move::Dash: moveDash(u); break;
+    case Move::Travel: moveTravel(u); break;
   }
   u.pos.x = std::clamp(u.pos.x, 2.f, kWorldSize - 2);
   u.pos.z = std::clamp(u.pos.z, 2.f, kWorldSize - 2);
@@ -109,7 +112,12 @@ void Game::moveGround(Unit& u, Vec3 wish) {
       u.stuck += kTick;
     }
   }
-  const float moved = distXZ(u.pos, next);
+  takeStride(u, distXZ(u.pos, next));
+  u.pos.x = next.x;
+  u.pos.z = next.z;
+}
+
+void Game::takeStride(Unit& u, float moved) {
   const int before = int(u.stridePhase * 2);
   u.stridePhase += moved / u.scale.stride;
   if (u.scale.shake > 0 && int(u.stridePhase * 2) != before) {
@@ -122,8 +130,6 @@ void Game::moveGround(Unit& u, Vec3 wish) {
         launch(o, away * (4 + u.scale.ratio * 1.5f) + Vec3{0, 6, 0});
       }
   }
-  u.pos.x = next.x;
-  u.pos.z = next.z;
 }
 
 // Shoulder first through a wall.
@@ -388,7 +394,7 @@ void Game::separate() {
             if (std::fabs(a.pos.y - b.pos.y) > std::max(a.height, b.height) * .6f) continue;
             Vec3 d{b.pos.x - a.pos.x, 0, b.pos.z - a.pos.z};
             const float l = length(d);
-            if (l >= r) continue;
+            if (l >= r || a.move == Move::Travel || b.move == Move::Travel) continue;
             d = l > .01f ? d * (1 / l) : yawDir(float(i));
             const float push = (r - l) * .5f, wa = b.scale.mass / (a.scale.mass + b.scale.mass);
             auto nudge = [&](Unit& u, Vec3 v) {

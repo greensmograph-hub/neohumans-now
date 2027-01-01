@@ -8,6 +8,10 @@ namespace neo {
 Pose targetPose(const Unit& u, float time);
 // Moves `current` towards `target`. Snappy for people, heavier for giants.
 void blendPose(Pose& current, const Pose& target, float dt, float scaleRatio);
+// The same for a unit crossing the city in style (travel_look.cpp). p starts as a flat-out run.
+void poseTravel(Pose& p, const Unit& u, float time);
+Quat leanTravel(const Unit& u, float alpha);
+bool travelHidden(const Unit& u);   // between here and there
 // Where the body stands and how it leans, including flight banking and tumbling.
 Mat4 rootTransform(const Unit& u, float alpha, float baseHeight);
 }

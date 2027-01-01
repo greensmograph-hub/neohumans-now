@@ -14,7 +14,13 @@
 namespace neo {
 
 struct Popup { Vec3 pos; std::string text; Color color; float size, age = 0, life = .8f; bool comic = false; float tilt = 0; Vec2 drift; };
-struct UnitView { Pose pose; bool fresh = true; Vec3 cape[6]; float shield = 0, alertAge = 9; std::string alertMark; float trail = 0; float shownHealth = 1; };
+struct UnitView { Pose pose; bool fresh = true; Vec3 cape[6]; float shield = 0, alertAge = 9; std::string alertMark; float trail = 0; float shownHealth = 1;
+  struct Crumb { Vec3 pos; float age; };
+  std::vector<Crumb> wakeline; std::string wakeFx; Color wakeColor;   // travel_look.cpp: where it has just been
+};
+
+// One hero for each way of crossing the city. F4 swaps them in.
+inline const std::vector<std::string>& movers() { static const std::vector<std::string> v{"guywire", "eight_rail", "slipface", "second_stage", "overpass", "return_post"}; return v; }
 
 class Client {
  public:
@@ -29,6 +35,8 @@ class Client {
   void input(const InputState& in, float dt, int fbW, int fbH, float uiScale);   // controls.cpp
   void frame(float dt, int fbW, int fbH);                         // steps the game and draws it
   void setDemo(bool on) { demo_ = on; }
+  // No enemies: the heroes cross the city back and forth and the camera stays with one of them.
+  void tour(uint32_t seed, const std::vector<std::string>& heroes, int follow);
 
   Game& game() { return *game_; }
   Camera& camera() { return cam_; }
@@ -51,9 +59,13 @@ class Client {
   void drawWorld(float alpha, float dt);
   void drawUnit(const Unit& u, UnitView& v, float alpha, float dt);
   void drawCape(const Unit& u, UnitView& v, const Look& l, const Mat4* bones, float dt);
+  void drawTravel(const Unit& u, UnitView& v, const Look& l, const Mat4* bones, float alpha, float dt);   // travel_look.cpp
   void drawGroundMarks(float alpha);
   void groundRing(Vec3 c, float radius, float width, Color col);
   void demoThink();
+  void tourThink();
+  bool tour_ = false;
+  int follow_ = 0;
   void message(const std::string& s) { banner_ = s; bannerAge_ = 0; }
 
   // controls.cpp

@@ -262,6 +262,7 @@ void Game::applyCombatEvents() {
           break;
         }
         case CombatEvent::Fall: if (!t->down && t->move == Move::Air) { launch(*t, t->vel); emit({Fx::Launch, t->chest(), t->vel, 8, {}, {}, t->id}); } break;
+        case CombatEvent::TravelCut: if (!t->down && t->move == Move::Travel && !t->trip.ending) { endTrip(*t, 2); } break;
         case CombatEvent::Revived: t->down = false; t->dazed = .3f; break;
         case CombatEvent::Down:
           if (t->down) break;
