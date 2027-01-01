@@ -157,9 +157,19 @@ void Client::takeFx() {
         const bool green = t == PropType::Tree || t == PropType::Pine || t == PropType::Palm || t == PropType::Bush;
         std::vector<RemovedVoxel> bits;
         const int n = green ? 26 : propDef(t).mass > 500 ? 34 : 12;
-        for (int i = 0; i < n; i++) { const float a = hash2f(i, int(f.pos.x * 8)) * kTau, h = hash2f(i, int(f.pos.z * 8), 3); bits.push_back({f.pos + Vec3{std::cos(a) * .8f, .3f + h * f.size, std::sin(a) * .8f}, uint8_t(green ? (h > .35f ? (i % 2 ? mat::Leaf : mat::LeafDark) : mat::Trunk) : i % 3 ? mat::MetalDark : mat::Steel)}); }
+        for (int i = 0; i < n; i++) {
+          const float a = hash2f(i, int(f.pos.x * 8)) * kTau, h = hash2f(i, int(f.pos.z * 8), 3);
+          uint8_t m = i % 3 ? mat::MetalDark : mat::Steel;
+          if (green) m = h > .35f ? (i % 2 ? mat::Leaf : mat::LeafDark) : mat::Trunk;
+          if (t == PropType::FreightCrate || t == PropType::Pallets || t == PropType::CableReel)
+            m = i % 2 ? mat::WoodDark : mat::WoodLight;
+          if (t == PropType::Fountain) m = i % 2 ? mat::Concrete : mat::Trim;
+          if (t == PropType::Planter) m = i % 2 ? mat::BrickTan : mat::Leaf;
+          if (t == PropType::CallBox) m = i % 2 ? mat::Glass : mat::Red;
+          bits.push_back({f.pos + Vec3{std::cos(a) * .8f, .3f + h * f.size, std::sin(a) * .8f}, m});
+        }
         fx_.debris(bits, f.pos, f.to * .3f);
-        if (!green && propDef(t).mass > 500) { fx_.play("fire", f.pos + Vec3{0, .8f, 0}, 2.2f); }
+        if (!green && t != PropType::Fountain && propDef(t).mass > 500) { fx_.play("fire", f.pos + Vec3{0, .8f, 0}, 2.2f); }
         break;
       }
       case Fx::Roar: shake_ = std::max(shake_, std::min(.1f * f.size, .9f)); fx_.ring(f.pos, f.size * 1.6f, rgb(0xffffff), .6f); break;

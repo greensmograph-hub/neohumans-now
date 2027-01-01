@@ -135,3 +135,18 @@ TEST(whole_battles_reach_the_end) {
     CHECK(b.outcome != Outcome::Playing);
   }
 }
+
+TEST(utility_site_chain_reaction) {
+  auto g=newGame();
+  auto find=[&](PropType t) {
+    for (auto& p:g->world.props) if (p.type==t) return &p;
+    return static_cast<Prop*>(nullptr);
+  };
+  auto cell=find(PropType::PowerCell), generator=find(PropType::Generator), lift=find(PropType::Forklift);
+  CHECK(cell && generator && lift);
+  if (!cell || !generator || !lift) return;
+  CHECK(distXZ(cell->pos,generator->pos)>2);
+  g->explode(cell->pos,1.f,60.f,{});
+  g->tick();
+  CHECK(!cell->alive && !generator->alive && lift->alive);
+}

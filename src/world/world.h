@@ -19,7 +19,9 @@ constexpr float kCityLevel = 8.f;
 
 enum class Ground : uint8_t { Grass, DryGrass, Dirt, Sand, Rock, Asphalt, Sidewalk, LineWhite, LineYellow, Plaza, Concrete, Scorch, Count };
 
-enum class PropType : uint8_t { Sedan, Van, Pickup, Tree, Pine, Palm, Bush, Lamp, Hydrant, Bench, Dumpster, Mailbox, Barrel, Rock, Count };
+enum class PropType : uint8_t { Sedan, Van, Pickup, Tree, Pine, Palm, Bush, Lamp, Hydrant, Bench, Dumpster, Mailbox, Barrel, Rock,
+  FreightCrate, Pallets, CableReel, Forklift, GasRack, Generator, Barricade, LightTower,
+  PowerCell, Terminal, Relay, CallBox, LunchCart, Planter, Fountain, NewsBox, Count };
 
 struct PropDef {
   const char* name;

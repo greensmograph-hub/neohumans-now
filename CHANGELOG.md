@@ -4,6 +4,12 @@ This log covers work on `codex/work` from its creation. Dates follow Git commit 
 
 ## 2027-01-01
 
+### City props and environmental reference review
+
+- Added 16 original voxel props across the warehouse loading yard, utility site and bank plaza. Added material-specific debris, three explosive objects and movement obstacles that clear on destruction. Existing yard clutter gives way to the stations.
+- Added [City Props.cmd](City%20Props.cmd) with four starting camera views of the regular mission. No changes to saved data or battle controls. The forklift and fountain are static scenery. See the [catalog and reference review](docs/CITY_PROPS.md).
+- Reviewed 85 map thumbnails. Built Release, inspected four in-game views and passed 39 tests including prop spacing, navigation after removal and the flux cell chain reaction.
+
 ### Civilization and faction design
 
 - Added the [faction generator proposal](docs/FACTIONS.md) with ten faction concepts, three eras of Tidekeeper history, a playable roster recipe and a staged test plan. Checked local references and kit IDs against the current data. No runtime, control or save changes.

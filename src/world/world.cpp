@@ -3,7 +3,7 @@
 
 namespace neo {
 
-static const PropDef kProps[int(PropType::Count)] = {
+static const PropDef kProps[] = {
     //  name      radius height mass  hp  blocks throwable blast
     {"sedan",    1.5f, 1.45f, 1300, 90,  true,  true,  4.0f, 55},
     {"van",      1.7f, 2.1f,  2100, 130, true,  true,  4.5f, 65},
@@ -19,7 +19,24 @@ static const PropDef kProps[int(PropType::Count)] = {
     {"mailbox",  .35f, 1.2f,  70,   20,  false, true,  0, 0},
     {"barrel",   .4f,  1.f,   90,   12,  false, true,  3.6f, 75},
     {"rock",     1.1f, 1.3f,  2500, 200, true,  true,  0, 0},
+    {"freight crate", 0.80f, 1.500f, 180, 38, true, true, 0, 0},
+    {"pallet stack", 0.80f, 0.750f, 80, 18, true, true, 0, 0},
+    {"cable reel", 0.75f, 1.500f, 320, 50, true, true, 0, 0},
+    {"forklift", 1.45f, 2.875f, 2400, 155, true, true, 0, 0},
+    {"gas rack", 0.70f, 1.875f, 270, 32, true, true, 4, 70},
+    {"site generator", 0.95f, 1.500f, 520, 65, true, true, 3, 42},
+    {"work barrier", 0.85f, 1.125f, 100, 35, true, true, 0, 0},
+    {"work light", 0.50f, 3.500f, 110, 30, false, true, 0, 0},
+    {"flux cell", 0.85f, 2.250f, 610, 55, true, true, 5, 90},
+    {"control desk", 0.80f, 1.625f, 210, 35, true, true, 0, 0},
+    {"relay mast", 0.75f, 3.625f, 450, 70, true, false, 0, 0},
+    {"call box", 0.65f, 2.375f, 250, 45, true, true, 0, 0},
+    {"lunch cart", 1.00f, 2.250f, 190, 35, true, true, 0, 0},
+    {"flower tub", 0.70f, 1.250f, 240, 35, true, true, 0, 0},
+    {"plaza fountain", 1.55f, 2.000f, 3200, 180, true, false, 0, 0},
+    {"news box", 0.45f, 1.250f, 60, 18, false, true, 0, 0},
 };
+static_assert(sizeof(kProps)/sizeof(kProps[0]) == int(PropType::Count));
 const PropDef& propDef(PropType t) { return kProps[int(t)]; }
 
 void World::generate(uint32_t s) {

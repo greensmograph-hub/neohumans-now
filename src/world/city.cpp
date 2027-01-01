@@ -116,6 +116,35 @@ class CityBuilder {
       }
   }
 
+  // Keep the original scatter rolls so later blocks keep their seeded layout.
+  // Only loose yard clutter can yield its place to a loading or utility station.
+  void loadingYard(const Lot& b, size_t first) {
+    const float cx=(b.x0+b.x1)*.5f;
+    auto station=[&](PropType t, float dx, float depth, float yaw=0.f) {
+      float x=cx+dx, z=b.z1-depth;
+      const float r=propDef(t).radius+.65f;
+      w.props.erase(std::remove_if(w.props.begin()+first,w.props.end(),[&](const Prop& p) {
+        return (p.type==PropType::Barrel || p.type==PropType::Dumpster) &&
+               length(Vec2{p.pos.x-x,p.pos.z-z}) < r+propDef(p.type).radius;
+      }),w.props.end());
+      prop(t,x,z,yaw);
+    };
+    station(PropType::FreightCrate,-15,10);
+    station(PropType::FreightCrate,-13,10);
+    station(PropType::Pallets,-15,7.6f);
+    station(PropType::CableReel,-12.7f,7.6f,-.8f);
+    station(PropType::Forklift,-8.8f,8,-.45f);
+    station(PropType::LightTower,-5,10,-.5f);
+    station(PropType::Barricade,-6,4);
+    station(PropType::Barricade,-10,4);
+    station(PropType::Relay,8,11);
+    station(PropType::Terminal,6,8,.4f);
+    station(PropType::PowerCell,10,8);
+    station(PropType::Generator,14,10);
+    station(PropType::GasRack,16,6);
+    station(PropType::LightTower,14,4,-1.f);
+  }
+
   void block(const Lot& b, int bx, int bz) {
     const float cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
     enum { Houses, Shops, Flats, Downtown, Bank, Park, Yard };
@@ -149,6 +178,13 @@ class CityBuilder {
         place("bank", makeBank(rng, 72, 60), cx - 9, b.z0 + 2, 2);
         place("office", makeOffice(rng, 42, 50), b.x1 - 11.5f, b.z0 + 1, 0);
         place("shop", makeShop(rng, 40, 40), b.x0 + .5f, b.z0 + 1, 0);
+        // Keep the central approach and the bank guards' spawn lanes open.
+        prop(PropType::CallBox,cx-15,b.z1-13);
+        prop(PropType::NewsBox,cx-13,b.z1-13);
+        prop(PropType::LunchCart,cx-10,b.z1-12,.25f);
+        prop(PropType::Planter,cx-7,b.z1-11);
+        prop(PropType::Fountain,cx+11,b.z1-12);
+        for (float dx : {7.f,15.f}) prop(PropType::Planter,cx+dx,b.z1-12);
         plazaTrees(cx, b.z1 - 6, 14);
         for (float x = cx - 12; x <= cx + 12; x += 6) prop(PropType::Bench, x, b.z1 - 3.5f, 0);
         break;
@@ -163,12 +199,15 @@ class CityBuilder {
         }
         for (int i = 0; i < 6; i++) { float x = rng.range(b.x0 + 4, b.x1 - 4), z = rng.range(b.z0 + 4, b.z1 - 4); if (clear(x, z, 1)) prop(PropType::Bench, x, z, rng.range(0.f, kTau)); }
         break;
-      case Yard:
+      case Yard: {
         ground(b.x0, b.z0, b.x1, b.z1, Ground::Concrete);
         place("warehouse", makeWarehouse(rng, 68, 72), b.x0 + 1, b.z0 + 2, 2);
         place("warehouse", makeWarehouse(rng, 64, 60), b.x1 - 17, b.z0 + 2, 2);
+        const size_t first=w.props.size();
         for (int i = 0; i < 16; i++) { float x = rng.range(b.x0 + 2, b.x1 - 2), z = rng.range(b.z1 - 11, b.z1 - 2); if (clear(x, z, .7f)) { const PropType t = rng.chance(.75f) ? PropType::Barrel : PropType::Dumpster; prop(t, x, z, 0, 1, rng.chance(.5f) ? rgb(0xb03a26) : rgb(0x2f5f8f)); } }
+        loadingYard(b,first);
         break;
+      }
     }
   }
   void plant(PropType t, float x, float z, float small, float large) { const float yaw = rng.range(0.f, kTau), size = rng.range(small, large); prop(t, x, z, yaw, size); }
