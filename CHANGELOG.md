@@ -2,6 +2,11 @@
 
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 
+## 0.3.1 (not handed out yet)
+
+- New footstep sounds for mechs: a 3-clip `mech_step` set for standard ones and a 2-clip `heavy_mech_step` set for
+  massive ones like Scrapjack (from Antigravity)
+
 ## 0.3.0 (2027-01-01)
 
 The first story mission, The Clockwork Night (from Claude):
@@ -18,8 +23,7 @@ The first story mission, The Clockwork Night (from Claude):
 Also:
 
 - Fixed metallic mecha footstep sounds playing for giant organic/flesh characters and monsters; `mech_step` now plays
-  only for mecha/robot units, using the new 3-clip `mech_step` set for standard mechs and the 2-clip `heavy_mech_step`
-  set for massive mechs like Scrapjack (from Antigravity)
+  only for mecha/robot units (from Antigravity)
 
 ## 0.2.2 (2027-01-01)
 
