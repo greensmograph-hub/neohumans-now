@@ -236,3 +236,20 @@ TEST(utility_site_chain_reaction) {
   g->tick();
   CHECK(!cell->alive && !generator->alive && lift->alive);
 }
+TEST(custom_battles_spawn_what_was_picked) {
+  auto g = newGame();
+  g->startCustom({"skylance"}, {{"thug", 3}, {"gunner", 2}, {"no_such_unit", 4}});
+  int heroes = 0, villains = 0;
+  for (auto& u : g->units) (u.team == Team::Heroes ? heroes : villains)++;
+  CHECK(heroes == 1 && villains == 5);
+  run(*g, .5f);
+  CHECK(g->outcome == Outcome::Playing);
+  for (auto& u : g->units) if (u.team == Team::Villains) u.down = true;
+  run(*g, .2f);
+  CHECK(g->outcome == Outcome::Won);
+
+  auto empty = newGame();                       // a sandbox with nobody in it is not a victory
+  empty->startCustom({"skylance"}, {});
+  run(*empty, 1);
+  CHECK(empty->outcome == Outcome::Playing);
+}
