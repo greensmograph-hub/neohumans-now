@@ -4,6 +4,9 @@ The newest version comes first. The game and the Windows download take their num
 
 ## 0.2.3 (not handed out yet)
 
+- Added an Options menu (Options button in the menu bar or F10 in battle) with General settings (quality, fullscreen,
+  FPS overlay, volume, mute, game speed), Mouse & Camera settings (button swap, edge scrolling, scroll/pan/zoom speeds,
+  invert pan/zoom), and rebindable keyboard controls, all saved automatically (from Antigravity)
 - Fixed metallic mecha footstep sounds playing for giant organic/flesh characters and monsters; `mech_step` now plays
   only for mecha/robot units, using the new 3-clip `mech_step` set for standard mechs and the 2-clip `heavy_mech_step`
   set for massive mechs like Scrapjack (from Antigravity)
