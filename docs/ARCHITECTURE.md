@@ -3,7 +3,8 @@
 ```
 app ── lair ── creator ── client ──┬── beast ── game ──┬── world ── nav, voxel
                                    │                   └── combat (rules boundary)
-                                   └── gfx ── platform              everything uses core
+                                   ├── gfx ── platform
+                                   └── audio ── platform            everything uses core
 ```
 
 | Module | Owns | Start reading at |
@@ -14,6 +15,7 @@ app ── lair ── creator ── client ──┬── beast ── game �
 | `nav` | walkable grid and path finding | `nav_grid.h` |
 | `world` | terrain, river, moving water, city and wilderness generators, buildings, props | `world.h` |
 | `gfx` | the renderer: pixel look, shadows, bodies, voxel models, particles, interface drawing | `renderer.h` |
+| `audio` | procedural SFX synthesizer, 3D spatial mixer, ambient bed, WAV I/O | `audio.h` |
 | `combat` | the boundary to the combat rules in the top-level `combat/` folder, and the one file that knows both sides | `combat.h` |
 | `game` | the battle: units, movement, orders, powers, physics, AI, mission | `game.h` |
 | `beast` | creatures: recipe to skin, skeleton, motion and fighting traits | `beast.h` |
@@ -39,6 +41,8 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 **A power:** what it does goes in `assets/data/battle.def` (the language is in `combat/docs`). It then works, with a plain look taken from its element. To shape its look and motion, add a `[power id]` block in `assets/data/powers.txt`. Pick one of the shapes in `combat.h` (bolt, beam, cone, dash, storm, hurl and so on). A new shape needs a case in `game/powers.cpp`.
 
 **An effect:** `[effect]`, `[layer]` and `[look]` blocks in `assets/data/effects*.txt`, shown by `fx_.play("name", ...)` or picked by a power's `fx =`. See them all with `build/tools/fxview/fxview`. Guide: [EFFECTS.md](EFFECTS.md).
+
+**A sound:** a `[sound]` with `[layer]`s in `assets/data/sounds.txt` (synthesized in real time or backed by a `.wav` via `sample =`), played with `audio_.play("name", pos, ...)` or `audio_.playUi("name")`.
 
 **A way of moving** (vehicles, submarines, burrowing): a value in `enum class Move`, one function in `game/movement.cpp`, and a case in `moveUnit`. `steerTo` sends a unit somewhere whatever its mode. Flying and swimming already carry momentum, and are the ones to copy.
 

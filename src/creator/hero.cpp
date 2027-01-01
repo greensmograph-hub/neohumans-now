@@ -123,7 +123,7 @@ void wearOutfit(Hero& h, const DataBlock& outfit) {
     if (color || keep.count(kv.first) || kv.first.rfind("shape.", 0) == 0) left.push_back(kv);
   }
   h.look.values = std::move(left);
-  for (auto& kv : outfit.values) if (lookKey(kv.first)) setValue(h.look, kv.first, kv.second);
+  for (auto& kv : outfit.values) if (lookKey(kv.first) && (kv.second.empty() || kv.second[0] != '#')) setValue(h.look, kv.first, kv.second);
 }
 
 static void dye(Hero& h, Color main, Color second, Color trim) {

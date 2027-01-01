@@ -529,7 +529,13 @@ void Game::travelSwing(Unit& u, const TravelStyle& s) {
     if (length(flat(u.vel)) > 2) t.heading = dirYaw(u.vel);
     if (u.act == Act::None) faceTowards(u, u.pos + yawDir(t.heading), 2);
     if (touch & Wall) meetWall();
-    else if (touch & Floor) loose(hop * .7f - u.vel.y);
+    else if (touch & Floor) {
+      const float v = length(u.vel), h = length(flat(u.vel)), up = hop * .7f;
+      const float keep = std::sqrt(std::max(v * v * .85f * .85f - up * up, 0.f));
+      if (h > .5f && keep > h) u.vel = flat(u.vel) * (keep / h) + Vec3{0, up, 0};
+      else u.vel.y = up;
+      loose(0);
+    }
     else if (near || (t.phaseTime > .35f && (dot(u.vel, dir) < .25f * length(u.vel) || hand.y > t.anchor.y - .25f * t.line)) || (past > t.line * .5f && u.vel.y > 0) || (u.vel.y > 0 && length(u.vel) < 7 * u.scale.pace && t.phaseTime > .3f) || t.phaseTime > 2.2f) {
       if (!near) { t.spin = t.prevSpin = 0; t.spinRate = u.vel.y > 8 && t.bounds == 0 ? kTau / .8f : 0; }
       // Let go low and fast: what would have been height is kept as speed down the street.

@@ -33,6 +33,7 @@ static const char* kUsage =
     "  --heroes DIR      keep saved heroes in this folder\n"
     "  --perf            show timings\n"
     "  --version         print the version\n"
+    "  --mute            start with sound muted\n"
     "  --fight ID[:N],ID  creatures from beasts.txt to let loose at the start, N of each\n"
     "  --play ID,ID      fight as these creatures instead of the heroes\n"
     "For tests and screenshots, at a fixed 60 frames a second of game time:\n"
@@ -56,7 +57,7 @@ int main(int argc, char** argv) {
   uint32_t seed = 7;
   MapSpec map;
   int w = 1280, h = 720, frames = 0;
-  bool lift = false, harbour = false, demo = false, perf = false, hud = true, undercut = false;
+  bool lift = false, harbour = false, demo = false, perf = false, hud = true, undercut = false, mute = false;
   float skip = 0, zoom = 0, fx = -1, fz = -1, yaw = 1e9f;
   int tour = -1;
   std::vector<std::string> team;
@@ -86,6 +87,7 @@ int main(int argc, char** argv) {
     else if (a == "--map") { const std::string n = next(); if (!biomeFromName(n, map.biome)) { std::fprintf(stderr, "no such map: %s\n", n.c_str()); return 2; } }
     else if (a == "--city-edge") map.cityEdge = true;
     else if (a == "--perf") perf = true;
+    else if (a == "--mute") mute = true;
     else if (a == "--lift") lift = true;
     else if (a == "--battle") battle = true;
     else if (a == "--creator") { creating = true; page = next(); }
@@ -167,6 +169,8 @@ int main(int argc, char** argv) {
   client.showPerf = perf;
   client.showHud = hud;
   client.setDemo(demo);
+  if (mute) client.setMuted(true);
+  if (!scripted) client.startAudio();
   if (scripted || demo) client.showHelp = false;
   if (screen == Screen::Battle) { if (undercut) client.undercutTallest(); if (lift) client.stageLifting(); client.skip(skip); }
   if (zoom > 0) client.setZoom(zoom);
@@ -193,6 +197,7 @@ int main(int argc, char** argv) {
       const float t = float(f - c.frame) / 4;
       pushMouse(in, f == c.frame ? InputEvent::MouseDown : f == c.frame + 4 ? InputEvent::MouseUp : InputEvent::MouseMove, MouseButton::Left, lerp(c.x, c.toX, t), lerp(c.y, c.toY, t));
     }
+    client.audio().setAmbientEnabled(screen == Screen::Battle);
     switch (screen) {
       case Screen::Battle:
         client.input(in, dt, fw, fh, std::max(1.f, std::round(float(fh) / 540)));

@@ -97,6 +97,7 @@ void Client::give(Order o, bool queue) {
   const Unit* t = game_->unit(o.target);
   const bool friendly = o.type == Order::Move || o.type == Order::TravelTo;
   pings_.push_back({t ? t->pos : o.pos, friendly ? rgb(0x80ffb0) : rgb(0xff6048), 0});
+  audio_.playUi(friendly ? "ui_order_move" : "ui_order_attack");
 }
 
 void Client::castPower(int slot, bool queue) {
@@ -116,6 +117,7 @@ void Client::castPower(int slot, bool queue) {
   game_->command(c);
   const Unit* t = game_->unit(o.target);
   pings_.push_back({t ? t->pos : o.pos, p->color, 0});
+  audio_.playUi("ui_power");
 }
 
 void Client::keyDown(const InputEvent& e) {
@@ -149,7 +151,30 @@ void Client::keyDown(const InputEvent& e) {
     }
     case Key::V: showSight_ = !showSight_; break;
     case Key::Tab: if (!selected_.empty()) active_ = (active_ + 1) % int(selected_.size()); break;
-    case Key::Space: paused = !paused; break;
+    case Key::Space: paused = !paused; audio_.playUi("ui_pause", 1.f, paused ? 0.9f : 1.15f); break;
+    case Key::U: {
+      const bool m = !audio_.muted();
+      audio_.setMuted(m);
+      message(m ? "SOUND MUTED" : "SOUND ON");
+      if (!m) audio_.playUi("ui_select");
+      break;
+    }
+    case Key::LBracket: {
+      const float v = std::max(0.f, std::round((audio_.volume() - 0.1f) * 10.f) / 10.f);
+      audio_.setMuted(false);
+      audio_.setVolume(v);
+      message("VOLUME " + std::to_string(int(v * 100 + 0.5f)) + "%");
+      audio_.playUi("ui_select");
+      break;
+    }
+    case Key::RBracket: {
+      const float v = std::min(1.f, std::round((audio_.volume() + 0.1f) * 10.f) / 10.f);
+      audio_.setMuted(false);
+      audio_.setVolume(v);
+      message("VOLUME " + std::to_string(int(v * 100 + 0.5f)) + "%");
+      audio_.playUi("ui_select");
+      break;
+    }
     case Key::Z: wantYaw_ -= kPi / 4; break;
     case Key::X: wantYaw_ += kPi / 4; break;
     case Key::G: if (Unit* u = lead()) wantFocus_ = u->pos; break;
@@ -195,7 +220,7 @@ void Client::leftUp(const InputEvent& e) {
   }
   if (e.shift) {
     for (UnitId id : got) { auto i = std::find(selected_.begin(), selected_.end(), id); if (i == selected_.end()) selected_.push_back(id); else if (!dragging_) selected_.erase(i); }
-  } else if (!got.empty()) { selected_ = got; active_ = 0; }
+  } else if (!got.empty()) { selected_ = got; active_ = 0; audio_.playUi("ui_select"); }
 }
 
 void Client::rightDown(const InputEvent& e) {
