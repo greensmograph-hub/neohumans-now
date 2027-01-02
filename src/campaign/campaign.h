@@ -1,21 +1,25 @@
-// The campaign: six factions and a map, one night at a time. Strategy only. It knows no pictures and
+// The campaign: a hero institution, its rivals and a map, one night at a time. Strategy only. It knows no pictures and
 // fights no battles itself: a battle the player's heroes are in is handed out as a Battle and comes back
 // as a Result, and all others are settled here by strength and dice.
 // What all campaigns share (factions, squads, projects, events) is in assets/data/campaign.txt. Each
 // campaign_*.txt beside it is one scale: a city, a coast, the world. A "district" in here is one place on
 // that map, whatever its size. Nothing in C++ asks which scale it is.
+// Who the villains are, who works for whom and what the comic says is made up for each campaign by src/saga,
+// and added to the rules as if it had been in the files. series.cpp plays that story.
 // Same seed and same orders give the same campaign. docs/CAMPAIGN.md has the rules in plain words.
 #pragma once
+#include <algorithm>
 #include <map>
 #include <string>
 #include <vector>
+#include "campaign/institution.h"
 #include "core/datafile.h"
 #include "core/random.h"
+#include "saga/saga.h"
 
 namespace neo {
 
 // ---- what there is, from campaign.txt ----
-using Effect = std::pair<std::string, float>;      // such as {"funds", 20}; the keys are in campaign.txt
 struct Troop {
   std::string id, name, text, faction;
   std::vector<std::string> units;                  // who turns up in a battle
@@ -23,10 +27,13 @@ struct Troop {
   int from = 0;                                    // rivals have it from this night on
   std::string needs;                               // the player needs this project first
   bool champion = false;                           // one of a kind: once beaten, gone for good
+  std::string villain;                             // led by this one
 };
 struct Faction {
+  bool house = false; Path belief = Path::None;    // another institution like the player's: it builds, mends and is given names, and leans this way
   std::string id, name, motto, text, trait, home;
   Color color;
+  bool street = false, hidden = false;             // a street gang; a mastermind's own army, which is not there at first
   float greed = 1, daring = 1, preach = 1, thrift = 1, grit = 1, mend = 0;   // income, readiness to attack, influence, price of troops, strength in a fight, share of lost squads that come back
 };
 struct District {
@@ -52,7 +59,19 @@ struct Threat {
   float height = 12;                               // on the map
   Color glow = rgb(0x2fa090);
 };
-struct Project { std::string id, name, text, school; int level = 1; float cost = 10; std::vector<Effect> effects; };
+// The story's people, and what they say when. The gaps in it are filled in at the time.
+struct Villain { std::string id, name, unit, title; Words says; };
+// Who answers to whom: gangs (and now and then one of the old outfits) to a lieutenant, and the lieutenant
+// to a mastermind. What they are all working on is the plot, which takes a step every few nights.
+struct Chain {
+  std::string id, army, lieutenant, mastermind;    // a faction, and two troops that are also villains
+  std::vector<std::string> gangs;
+  std::string plot, aim;
+  int every = 4, recruits = 0;                     // nights between steps, and soldiers each brings
+  std::vector<Effect> effects;                     // on the player
+  std::vector<std::string> steps;                  // the news of it
+};
+struct Project { std::string id, name, text, school; int level = 1; float cost = 10; std::vector<Effect> effects; std::string wing; Path path = Path::None; int needs = 0; };   // wing: of the headquarters, which has to stand; path and needs: points on that scale
 struct Operation { std::string id, name, text, needs, at; float cost = 5; std::vector<Effect> effects; };   // at: own, rival, any or nothing for the whole city
 struct Site { std::string id, name, text; std::vector<Effect> effects; };
 struct Happening {
@@ -60,6 +79,7 @@ struct Happening {
   std::string id, title, text;
   int from = 1;
   std::vector<Choice> choices;
+  Path stand = Path::None;                         // only for an institution that has gone this way
 };
 struct CampaignRules {
   std::string id, scale = "City", name = "Campaign", text;   // scale: what the button says
@@ -68,7 +88,12 @@ struct CampaignRules {
   std::string place = "district", places = "districts", area = "the city";   // what to call things at this scale
   std::string look = "city";                       // how the map is built: city, region or world
   int order = 1;                                   // among the scales
-  int landmarksToWin = 7;
+  int landmarksToWin = 7;                          // that draw a mastermind out
+  int takeover = 9;                                // landmarks that win it for the other side
+  int chains = 1;                                  // ladders of villains
+  bool finale = false;                             // something bigger comes once they are beaten
+  int clues = 9;                                   // that lead to a lieutenant
+  int patience = 12;                               // nights a mastermind waits after losing one
   // ---- how hard the scale is, before any mood ----
   int grade = 0;                                   // rivals are this much more hardened
   int ahead = 0;                                   // and this many nights ahead with their squads
@@ -84,6 +109,16 @@ struct CampaignRules {
   std::vector<Operation> operations;
   std::vector<Site> sites;
   std::vector<Happening> happenings;
+  std::vector<Work> works;                         // the institution, as the next two
+  std::vector<Wing> wings;
+  std::vector<Stand> stands;
+  std::vector<Need> needs;                         // kNeeds of them
+  const Work* work(const std::string& id) const;
+  const Wing* wing(const std::string& id) const;
+  std::vector<Villain> villains;
+  std::vector<Chain> chainsIn;                     // of this campaign
+  std::vector<std::string> cast;                   // the rivals in this campaign
+  std::vector<DataBlock> data, book, made;         // what it was read from; the writer's book; what was made up for this campaign
   std::vector<std::vector<int>> links;             // by district: who is next door, both ways
   int district(const std::string& id) const;       // -1 if there is none, as in the next one
   int faction(const std::string& id) const;
@@ -91,17 +126,28 @@ struct CampaignRules {
   const Project* project(const std::string& id) const;
   const Operation* operation(const std::string& id) const;
   const Site* site(const std::string& id) const;
+  const Villain* villain(const std::string& id) const;
   int threat(const std::string& id) const;
   std::string words(std::string s) const;          // "district" and "the city" as they are called at this scale
 };
 // The shared data, and the data of one scale, which adds to it. A block there with the same id as a shared
 // one changes only the keys it names.
 CampaignRules readCampaign(const std::vector<DataBlock>& shared, const std::vector<DataBlock>& scale, std::vector<std::string>& errors);
+CampaignRules readRules(std::vector<DataBlock> data, std::vector<std::string>& errors);
+// The same scale with villains of its own, made up from the seed; and with those of a save.
+CampaignRules castRules(const CampaignRules& scale, uint32_t seed, int rivals, std::vector<std::string>& errors);
+CampaignRules withMade(const CampaignRules& scale, const std::vector<DataBlock>& made, std::vector<std::string>& errors);
+struct Defs;
+// Gives the made-up people of this campaign to the game, so that they can be spawned and drawn.
+bool enlist(Defs& defs, const CampaignRules& rules, std::vector<std::string>& errors);
 // All there are: campaign.txt and every campaign_*.txt in the folder, smallest scale first.
+bool readInstitution(const DataBlock& b, CampaignRules& r, std::vector<std::string>& errors);   // false: not a block of this kind
+std::vector<Effect> readEffects(const std::string& s, const std::string& where, std::vector<std::string>& errors);
 std::vector<CampaignRules> readCampaigns(const std::string& folder, std::vector<std::string>& errors);
 
 // ---- how one campaign stands ----
 constexpr int kPlayer = 0, kNobody = -1, kThreat = -2;
+constexpr int kMostLots = 3, kPatience = 7;
 constexpr int kMostSquads = 8, kMostInfluence = 10, kMostFort = 2, kHeroesPerBattle = 6, kBelieves = 3;
 
 struct DistrictState {
@@ -114,10 +160,21 @@ struct DistrictState {
   int seen = 0;                                    // the night the player last saw who is here
   std::vector<std::string> remembered;             // and what was there then
   int rememberedOwner = kNobody;
+  // institution.cpp
+  int damage = 0;                                  // 0 to 100, what the fighting has broken
+  std::vector<Scar> scars;                         // which buildings, where a battle was fought for real
+  std::vector<std::string> lots;                   // what stands on each; nothing yet on an empty one. At somebody's home the first is the headquarters
+  std::vector<int> ground;                         // which building of the streets each was, where a battle cleared one away; else -1
+  std::string plan;                                // what is going up, and where
+  int lot = 0;
+  // needs.cpp
+  int people = 50;                                 // 0 to 100: how full it is
+  int waited = 0;                                  // nights its people have asked in vain
+  int raised = 0;                                  // how far that is, 0 to 100
 };
 // What a hero does tonight. Move goes anywhere that is joined up with theirs by your own districts, or next
 // door (two away for the quick), and fights whoever is there.
-enum class Task : uint8_t { Guard, Move, Rally, Search, Rest };
+enum class Task : uint8_t { Guard, Move, Rally, Search, Rest, Rebuild };
 struct HeroState {
   std::string unit;
   int at = 0;
@@ -127,14 +184,37 @@ struct HeroState {
   int away = 0;                                    // nights until they can be used again
   int level = 1;                                   // kept up to date by the screen, as the next one
   bool quick = false;                              // flies or runs: two districts a night
+  std::string name;                                // for the comic; the screen fills it in, as the two above
+};
+// A faction that is an institution: the player's, and any other with Faction::house. See institution.cpp.
+struct House {
+  std::vector<std::string> wings;                  // of the headquarters
+  std::string wing;                                // going up; its progress is DistrictState::raised at home
+  int sway[kPaths] = {0, 0, 0};                    // points for each way
+  std::string stand;                               // what people call it, a Stand by id, or nothing yet
+  std::string path;                                // and the way that is: future, kin, rule or nothing
+  std::string belief;                              // what the player founded it on, if they said: a small push
 };
 struct FactionState {
+  House house;
   bool in = false;                                 // takes part
   float funds = 0, sparks = 0;
   int truce = 0, grudge = 0;                       // nights left
   int asleep = 0;                                  // nights it cannot attack
   std::vector<std::string> champions;              // those already sent out
+  int chain = -1;                                  // whose ladder it is on
+  bool known = false;                              // and whether the player knows
 };
+// How far one ladder of villains has been climbed.
+struct ChainState {
+  enum Stage { Hidden, Lieutenant, Gap, Mastermind, Broken } stage = Hidden;   // Gap: the lieutenant has fallen, and nobody has taken over yet
+  float clues = 0;
+  int since = 0;                                   // the night this stage began
+  int lair = -1;                                   // the district
+  bool turned = false;                             // the lieutenant changed sides
+  int grudge = 0;                                  // times they have beaten the team
+};
+struct ComicIssue { int number = 1, night = 1; Issue what; };
 struct ThreatState {
   enum Stage { Asleep, Stirring, Awake, Gone } stage = Asleep;
   int at = -1, night = 0;                          // night: when it stirs
@@ -160,6 +240,8 @@ struct Result {
   int saved = 0;                                   // people helped
   float damage = 0;                                // millions, done by the team
   float threatHealth = 1;                          // what is left of it when it was not beaten
+  bool fought = false;                             // for real, so that the next one knows
+  std::vector<Scar> scars;                         // how the streets look now
 };
 
 struct Attack { int faction = kPlayer, from = -1, to = -1; std::vector<std::string> squads; std::vector<int> heroes; int threat = -1; };
@@ -169,12 +251,17 @@ enum class Phase : uint8_t { Orders, Battle, Won, Lost };
 struct CampaignState {
   uint32_t seed = 1;
   int night = 1, rivals = 4, daring = 1;           // daring: 0 calm, 1 tense, 2 grim
+  int grip = 0;                                    // mornings in a row that the other side has had enough landmarks to win
   Phase phase = Phase::Orders;
   uint64_t dice = 1;
   std::vector<DistrictState> districts;
   std::vector<FactionState> factions;
   std::vector<HeroState> heroes;
   std::vector<ThreatState> threats;                // one for each in the rules
+  std::vector<ChainState> chains;                  // the same
+  std::vector<ComicIssue> issues;                  // of the comic, so far
+  int read = 0;                                    // how many of them have been looked at
+  std::vector<std::string> beats;                  // parts of the story that come only once
   std::vector<std::string> done;                   // projects
   std::string project;                             // the one being worked on
   float work = 0;
@@ -197,6 +284,7 @@ class Campaign {
   CampaignState s;
 
   // moreSparks: brought along from a campaign won at a smaller scale.
+  // Casts new villains first, which are then in `rules`: enlist() them before a battle.
   void begin(uint32_t seed, int rivals, int daring, const std::vector<HeroState>& team, float moreSparks = 0);
   bool started() const { return !s.districts.empty(); }
 
@@ -209,13 +297,52 @@ class Campaign {
   const char* whyNotFort(int at) const;
   bool fortify(int at);
   float fortCost(int at) const { return 30.f + 30.f * float(s.districts[size_t(at)].fort); }
-  float recruitCost() const { return 4.f + 2.f * float(s.heroes.size()); }   // sparks
+  float recruitCost() const { return std::max(3.f, (4.f + 2.f * float(s.heroes.size())) * (1 - has("welcome") / 100)); }   // sparks
   bool recruit(HeroState h);
   bool study(const std::string& project);          // work on this one
   bool canStudy(const Project& p) const;
+  std::string whyNotStudy(const Project& p) const;   // empty when they can start
   const char* whyNot(const Operation& o, int at) const;
   bool operate(const std::string& operation, int at);
   float truceCost(int faction) const;
+  // institution.cpp. Works stand in districts, wings at the headquarters.
+  // All of them are for the player's unless another faction is named.
+  House& house(int f = kPlayer) { return s.factions[size_t(f)].house; }
+  const House& house(int f = kPlayer) const { return s.factions[size_t(f)].house; }
+  Path stand(int f = kPlayer) const { return pathFrom(house(f).path); }
+  const Stand* standing(int f = kPlayer) const;    // null while it has no name yet
+  float trust(int f = kPlayer) const;              // 0 to 1: how firmly the map believes in it
+  float apart(int a, int b) const;                 // 0 to 1: how far two of them are from seeing things the same way
+  const char* whyNotFound() const;
+  bool found(Path p);                              // the first nights only: what it is founded on
+  int home(int f = kPlayer) const { return rules.district(rules.factions[size_t(f)].home); }
+  const char* whyNot(const Work& w, int at, int f = kPlayer) const;
+  bool plan(const std::string& work, int at, int f = kPlayer, int lot = -1);   // on the first empty lot unless one is named
+  bool tearDown(int at, int lot);
+  int freeLot(int at) const;                       // or -1
+  bool has(int at, const std::string& work) const;
+  // plan() pays, and the building starts.
+  const char* whyNot(const Wing& w, int f = kPlayer) const;
+  bool raise(const std::string& wing, int f = kPlayer);
+  bool building(int at) const { const DistrictState& d = s.districts[size_t(at)]; return !d.plan.empty() || (d.owner >= 0 && at == home(d.owner) && !house(d.owner).wing.empty()); }
+  bool works(int at) const { return s.districts[size_t(at)].damage < 60; }   // what was built here does, unless it lies in ruins
+  float wear(int at) const;                        // what damage leaves of the income, and works add to it
+  void clearLot(int at, int building);
+  float upkeep(int f) const;
+  // needs.cpp
+  int wants(int at, int need) const;
+  int gets(int at, int need) const;
+  float patience(int at) const;                    // what being ignored does, times this
+  int ask(int at) const;                           // the need its people ask for, or -1
+  bool answers(const Work& w, int at) const;       // would be just that
+  const std::string& plea(int at) const;           // in their words
+  float mendRate(const HeroState& h) const { return (14.f + 2.f * float(h.level)) * (1 + has("mend") / 100); }   // damage a hero puts right in a night
+  const char* whyNotRebuild(int at) const;         // going down there in person, once a night
+  std::vector<int> crewAt(int at) const;           // heroes who can
+  std::vector<std::string> raid(int at) const;     // squads that come to spoil it; empty when nobody does
+  void rebuilt(int at, const Rebuilt& r);          // how that went
+  int lockers() const { return rules.mostHeroes + int(has("lockers")); }
+  std::string rank() const;                        // what the headquarters amounts to
   const char* whyNoTruce(int faction) const;
   bool makeTruce(int faction);
   void answer(size_t choice);                      // to the happening
@@ -232,6 +359,12 @@ class Campaign {
   bool visible(int district) const;
   bool counts(int district) const;                 // a landmark counts for its owner once the people there believe in them
   int landmarks(int faction) const;                // those that count
+  int landmarksOf(int chain) const;                // and those of everybody on that ladder
+  bool allied(int a, int b) const;                 // neither fights the other
+  bool knownAs(int faction, int chain) const;      // the player knows it is on that ladder
+  int lairOf(const std::string& villain) const;    // where they stand on the map, or -1
+  float hope() const;                              // 0 to 1: how much the people believe in the institution
+  int cover(int chain) const;                      // landmarks the player needs before this mastermind comes out
   int districtsOf(int faction) const;
   float incomeOf(int district) const;
   float income(int faction) const;                 // after upkeep
@@ -242,9 +375,25 @@ class Campaign {
   float heroStrength(const HeroState& h) const { return h.away ? 0 : 9.f + 2.2f * float(h.level) + has("heroes"); }
   float odds(const Battle& b) const;               // 0 to 1, for the player, if the dice decide
   Battle preview(int to, const std::vector<int>& heroes) const;   // what an attack would look like, from what is known
+  int lastNights() const { return 6 - 2 * s.daring; }   // that grip has to last before all is lost
   std::string nameOf(int faction) const { return faction < 0 ? "Locals" : rules.factions[size_t(faction)].name; }
 
+  int homeOf(int faction) const;                   // its home, or the best it has left; -1 for nothing
  private:
+  // institution.cpp, called from the night
+  float built(const std::string& effect, int f = kPlayer) const;   // its part of has()
+  float here(int at, const std::string& effect) const;
+  int walls(int at) const;                         // fort levels, with those a work adds
+  float envy(int at) const;                        // how much more a rival wants the place
+  void hurt(int at, int damage);
+  void wreck(const Battle& b, const Result& x);    // what a battle did to the streets, and who was locked up
+  void riseUp(Rng& r);
+  void buildOn(Rng& r);                            // the institution's part of the morning
+  void finishBuilding(int at);
+  void listen(Rng& r);                             // needs.cpp: one night of it
+  void runHouse(int f);                            // what another institution builds tonight
+  void swing(Path p, int points, int f = kPlayer);
+  void nameIt(int f);                                   // a new name, when the points say so
   Rng roll() { return Rng(s.dice = s.dice * 6364136223846793005ull + 1442695040888963407ull); }
   void say(const std::string& t, int tone = 0, int at = -1) { s.news.push_back({rules.words(t), tone, at}); }
   void look();                                     // brings what the player remembers up to date
@@ -257,7 +406,6 @@ class Campaign {
   bool meetThreat(const Attack& a);
   // A wounded giant hits as hard as before, so it only loses part of its strength.
   float threatStrength(int threat) const { return rules.threats[size_t(threat)].strength * (.35f + .65f * s.threats[size_t(threat)].health); }
-  int homeOf(int faction) const;                   // its home, or the best it has left; -1 for nothing
   void apply(const Battle& b, const Result& r);
   int gradeOf(const Battle& b) const;
   Result dice(const Battle& b, Rng& r);
@@ -268,15 +416,29 @@ class Campaign {
   void dawn();                                     // income, influence, projects, what happens next
   void use(const std::vector<Effect>& e, int at);
   void judge();                                    // has anybody won?
+  // series.cpp: the story.
+  void crossroads();
+  bool uprising();
+  void unfold(Rng& r);                             // what the villains do next, at dawn
+  void clue(int faction, float n);
+  void reveal(int faction, const char* beat);
+  void callOut(int chain, const std::string& troop, int fort, Rng& r);   // a villain takes a stronghold
+  void beaten(const std::string& villain, int at);
+  void escaped(const std::string& villain, int at, const std::vector<int>& heroes);
+  void lend(int faction, int squads);              // somebody else's people come to help
+  Words wordsFor(int chain, int faction, int at);
+  void issue(const std::string& beat, Words words, int faction = -1, const std::string& villain = "");
   std::vector<std::string> left(const std::vector<std::string>& squads, const std::vector<bool>& alive, int faction, Rng& r);   // the lost may find their way home
   void station(int faction, int district, const std::vector<std::string>& squads);   // as many as there is room for; the rest go next door
 };
 
 std::string saveCampaign(const CampaignState& s, const CampaignRules& r);
-// False when the text is damaged or from a campaign this version does not know.
-bool loadCampaign(const CampaignRules& r, const std::vector<DataBlock>& data, CampaignState& out);
+// Into a campaign of that scale, with the villains it had. False, and nothing changed, when the text is
+// damaged or from a campaign this version does not know.
+bool loadCampaign(const CampaignRules& scale, const std::vector<DataBlock>& data, Campaign& out);
 
 // A simple player, for tests and the balance tool: gives the orders for one night.
-void planNight(Campaign& c);
+void planNight(Campaign& c, Path way = Path::None);   // way: what it tends to build
+void planBuilding(Campaign& c, Path way);             // institution.cpp, part of it
 
 }  // namespace neo

@@ -1,0 +1,1085 @@
+# The story writer's book. Every new campaign and every new story mission casts its villains from here:
+# street gangs, the lieutenant who runs them, the mastermind above, what they are up to, and the words of
+# each comic issue. src/saga reads it; docs/STORY.md explains it.
+#
+# In any text:   {name}      something already decided, such as {gang}, {lt}, {boss}, {city}, {hero}, {district}
+#                <surname>   a word from the [words surname] list, none twice in a series
+#                <red/blue>  one of these
+# A key written more than once is a choice: one line is picked. Nobody's gender is decided in here, so write
+# "they". Keep names of real comics out of it.
+
+# ------------------------------------------------------------------ words
+[words surname]
+list = Malloy | Okonkwo | Varga | Pell | Drummond | Sato | Ferro | Quill | Abara | Lindgren | Moss | Castellan | Ruiz | Harrow | Novak | Teague | Bellweather | Osei | Kray | Dufresne | Marsh | Tolliver | Zane | Ibarra | Crane | Holt | Rourke | Devereaux | Nakamura | Stroud
+[words first]
+list = Jo | Marlowe | Dez | Robin | Ines | Cass | Theo | Nadia | Lou | Frankie | Sasha | Remy | Max | Toni | Andra | Ray | Vic | Mika | Dana | Sol
+[words nickname]
+list = Knuckles | Two-Tone | Lucky | Tin Ear | Sugar | Doorstop | Half-Past | Nickel | Static | Crowbar | Velvet | Matches | Big Quiet | Scissors | Bell | Gravel | Nine | Switch
+[words street]
+list = Canal Street | Ninth Street | Foundry Row | Tanner Lane | the Viaduct | Cinder Alley | Ropewalk | Gasworks | Kettle Street | Lower Dock | Tollgate | Saint Marks | Brick Lane | Furnace Hill
+[words animal]
+list = Jackals | Magpies | Vipers | Hounds | Rooks | Wolverines | Hornets | Pikes | Ravens | Scorpions | Mongrels | Barracudas
+[words trade]
+list = Nails | Kings | Saints | Razors | Mercy | Irregulars | Shutters | Undertow | Receivers | Collection | Sundays | Aces
+[words metal]
+list = Copper | Chrome | Tin | Iron | Brass | Cobalt | Scarlet | Rust | Neon | Velvet
+[words realm]
+list = Oberwald | Karst | Velmora | Tzarny | Ostrava Minor | San Cordero | the Isle of Morrow | Drachenau | Low Carpathia | Ysmere
+[words thing]
+list = Glass | Crown | Meridian | Lantern | Cathedral | Ember | Sable | Winter | Hollow | Argent | Zero | Mirror
+[words plan]
+list = Protocol | Ultimatum | Equation | Accord | Engine | Gambit | Doctrine | Inheritance | Crusade | Directive
+[words star]
+list = Vhorr | Kalax | Ozymar | Thrael | Nemrod | Xanthe | Draum | Ulkhar
+
+# ------------------------------------------------------------------ street gangs
+#   Each makes a faction with four squads: a crew, the muscle, the heavies and the captain.
+#   crew, muscle, heavies   who is in them: {bruiser} {shooter} {special} {heavy} are the gang's own people
+#   unit.KEY, heavy.KEY     how they dress; the rest is copied from the unit named in like
+[gang brawlers]
+name = the <street> <animal>
+name = the <metal> <animal>
+motto = This is our corner. So is the next one.
+motto = Pay, or walk. There is no walking.
+text = They began as six friends on one doorstep. Somebody has been buying them boots, bats and ambition.
+text = A street gang that used to fight over a basketball court. Lately they fight over whole blocks, and on a schedule.
+trait = Cheap, loud and always looking for a fight.
+thrift = .85
+daring = 1.25
+captain = bruiser
+crew = {bruiser} {bruiser} {bruiser} {shooter} {bruiser} {bruiser} {bruiser} {shooter} {bruiser}
+muscle = {heavy} {bruiser} {bruiser} {special} {heavy} {bruiser} {bruiser} {special} {bruiser}
+heavies = {heavy} {heavy} {special} {bruiser} {heavy} {heavy} {special} {bruiser} {bruiser}
+special = grenadier
+mask = bandana | none | half mask
+[gang shooters]
+name = the <street> <trade>
+name = the <metal> <trade>
+motto = We don't argue. We have range.
+motto = Nobody saw anything. Ask anybody.
+text = Contract shooters who used to work alone. Somebody put them on one payroll, and they stopped missing.
+text = They bought a hundred rifles in one week. Nobody in this city has ever had that kind of credit.
+trait = Fights from far away, and hits hard.
+grit = 1.08
+captain = shooter
+crew = {shooter} {bruiser} {shooter} {bruiser} {shooter} {bruiser} {shooter} {bruiser}
+muscle = {shooter} {shooter} {special} {heavy} {shooter} {shooter} {special} {heavy}
+heavies = {heavy} {special} {shooter} {shooter} {special} {heavy} {special} {shooter} {heavy}
+special = rocketeer
+mask = cowl | bandana | goggles
+[gang racers]
+name = the <street> Night Riders
+name = the <metal> <animal> Motor Club
+motto = Catch us at the lights. There are no lights.
+motto = Loud is a kind of fast.
+text = A motor club, they say, with a charity ride every spring. The charity has been buying missiles.
+text = They know every back street there is. Someone has started telling them which ones to be on.
+trait = Turns up everywhere. Attacks early and often.
+daring = 1.35
+greed = 1.05
+captain = blade
+crew = {bruiser} {shooter} {bruiser} {bruiser} {shooter} {bruiser} {bruiser} {shooter}
+muscle = gun_truck {bruiser} {bruiser} {shooter} {special}
+heavies = gun_truck {heavy} {special} gun_truck {heavy} {special}
+special = hornet
+mask = helmet | goggles | visor
+[gang fixers]
+name = the <metal> <trade>
+name = the <street> Social Club
+motto = We're just here to help.
+motto = Everybody has a price. We have a list.
+text = Loans, locks and lost property. They own half the doors on the street, and lately they all open at the same hour.
+text = Nobody can prove they are a gang. They have a letterhead. Somebody writes their letters for them.
+trait = Earns more than a gang should, and buys hearts with it.
+greed = 1.2
+preach = 1.4
+captain = shooter
+crew = {bruiser} {shooter} {bruiser} {shooter} {bruiser} {shooter} {bruiser} {bruiser}
+muscle = {heavy} {shooter} {special} {bruiser} {heavy} {shooter} {special} {bruiser}
+heavies = {heavy} {heavy} {heavy} {shooter} {special} {special} {shooter}
+special = grenadier
+mask = domino | full mask | half mask
+
+[gangcolors any]
+pick = #b02a30 #2a2226 #e8c040 | #2a6a9a #20262c #e0e4e8 | #2f7a3c #26241e #e8d070 | #7a3a98 #221e2a #50e0c0 | #d06a20 #2a2420 #f4f0e0 | #c8b030 #242424 #b02a30 | #2aa0a0 #1e2830 #f07038 | #c04880 #26202a #f0e060 | #e0e0e0 #2a2c34 #c03028 | #5a6a30 #201c18 #f09030
+
+# Captains: the face of a street gang. Hardly neohuman, but nobody told them.
+[captain bruiser]
+name = <nickname> <surname>
+name = <first> "<nickname>" <surname>
+title = Runs {gang}
+title = First through every door
+text = Never finished school, never lost a fight. Takes phone calls in the back room now, and comes out pale.
+text = Has a fist like a parking meter and a soft spot for pigeons. Somebody has been paying the bail.
+rules = saga_bruiser
+body = brute | slab | titan_f
+height = 2.2 | 2.3 | 2.1
+powers = haymaker, shoulder_charge, ground_slam
+weapon = none
+[captain shooter]
+name = <nickname> <surname>
+name = <first> "<nickname>" <surname>
+title = Runs {gang}
+title = Has never missed a payment
+text = Won a fairground shooting prize eleven years running, until the fairground closed for its own safety.
+text = Keeps two guns and one rule. Somebody else makes the rules now.
+rules = saga_shooter
+body = heroic_m | heroic_f | lean
+height = 1.9 | 1.85
+powers = fan_the_hammer, called_shot, trick_shot
+weapon = rifle
+[captain blade]
+name = <nickname> <surname>
+name = <first> "<nickname>" <surname>
+title = Runs {gang}
+title = Gone before you turn round
+text = Delivered parcels until the night the light came down. Nobody has caught up since.
+text = Fast, and bored by everybody who is not. Has been told whom to race.
+rules = saga_blade
+body = lean | heroic_f | heroic_m
+height = 1.8 | 1.75
+speed = 13
+powers = flurry, blitz, skip_kick
+weapon = none
+
+# ------------------------------------------------------------------ lieutenants: middling neohumans who run the gangs
+#   rumor    a clue, before anybody knows the name      arrival   when they show themselves
+#   fall     beaten for good        turn   beaten, and changing sides      sign   left at the scene of a clue
+[lieutenant storm]
+name = <Party Line/Livewire Lane/Blackout/Dial Tone/High Tension>
+title = The voice on every phone
+title = Hears everything with a wire in it
+text = A telephone engineer who took the whole exchange through the chest and can still hear it. All of it. All the time.
+rumor = Every one of their phones rang at the same second. Nobody was on the line, and everybody knew what to do.
+arrival = Every phone in {city} is ringing. Don't pick up.
+fall = The lines go quiet. All over {city}, people hang up and wonder who they were talking to.
+turn = "I have heard every order {boss} ever gave," says {lt}. "I'm tired of listening. Ask me anything."
+rules = saga_storm
+body = heroic_f | heroic_m | average_f
+height = 1.85
+powers = forked_lightning, static_bolt, emp, bolt_step, thunderclap
+colors = #18304a #f4d030 #80e8ff | #2a1a4a #50c8ff #f4f4a0
+mask = domino | visor | cowl
+look.hair_style = spiked
+look.aura = lightning
+look.pattern = circuit
+look.glow_eyes = true
+look.emblem = bolt
+[lieutenant frost]
+name = <Cold Snap/Madrigal Frost/Permafrost/The Repossessor/Black Ice>
+title = Collects what is owed
+title = Nobody has ever said no twice
+text = Fell into a cryogenic vault with four million in bearer bonds. Came out owning the vault, the bonds and the cold.
+rumor = The one who talked was found at the bus stop, sitting upright, frozen solid in July. Alive. Not talking.
+arrival = There is frost on the inside of every window in {district}.
+fall = The ice comes off the streets by noon. Children save some of it.
+turn = "{boss} never once asked if I was cold," says {lt}, and hands over a ring of keys.
+rules = saga_frost
+body = heroic_f | heroic_m | stretch
+height = 1.9
+powers = ice_shards, flash_freeze, rime_armour, pressure_jet
+colors = #c8e8f4 #3a6aa0 #ffffff | #284868 #a0e0f8 #e8f8ff
+mask = half mask | featureless | none
+look.cape = {c2}
+look.aura = frost
+look.pattern = frost facets
+look.glow_eyes = true
+look.emblem = snowflake
+[lieutenant fire]
+name = <Flashover/Pilot Light/Kid Kerosene/Backdraft/Cinder Saint>
+title = Burns what will not bend
+title = Arrives with the smoke
+text = A firefighter who stopped putting them out. The fire, it turned out, paid better and listened more.
+rumor = Three warehouses burned tonight, each in the shape of an arrow. They all point at the same empty lot.
+arrival = The sky over {district} is the wrong color, and it is laughing.
+fall = The fires go out all at once, the way a room goes quiet.
+turn = "I used to save people," says {lt}. "Show me how that went again."
+rules = saga_fire
+body = heroic_m | heroic_f | lean
+height = 1.85
+powers = furnace_breath, cinder_lance, sunburst, living_bomb
+colors = #801818 #f08020 #ffe060 | #2a1a18 #e04018 #ffb030
+mask = goggles | bandana | full mask
+look.hair_style = fire
+look.aura = flames
+look.pattern = flames
+look.emblem = flame
+[lieutenant stone]
+name = <Tollgate/Keystone/The Landlord/Bedrock Bailey/Curbstone>
+title = Owns the ground you stand on
+title = Four hundred kilos of patience
+text = A demolition foreman who was under the building. The building changed its mind, and the two of them came to an arrangement.
+rumor = The wall at the scene has a handprint in it. Pressed in, like wet cement. The wall is granite.
+arrival = {district} shook for eleven seconds. Then somebody knocked on the door.
+fall = The Landlord's side of the street settles by an inch. Everybody feels lighter.
+turn = "Buildings remember who looked after them," says {lt}. "{boss} never looks down."
+rules = saga_stone
+body = slab | brute
+height = 2.7
+powers = rock_throw, earthshaker, haymaker, stone_skin
+colors = #6a6058 #3a3632 #f0a030 | #8a7a60 #4a3a2c #60d0c0
+mask = none | half mask
+look.skin = #8a8078
+look.pattern = cracks
+look.finish_torso = satin
+look.emblem = fist
+[lieutenant mind]
+name = <Lullaby/The Receptionist/Soft Spoken/Miss Conduct/Second Opinion>
+title = You were always going to agree
+title = Makes suggestions
+text = A hostage negotiator who was so good at it that one day nobody could say no. It has been years since anybody tried.
+rumor = Not one of the people you arrested remembers joining. They all hum the same four notes.
+arrival = Everybody in {district} just sat down at the same time.
+fall = All over {city} people wake up in the wrong shoes, and go home.
+turn = "Nobody has ever meant a word they said to me," says {lt}. "Except you, just now, when you hit me."
+rules = saga_mind
+body = average_f | average_m | heroic_f
+height = 1.8
+powers = mind_spike, telekinetic_throw, sleep_now, psychic_scream
+colors = #e8e0f0 #5a3a8a #d080ff | #301840 #c060c0 #f0c0ff
+mask = half mask | none | featureless
+look.skirt_style = open coat
+look.hair_style = bob
+look.glow_eyes = true
+look.emblem = eye
+[lieutenant void]
+name = <Nobody Special/Latchkey/The Understudy/Loose Change/Exit Wound>
+title = Already in the room
+title = Has a key to everywhere
+text = A cat burglar who found a door that was not on the plans. There is something on the other side, and it holds the coats.
+rumor = The safe was locked from the inside. There was a calling card in it, and the card was still warm.
+arrival = Every lock in {district} clicked open at midnight. Every one.
+fall = The doors stay shut that night, for the first time in a year.
+turn = {lt} puts a key on the table. "Front door. {boss}'s. You never saw me."
+rules = saga_void
+body = lean | heroic_m | heroic_f
+height = 1.85
+powers = null_ray, blink, phantom_blades, star_bolt
+colors = #181828 #6a40c0 #e040a0 | #101418 #30a080 #c0ffe0
+mask = hood | featureless | cowl
+look.cape_style = tattered
+look.cape = {c1}
+look.aura = void
+look.glow_eyes = true
+look.emblem = keyway
+
+# ------------------------------------------------------------------ masterminds
+#   They send the lieutenant, and come themselves when nobody else is left. army: whose soldiers they bring
+[mastermind tyrant]
+name = <Doctor/Regent/Margrave/Baron/Lord> <Vaskar/Morgrave/Valdane/Ostrovar/Karnstein/Hexen>
+title = Sovereign of <realm>
+text = Crowned at nineteen, scarred at twenty, and behind the iron mask ever since. Believes the world is a badly run country.
+text = The finest mind of the century, and the only one who was not surprised to hear it. Every street in <realm> is clean, straight and silent.
+rumor = The money comes from an embassy. The embassy belongs to a country that, on paper, exports only clocks.
+arrival = "You have amused me for some weeks," says every screen in {city}. "That is over. Kneel, or be tidied."
+taunt = "I do not hate you. One does not hate the weather. One builds a roof."
+fall = The mask rings on the stone like a bell. {boss} looks up, astonished, and for once has nothing prepared.
+ending = In <realm> somebody opens a window, and nobody tells them to close it.
+rules = saga_tyrant
+body = heroic_m | titan_f
+height = 2.15
+powers = chest_beam, repulse, forked_lightning, hard_light_shield, null_ray
+colors = #5a6268 #1e5a34 #f0d060 | #4a4e58 #5a1a2a #e0e4f0 | #6a5a3a #20304a #ffe080
+mask = full mask
+army = household
+plots = crown, weather, mirror
+look.skirt_style = tabard
+look.skirt = {c2}
+look.cape_style = long
+look.cape = {c2}
+look.pattern = plates
+look.arm_pattern = plates
+look.leg_pattern = plates
+look.glove_style = plated
+look.boot_style = plated
+look.shoulders_part = suit plates
+look.finish_torso = metal
+look.finish_legs = metal
+look.finish_gloves = metal
+look.finish_boots = metal
+look.finish_mask = metal
+look.glow_eyes = true
+look.emblem = crown
+[mastermind marshal]
+name = The <Pale/Crimson/Bone/Hollow/Ashen> Marshal
+name = General <Null/Morr/Skarn/Vex/Creed>
+title = Commands the Last Battalion
+title = Never signed the surrender
+text = An officer of an army that lost its war and was ordered home. The Marshal is still marching, and has been recruiting the whole way.
+text = There was a face once. It was given up for the cause, like everything else within reach.
+rumor = The crates are stenciled with a regiment that was disbanded sixty years ago. The paint is fresh.
+arrival = Boots, in step, on every bridge into {city}. In front of them walks a skull in a dress uniform.
+taunt = "You protect them one at a time. I intend to improve them all at once."
+fall = The Battalion looks at its Marshal on the ground. Then, one by one, they take off their caps and look at the sky.
+ending = Somebody finds the old surrender in a drawer, and signs it, sixty years late.
+rules = saga_marshal
+body = heroic_m | heroic_f
+height = 2
+powers = plasma_lance, called_shot, dread_visage, star_bolt, drone_swarm
+colors = #26282c #b01820 #f0e8d0 | #3a3a30 #1a1a1c #e8c040 | #e0dcd0 #601018 #181818
+mask = skull
+army = battalion
+plots = muster, blackout, mirror
+look.pattern = yoke
+look.skirt_style = open coat
+look.skirt = {c1}
+look.belt = buckle
+look.boot_style = plain
+look.cape_style = long
+look.cape = {c2}
+look.weapon = rifle
+look.glow_eyes = true
+look.emblem = skull
+[mastermind oracle]
+name = <Empress/Mother/Saint/Chancellor> <Meridian/Solace/Halcyon/Paragon/Serein>
+title = Chief executive of tomorrow
+title = Everybody's best friend
+text = Built a company that knew what people wanted before they did. Then wondered why they should be asked at all.
+text = Forty million people wear the little earpiece. It tells them the time, the weather and, lately, what to want.
+rumor = Everybody you arrested wears the same little earpiece. None of them remembers buying it.
+arrival = Four million people smile at the same moment, and say good evening in the same voice.
+taunt = "Nobody is a prisoner here. Ask them. Go on. They are very happy."
+fall = Four million earpieces fall silent. It takes people a while to recognize their own thoughts.
+ending = {boss} signs autographs in prison. Nobody can quite say why they ask.
+rules = saga_oracle
+body = heroic_f | heroic_m | stretch
+height = 2
+powers = mind_spike, psychic_scream, telekinetic_throw, star_bolt, force_wall
+colors = #f4f0ff #d8b040 #40d0e0 | #ffffff #e04880 #ffd0e8 | #20183a #40e0c0 #f0f0ff
+mask = half mask | visor
+army = household
+plots = mirror, weather, choirboys
+look.skirt_style = pleated
+look.skirt = {c1}
+look.cape_style = petals
+look.cape = {c2}
+look.pattern = circuit
+look.glow_trim = true
+look.glow_eyes = true
+look.aura = psychic
+look.emblem = eye
+[mastermind ancient]
+name = <Cassimir/Ishara/Mordecai/Sabine/Oberon> the <Undying/Elder/Patient/Unburied>
+title = Has outlived every court that tried them
+title = Nine hundred years of practice
+text = Advised four empires and buried all of them. Regards cities as a crop, and thinks this one is ripe.
+text = Every two hundred years there is a portrait of the same face, in the corner, behind whoever was about to fall.
+rumor = The signature on the payroll matches one on a treaty. The treaty is from 1612.
+arrival = The cemetery gates in {district} are open, and somebody has laid out chairs.
+taunt = "I knew a hero once. Charming. I still have the sword."
+fall = {boss} looks at the blood as if at an old friend. "Oh," says nine hundred years of practice. "I had forgotten."
+ending = The portraits are taken down. In the last one, the corner behind the emperor is empty.
+rules = saga_ancient
+body = stretch | heroic_m | heroic_f
+height = 2.05
+powers = crimson_spear, soul_siphon, dread_visage, red_lash, plague_wind
+colors = #2a0a14 #a01830 #e8d0a0 | #1a1a24 #6a7a90 #d02040
+mask = none | half mask
+army = battalion
+plots = harvest, crown, blackout
+look.skin = #d8d0c8
+look.hair_style = long
+look.hair = #e8e8ec
+look.skirt_style = open coat
+look.skirt = {c1}
+look.cape_style = tattered
+look.cape = {c2}
+look.glow_eyes = true
+look.emblem = drop
+
+# Their soldiers: one more faction, which comes out when the lieutenant does.
+#   line, elite: copied from a unit. squads: the line, the elite, and who stands round the boss
+[army household]
+name = the <thing> Household
+motto = Order is a kindness.
+text = Soldiers of brass and good posture. They do not sleep, eat or wonder.
+trait = Stands behind the lieutenant, and behind somebody worse.
+like = clockwork_man
+elite = strake_heavy
+linename = Sentinel
+elitename = Praetor
+pick = #3a6a4a #2a2e32 #ffe070 | #7a2a38 #2a2428 #f0e0c0 | #385a90 #262a30 #e8f0ff
+[army battalion]
+name = the Last Battalion
+motto = We were not told to stop.
+text = Volunteers, in uniforms older than they are. They march in step without being asked.
+trait = Stands behind the lieutenant, and behind somebody worse.
+like = strake_contractor
+elite = strake_heavy
+linename = Trooper
+elitename = Grenadier Guard
+pick = #3a3c38 #22221e #c02028 | #5a5040 #2a2620 #f0e0b0 | #2a3038 #181a1e #e0e0e0
+
+# ------------------------------------------------------------------ plots: what it is all for
+#   every    nights between two steps, once the lieutenant is out; twice as often under the mastermind
+#   effects  what a step does to you: the keys are in campaign.txt      step  the news of it
+[plot crown]
+name = The <thing> Crown
+aim = a crown that makes whoever wears it impossible to refuse
+every = 4
+effects = influence_all -1
+step = A bishop, a judge and two newspapers came out for {boss} today. None of them could say why.
+step = The Crown is being tested. Whole streets have stopped arguing. Your districts doubt you a little more.
+[plot weather]
+name = The <thing> Engine
+aim = a machine in the clouds that decides who gets a summer
+every = 4
+effects = unrest_all 12
+step = It hailed for an hour, on your streets and nobody else's. People are out of patience.
+step = The Engine turned over tonight. Roofs are off all over your side of town.
+[plot mirror]
+name = The <thing> <plan>
+aim = to replace everybody who matters with somebody who obeys
+every = 5
+effects = funds -12
+step = Your bank manager has been replaced by somebody with the same face. Your account has been replaced too.
+step = Two of your donors shook your hand and did not blink. Their money is gone.
+[plot muster]
+name = The <thing> Muster
+aim = an army nobody will see until it is standing in the square
+every = 4
+recruits = 2
+step = Another trainload arrived in the night. They were singing.
+step = The recruiting posters went up at noon. By six the line went round the block.
+[plot blackout]
+name = The <thing> Directive
+aim = to put out the light that made people like you
+every = 5
+effects = sparks -4
+step = The lamps in the workshop went dark for a minute. When they came back, some of the light was gone.
+step = Somebody has been into the vault and left a receipt. Sparks are missing.
+[plot harvest]
+name = The <thing> Inheritance
+aim = to take the years off a whole city and wear them
+every = 4
+effects = influence_all -1, unrest_all 5
+step = A whole street woke up with grey hair. They want to know where you were.
+step = The clinics are full of tired children. People are frightened, and they look at you.
+[plot choirboys]
+name = The <thing> Accord
+aim = one peaceful thought, in every head at once
+every = 4
+effects = influence_all -1
+step = Ten thousand people walked to the bridge, stood there smiling, and walked home.
+step = Your own neighbors waved in perfect time this morning.
+
+# ------------------------------------------------------------------ the last big thing, for a campaign of the whole world
+[finale conqueror]
+name = Imperator <star>
+name = <star> the Unmaker
+name = Overlord <star>
+title = Has done this to forty worlds
+omen = The stars over {district} went out one by one, in order, like somebody reading down a list.
+arrival = "Forty worlds," it says, in every language at once. "You are the first to have tidied up before I came."
+rumor = Both of them were afraid of something. They were arming against it. You have just beaten the only other people who knew it was coming.
+fall = It goes down on one knee, and the whole world hears it. Then the stars come back on.
+rules = saga_conqueror
+body = slab
+height = 11
+strength = 235
+map = 15
+powers = plasma_lance, seismic_stomp, singularity, star_bolt
+colors = #3a2a6a #e0a830 #ff60c0 | #28303a #c02840 #ffd070
+glow = #c070ff
+look.skin = #6a5aa0
+look.mask_style = helmet
+look.pattern = plates
+look.arm_pattern = plates
+look.leg_pattern = plates
+look.glove_style = plated
+look.boot_style = plated
+look.shoulders_part = suit plates
+look.cape_style = long
+look.cape = {c1}
+look.finish_torso = metal
+look.glow_eyes = true
+look.emblem = sun
+[finale kaiju]
+name = The <Sleeper/Drowned King/Long Hunger/Last Tide/Old Appetite/Ninth Wave>
+title = Was here before the continents
+omen = The sea pulled back from {district} and did not return. Something is standing where it was.
+arrival = It is fifty storeys of appetite, and both masterminds were poking it with a stick.
+rumor = The machines they built were never weapons. They were alarm clocks.
+fall = It lies across four harbors. By morning there are gulls on it, and by evening children.
+beasts = drowned_shelf the_rime visitor
+strength = 235
+map = 15
+glow = #60ffb0
+
+# ------------------------------------------------------------------ the issues: what the comic says, and when
+#   title, text   any number of each: one is picked      more   shown under it, one each, in this order
+#   face          whose face is on the cover: gang, captain, lt, boss, finale or hero
+[issue opening]
+title = WHAT THE STREETLIGHTS SAW
+title = EVERYBODY WANTS THE KEYS
+title = A BAD NIGHT FOR GOOD PEOPLE
+face = captain
+text = {city}. The Beacon Institute has been open for a year, and the beds are finally all made. Then the sirens start.
+text = {city}, a little after midnight. At the Beacon Institute the kettle has just boiled. Nobody will get to drink it.
+more = {Gang} took three blocks tonight. Street gangs don't take blocks. Street gangs take wallets.
+more = {captain} has new guns, a new car, and a phone that rings at the same time every night.
+more = Somebody is giving orders. Beat the gangs, search their districts, and find out who.
+[issue pattern]
+title = THE SAME HANDWRITING
+title = CONNECT THE DOTS
+title = WHO PAYS THE PIPER
+face = gang
+text = {hero} pins it to the wall in the Institute kitchen: receipts, maps, a bus ticket. Put together, they have one author.
+text = At four in the morning {hero} stops, goes back two pages, and swears quietly.
+more = {Gang} answer to somebody. They are not alone in it.
+more = {rumor}
+[issue traitor]
+title = THE SMILE AT THE TABLE
+title = A FRIEND OF A FRIEND
+face = gang
+text = {Gang} looked like one more rival with a grudge. The payroll says otherwise.
+text = It was in front of you the whole time: {gang} never once raised a hand against the gangs.
+more = They have been working for the other side since the first night.
+[issue lieutenant]
+title = PLEASED TO MEET YOU
+title = THE ONE WHO CALLS
+title = A NAME AT LAST
+face = lt
+text = {arrival}
+more = {lt}: {title}. {about}
+more = {district} is their stronghold now, and every gang that answers to them has stopped hiding it.
+more = While {lt} stands, they will not fight each other. Only you.
+[issue nemesis]
+title = ROUND ONE
+title = THE WORST NIGHT
+title = WHAT {LT} DID
+face = villain
+text = {villain} walked away from {district}. {hero} had to be carried.
+text = There is a photograph of it in every paper: {villain}, standing, and nobody else.
+more = They will remember your faces now. You will remember theirs.
+[issue recruit]
+title = JOIN OR BE ERASED
+title = AN OFFER IN WRITING
+face = gang
+text = {Gang} had a visitor in the night. In the morning there was a new flag over the door.
+text = {Gang} held out as long as anybody could. It was eleven days.
+more = They belong to {villain} now. A truce would have kept them out of it.
+[issue crushed]
+title = NO SUCH ADDRESS
+title = THE PRICE OF NO
+face = gang
+text = {Gang} said no. {villain} does not hear that word often, and did not care for it.
+more = {district} burned until morning. Whoever got out remembers who did it.
+[issue fall]
+title = {LT} FALLS
+title = OFF THE HOOK
+title = THE SOUND OF ONE PHONE RINGING
+face = lt
+text = {fall}
+more = The gangs wake up with nobody to tell them what to do, and remember that they hate each other.
+more = On the desk {lt} left behind, a phone is still ringing. {bossrumor}
+[issue turn]
+title = {LT}, AT THE KITCHEN DOOR
+title = THE OTHER SIDE OF THE TABLE
+face = lt
+text = The fight is over. {lt} does not run.
+more = {turn}
+more = {lt} will stand with you now. The name at the top is {boss}. {bossrumor}
+[issue cutloose]
+title = EVERY GANG FOR ITSELF
+face = gang
+text = {Gang} have had enough of being somebody's hands. They walk out with the guns and the good van.
+more = They don't like you. But they will talk, if you are buying.
+[issue mastermind]
+title = THE HAND BEHIND THE CURTAIN
+title = {BOSS}
+title = NOBODY LEFT TO SEND
+face = boss
+text = {arrival}
+more = {boss}: {title}. {about}
+more = {Plot}: {aim}. Everything since the first night was for this.
+more = It ends in {district}. Bring everybody.
+[issue march]
+title = TO THE INSTITUTE!
+title = THEY ARE AT THE GATES
+title = TIRED OF WAITING
+face = villain
+text = {villain} is done waiting for you. The street outside {district} is filling up, and nobody in it is singing.
+text = The lights go out one street after the other, and every street is closer to {district}. {villain} is walking in front.
+more = Tonight. Call everybody home.
+[issue allies]
+title = STRANGE BEDFELLOWS
+face = gang
+text = {Gang} turn up at the Institute, hats in hands. They don't like you. They like {boss} less.
+more = Their people will stand with yours.
+[issue bossfalls]
+title = THE MASK COMES OFF
+title = ONE DOWN
+face = boss
+text = {fall}
+more = {ending}
+more = But {rest} was watching, and has taken notes.
+[issue finale]
+title = THE SKY HAS A FACE
+title = WHAT THEY WERE AFRAID OF
+title = ALL HANDS
+face = finale
+text = It should have been over.
+more = {rumor}
+more = {omen}
+more = Every gang, every rival, everybody who ever hated you is at the door by sundown. {villain} is coming, and there is only one side left.
+[issue blowoff]
+title = THE LAST STAND AT {DISTRICT}
+title = EVERYBODY, ALL AT ONCE
+face = villain
+text = {arrival}
+more = "{hero}," says somebody in the dark. "If this goes wrong, the spare key is under the mat."
+more = Double-size issue. No more orders. Everybody fights.
+[issue victory]
+title = MORNING
+title = THE SIREN STAYS ON THE ROOF
+face = hero
+text = {fall}
+more = {ending}
+more = In the Institute kitchen {hero} puts the kettle on again. This time there is time to drink it.
+[issue defeat]
+title = NO MORE LIGHTS
+title = THE WRONG KIND OF QUIET
+face = villain
+text = The siren on the Institute's roof goes off once, and then does not.
+more = {villain} has {city}. Somewhere, under a floor, somebody is writing down names for the next issue.
+
+# ------------------------------------------------------------------ how the player leads
+#   future: technology for everyone    kin: neohumans first    rule: a tyrant    nothing: a hero like any other
+#   [issue BEAT_future], BEAT_kin and BEAT_rule are used instead of [issue BEAT] on that path, where there is one.
+[issue path_future]
+title = THE WORLD OF TOMORROW, TODAY
+title = PATENT PENDING
+face = hero
+text = The buses in {city} float now. Nobody voted on it, exactly, but nobody has asked for the old ones back.
+more = Children queue outside the Institute with broken radios and very good questions.
+more = {boss} has noticed too. Anything you can build, somebody can steal.
+[issue path_kin]
+title = A HOUSE OF OUR OWN
+title = OUR KIND OF PEOPLE
+face = hero
+text = The Institute looks after its own now. The beds are full, the lights are warm, and the front door has a second lock.
+more = Across the street somebody is painting over the sign that used to say thank you.
+more = {boss} could not have asked for more. Frightened people are cheap.
+[issue path_rule]
+title = FOR THEIR OWN GOOD
+title = THE QUIET STREETS OF {CITY}
+face = hero
+text = There has been no crime in {city} for three days. There has been no music either.
+more = A curfew bell hangs on the Institute's roof, where the siren used to be. {hero} hung it there.
+more = {boss} sends a card. It says: "Finally, somebody to talk to."
+more = Somewhere, in a cellar, people who used to wave at you are learning how to march.
+[issue redemption]
+title = THE BELL COMES DOWN
+title = SAY IT OUT LOUD
+face = hero
+text = {hero} takes the bell off the roof alone, at night, and carries it down eleven flights.
+more = In the morning there are forty people outside the Institute. Nobody claps. Nobody leaves, either.
+more = It is a start.
+[issue doubt]
+title = WHAT ARE WE, EXACTLY
+face = hero
+text = They had a name for what you were building. This week nobody is quite sure of it.
+more = {hero} says that is allowed.
+[issue pattern_rule]
+title = SOMEBODY ELSE'S HANDWRITING
+face = gang
+text = The informers bring it in before breakfast: receipts, maps, a bus ticket. They are very eager, your informers.
+more = {Gang} answer to somebody, and it is not you. That cannot be allowed.
+[issue lieutenant_rule]
+title = A RIVAL EMPLOYER
+title = NOT IN YOUR CITY
+face = lt
+text = {arrival}
+more = {lt}: {title}. {about}
+more = "You run a tight ship," says {lt}, on every screen in {district}. "I know some people who would pay for that."
+more = The gangs have picked their tyrant. It was not you.
+[issue nemesis_rule]
+title = THE EMPEROR HAS A BLACK EYE
+face = villain
+text = {villain} walked away from {district}, and {hero} did not. All over {city} people turned up the radio to be sure they had heard it right.
+more = Somebody laughed. Nobody could find out who.
+[issue mastermind_rule]
+title = TWO CROWNS, ONE CITY
+title = PROFESSIONAL COURTESY
+title = {BOSS} REGRETS
+face = boss
+text = {arrival}
+more = {boss}: {title}. {about}
+more = "I came to conquer a free city," says {boss}. "You have saved me the trouble. Do hand over the keys."
+more = It ends in {district}. One of you will have all of it, and nobody is cheering for either.
+[issue bossfalls_rule]
+title = THERE CAN BE ONE
+title = LONG LIVE THE OTHER ONE
+face = boss
+text = {fall}
+more = "You will see," says {boss}, quite kindly, on the way to your prison. "It is so quiet at the top."
+more = In the cellars of {city} they have been waiting for exactly this: for there to be only one of you.
+[issue uprising]
+title = THE PEOPLE VERSUS {CITY}
+title = THE CELLAR DOORS OPEN
+title = WHO YOU USED TO BE
+face = hero
+text = It starts with one person banging a saucepan. By midnight it is everybody.
+more = They have saucepans, stolen rifles and the old siren. Somebody has painted your first emblem on a bed sheet, the one from before.
+more = {hero} looks out of the window for a long time. "We taught them that," somebody says. "To stand up."
+more = Double-size issue. They are coming to {district}.
+[issue blowoff_rule]
+title = A SMALLER CROWN
+title = THE THRONE AND THE SKY
+face = villain
+text = {arrival}
+more = "Which of you is in charge here?" it asks. For the first time in weeks, {hero} wishes it were somebody else.
+more = Double-size issue. Tyrant or not, it is your world it wants.
+[issue reign]
+title = THE END OF HISTORY
+title = ALL QUIET
+face = hero
+text = By morning the streets are swept. There is nobody left to fight, and nobody who would say so.
+more = {hero} sits in the good chair, under the bell, and listens. It is so quiet at the top.
+more = Three floors down, behind a boiler, a child draws a hero on the wall. It has your old colors.
+[issue victory_future]
+title = THE DAY AFTER TOMORROW
+face = hero
+text = {fall}
+more = {ending}
+more = By noon the towers hum again, and the first one that was ever built for the neighbors has a queue round the block. {hero} signs a broken radio.
+[issue victory_kin]
+title = THE DOOR STAYS OPEN
+title = A HOUSE WITH THE LIGHTS ON
+face = hero
+text = {fall}
+more = {ending}
+more = In the Institute kitchen there are no empty chairs. Outside, across the street, somebody is taking down a fence. {hero} brings them coffee.
+[issue defeat_rule]
+title = THUS ALWAYS
+title = SO ENDS THE REIGN
+face = villain
+text = The bell on the Institute's roof rings once, and somebody cuts the rope.
+more = They keep the chair, in a museum, behind glass. Children are told what it was for.
+
+# ------------------------------------------------------------------ the story mission
+#   A series of short issues, each one a chapter in the streets. For every [scene] with a new part, in this
+#   order, one of the scenes with that part is picked.
+#   goal      clear: beat the enemies    destroy: wreck the targets near `at`
+#             hold: keep them out of the circle round `at` until `seconds` are up
+#             stop: bring down `march` before it reaches `at`
+#   group     x, z | units               patrol  x, z | x, z | units
+#   parked    x, z | machines nobody is in yet, for the taking
+#   wave      seconds | x, z | units     say     seconds | words      (a wave comes early when nobody is left)
+#   help      seconds | x, z | units     people who fight for the player
+#   After any of these, _clean or _rough: only when nobody fell in the chapter before, or when somebody did.
+#   _clean:lieutenant asks about that part instead of the chapter before.
+#   Places are metres from the north-west corner of the city. Streets run at x 20, 72, 124, 176, 228
+#   and z 16, 64, 112, 160. The river is south of z 170.
+#   People: {a_bruiser} {a_shooter} {a_special} {a_heavy} {a_captain} of the first gang {gang}, {b_...} of the
+#   second, {other}; {line} and {elite} of the mastermind's {army}; {lt_unit} and {boss_unit}.
+
+# ---- 1: a street gang that is too well organized
+[scene shakedown]
+part = streets
+title = WHAT THE STREETLIGHTS SAW | A BAD NIGHT FOR GOOD PEOPLE | THIS CORNER IS TAKEN
+objective = Break up {gang}
+goal = clear
+left = 1
+start = 72, 148
+civilians = 72, 118 | 7
+parked = 66, 140 | long_bonnet
+civilians = 124, 158 | 7
+civilians = 40, 64 | 6
+group = 72, 110 | {a_bruiser} {a_bruiser} {a_shooter} {a_bruiser} {a_heavy} {a_shooter} {a_bruiser}
+group = 124, 160 | {a_bruiser} {a_heavy} {a_shooter} {a_bruiser} {a_shooter} {a_bruiser} {a_special} {a_bruiser}
+group = 44, 64 | {a_shooter} {a_bruiser} {a_bruiser} {a_heavy} {a_special} {a_bruiser} {a_shooter}
+patrol = 72, 88 | 72, 68 | {a_bruiser} {a_shooter} {a_bruiser}
+wave = 20 | 20, 112 | {a_bruiser} {a_bruiser} {a_shooter} {a_heavy} {a_bruiser}
+wave = 35 | 176, 160 | {a_bruiser} {a_shooter} {a_bruiser} {a_special} {a_bruiser}
+wave = 50 | 72, 16 | {a_heavy} {a_bruiser} {a_shooter} {a_bruiser} {a_special}
+wave = 65 | 176, 112 | {a_captain} {a_shooter} {a_shooter} {a_bruiser} {a_bruiser}
+wave = 80 | 20, 160 | {a_heavy} {a_special} {a_bruiser} {a_bruiser} {a_shooter} {a_bruiser}
+say = 0 | Dispatch: {Gang} are shaking down the whole south side. Break them up.
+say = 12 | Dispatch: Right-click twice to cross town fast. The markers show where they are.
+say = 24 | Dispatch: They are calling friends. Since when do they have friends?
+say = 65 | Dispatch: That is {captain}, with new guns and a new car. Somebody is paying for this.
+[scene turf]
+part = streets
+title = NINE BLOCKS BY MIDNIGHT | EVERYBODY WANTS THE KEYS
+objective = Take the streets back from {gang}
+goal = clear
+left = 1
+start = 176, 148
+civilians = 176, 116 | 7
+civilians = 124, 64 | 6
+civilians = 222, 112 | 6
+parked = 170, 140 | motorcycle long_bonnet
+group = 176, 108 | {a_bruiser} {a_heavy} {a_bruiser} {a_shooter} {a_bruiser} {a_shooter} {a_bruiser}
+group = 124, 66 | {a_shooter} {a_bruiser} {a_special} {a_bruiser} {a_heavy} {a_shooter} {a_bruiser}
+group = 226, 110 | {a_bruiser} {a_shooter} {a_bruiser} {a_bruiser} {a_special} {a_bruiser}
+patrol = 128, 112 | 170, 112 | {a_shooter} {a_bruiser} {a_shooter}
+wave = 20 | 72, 112 | {a_bruiser} {a_bruiser} {a_heavy} {a_shooter} {a_bruiser}
+wave = 38 | 228, 160 | {a_bruiser} {a_special} {a_bruiser} {a_shooter} {a_bruiser}
+wave = 54 | 176, 16 | {a_captain} {a_heavy} {a_shooter} {a_bruiser} {a_bruiser}
+wave = 72 | 72, 160 | {a_shooter} {a_special} {a_bruiser} {a_heavy} {a_bruiser} {a_bruiser}
+say = 0 | Dispatch: {Gang} took nine blocks tonight. Street gangs don't take blocks. They take wallets.
+say = 12 | Dispatch: Right-click twice to cross town fast. The markers show where they are.
+say = 54 | Dispatch: {captain} in person. Ask who is on the phone. They always look at the phone.
+
+# ---- 2: who talks to them
+[scene jammers]
+part = wires
+title = DEAD AIR | THE SAME HANDWRITING
+objective = Wreck the jamming gear in the freight yard
+goal = destroy
+start = 72, 64
+at = 204, 52
+radius = 24
+left = 2
+targets = relay generator power_cell
+group = 196, 58 | {b_shooter} {b_bruiser} {b_heavy} {b_shooter}
+group = 214, 58 | {b_bruiser} {b_special} {b_bruiser} {b_special}
+patrol = 176, 24 | 176, 60 | {b_shooter} {b_bruiser} {b_shooter}
+patrol = 130, 64 | 170, 64 | {a_bruiser} {a_bruiser} {a_special}
+wave = 25 | 228, 40 | {b_heavy} {b_bruiser} {b_shooter} {b_bruiser} {b_special}
+wave = 45 | 176, 16 | {a_heavy} {a_shooter} {a_bruiser} {a_bruiser}
+wave = 60 | 228, 64 | {b_captain} {b_heavy} {b_special} {b_shooter}
+wave_clean = 75 | 176, 64 | {a_heavy} {a_bruiser} {a_bruiser} {a_shooter}
+wave_rough = 75 | 176, 64 | hornet hornet {a_heavy} {a_bruiser} {a_bruiser} {a_shooter}
+say = 0 | Dispatch: Our radios are going. The jammer is in the freight yard, northeast.
+say_clean = 9 | Dispatch: Word got round about last night. Half of them are already looking for the exit.
+say_rough = 9 | Dispatch: They are laughing about last night over there. Let's do something about that.
+say = 26 | Dispatch: That is {other} next to {gang}. Those two hate each other. Who made them share a van?
+say = 60 | Dispatch: {second} runs {other}. Somebody runs {second}.
+
+# ---- 3: what they want
+[scene bank]
+part = job
+title = THE BANK JOB | FOLLOW THE MONEY
+objective = Stop the crew cracking the bank
+goal = clear
+left = 1
+start = 176, 64
+at = 150, 112
+civilians = 124, 112 | 6
+civilians = 176, 118 | 6
+group = 142, 110 | {a_special} {a_bruiser} {a_special} {a_bruiser} {a_bruiser} {a_shooter} {a_bruiser}
+group = 158, 110 | {b_shooter} {b_bruiser} {b_shooter} {b_heavy} {b_bruiser} {b_bruiser} {b_shooter}
+group = 150, 103 | {line} {elite} {line} {line}
+patrol = 176, 104 | 176, 72 | {a_shooter} {a_shooter} {a_bruiser} {a_special}
+wave = 25 | 124, 112 | {b_bruiser} {b_bruiser} {b_shooter} {b_heavy}
+wave = 45 | 176, 112 | {a_bruiser} {a_shooter} {a_special} {a_heavy}
+parked = 170, 72 | police_cruiser motorcycle
+wave = 65 | 124, 64 | gun_truck {b_special} {b_shooter} {b_bruiser}
+wave = 80 | 176, 160 | {a_heavy} {a_special} {a_heavy} {a_bruiser}
+wave = 95 | 124, 112 | {line} {line} {elite} {line} {line}
+say = 0 | Dispatch: That jammer was cover. They are in the bank right now, both gangs at once.
+say = 25 | Dispatch: More crews coming in from both ends of the street!
+say = 50 | Dispatch: They walked past the cash. They are after one deposit box. It says {plot} on it.
+say = 95 | Dispatch: Those are not gangsters. Gangsters don't march.
+[scene laboratory]
+part = job
+title = NIGHT SHIFT | SOMETHING BORROWED
+objective = Stop the raid on the laboratory trucks
+goal = clear
+left = 1
+start = 124, 64
+at = 150, 112
+civilians = 150, 120 | 6
+civilians = 124, 118 | 6
+parked = 130, 72 | police_cruiser sunday
+group = 124, 110 | {b_bruiser} {b_special} {b_bruiser} {b_shooter} {b_bruiser} {b_heavy}
+group = 152, 110 | {line} {line} {elite} {line} {a_heavy} {a_shooter}
+group = 176, 110 | {a_bruiser} {a_shooter} {a_heavy} {a_bruiser} {a_special} {a_bruiser}
+patrol = 124, 72 | 124, 100 | {b_shooter} {b_bruiser} {b_shooter}
+wave = 25 | 176, 160 | {a_bruiser} {a_bruiser} {a_shooter} {a_heavy}
+wave = 45 | 72, 112 | {b_bruiser} {b_shooter} {b_special} {b_heavy}
+wave = 65 | 228, 112 | gun_truck {a_special} {a_shooter} {a_bruiser}
+wave = 85 | 124, 16 | {line} {elite} {line} {line} {line}
+say = 0 | Dispatch: Three trucks from the university laboratory, and both gangs are all over them.
+say = 20 | Dispatch: The professor on the line is crying. It is called {plot}, and it was never supposed to leave the building.
+say = 85 | Dispatch: Uniforms. Since when does a street gang have uniforms?
+
+# ---- 4: the gangs, all together, at your door
+[scene plaza]
+part = stand
+title = HOLD THE LINE | NOT ONE STEP
+objective = Hold the plaza until help arrives
+goal = hold
+fail = They took the plaza, and {plot} with it.
+start = 150, 108
+at = 150, 108
+radius = 15
+seconds = 165
+breach = 20
+civilians = 150, 118 | 5
+wave = 5 | 104, 112 | {a_bruiser} {a_bruiser} {a_bruiser} {a_shooter} {a_bruiser} {a_bruiser} {a_bruiser} {a_bruiser} {a_shooter}
+wave = 22 | 196, 112 | {b_shooter} {b_bruiser} {b_heavy} {b_bruiser} {b_bruiser} {b_shooter} {b_bruiser} {b_heavy} {b_bruiser}
+wave = 40 | 124, 72 | {a_bruiser} {a_bruiser} {a_special} {a_shooter} {a_bruiser} {a_bruiser} {a_special} {a_shooter}
+wave = 40 | 176, 80 | {b_heavy} {b_bruiser} {b_bruiser} {b_heavy} {b_bruiser}
+wave = 62 | 104, 112 | {a_heavy} {a_shooter} {a_special} {a_bruiser} {a_heavy} {a_shooter} {a_special}
+wave = 62 | 196, 112 | {b_bruiser} {b_special} {b_bruiser} {b_shooter} {b_bruiser} {b_special} {b_bruiser}
+parked = 158, 118 | sunday
+wave = 85 | 124, 150 | {a_captain} {a_shooter} {a_bruiser} {a_bruiser} {a_shooter} {a_bruiser}
+wave = 85 | 176, 144 | gun_truck {b_captain} {b_shooter} {b_bruiser} {b_bruiser} {b_special}
+wave = 105 | 104, 112 | {a_heavy} {a_special} {a_shooter} {a_heavy} {a_special}
+wave = 105 | 196, 112 | {b_heavy} {b_bruiser} {b_bruiser} {b_shooter} {b_heavy} {b_bruiser} {b_bruiser}
+wave = 128 | 124, 72 | {line} {elite} {line} {line} {line}
+wave = 145 | 104, 112 | {line} {line} {elite} {line} {line}
+help_clean = 70 | 150, 128 | police_officer police_officer police_officer police_officer
+say = 0 | Dispatch: Armored cars are two minutes out. {Gang} and {other} are one minute out. Nobody gets into that plaza.
+say_clean = 66 | Dispatch: The officers from last night want to return the favor. They are coming up behind you.
+say = 86 | Dispatch: Halfway. {captain} and {second}, side by side. Watch both ends of the street.
+say = 135 | Dispatch: Last push. Everything they have left.
+
+# ---- 5: somebody who knows a name
+[scene paymaster]
+part = chase
+title = THE PAYMASTER | RUN, RABBIT
+objective = Catch the Paymaster before the bridge
+goal = stop
+fail = The Paymaster got over the bridge, and every name with them.
+start = 150, 108
+march = paymaster_van | 30, 16
+at = 124, 196
+radius = 8
+left = 2
+wave = 1 | 36, 20 | {a_heavy} {a_shooter} {a_shooter} {a_bruiser} {a_bruiser} {a_special}
+wave = 12 | 72, 64 | {b_bruiser} {b_bruiser} {b_shooter} {b_special} {b_heavy} {b_bruiser} {b_shooter}
+wave = 24 | 124, 64 | {line} {line} {elite} {line} {line}
+wave = 36 | 124, 150 | {a_heavy} {b_heavy} {a_special} {b_shooter} {a_shooter} {b_bruiser} {a_bruiser}
+parked = 158, 104 | motorcycle long_bonnet
+say = 0 | Dispatch: The one who pays both gangs is driving for the bridge. Stop that van, and we have a name!
+say = 10 | Dispatch: Press {board} next to a car to take it. Pull the driver out of theirs, if you like.
+say = 24 | Dispatch: They are throwing everyone they have in your way.
+say = 40 | Dispatch: {lt_rumor}
+
+# ---- 6: the lieutenant
+[scene stronghold]
+part = lieutenant
+title = PLEASED TO MEET YOU | THE ONE WHO CALLS | A NAME AT LAST
+objective = Beat {lt}
+goal = clear
+left = 1
+start = 176, 72
+parked = 166, 66 | tank
+group = 150, 112 | {lt_unit} {elite} {a_heavy} {b_heavy}
+patrol = 124, 112 | 172, 112 | {line} {line} {line}
+wave = 26 | 124, 64 | {a_captain} {a_shooter} {a_bruiser} {a_bruiser} {a_special}
+wave = 44 | 176, 160 | {b_captain} {b_shooter} {b_bruiser} {b_bruiser} {b_special}
+wave_rough = 58 | 228, 112 | {elite} {line} {line} {line}
+say = 0 | Dispatch: {lt_arrival}
+say = 9 | Dispatch: That is {lt}. {lttitle}. The one behind all the gangs.
+say = 30 | {lt}: You could have stayed in bed. Everybody else did.
+say_rough = 58 | {lt}: I have been reading about you. Last time was closer than you told them.
+[scene walkout]
+part = lieutenant
+title = {LT} | NO MORE GO-BETWEENS
+objective = Stop {lt} before they reach the power station
+goal = stop
+fail = {lt} reached the power station, and the city went dark.
+start = 124, 112
+march = {lt_unit} | 228, 160
+at = 24, 64
+radius = 8
+left = 2
+wave = 3 | 214, 104 | {elite} {line} {line} {a_heavy}
+wave = 26 | 124, 40 | {a_captain} {a_special} {a_shooter} {a_bruiser} {a_bruiser}
+wave = 45 | 72, 100 | {b_captain} {b_special} {b_shooter} {b_bruiser} {b_bruiser}
+wave_rough = 62 | 20, 64 | {elite} {line} {line} {line}
+say = 0 | Dispatch: {lt_arrival}
+say = 9 | Dispatch: That is {lt}. {lttitle}. Walking west, straight at the power station, as if nobody could do a thing about it.
+say = 32 | {lt}: Do you know who I work for? No. Nobody does. That should worry you more than I do.
+
+# ---- 7: what it was all for
+[scene machine]
+part = plot
+title = {PLOT} | EVERYTHING SINCE THE FIRST NIGHT
+objective = Stop the war machine before it wrecks the power station
+goal = stop
+fail = The war machine reached the power station. {Plot} is running.
+start = 124, 112
+march = scrapjack_refit | 228, 160
+at = 24, 64
+radius = 8
+left = 2
+wave = 3 | 214, 104 | {elite} {line} {line} {line}
+wave = 30 | 124, 40 | {line} {elite} {line} {line} {line}
+wave = 45 | 72, 100 | helicopter {line} {line}
+wave = 70 | 20, 64 | {elite} {line} {elite} {line} {line}
+help_clean = 24 | 124, 150 | {lt_unit}
+say = 0 | Dispatch: So that is what the box was for. {Plot}: {aim}. Something very big is carrying it west.
+say = 12 | Dispatch: {boss_rumor}
+say_clean = 20 | Dispatch: Don't shoot! {lt_turn}
+say_rough = 20 | Dispatch: {lt} got away while we were counting bruises. Don't count on the gangs staying home.
+wave_rough = 84 | 72, 64 | {a_heavy} {b_heavy} {a_shooter} {b_shooter} {a_special}
+[scene twins]
+part = plot
+title = {PLOT} | TWICE THE TROUBLE
+objective = Destroy the two war machines in the freight yard
+goal = clear
+left = 1
+start = 176, 112
+group = 196, 60 | scrapjack_refit
+wave = 32 | 214, 60 | scrapjack_refit
+group = 186, 64 | {elite} {line} {line} {line}
+patrol = 176, 96 | 176, 72 | {line} {line} {line}
+wave = 14 | 228, 100 | {elite} {line} {line} {line}
+help_clean = 22 | 176, 150 | {lt_unit}
+wave = 50 | 124, 64 | {elite} {line} {line} {line} {line}
+wave_rough = 64 | 176, 160 | {a_heavy} {b_heavy} {a_shooter} {b_shooter} {a_special}
+say = 0 | Dispatch: {Plot} has two of them, warming up in the freight yard. Hit them before they roll out.
+say = 10 | Dispatch: {boss_rumor}
+say_clean = 20 | Dispatch: Don't shoot! {lt_turn}
+say = 33 | Dispatch: The second one is moving! Throw a car at it. Trust me.
+
+# ---- 8: the mastermind, in a double-size issue
+[scene laststand]
+part = finale
+title = THE LAST STAND | EVERYBODY, ALL AT ONCE | IT ENDS TONIGHT
+objective = Bring down {boss}
+goal = clear
+left = 1
+start = 72, 112
+at = 150, 112
+parked = 66, 104 | tank long_bonnet
+civilians = 72, 64 | 5
+group = 124, 110 | {line} {line} {elite} {line} {line} {line}
+patrol = 124, 72 | 124, 104 | {line} {elite} {line}
+wave = 14 | 176, 112 | {elite} {elite} {line} {line} {line} {line}
+wave_rough:lieutenant = 30 | 124, 160 | {lt_unit} {a_heavy} {b_heavy} {a_shooter} {b_shooter}
+help_clean:lieutenant = 12 | 60, 112 | {lt_unit}
+wave = 46 | 176, 64 | gun_truck {line} {line} {elite} {line}
+help = 58 | 40, 112 | {a_captain} {a_bruiser} {a_bruiser} {a_shooter} {b_captain} {b_bruiser} {b_bruiser} {b_shooter}
+wave = 70 | 176, 112 | {boss_unit} {elite} {elite} {elite} {line} {line}
+wave = 96 | 124, 16 | {elite} {line} {line} {line} {line}
+wave = 118 | 124, 160 | {elite} {line} {elite} {line} {line}
+say = 0 | Dispatch: {boss_arrival}
+say = 10 | Dispatch: {army}, all of it, from the bridge to the bank. Double-size issue. Good luck.
+say_clean:lieutenant = 14 | {lt}: Front door. Follow me. I have wanted to do this for years.
+say_rough:lieutenant = 30 | {lt}: Round two. I told them you would come.
+say = 58 | Dispatch: Is that {gang}? And {other}? They say nobody takes their city but them.
+say = 71 | {boss}: {boss_taunt}
+[scene parade]
+part = finale
+title = THE LAST STAND | {BOSS} | THE HAND BEHIND THE CURTAIN
+objective = Stop {boss} before the city falls
+goal = stop
+fail = {boss} has the city. Somewhere, under a floor, somebody is writing down names for the next issue.
+start = 72, 112
+march = {boss_unit} | 228, 160
+at = 30, 64
+radius = 8
+left = 2
+parked = 66, 104 | tank long_bonnet
+group = 176, 112 | {line} {line} {elite} {line} {line} {line}
+wave = 4 | 214, 150 | {elite} {elite} {line} {line} {line} {line}
+wave_rough:lieutenant = 22 | 124, 40 | {lt_unit} {a_heavy} {b_heavy} {a_shooter} {b_shooter}
+help_clean:lieutenant = 12 | 60, 112 | {lt_unit}
+wave = 36 | 124, 160 | gun_truck {line} {line} {elite} {line}
+help = 48 | 40, 112 | {a_captain} {a_bruiser} {a_bruiser} {a_shooter} {b_captain} {b_bruiser} {b_bruiser} {b_shooter}
+wave = 60 | 124, 16 | {elite} {line} {line} {line} {line}
+wave = 84 | 72, 160 | {elite} {line} {elite} {line} {line}
+say = 0 | Dispatch: {boss_arrival}
+say = 10 | Dispatch: {army}, all of it, right down the middle of the street. Everyone we got out is in the northwest. Double-size issue. Good luck.
+say_clean:lieutenant = 14 | {lt}: I know how they think. Stay close.
+say_rough:lieutenant = 22 | {lt}: Round two. I told them you would come.
+say = 30 | {boss}: {boss_taunt}
+say = 48 | Dispatch: Is that {gang}? And {other}? They say nobody takes their city but them.

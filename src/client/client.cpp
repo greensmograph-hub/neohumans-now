@@ -28,6 +28,7 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   if (!heroes.empty()) heroes_ = heroes;
   part_ = std::exchange(next_, "");
   std::vector<std::string> errors;
+  if (story.on && !skirmish && part_.empty()) castStory(seed);
   for (auto& p : pieceModels_) r_->removeModel(p.second);
   pieceModels_.clear();
   for (auto& p : chunkModels_) r_->removeModel(p.second);
@@ -52,7 +53,7 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   standingSeen_.clear(); shownName_ = -1;
   if (!part_.empty()) game_->startTraining(part_);
   else if (skirmish) game_->startSkirmish(*skirmish);
-  else if (story.on) game_->startStory(heroes_, story.chapter, story.time);
+  else if (story.on) game_->startStory(heroes_, story.chapter, story.time, story.clean);
   else if (customBattle) game_->startCustom(heroes_, customSpawns, harbour);
   else if (harbour) game_->startHarbour(heroes_);
   else if (map.biome != Biome::City) game_->startWilds(heroes_);
@@ -66,10 +67,17 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   active_ = 0;
   const Vec3 first = game_->units[0].pos;
   focusOn({first.x, focusHeight(first.x, first.z), first.z + (game_->world.map.biome == Biome::City ? -6.f : 6.f)});
+  if (pickedWork_.clear(); game_->rebuilding() && !game_->lots.empty()) { const Building& b = w.buildings[size_t(game_->lots[0])]; const float x = (float(b.lo.x + b.hi.x) * .25f * kVoxel + first.x * .5f), z = (float(b.lo.z + b.hi.z) * .25f * kVoxel + first.z * .5f); focusOn({x, focusHeight(x, z), z}); }
   accumulator_ = 0;
   miniAge_ = 99;
   quality_.restart();
   paused = false;
+}
+
+void Client::castStory(uint32_t seed) {
+  std::vector<std::string> errors;
+  neo::castStory(defs_, seed, errors);
+  for (auto& e : errors) std::fprintf(stderr, "%s\n", e.c_str());
 }
 
 bool Client::checkpoint() {
@@ -77,7 +85,7 @@ bool Client::checkpoint() {
   const Game& g = *game_;
   if (g.outcome == Outcome::Won) { if (saved.chapter < 0) return false; saved.chapter = -1; return true; }
   if (saved.chapter == g.stage && saved.seed == g.world.seed) return false;
-  saved = {false, g.stage, g.storyTime, g.world.seed};
+  saved = {false, g.stage, g.storyTime, g.world.seed, g.storyClean};
   return true;
 }
 
@@ -89,7 +97,9 @@ void Client::playAgain() {
   const bool won = g.outcome == Outcome::Won;
   story.chapter = won ? 0 : g.stage;
   story.time = won ? 0 : g.storyTime;
-  newBattle(g.world.seed);
+  story.clean = won ? 0 : g.storyClean;
+  if (won) story.seed = nextStory(g.world.seed);
+  newBattle(story.seed);   // won: another one, with other villains
 }
 
 void Client::setQuality(int level, bool automatic) {
@@ -482,7 +492,7 @@ void Client::takeFx() {
         audio_.play("wind", f.pos, std::clamp(0.35f + f.size * 0.06f, 0.3f, 0.9f), 1.15f, spatialFor(f.pos));
         break;
       case Fx::Shout: if (popups_.size() < 24) { Popup p{f.pos, f.text, f.color, f.size}; p.comic = true; p.life = .85f; p.tilt = (hash2f(int(f.pos.x * 9), int(time_ * 60)) - .3f) * .9f; popups_.push_back(p); } break;
-      case Fx::Damage: if (f.size >= 3 && popups_.size() < 40) { Popup p{f.pos, std::to_string(int(f.size + .5f)), f.color, f.size > 30 ? 1.5f : 1.f}; p.life = .6f; p.drift = {(hash2f(int(f.size * 17), int(time_ * 90)) - .5f) * 40, -46}; popups_.push_back(p); } break;
+      case Fx::Damage: if (const Unit* hit = game_->unit(f.unit); f.size >= 3 && !(hit && hit->team == Team::Civilians && f.size > 900) && popups_.size() < 40) { Popup p{f.pos, std::to_string(int(f.size + .5f)), f.color, f.size > 30 ? 1.5f : 1.f}; p.life = .6f; p.drift = {(hash2f(int(f.size * 17), int(time_ * 90)) - .5f) * 40, -46}; popups_.push_back(p); } break;
       case Fx::Miss: case Fx::Status: case Fx::Note: {
         // Small words over heads: always for the team and bosses, otherwise only the important ones.
         const Unit* who = game_->unit(f.unit);
@@ -613,7 +623,9 @@ void Client::groundRing(Vec3 c, float radius, float width, Color col) {
 void Client::drawGroundMarks(float alpha) {
   const Game& g = *game_;
   const World& w = g.world;
+  if (g.rebuilding()) drawSiteMarks();
   for (auto& m : g.markers) {   // where the story wants the player
+    if (g.rebuilding() && m.guard) continue;
     const Color c = m.guard ? rgb(0x70e8ff) : rgb(0xffc040);
     const float beat = std::fmod(time_, 1.4f) / 1.4f, wide = std::max(.16f, 1.2f / zoom_);
     groundRing({m.at.x, w.openHeight(m.at.x, m.at.z), m.at.z}, m.radius, wide, withAlpha(c, .75f));

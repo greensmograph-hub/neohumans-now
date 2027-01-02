@@ -132,7 +132,7 @@ text = {help} lists every key. {options} changes them, and how hard the game is.
 [lesson map]
 part = campaign
 title = THE MAP
-text = You want the city, and so do your rivals. Hold enough landmarks, marked with a star, with their people behind you, and it is yours. Colors show who holds what.
+text = Street gangs are taking this map, and somebody is telling them how. Beat them to find the lieutenant who runs them. Beat the lieutenant to draw out the mastermind. Colors show who holds what.
 task = look | 1 | Click any district
 
 [lesson defend]
@@ -166,10 +166,11 @@ task = night | 1 | Press End night
 [lesson people]
 part = campaign
 title = WIN THEM OVER
-text = A landmark counts once its people believe in you. Heroes told to Rally bring them round, even in a rival's district. Search finds what a district hides, and Rest heals.
-text = Sparks pay for operations and for new heroes, under Team. Rivals shows who to worry about, and sells truces.
+text = People who believe in you tell you things, and that leads to the villains. Heroes told to Rally bring them round, even in a rival's district. Search finds what a district hides, and Rest heals.
+text = Landmarks, marked with a star, count once their people believe in you. Hold enough to draw the mastermind out, and never let the gangs hold too many.
+text = Sparks pay for operations and for new heroes, under Team. Rivals shows what you know of who works for whom, and sells truces to those who work for nobody.
 
 [lesson good_luck]
 part = campaign
 title = IT'S YOUR CITY
-text = Keep your home guarded, take what nobody holds first, and look at News in the morning. The campaign saves by itself. Good luck.
+text = Keep your home guarded, take what nobody holds first, and read your comic in the morning. Villains you leave alone for too long come to you. The campaign saves by itself. Good luck.

@@ -33,7 +33,7 @@ inline bool hostile(Team a, Team b) {   // src/combat/rules.cpp has the same tab
 }
 
 struct Order {
-  enum Type { Move, AttackMove, Attack, AttackGround, UsePower, TravelTo, Patrol, Grab, Throw, Board } type = Move;   // Board: get into the machine `target`, or the parked car `prop`
+  enum Type { Move, AttackMove, Attack, AttackGround, UsePower, TravelTo, Patrol, Grab, Throw, Board, Mend } type = Move;   // Mend: work on building site number `prop`.   // Board: get into the machine `target`, or the parked car `prop`
   Vec3 pos;
   UnitId target = -1;
   int prop = -1;
@@ -41,7 +41,7 @@ struct Order {
 };
 
 struct Command {
-  enum Type { Give, Stop, Hold, Crouch, Land, PutDown, Follow, PickPerk, GetOut, Did } type = Give;   // Did: tells the tutorial about something only the screen knows, named by word. Follow: minions, after order.target. PickPerk: number order.power of perkOffer(). GetOut: everyone out of these machines
+  enum Type { Give, Stop, Hold, Crouch, Land, PutDown, Follow, PickPerk, GetOut, Did, Choose, PackUp } type = Give;   // Choose: what goes up, an offer named by word. PackUp: done rebuilding for tonight.   // Did: tells the tutorial about something only the screen knows, named by word. Follow: minions, after order.target. PickPerk: number order.power of perkOffer(). GetOut: everyone out of these machines
   std::vector<UnitId> units;
   Order order;
   bool queue = false;  // add after the current orders
@@ -233,6 +233,26 @@ struct Object {
 // What a shot would strike before reaching someone: a raised object, or a prop on the ground.
 struct Cover { Object* object = nullptr; int prop = -1; Vec3 at; explicit operator bool() const { return object || prop >= 0; } };
 
+// A building being put right, or a new one going up (rebuild.cpp). The work comes in three parts, and some
+// people are better at each: clearing is for the strong, raising for those who fly, power for those who command it.
+enum class Trade : uint8_t { Clear, Raise, Power, Done };
+struct BuildSite {
+  int building = -1;
+  std::string name;
+  bool fresh = false;                        // a new building rather than one put back as it was
+  IVec3 lo, hi;                              // voxel bounds of everything to be done
+  struct Brick { uint16_t x, y, z; uint8_t mat; };
+  std::vector<Brick> todo[3];                // by trade, in the order they are done
+  size_t at[3] = {0, 0, 0};
+  float worth[3] = {0, 0, 0}, done[3] = {0, 0, 0};   // seconds of one pair of hands: to do, and done
+  int lost = 0;                              // the share that was gone when it began, in %
+  int hands = 0;                             // who is working on it now
+  Trade trade() const { for (int i = 0; i < 3; i++) if (done[i] < worth[i]) return Trade(i); return Trade::Done; }
+  bool whole() const { return trade() == Trade::Done; }
+  float share() const { const float all = worth[0] + worth[1] + worth[2]; return all > 0 ? (done[0] + done[1] + done[2]) / all : 1; }
+  Vec3 middle() const { return Vec3{float(lo.x + hi.x + 1), float(lo.y) * 2, float(lo.z + hi.z + 1)} * (.5f * kVoxel); }
+};
+
 struct Storm { const PowerDef* power = nullptr; Vec3 pos; UnitId owner = -1; int left = 0; float next = 0; };
 
 // Things that happened, for the client to show and sound out. The simulation never reads these.
@@ -315,8 +335,9 @@ class Game {
   void startMission(const std::vector<std::string>& heroes = {});  // unit ids; empty for the usual four
   void startHarbour(const std::vector<std::string>& heroes = {});   // harbour.cpp: a fight on and under the water
   void startWilds(const std::vector<std::string>& heroes = {});   // wilds.cpp: a camp and a monster in open country
-  // story.cpp: the chapters of assets/data/story.txt. stage is the chapter.
-  void startStory(const std::vector<std::string>& heroes = {}, int chapter = 0, float playedAlready = 0);
+  // story.cpp: the chapters of Defs::story. stage is the chapter.
+  void startStory(const std::vector<std::string>& heroes = {}, int chapter = 0, float playedAlready = 0, uint32_t clean = 0);
+  uint32_t storyClean = 0;              // a bit for each chapter won without a hero falling; the next ones ask for it
   bool inStory() const { return story_; }
   // training.cpp: one part of the tutorial in assets/data/lessons.txt, with the usual four.
   void startTraining(const std::string& part);
@@ -347,6 +368,18 @@ class Game {
   void startSkirmish(const Skirmish& s);
   bool inSkirmish() const { return skirmish_ != nullptr; }
   SkirmishResult skirmishResult() const;
+  // rebuild.cpp: damage that stays, and putting it right
+  bool rebuilding() const { return skirmish_ && skirmish_->rebuild; }
+  const Skirmish* skirmish() const { return skirmish_.get(); }
+  std::vector<BuildSite> sites;
+  std::string chosen;                   // what goes up on an empty lot, if it was decided here
+  int chosenLot = -1;
+  bool mayChoose() const { return rebuilding() && !skirmish_->offers.empty() && chosen.empty() && outcome == Outcome::Playing; }
+  int siteAt(Vec3 p) const;             // the one there, or -1
+  float skill(const Unit& u, Trade t) const;   // how good they are at it; 1 is anybody
+  std::vector<int> lots;                // where the institution builds, by number of the building
+  bool lotOpen(int i) const { return i >= 0 && i < int(lots.size()) && world.buildings[size_t(lots[size_t(i)])].kind == "lot"; }
+  int lotAt(Vec3 p) const;              // the open one under that place, or -1
   Outcome outcome = Outcome::Playing;
   std::string objective;
   int stage = 0;
@@ -357,7 +390,8 @@ class Game {
   bool cityAwake() const { return cityOn_; }
   CityTally tally;
   std::string headline;                 // the front page, once a battle or chapter is settled
-  const Standing& standingNow() const { return defs.city.standing(record.reputation); }
+  float regard() const { return skirmish_ && skirmish_->feared ? std::min(record.reputation, 12.f) : record.reputation; }   // what the city thinks of them here
+  const Standing& standingNow() const { return defs.city.standing(regard()); }
   static Vec3 cornerAt(int corner);     // corners of the pavement: (crossing j * 5 + i) * 4 + south * 2 + east
 
   // physics.cpp
@@ -588,7 +622,8 @@ class Game {
   void countFoe(UnitId id);
   void restHeroes();
   void lose(const std::string& why);
-  bool story_ = false;
+  bool story_ = false, fell_ = false;
+  StoryChapter now_;                    // the one being played, without what does not happen this time
   std::vector<UnitId> chapterFoes_;
   size_t waveAt_ = 0, lineAt_ = 0;
   float breach_ = 0, waveTime_ = 0, doneFor_ = -1;
@@ -604,6 +639,20 @@ class Game {
   UnitId patient_ = -1;
   void tickCustom();
   void tickSkirmish();
+  void dressStreets(const Skirmish& s);           // rebuild.cpp: what stands here, and what is broken
+  void breakBuilding(int i, int percent, Rng& r);
+  void putUp(int i, const std::string& shape);
+  void addSite(int i, const Volume& want, IVec3 lo, const std::string& name, bool fresh, int lost, float ready);
+  void startRebuild();
+  void tickRebuild();
+  void mendStep(Unit& u, Order& o, bool& finished);
+  void choose(const std::string& offer, int lot);   // lot -1: the first that is open
+  void packUp();
+  std::vector<std::pair<int, int>> scarsNow() const;
+  std::vector<std::pair<int, int>> broken_;        // as the battle began: by building, the share gone
+  std::vector<int> voxelsThen_;                    // and how many voxels each building had
+  std::vector<std::pair<IVec3, Volume>> lotsThen_;  // each lot as it was when whole, with its surroundings
+  float raidIn_ = 0;
   struct Group { size_t squad = 0; std::vector<std::string> who; };
   void sendGroup(const Group& g, Vec3 at, bool coming);
   std::vector<Group> groups_;           // still to come, from nextGroup_ on

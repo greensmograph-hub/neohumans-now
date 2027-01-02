@@ -154,9 +154,11 @@ class Client {
   bool harbour = false;      // which battle newBattle() sets up: the bank job, or the one in the bay
   MapSpec map;               // where newBattle() fights if it is not in the bay
   // The story, which newBattle() plays instead while on. main.cpp keeps `saved` in a file.
-  struct StoryRun { bool on = false; int chapter = 0; float time = 0; uint32_t seed = 7; };
+  struct StoryRun { bool on = false; int chapter = 0; float time = 0; uint32_t seed = 7; uint32_t clean = 0; };   // clean: Game::storyClean
   StoryRun story, saved{false, -1};   // saved.chapter is -1 when there is nothing to go on with
+  static uint32_t nextStory(uint32_t seed) { return 1 + hash2(int(seed), 11, 77) % 999999u; }
   bool checkpoint();                  // true when `saved` has changed: a chapter began, or the story is over
+  void castStory(uint32_t seed);      // so that unitDefs().story is the one with this seed
   void playAgain();                   // after a battle: the lost chapter once more, or a new battle
   // Levels, perks, injuries, friendships and the crew (game/team.h). main.cpp keeps it in a file, and
   // writes it when recordChanged. plain: the same team every time, for the speed test and the tour.
@@ -276,6 +278,12 @@ class Client {
   // training.cpp
   void did(const char* what);                // tells the lesson
   void watchLesson();
+  void drawSites();    // build_hud.cpp, all three
+  void drawOffers();
+  void drawSiteMarks();
+  int siteHover_ = -1, lotHover_ = -1;
+  std::string pickedWork_;              // the building that waits for a lot
+  void putHere(const std::string& work, int lot);
   void drawLesson();
   void finishLesson(bool all);
   void pointAt(const char* what, float x, float y, float w, float h);   // lights it up when the lesson is about it
