@@ -5,6 +5,10 @@ Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes a
 
 ## 0.9.13 (not handed out yet)
 
+- Added a live **Team Comparison & Matchup Dataviz** in the **Battle Room** right-hand panel (and as a `Matchup` /
+  `Spawns` tab in Sandbox): shows a **Power Balance** tug-of-war bar, 6 mirrored **Head-to-Head** stat bars (Total HP,
+  Armour, Offense, Mobility, Range, Will/Res), **Elemental Advantages & Threats**, **Conditions & Immunities**,
+  live **Elemental Chemistry Combos** (`reactions`), and actionable squad gap notes (from Antigravity)
 - Overhauled **Quick Battle** into the Rumble Room-style **Battle Room** with 5 playable modes (**Skirmish**,
   **Action** escalating wave survival with full HP & Energy restore between waves, **Iron Man** hardcore wave survival
   with no recovery between waves, **Race** 5-checkpoint time trial with Gold/Silver/Bronze medals, and **Sandbox**
