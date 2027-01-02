@@ -264,7 +264,7 @@ std::vector<DataBlock> castCampaign(const std::vector<DataBlock>& book, const Ca
   const int room = std::max(0, c.rivals - chains);
   const int teams = std::min(room, c.teams >= 0 ? c.teams : c.rivals >= 6 ? 2 : c.rivals >= 2 ? 1 : 0);
   const int hirelings = std::min(room - teams, c.hirelings >= 0 ? c.hirelings : c.rivals >= 4 ? 1 : 0);
-  const int others = std::max(0, c.rivals - teams - hirelings);
+  const int others = std::max(0, c.rivals - teams);   // neutrals come on top
   const int gangs = std::max(chains, std::min(others, (others + 1) / 2));
   int outfits = std::clamp(others - gangs, 0, int(c.outfits.size()));
   std::vector<std::string> in, members[8];

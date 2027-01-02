@@ -419,7 +419,7 @@ class Campaign {
   float strength(const std::vector<std::string>& squads, int faction, int at) const;
   float heroStrength(const HeroState& h) const { return h.away ? 0 : 9.f + 2.2f * float(h.level) + has("heroes"); }
   float odds(const Battle& b) const;               // 0 to 1, for the player, if the dice decide
-  Battle preview(int to, const std::vector<int>& heroes) const;   // what an attack would look like, from what is known
+  Battle preview(int to, const std::vector<int>& heroes, const std::string& job = "") const;   // what an attack would look like, from what is known
   int lastNights() const { return 6 - 2 * s.daring; }   // that grip has to last before all is lost
   std::string nameOf(int faction) const { return faction < 0 ? "Locals" : rules.factions[size_t(faction)].name; }
 

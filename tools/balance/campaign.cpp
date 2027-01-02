@@ -5,6 +5,7 @@
 //   campaigns villains FIRST COUNT     four heroes against the villains made up for each seed, with their guard: lieutenant,
 //                                      mastermind and, in the world, what comes last. GRADE=n hardens them
 //   campaigns story FIRST COUNT        the comic of whole campaigns, as it came out
+// PRESET=hero_war and the like: that kind of campaign. NIGHTS=n: how long one goes on at most (90).
 // SCALE=region or SCALE=world in the environment: that campaign instead of the city.
 //   campaigns troop ID [COUNT]         four heroes against two of one squad, to see that squad at work
 #include <algorithm>
@@ -108,6 +109,7 @@ int main(int argc, char** argv) {
     return 0;
   }
   const int first = argc > 2 ? std::atoi(argv[2]) : 1, n = argc > 3 ? std::atoi(argv[3]) : 50;
+  const int most = std::getenv("NIGHTS") ? std::atoi(std::getenv("NIGHTS")) : 90;
   const bool real = what == "battles", tell = what == "story";
   for (int daring = 0; daring < 3; daring++) {
     if (real && std::getenv("DARING") && std::atoi(std::getenv("DARING")) != daring) continue;
@@ -117,10 +119,10 @@ int main(int argc, char** argv) {
     for (int s = first; s < first + n; s++) {
       record = {{}, {}, "watch"};
       Campaign c(rules);
-      c.begin(uint32_t(s), 3 + daring, daring, team());
+      c.begin(uint32_t(s), 3 + daring, daring, team(), 0, std::getenv("PRESET") ? std::getenv("PRESET") : "");
       if (real && !enlist(defs, c.rules, errors)) { for (auto& e : errors) std::printf("%s\n", e.c_str()); return 1; }
       if (tell) for (auto& h : c.s.heroes) h.name = defs.find(h.unit)->name;
-      while (c.s.night < 90 && (c.s.phase == Phase::Orders || c.s.phase == Phase::Battle)) {
+      while (c.s.night < most && (c.s.phase == Phase::Orders || c.s.phase == Phase::Battle)) {
         if (real) levels(c); else for (auto& h : c.s.heroes) h.level = 1 + std::min(8, c.s.night / 3);
         planNight(c, pathFrom(way));
         c.endNight();

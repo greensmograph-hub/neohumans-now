@@ -207,7 +207,7 @@ void Campaign::meet(Rng& r) {
     if (x.chain >= 0) { if (x.known) x.regard = std::min(x.regard, -50.f); continue; }
     // Towards what they make of somebody like the player.
     const float deal = dealWith(f) ? 30.f : 0.f, friction = rules.preset.friction;
-    const float to = team(f) ? (tyrant ? -100.f : 65 - 120 * apart(kPlayer, f) + 25 * hope()) + deal : (who.role.empty() ? -20.f : 0.f) + deal * 1.5f;
+    const float to = team(f) ? (tyrant ? -100.f : 60 - 110 * friction * apart(kPlayer, f) + 25 * hope()) + deal : (who.role.empty() ? -20.f : 0.f) + deal * 1.5f;
     const float before = x.regard, step = (tyrant && team(f) ? 12.f : 1.2f) * friction;
     x.regard += std::clamp(to - x.regard, -step, step);
     if (!team(f)) continue;

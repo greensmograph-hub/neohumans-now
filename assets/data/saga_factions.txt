@@ -7,6 +7,7 @@
 #   belief   future (technology for everybody), kin (neohumans first), rule (order first) or nothing (people first)
 #   heroes   which [hero] recipes it picks from     line, guard   who its people are copied from
 [team builders]
+deals = patrols teamup repairs
 name = the <star> Foundation
 name = the Tomorrow <Foundation/Works/Society>
 name = <surname> Advanced
@@ -25,6 +26,7 @@ preach = 1.1
 greed = 1.15
 pick = #d8dce4 #28405a #40c0f0 | #e8e4d8 #384048 #f0a030 | #304868 #20242c #70f0d0
 [team sanctuary]
+deals = patrols teamup
 name = Sanctuary
 name = the <Haven/Open Door/Long House> on <street>
 name = <surname>'s School
@@ -43,8 +45,9 @@ preach = 1.25
 grit = 1.05
 pick = #2a2a4a #1e1e28 #f0c040 | #4a2a4a #24202a #f080a0 | #24503a #1e2420 #f0e080
 [team bureau]
+deals = patrols teamup secrets
 name = the <Bureau/Office/Department> of Extraordinary Affairs
-name = Shield <Division/Command/Wall>
+name = Bulwark <Division/Command>
 name = the <surname> Commission
 motto = With permission.
 motto = Names, please.
@@ -61,6 +64,7 @@ grit = 1.1
 thrift = 1.1
 pick = #283040 #181c24 #d0d8e0 | #404838 #20241c #e0c040 | #302838 #1c1a20 #c0d0f0
 [team neighbors]
+deals = patrols teamup
 name = the <street> Irregulars
 name = the Night <Shift/Watch/Buses>
 name = the <Good/Other/Friendly> Neighbors

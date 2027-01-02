@@ -75,7 +75,7 @@ effects = sparks -4, lendhero 1
 name = Keep them supplied
 text = They need what fell from the sky more than money. Feed them sparks, and they will fight for you.
 nights = 6
-regard = -20
+regard = -25
 effects = lend 3
 nightly = sparks -2
 

@@ -25,6 +25,7 @@ color = #3a86e0
 text = A converted fire station, a team with unusual gifts, and the neighbors who bring soup. It takes in neohumans, trains them, and looks after everybody else while it does.
 trait = Heroes. Nobody else has you.
 [faction syndicate]
+deals = buy_sparks sell_sparks
 name = Clockwork Syndicate
 motto = Everything has a price. We print it.
 color = #d08a30
@@ -32,6 +33,7 @@ text = It began as a loan shark with a watchmaker in his debt. Now it is a bank 
 trait = Earns more from a district than anybody else.
 greed = 1.15
 [faction strake]
+deals = squads guard
 name = Strake Industrial
 motto = Safety first. Ours.
 color = #f0c81c
@@ -40,6 +42,7 @@ trait = Fewer squads, each stronger than it looks.
 grit = 1.15
 thrift = 1.1
 [faction choir]
+deals = secrets
 name = The Choir
 motto = You were already going to agree.
 color = #a070e0
@@ -48,6 +51,7 @@ trait = Wins people over twice as fast.
 preach = 2
 grit = .9
 [faction wake]
+deals = sabotage
 name = The Long Wake
 motto = Nobody is ever really a former client.
 color = #58c0a0
@@ -56,6 +60,7 @@ trait = A third of its lost squads get up again.
 mend = .34
 grit = .95
 [faction thicket]
+deals = supplies
 name = The Thicket
 motto = The roots go deeper than your foundations.
 color = #78c038

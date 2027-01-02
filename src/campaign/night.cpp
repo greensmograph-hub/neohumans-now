@@ -88,11 +88,12 @@ void Campaign::look() {
   for (size_t i = 0; i < s.districts.size(); i++) if (visible(int(i))) { DistrictState& d = s.districts[i]; d.seen = s.night; d.remembered = d.squads; d.rememberedOwner = d.owner; }
 }
 
-Battle Campaign::preview(int to, const std::vector<int>& heroes) const {
+Battle Campaign::preview(int to, const std::vector<int>& heroes, const std::string& job) const {
   Battle b;
   const DistrictState& d = s.districts[size_t(to)];
   b.at = to; b.defender = d.rememberedOwner; b.theirs = d.remembered; b.fort = walls(to); b.heroes = heroes;
   b.threat = threatAt(to);
+  if (const MissionState* m = job.empty() ? nullptr : missionAt(to)) { b.mission = m->id; b.defender = m->squads.empty() ? kNobody : rules.faction(rules.troop(m->squads[0])->faction); b.theirs = m->squads; b.fort = 0; b.threat = -1; return b; }
   if (d.owner == kPlayer && b.threat < 0) { b.attacker = kNobody; b.theirs.clear(); b.ours = d.squads; }
   return b;
 }
@@ -405,7 +406,7 @@ void Campaign::planRivals(Rng& r) {
   std::vector<int> order;
   for (int f = 1; f < int(s.factions.size()); f++) if (s.factions[size_t(f)].in) order.push_back(f);
   for (size_t i = order.size(); i > 1; i--) std::swap(order[i - 1], order[size_t(r.range(0, int(i) - 1))]);
-  int bold = s.night < 3 ? 0 : 1 + (s.night > 9 && s.daring > 0 && r.chance(.5f)) + (s.night > 6 && s.daring > 1 && r.chance(.7f));   // attacks the player has to face in one night
+  int bold = s.night < 3 ? 0 : 1 + (s.night > 6 && s.daring > 0 && r.chance(.6f)) + (s.night > 6 && s.daring > 1 && r.chance(.7f));   // attacks the player has to face in one night
   // What a place would take to hold against them, counting heroes less than they are worth.
   auto guard = [&](int at, int f) {
     const DistrictState& d = s.districts[size_t(at)];
@@ -774,7 +775,7 @@ void Campaign::dawn() {
   }
   // Money, then influence and unrest.
   for (int f = 0; f < int(s.factions.size()); f++) if (FactionState& x = s.factions[size_t(f)]; x.in) {
-    x.funds = std::max(0.f, x.funds + income(f) * (f == kPlayer ? 1.f : (1.1f + .25f * float(s.daring)) * rules.riches)); x.sparks += sparksPerNight(f);
+    x.funds = std::max(0.f, x.funds + income(f) * (f == kPlayer ? 1.f : (1.1f + .4f * float(s.daring)) * rules.riches)); x.sparks += sparksPerNight(f);
     x.truce = std::max(0, x.truce - 1); x.grudge = std::max(0, x.grudge - 1); x.asleep = std::max(0, x.asleep - 1);
     if (f != kPlayer) continue;
     // Nobody works for nothing: with no money left and more going out than in, a squad goes home.
@@ -906,7 +907,7 @@ void planNight(Campaign& c, Path way) {
   const float sure = std::max(.02f, .55f - .01f * float(std::max(0, s.night - 60)));   // a campaign that drags on makes it bolder
   for (size_t d = 0; d < s.districts.size(); d++) {
     const bool beast = c.threatAt(int(d)) >= 0;
-    if ((s.districts[d].owner == kPlayer && !beast) || (s.districts[d].owner > 0 && s.factions[size_t(s.districts[d].owner)].truce > 0)) continue;
+    if ((s.districts[d].owner == kPlayer && !beast) || (s.districts[d].owner > 0 && c.peace(s.districts[d].owner))) continue;
     std::vector<int> can;
     for (int h : go) { const auto r = c.reach(h); if (holds(r, int(d))) can.push_back(h); }
     if (can.empty()) continue;
@@ -914,10 +915,15 @@ void planNight(Campaign& c, Path way) {
     const float w = (c.rules.districts[d].income + (c.rules.districts[d].landmark.empty() ? 0.f : 14.f) + (beast ? 20.f : 0.f) + (std::any_of(s.districts[d].remembered.begin(), s.districts[d].remembered.end(), [&](auto& q) { const Troop* t = c.rules.troop(q); return t && !t->villain.empty(); }) ? 30.f : 0.f)) * std::max(0.f, c.odds(c.preview(int(d), can)) - sure);
     if (w > worth) { worth = w; best = int(d); }
   }
+  // Nothing worth taking: whatever the city asks for. And money that lies about finds its way to those who sell.
+  if (best < 0) for (auto& m : s.missions) { bool sent = false; for (int h : go) sent = c.setTask(h, Task::Mission, m.at) || sent; if (sent) { if (c.odds(c.preview(m.at, go, m.id)) > .6f) { best = -2; break; } for (int h : go) c.setTask(h, Task::Guard); } }
+  if (s.factions[kPlayer].funds > 70 && s.deals.size() < 2) for (int f = 1; f < int(s.factions.size()); f++) for (auto& d : c.rules.factions[size_t(f)].deals) if (!c.whyNoDeal(f, *c.rules.deal(d)) && c.rules.deal(d)->scandal < 20) { c.strike(f, d); break; }
+  for (int f = 1; f < int(s.factions.size()); f++) c.annex(f);
   // Somebody is on their way here: that comes first.
   int siege = -1;
   for (auto& p : s.pending) if (p.faction != kPlayer && p.to >= 0 && s.districts[size_t(p.to)].owner == kPlayer) siege = p.to;
   for (size_t i = 0; i < go.size(); i++) {
+    if (siege < 0 && best == -2) break;
     if (siege >= 0) { if (s.heroes[size_t(go[i])].at == siege || !c.setTask(go[i], Task::Move, siege)) c.setTask(go[i], Task::Guard); continue; }
     if (best >= 0 && c.setTask(go[i], Task::Move, best)) { s.heroes[size_t(go[i])].bring = s.districts[size_t(s.heroes[size_t(go[i])].at)].squads.size() > 2; continue; } c.setTask(go[i], i % 2 ? Task::Rally : Task::Guard);
   }
