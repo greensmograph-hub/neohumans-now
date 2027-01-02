@@ -3,6 +3,13 @@
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
+## 0.9.13 (not handed out yet)
+
+- Reorganized the main menu into a clean, traditional **Splash Screen** (`Campaign`, `Quick Battle`, `Options`, `Quit`,
+  plus compact `Heroes`, `Team`, and `Creatures` shortcuts) with your 3D squad framed openly on the right, and separated
+  **Campaign & Story** and **Quick Battle** (with an on-demand Custom Sandbox panel) into their own dedicated sub-menus
+  with `< Back` / `Esc` navigation (from Antigravity)
+
 ## 0.9.12 (2027-01-02)
 
 Menus you can read at a glance (from Claude):
