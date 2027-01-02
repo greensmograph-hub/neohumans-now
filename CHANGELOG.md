@@ -2,6 +2,13 @@
 
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 
+## 0.6.5 (not handed out yet)
+
+- Made the level-up banner (`LEVEL UP! Click` with hover highlight) and perk-choice popup (`Click a perk below to
+  level up`) explicitly tell players they can click to level up, and ensured the formation bar lifts cleanly above any
+  card banners (from Antigravity)
+- Radio messages in the story no longer hide behind the formation bar (from Claude)
+
 ## 0.6.4 (2027-01-02)
 
 - Added a global team formation & rescue bar above the hero cards in battle: **Free** (default movement), **Stay Close**
