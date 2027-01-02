@@ -75,6 +75,8 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 
 **A landscape:** a `Biome` in `world/world.h`, its name in `world.cpp`, and in `world/wilds.cpp` a case in `raw` (shape of the land), one in `kind` (what the ground is made of) and a function that plants it. A new ground type also needs a colour in `kTerrainFS` and in the minimap list in `client/hud.cpp`.
 
+**A place that is not human:** a `[habitat]` block in `assets/data/habitats.txt`, see [HABITATS.md](HABITATS.md).
+
 **A rock formation or a hut:** a function in `world/formations.cpp`, placed with `rocks` or `place` in `wilds.cpp`. It is a building like any other, so it breaks and falls by itself.
 
 **A story chapter:** a `[scene id]` block in `assets/data/saga.txt`, in the section on the story mission, whose first lines explain the keys. Each new story picks one scene for every part and fills in its own villains ([STORY.md](STORY.md)): a goal (clear, destroy, hold or stop), who is there, waves, radio lines. `game/story.cpp` plays them in order, and a saved game is just the chapter's number, so each chapter must work started on its own (`neohumans --story 5`; `tests/story_test.cpp` tries them all). `build/tools/balance/balance story 1 12` plays the whole story. A new kind of goal is a value in `StoryChapter::Goal` and a case in `tickStory`.

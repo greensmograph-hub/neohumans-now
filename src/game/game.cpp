@@ -3,7 +3,7 @@
 namespace neo {
 
 Game::Game(const Defs& d, std::unique_ptr<CombatRules> r, uint32_t seed, MapSpec map) : defs(d), rules(std::move(r)), rng(seed), chatter_(seed ^ 0x5eedu) {
-  world.generate(seed, map);
+  world.generate(seed, map, &d.habitats);
   units.reserve(kMaxUnits);  // references to units stay valid while others spawn
 }
 
@@ -29,7 +29,7 @@ UnitId Game::spawn(const std::string& defId, Team team, Vec3 pos, float yaw, Com
   Unit& made = units.back();
   if (team == Team::Heroes) applyCareer(made);
   else if (hostile(Team::Heroes, team)) harden(made);
-  if (d->civilian && team == Team::Civilians && world.map.biome == Biome::City) { made.citizen.role = Civic::Walker; made.citizen.aside = rng.range(-.55f, .55f); }
+  if (d->civilian && team == Team::Civilians && world.peopled()) { made.citizen.role = Civic::Walker; made.citizen.aside = rng.range(-.55f, .55f); }
   if (d->seats > 0) {   // the other side brings its own drivers; anything else stands there empty
     if (hostile(Team::Heroes, team)) for (auto& who : d->crew) if (Unit* c = unit(spawn(who, team, pos, yaw))) climbIn(*c, made);
     if (made.riders.empty()) { made.team = Team::Civilians; rules->setTeam(made.combat, int(made.team)); }

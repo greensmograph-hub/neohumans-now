@@ -104,3 +104,48 @@ TEST(damage_is_the_same_every_time_and_grows_with_a_battle) {
   b.fight.scars = scars;
   CHECK(street(b)->skirmishResult().scars == scars);
 }
+TEST(places_that_are_not_human_are_rebuilt_too) {
+  Campaign c = begun();
+  const int at = maps()[0].district("downtown");
+  DistrictState& d = c.s.districts[size_t(at)];
+  d.owner = d.believer = kPlayer; d.damage = 40; d.unrest = 0;
+  for (auto& h : c.s.heroes) h.at = at;
+  for (const char* id : {"jungle", "hive", "machine", "reef", "grave"}) {
+    c.rules.districts[size_t(at)].habitat = id;
+    c.s.battle = {}; c.s.battle.at = at;
+    Briefing b = briefRebuild(c, at);
+    const Briefing fight = brief(c);   // the same place, whatever they come for
+    CHECK(b.map.habitat == id && b.map.home && fight.map.habitat == id && fight.map.home && fight.seed == b.seed);
+    b.fight.theirs.clear();
+    auto g = street(b);
+    CHECK(!g->sites.empty() && g->lots.size() == b.fight.lots.size());
+    for (auto& s : g->sites) CHECK(s.name != "Our building" || s.fresh);
+    work(*g, 400);
+    const Rebuilt r = debriefRebuild(g->skirmishResult());
+    if (r.mended < .99f || r.raised < .99f) std::printf("  %s: mended %.2f, raised %.2f in %.0f s\n", id, double(r.mended), double(r.raised), double(g->time));
+    CHECK(g->outcome == Outcome::Won && r.mended > .99f && r.raised > .99f);
+  }
+}
+// Damage is kept by a building's number, so a district must keep its buildings whoever holds it.
+TEST(a_district_keeps_its_buildings_when_it_changes_hands) {
+  Campaign c = begun();
+  const int at = maps()[0].district("downtown");
+  DistrictState& d = c.s.districts[size_t(at)];
+  d.owner = kPlayer;
+  const Briefing ours = briefRebuild(c, at);
+  auto g = newGame(ours.seed, ours.map);
+  CHECK(ours.map.habitat.empty());
+  int peoples = 0;
+  for (size_t f = 1; f < c.rules.factions.size(); f++) {
+    if (c.rules.factions[f].habitat.empty()) continue;
+    d.owner = int(f);
+    const Briefing b = briefRebuild(c, at);
+    CHECK(b.seed == ours.seed && !b.map.habitat.empty() && !b.map.home);
+    auto o = newGame(b.seed, b.map);
+    bool same = o->world.buildings.size() == g->world.buildings.size();
+    for (size_t i = 0; same && i < g->world.buildings.size(); i++) { const Building &x = g->world.buildings[i], &y = o->world.buildings[i]; same = x.lo.x == y.lo.x && x.lo.z == y.lo.z && x.hi.x == y.hi.x && x.hi.z == y.hi.z; }
+    CHECK(same);
+    peoples++;
+  }
+  CHECK(peoples >= 2);
+}

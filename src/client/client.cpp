@@ -56,7 +56,7 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   else if (story.on) game_->startStory(heroes_, story.chapter, story.time, story.clean);
   else if (customBattle) game_->startCustom(heroes_, customSpawns, harbour);
   else if (harbour) game_->startHarbour(heroes_);
-  else if (map.biome != Biome::City) game_->startWilds(heroes_);
+  else if (!game_->world.peopled()) game_->startWilds(heroes_);
   else game_->startMission(heroes_);
   World& w = game_->world;
   r_->setTerrain(w.heights(), kTerrainN, kTerrainStep, w.groundTypes(), kGroundN, kWaterLevel);
@@ -844,6 +844,7 @@ void Client::drawWorld(float alpha, float dt) {
   Camera c = cam_;
   const float s = shake_ * shake_ * 1.6f + shake_ * .25f;
   c.focus += Vec3{std::sin(time_ * 71) * s, std::sin(time_ * 83) * s * .6f, std::cos(time_ * 77) * s};
+  if (const Habitat* h = w.habitat()) r_->daylight({h->sun, h->sky, h->bounce, h->water});
   r_->begin(c, w_, h_, time_);
   cam_.right = c.right; cam_.up = c.up; cam_.back = c.back; cam_.halfW = c.halfW; cam_.halfH = c.halfH;
 

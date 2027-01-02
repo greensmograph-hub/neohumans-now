@@ -30,7 +30,9 @@ void Client::refreshMinimap(bool all) {
   const int from = miniRow_, to = all ? N : from + kStrip;
   miniRow_ = to % N;
   static const uint32_t ground[] = {0x4a5a30, 0x6a6840, 0x6a5638, 0xa8966a, 0x6a645c, 0x3a3c40, 0x8a867c, 0x8a867c, 0x8a867c, 0x8c8474, 0x76736c, 0x2a2624,
-                                   0x4c6a2c, 0x4e4428, 0xdfe6ee, 0xcf9a5c, 0x9c5a3c, 0x7d7a72};
+                                   0x4c6a2c, 0x4e4428, 0xdfe6ee, 0xcf9a5c, 0x9c5a3c, 0x7d7a72,
+                                   0x2f4a20, 0x7a5430, 0x4a2858, 0xa0502c, 0x59626c, 0x2a5a68, 0x8a9870, 0x8cc0c0, 0x4a4c48, 0x6a6f80};
+  static_assert(std::size(ground) == size_t(Ground::Count));
   for (int z = from; z < to; z++) for (int x = 0; x < N; x++) {
     const float fx = (float(x) + .5f) * 2, fz = (float(z) + .5f) * 2;
     const float h = w.groundHeight(fx, fz), top = w.voxels.topBelow(fx, 60, fz);

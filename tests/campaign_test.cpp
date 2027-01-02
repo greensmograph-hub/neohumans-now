@@ -306,6 +306,34 @@ TEST(a_battle_on_the_map_becomes_one_on_the_ground) {
   CHECK(std::any_of(c.s.news.begin(), c.s.news.end(), [](auto& n) { return n.text.find("You took Downtown") == 0; }));
 }
 
+TEST(a_people_shows_where_it_lives_and_what_it_took) {
+  Campaign c = started();
+  const auto at = [&](const char* d, const char* owner) { const int i = city().district(d); c.s.districts[size_t(i)].owner = owner ? c.rules.faction(owner) : kNobody; c.s.battle = {}; c.s.battle.at = i; return brief(c).map; };
+  c.rules.cast = {"thicket", "choir", "syndicate"};
+  CHECK(at("hartwood", "thicket").habitat == "jungle" && at("hartwood", "thicket").home);
+  CHECK(at("hartwood", "watch").habitat == "jungle" && at("hartwood", "choir").habitat == "jungle");   // theirs for good
+  CHECK(at("downtown", "thicket").habitat == "jungle" && !at("downtown", "thicket").home);
+  CHECK(at("downtown", "syndicate").habitat.empty() && at("downtown", "watch").habitat.empty() && at("downtown", nullptr).habitat.empty());
+  c.rules.cast = {"choir", "syndicate"};   // not in this campaign, so the park is only a park
+  CHECK(at("hartwood", nullptr).habitat.empty());
+  // Whatever the campaigns name has to exist.
+  std::vector<std::string> e;
+  const Defs d = loadDefs(kData, e);
+  for (auto& r : scales()) { for (auto& f : r.factions) CHECK(f.habitat.empty() || d.habitats.count(f.habitat)); for (auto& x : r.districts) CHECK(x.habitat.empty() || d.habitats.count(x.habitat)); }
+}
+TEST(skirmishes_can_be_won_in_any_habitat) {
+  for (const char* id : {"jungle", "hive", "machine", "reef", "grave"}) for (bool home : {true, false}) {
+    Skirmish s = small(false);
+    s.place = home ? 4 : 7;
+    auto g = newGame(11, {Biome::City, false, id, home});
+    g->startSkirmish(s);
+    float next = 0;
+    while (g->time < 200 && g->outcome == Outcome::Playing) { autoplay(*g, next); g->tick(); g->takeFx(); }
+    if (g->outcome != Outcome::Won) std::printf("  %s %s: %d after %.0f s\n", id, home ? "home" : "held", int(g->outcome), double(g->time));
+    CHECK(g->outcome == Outcome::Won);
+  }
+}
+
 TEST(a_save_slot_takes_the_campaign_along) {
   const auto folder = std::filesystem::temp_directory_path() / "neo_slot_test";
   std::filesystem::remove_all(folder);

@@ -5,7 +5,7 @@
 
 namespace neo {
 
-enum class Pattern : uint8_t { Plain, Brick, Planks, Tiles, Shingles, Concrete, Glass, Metal, Foliage, Glow, Canopy };
+enum class Pattern : uint8_t { Plain, Brick, Planks, Tiles, Shingles, Concrete, Glass, Metal, Foliage, Glow, Canopy, Chitin, Plates, Coral };
 
 struct Material {
   const char* name;
@@ -25,6 +25,12 @@ enum : uint8_t {
   Stone, StoneDark, Sandstone, SandstoneRed, SandstonePale, SnowCap, Moss, LeafGold, CactusGreen, BirchBark, DeadWood, Canvas,
   // Model-only materials. TintA and TintB take the colour given when the model is drawn.
   TintA, TintB, Tire, Chrome, LampGlow, RedGlow, Skin, Black, White, Yellow, Red, CyanGlow, CanopyGlass,
+  // What the other peoples build with and grow: assets/data/habitats.txt.
+  BoneWhite, Thatch, Bark, LeafJungle, LeafLime, Hide,
+  Chitin, ChitinDark, Resin, HiveGlow,
+  PlateDark, PlateLight, PlateRust, HotGlow,
+  CoralRed, CoralViolet, CoralGold, Nacre, Kelp, SeaGlass,
+  BrickBlack, SlateRoof, GraveStone, GhostGlow, StainedGlass, LeafBlack,
   Count
 };
 }

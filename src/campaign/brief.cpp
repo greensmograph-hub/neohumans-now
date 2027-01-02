@@ -1,7 +1,15 @@
 // Turns a battle on the map into one on the ground, and what came of it back again.
 #include "campaign/brief.h"
+#include <algorithm>
 
 namespace neo {
+std::string builtBy(const Campaign& c, int district) {
+  const District& d = c.rules.districts[size_t(district)];
+  if (!d.habitat.empty()) return d.habitat;
+  for (auto& f : c.rules.factions) if (f.home == d.id && !f.habitat.empty() && std::find(c.rules.cast.begin(), c.rules.cast.end(), f.id) != c.rules.cast.end()) return f.habitat;
+  return "";
+}
+
 namespace {
 // The streets as they are: the same ones all campaign long, with what was built and broken there.
 void dress(const Campaign& c, int at, Briefing& out) {
@@ -18,6 +26,9 @@ void dress(const Campaign& c, int at, Briefing& out) {
   }
   if (at == c.home() && !s.lots.empty()) { s.lots[0].shape = "hq"; for (auto& w : c.house().wings) s.lots[0].shape += " " + w; }
   if (const Stand* x = c.standing()) s.feared = x->feared;
+  // Who built it shows for good; who merely holds it shows on top of what was there.
+  const std::string built = builtBy(c, at), held = d.owner > 0 ? c.rules.factions[size_t(d.owner)].habitat : "";
+  out.map.home = !built.empty(); out.map.habitat = out.map.home ? built : held;
 }
 }  // namespace
 
