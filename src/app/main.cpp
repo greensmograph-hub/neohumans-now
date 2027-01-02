@@ -44,6 +44,7 @@ static const char* kUsage =
     "  --fight ID[:N],ID  creatures from beasts.txt to let loose at the start, N of each\n"
     "  --play ID,ID      fight as these creatures instead of the heroes\n"
     "  --story N         play the story from chapter N\n"
+    "  --lesson PART     the tutorial: basics or powers, or campaign for the one on the map\n"
     "  --campaign N      the campaign's map, after N nights played by themselves\n"
     "  --scale ID        of that campaign: city, region or world\n"
     "  --sheet NAME      open on the map: projects, operations, rivals, team, news or new\n"
@@ -67,6 +68,7 @@ static const char* kUsage =
     "  --pose N          0 stand, 1 ready, 2 run, 3 fly, 4 punch, 5 blast, 6 cast, 7 leap\n"
     "  --look KEY=VALUE  change one thing about the hero shown (repeatable)\n"
     "  --click F:X,Y     press the mouse there on frame F (repeatable)\n"
+    "  --right-click F:X,Y  the same with the other button\n"
     "  --drag F:X,Y:X,Y  press on frame F at the first place, let go four frames later at the second\n"
     "  --saved-team      take the picked heroes, or the one shown, straight into battle\n";
 
@@ -85,6 +87,8 @@ static void saveStory(const Client::StoryRun& s) {
 }
 // Levels, injuries and friendships (game/team.h). Apart from the story, which starts over while these stay.
 static std::filesystem::path careerFile() { return userDataDir() / "career.txt"; }
+// The parts of the tutorial that are done.
+static std::filesystem::path trainedFile() { return userDataDir() / "tutorial.txt"; }
 static std::filesystem::path campaignFile() { return userDataDir() / "campaign.txt"; }
 static int qualityNamed(const std::string& s) {   // -1 for anything else
   for (int i = 0; i < kQualities; i++) { std::string n = kQuality[i].name; n[0] = char(std::tolower(n[0])); if (s == n) return i; }
@@ -107,11 +111,11 @@ int main(int argc, char** argv) {
   bool battle = false, creating = false, lurking = false, savedTeam = false, custom = false;
   std::vector<SpawnEntry> spawns;
   int chapter = 0, nights = -1;
-  std::string sheet, district, scale;
+  std::string sheet, district, scale, lesson;
   std::string page = "heroes", heroId, beastId, career;
   std::filesystem::path heroDir = userDataDir() / "heroes", beastDir = userDataDir() / "creatures";
   int dice = -1, points = 100, pose = 0;
-  struct Click { int frame; float x, y; };
+  struct Click { int frame; float x, y; MouseButton button = MouseButton::Left; };
   struct Drag { int frame; float x, y, toX, toY; };
   std::vector<Drag> drags;
   std::vector<Click> clicks;
@@ -151,6 +155,7 @@ int main(int argc, char** argv) {
     else if (a == "--pose") pose = std::atoi(next());
     else if (a == "--saved-team") savedTeam = true;
     else if (a == "--story") { chapter = std::max(1, std::atoi(next())); battle = true; }
+    else if (a == "--lesson") { lesson = next(); if (lesson != "basics" && lesson != "powers" && lesson != "campaign") { std::fprintf(stderr, "no such lesson: %s\n", lesson.c_str()); return 2; } battle = true; }
     else if (a == "--campaign") nights = std::max(0, std::atoi(next()));
     else if (a == "--scale") scale = next();
     else if (a == "--sheet") sheet = next();
@@ -182,6 +187,7 @@ int main(int argc, char** argv) {
     }
     else if (a == "--look") { const std::string s = next(); const size_t c = s.find('='); if (c != std::string::npos) setValue(dress, s.substr(0, c), s.substr(c + 1)); }
     else if (a == "--click") { Click c{}; if (std::sscanf(next(), "%d:%f,%f", &c.frame, &c.x, &c.y) == 3) clicks.push_back(c); }
+    else if (a == "--right-click") { Click c{}; c.button = MouseButton::Right; if (std::sscanf(next(), "%d:%f,%f", &c.frame, &c.x, &c.y) == 3) clicks.push_back(c); }
     else if (a == "--press") { const std::string k = next(); const size_t c = k.find(':'); if (c != std::string::npos) presses.push_back({std::atoi(k.c_str()), keyFromName(k.substr(c + 1))}); }
     else if (a == "--drag") { Drag c{}; if (std::sscanf(next(), "%d:%f,%f:%f,%f", &c.frame, &c.x, &c.y, &c.toX, &c.toY) == 5) drags.push_back(c); }
     else if (a == "--no-hud") hud = false;
@@ -278,6 +284,8 @@ int main(int argc, char** argv) {
   }
   if (!scripted && std::filesystem::exists(careerFile())) client.record = loadTeam(client.unitDefs().team, loadData(careerFile().string(), unread));
   if (!career.empty()) client.record = loadTeam(client.unitDefs().team, loadData(career, unread));
+  if (scripted) client.trained = {"basics", "powers", "campaign"};
+  else if (std::filesystem::exists(trainedFile())) for (auto& b : loadData(trainedFile().string(), unread)) if (b.type == "tutorial") for (auto& p : b.list("done")) client.trained.insert(p);
   client.customBattle = custom;
   client.customSeed = seed;
   for (auto& s : spawns) client.setCustomSpawn(s.unit, client.customSpawnCount(s.unit) + s.count);
@@ -319,7 +327,11 @@ int main(int argc, char** argv) {
   Screen screen = creating || (!battle && !demo && !scripted && team.empty() && tour < 0) ? Screen::HeroCreator : Screen::Battle;
   if (lurking) screen = Screen::Lair;
   if (bench) screen = Screen::SpeedTest;
-  if (nights >= 0) {
+  if (lesson == "campaign") {
+    screen = Screen::Map;
+    openMap("");
+    warMap.teach();
+  } else if (nights >= 0) {
     screen = Screen::Map;
     openMap("");
     if (!team.empty()) warMap.team = team;
@@ -338,6 +350,7 @@ int main(int argc, char** argv) {
   for (auto& s : spawns) if (!client.unitDefs().find(s.unit)) { showError("There is no enemy called " + s.unit); return 1; }
   if (!play.empty()) team = play;
   if (tour >= 0) client.tour(seed, team.empty() ? movers() : team, tour);
+  else if (screen == Screen::Battle && !lesson.empty()) client.train(lesson);
   else if (screen == Screen::Battle) startBattle(savedTeam ? creator.battleTeam : team);
   if (perf) client.showPerf = true;
   client.showHud = hud;
@@ -365,8 +378,8 @@ int main(int argc, char** argv) {
     win->framebufferSize(fw, fh);
     if (fw < 16 || fh < 16) { sleepSeconds(.05); continue; }  // minimised
     for (auto& c : clicks) {
-      if (c.frame == f) pushMouse(in, InputEvent::MouseDown, MouseButton::Left, c.x, c.y);
-      if (c.frame + 1 == f) pushMouse(in, InputEvent::MouseUp, MouseButton::Left, c.x, c.y);
+      if (c.frame == f) pushMouse(in, InputEvent::MouseDown, c.button, c.x, c.y);
+      if (c.frame + 1 == f) pushMouse(in, InputEvent::MouseUp, c.button, c.x, c.y);
     }
     for (auto& [frame, key] : presses) if (frame == f) { InputEvent e{}; e.type = InputEvent::KeyDown; e.key = key; in.events.push_back(e); }
     for (auto& c : drags) if (f >= c.frame && f <= c.frame + 4) {
@@ -385,6 +398,7 @@ int main(int argc, char** argv) {
         }
         if (client.skirmish && client.game().outcome != Outcome::Playing) warMap.conclude();   // at once, so that nothing is lost if the lid closes
         if (std::exchange(client.wantMap, false)) { client.skirmish.reset(); client.map = map; screen = Screen::Map; openMap(""); warMap.showNews(); }
+        if (std::exchange(client.wantMapLesson, false)) { client.skirmish.reset(); screen = Screen::Map; openMap(""); warMap.teach(); }
         if (std::exchange(client.wantHeroes, false)) { screen = Screen::HeroCreator; creator.open("heroes"); }
         if (std::exchange(client.wantOptions, false)) { optionsReturn = Screen::Battle; options.open(); screen = Screen::Options; }
         break;
@@ -396,6 +410,8 @@ int main(int argc, char** argv) {
         if (std::exchange(creator.wantSpeedTest, false)) { client.story.on = false; screen = Screen::SpeedTest; win->setVsync(false); speed.start(benchScale); last = timeSeconds(); break; }
         creator.campaignNight = warMap.going() ? warMap.campaign().s.night : 0;
         if (std::exchange(creator.wantCampaign, false)) { client.skirmish.reset(); screen = Screen::Map; openMap(""); break; }
+        if (const std::string part = std::exchange(creator.wantLesson, ""); part == "campaign") { client.skirmish.reset(); screen = Screen::Map; openMap(""); warMap.teach(); break; }
+        else if (!part.empty()) { client.skirmish.reset(); screen = Screen::Battle; client.train(part); last = timeSeconds(); break; }
         if (std::exchange(creator.wantLair, false)) { screen = Screen::Lair; lair.open("creatures"); }
         if (std::exchange(creator.wantBattle, false)) { screen = Screen::Battle; startBattle(creator.battleTeam); last = timeSeconds(); }
         else if (std::exchange(creator.wantReturn, false)) screen = Screen::Battle;
@@ -475,6 +491,11 @@ int main(int argc, char** argv) {
         break;
     }
     if (std::exchange(warMap.changed, false) && !scripted) writeText(campaignFile(), warMap.text());
+    if (std::exchange(client.trainedChanged, false) && !scripted) {
+      std::string done;
+      for (auto& p : client.trained) done += (done.empty() ? "" : ", ") + p;
+      writeText(trainedFile(), "[tutorial save]\ndone = " + done + "\n");
+    }
     if (std::exchange(client.recordChanged, false) && !scripted) writeText(careerFile(), saveTeam(client.record));
     if (std::exchange(client.wantFullscreen, false) || std::exchange(creator.wantFullscreen, false) || std::exchange(lair.wantFullscreen, false) || std::exchange(warMap.wantFullscreen, false) || std::exchange(options.wantFullscreen, false)) win->toggleFullscreen();
     for (auto& s : shots) if (s.first == f) { std::vector<uint8_t> px; renderer->readPixels(fw, fh, px); if (!writePng(s.second, fw, fh, px.data())) std::fprintf(stderr, "could not write %s\n", s.second.c_str()); }

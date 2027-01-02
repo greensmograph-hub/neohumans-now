@@ -33,6 +33,7 @@ bool Game::climbIn(Unit& u, Unit& m) {
   if (u.move == Move::Travel) closeTrip(u, false);
   u.clinging = u.fetch = -1;
   if (!rules->board(u.combat, m.combat)) return false;
+  did("board", u.id);
   if (m.riders.empty()) {
     m.citizen = {};
     m.team = u.team;

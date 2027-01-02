@@ -277,7 +277,7 @@ void Game::runOrders(Unit& u) {
       const Vec3 at = t ? t->chest() : o.pos;
       const bool self = (p->shape == PowerShape::Ward && (p->radius > 0 || p->range <= 2)) || p->shape == PowerShape::Burst;
       const bool inRange = self || distXZ(u.pos, at) <= reach(u, *p, t);
-      if (inRange) { if (tryPower(u, *p, at, o.target) || rules->cooldownLeft(u.combat, *p) > .4f || !rules->canUse(u.combat, *p)) finishOrder(u); else moveGround(u, {}); }
+      if (inRange) { const bool used = tryPower(u, *p, at, o.target); if (used) did("power", u.id); if (used || rules->cooldownLeft(u.combat, *p) > .4f || !rules->canUse(u.combat, *p)) finishOrder(u); else moveGround(u, {}); }
       else steerTo(u, at, reach(u, *p, t) * .92f);
       break;
     }

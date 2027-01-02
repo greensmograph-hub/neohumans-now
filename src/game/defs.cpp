@@ -26,7 +26,7 @@ static TravelStyle readStyle(const DataBlock& b, std::vector<std::string>& error
 Defs loadDefs(const std::string& folder, std::vector<std::string>& errors) {
   auto data = loadData(folder + "/travel.txt", errors);
   for (auto& b : loadData(folder + "/units.txt", errors)) data.push_back(b);
-  for (const char* more : {"/story.txt", "/team.txt", "/city.txt"}) for (auto& b : loadData(folder + more, errors)) data.push_back(b);
+  for (const char* more : {"/story.txt", "/lessons.txt", "/team.txt", "/city.txt"}) for (auto& b : loadData(folder + more, errors)) data.push_back(b);
   return loadDefs(data, errors);
 }
 
@@ -35,6 +35,7 @@ Defs loadDefs(const std::vector<DataBlock>& data, std::vector<std::string>& erro
   for (auto& b : data) {
     if (b.type == "style") { d.styles[b.id] = readStyle(b, errors); continue; }
     if (b.type == "chapter") { d.story.push_back(readChapter(b, errors)); continue; }
+    if (b.type == "lesson") { d.lessons.push_back(readLesson(b, errors)); continue; }
     if (d.team.read(b, errors) || d.city.read(b, errors)) continue;
     if (b.type != "unit") { errors.push_back(b.where + ": unknown block type '" + b.type + "'"); continue; }
     UnitDef u;
@@ -99,6 +100,10 @@ Defs loadDefs(const std::vector<DataBlock>& data, std::vector<std::string>& erro
     for (auto& g : c.groups) who.insert(who.end(), g.who.begin(), g.who.end());
     for (auto& w : c.waves) who.insert(who.end(), w.who.begin(), w.who.end());
     for (auto& id : who) if (!d.find(id)) errors.push_back("story chapter " + c.id + ": there is no unit '" + id + "'");
+  }
+  for (auto& l : d.lessons) {
+    for (auto* list : {&l.groups, &l.parked}) for (auto& g : *list) for (auto& id : g.who) if (!d.find(id)) errors.push_back("lesson " + l.id + ": there is no unit '" + id + "'");
+    if (!l.hurt.empty() && !d.find(l.hurt)) errors.push_back("lesson " + l.id + ": there is no unit '" + l.hurt + "'");
   }
   // A single hero made in the creator is read without the rest, so this asks only a whole set of data.
   if (!d.team.personalities.empty()) {

@@ -177,6 +177,7 @@ void Client::give(Order o, bool queue) {
   c.order = o;
   c.queue = queue;
   game_->command(c);
+  if (paused) did("plan");
   const Unit* t = game_->unit(o.target);
   const bool friendly = o.type == Order::Move || o.type == Order::Board || o.type == Order::TravelTo;
   pings_.push_back({t ? t->pos : o.pos, friendly ? rgb(0x80ffb0) : rgb(0xff6048), 0});
@@ -204,6 +205,7 @@ void Client::castPower(int slot, bool queue) {
   c.order = o;
   c.queue = queue;
   game_->command(c);
+  if (paused) did("plan");
   const Unit* t = game_->unit(o.target);
   pings_.push_back({t ? t->pos : o.pos, p->color, 0});
   audio_.playUi("ui_power");
@@ -222,6 +224,7 @@ void Client::keyDown(const InputEvent& e) {
     if (alive == selected_) wantFocus_ = game_->unit(alive[0])->pos;  // second press jumps there
     selected_ = alive;
     active_ = 0;
+    if (alive.size() == 1) did("pick");
   };
   auto simple = [&](Command::Type t, bool on = true) { Command c; c.type = t; c.units = selected_; c.on = on; game_->command(c); };
   auto is = [&](Action a) { return e.key != Key::None && e.key == controls.key[int(a)]; };
@@ -232,11 +235,13 @@ void Client::keyDown(const InputEvent& e) {
     return;
   }
   if (e.key == Key::Enter && game_->outcome != Outcome::Playing) { playAgain(); return; }
+  if (e.key == Key::Enter && game_->inTraining() && game_->lesson.got.empty()) { did("next"); return; }
   const bool queue = e.shift && e.key != Key::Shift;
   if (is(Action::SelectAll) || (e.ctrl && e.key == Key::A)) {
     selected_.clear();
     for (auto& u : game_->units) if (u.active && u.team == Team::Heroes && !u.down && !u.minion) selected_.push_back(u.id);
     active_ = 0;
+    did("all");
     if (!selected_.empty()) audio_.playUi("ui_select");
     return;
   }
@@ -259,7 +264,7 @@ void Client::keyDown(const InputEvent& e) {
   }
   if (is(Action::SightCones)) { showSight_ = !showSight_; return; }
   if (is(Action::NextHero)) { if (!selected_.empty()) active_ = (active_ + 1) % int(selected_.size()); return; }
-  if (is(Action::Pause)) { paused = !paused; audio_.playUi("ui_pause", 1.f, paused ? 0.9f : 1.15f); return; }
+  if (is(Action::Pause)) { paused = !paused; did(paused ? "pause" : "go"); audio_.playUi("ui_pause", 1.f, paused ? 0.9f : 1.15f); return; }
   if (is(Action::Mute)) {
     const bool m = !audio_.muted();
     audio_.setMuted(m);
@@ -347,6 +352,7 @@ void Client::leftUp(const InputEvent& e) {
   if (e.shift) {
     for (UnitId id : got) { auto i = std::find(selected_.begin(), selected_.end(), id); if (i == selected_.end()) selected_.push_back(id); else if (!dragging_) selected_.erase(i); }
   } else if (!got.empty()) { selected_ = got; active_ = 0; audio_.playUi("ui_select"); }
+  if (!got.empty()) did(selected_.size() == 1 ? "pick" : selected_.size() >= 4 ? "all" : "some");
 }
 
 void Client::rightDown(const InputEvent& e) {

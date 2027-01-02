@@ -3,6 +3,19 @@
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
+## 0.8.0 (2027-01-02)
+
+Learn to play (from Claude):
+
+- A tutorial in three parts, at the top of the Heroes page under **Learn to play**. Once all three are done it moves to
+  the bottom of the page
+- **Basics:** the camera, picking heroes, moving, crossing town, fighting, stopping the clock and helping a friend up
+- **Powers:** using powers, switching between heroes, throwing cars, breaking walls, driving, and one big fight
+- **Campaign:** a guide on the campaign map that goes along with your own campaign. It also comes up by itself the first
+  time you start one
+- Each lesson ticks off what you do, uses the keys you have chosen in Options, and can be skipped. Nobody can lose, and
+  nothing in the two street parts counts for levels, injuries or reputation
+
 ## 0.7.2 (2027-01-02)
 
 - Added a multi-slot **Save Game Manager** (`Saves` button in the Hero Creator, `Manage saves` under Story, and `Options

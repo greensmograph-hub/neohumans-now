@@ -238,9 +238,9 @@ void Client::drawHud() {
     arrow(8 * u, c);
   }
 
-  // Objective.
+  // Objective. A lesson has a page of its own instead.
   const bool story = g.inStory();
-  {
+  if (!g.inTraining()) {
     std::string progress = g.progress;
     if (const size_t at = progress.find("{smash}"); at != std::string::npos) progress.replace(at, 7, keyOf(Action::ForceFire));
     const float w = std::max(std::max(Renderer::textWidth(g.objective, u), Renderer::textWidth(progress, u)) + 24 * u, 150 * u), x = (W - w) / 2, y = 6 * u;
@@ -392,6 +392,7 @@ void Client::drawHud() {
       if (dbl) {
         selected_ = {id};
         active_ = 0;
+        did("pick");
         wantFocus_ = u->pos;
       } else {
         auto i = std::find(selected_.begin(), selected_.end(), id);
@@ -404,6 +405,7 @@ void Client::drawHud() {
     x += cw + gap;
   }
   if (helpers) drawMinionCard(x, y, cw, ch);
+  pointAt("cards", (W - total) / 2, y, total, ch);
   drawChapterNews();
 
   // Powers of the active hero.
@@ -443,7 +445,9 @@ void Client::drawHud() {
       if (mx_ >= px && mx_ < px + w && my_ >= py && my_ < py + ph && !p->hint.empty()) { const float tw = Renderer::textWidth(p->hint, u) + 10 * u; panel(px + w + 4 * u, py, tw, 16 * u); label(px + w + 9 * u, py + 4 * u, p->hint, kInk); }
       py += ph + 3 * u;
     }
+    pointAt("powers", px, H - 6 * u - ph * 4 - 16 * u - 9 * u, pw * 1.25f, py - 3 * u - (H - 6 * u - ph * 4 - 16 * u - 9 * u));
   }
+  drawLesson();
 
   const float ms = 104 * u;
   drawMinimap(W - ms - 9 * u, H - ms - 9 * u, ms);
@@ -459,6 +463,7 @@ void Client::drawHud() {
     }
     const std::string t = "Speed " + std::to_string(int(std::lround(speed_ * 100))) + "%";
     label((minus + bw + plus) / 2 - Renderer::textWidth(t, std::max(1.f, std::round(u))) / 2, y + 3 * u, t, speed_ == 1 ? kInk : kAmber);
+    pointAt("speed", minus, y, plus + bw - minus, bh);
   }
 
   if (mode_ == Mode::Normal && rideHint_) label(mx_ + 10 * u, my_ + 8 * u, keyOf(Action::Board) + (hover_ >= 0 ? " throw them out" : " get in"), rgb(0x90ffc0));
@@ -476,15 +481,15 @@ void Client::drawHud() {
     r_->text(bx, byy, k, banner_, withAlpha(rgb(0xffe070), in * out), 2);
   }
   if (g.outcome != Outcome::Playing && bannerAge_ > 2.6f) {
-    const std::string s = g.outcome == Outcome::Won ? "VICTORY" : g.inSkirmish() ? "DRIVEN BACK" : g.world.map.biome == Biome::City ? "THE CITY FALLS" : "LOST IN THE WILD";
-    const std::string why = g.inSkirmish() ? g.objective : !story ? "" : g.outcome == Outcome::Lost ? g.defeat : "The Clockwork Night, in " + std::to_string(int(g.storyTime) / 60) + " min " + std::to_string(int(g.storyTime) % 60) + " s";
+    const std::string s = g.inTraining() ? part_ == "basics" ? "YOU CAN FIGHT" : "READY FOR ANYTHING" : g.outcome == Outcome::Won ? "VICTORY" : g.inSkirmish() ? "DRIVEN BACK" : g.world.map.biome == Biome::City ? "THE CITY FALLS" : "LOST IN THE WILD";
+    const std::string why = g.inTraining() ? part_ == "basics" ? "Next: powers, cars and falling buildings." : "Next: the campaign, where you take the whole city." : g.inSkirmish() ? g.objective : !story ? "" : g.outcome == Outcome::Lost ? g.defeat : "The Clockwork Night, in " + std::to_string(int(g.storyTime) / 60) + " min " + std::to_string(int(g.storyTime) % 60) + " s";
     const float k = std::round(u * 5), w = std::max({(g.headline.empty() ? 270.f : 340.f) * u, Renderer::textWidth(why, u) + 24 * u, reportWidth() + 24 * u}), px = (W - w) / 2, py = std::max(H * .28f, g.headline.empty() ? 0.f : 54 * u + drawFrontPage(0, 0, w, false));
     const bool news = counts_ && !g.report.empty();
     panel(px, py, w, 74 * u + (news ? float(std::min<size_t>(g.report.size(), 8)) * 11 * u + 6 * u : 0), true);
     if (news) drawReport(px + 12 * u, py + 74 * u, 8);
     r_->text(px + (w - Renderer::textWidth(s, k * .6f)) / 2, py + 14 * u, k * .6f, s, g.outcome == Outcome::Won ? kAmber : kBad);
     if (!why.empty()) label(px + (w - Renderer::textWidth(why, u)) / 2, py + 43 * u, why, kInk);
-    const std::string t = g.inSkirmish() ? "Enter: back to the map" : !story ? "Enter: fight again on a new map    F2: menu" : g.outcome == Outcome::Lost ? "Enter: try this chapter again    F2: menu" : "Enter: play it again    F2: menu";
+    const std::string t = g.inTraining() ? "Enter: go on    F2: menu" : g.inSkirmish() ? "Enter: back to the map" : !story ? "Enter: fight again on a new map    F2: menu" : g.outcome == Outcome::Lost ? "Enter: try this chapter again    F2: menu" : "Enter: play it again    F2: menu";
     label(px + (w - Renderer::textWidth(t, u)) / 2, py + (why.empty() ? 50 : 58) * u, t, kInk);
     const float paper = drawFrontPage(px, 0, w, false);   // over it, or where there is room
     if (paper > 0) drawFrontPage(px, std::max(py - paper - 6 * u, 48 * u), w, true);

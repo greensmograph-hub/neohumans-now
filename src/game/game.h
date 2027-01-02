@@ -41,10 +41,11 @@ struct Order {
 };
 
 struct Command {
-  enum Type { Give, Stop, Hold, Crouch, Land, PutDown, Follow, PickPerk, GetOut } type = Give;   // Follow: minions, after order.target. PickPerk: number order.power of perkOffer(). GetOut: everyone out of these machines
+  enum Type { Give, Stop, Hold, Crouch, Land, PutDown, Follow, PickPerk, GetOut, Did } type = Give;   // Did: tells the tutorial about something only the screen knows, named by word. Follow: minions, after order.target. PickPerk: number order.power of perkOffer(). GetOut: everyone out of these machines
   std::vector<UnitId> units;
   Order order;
   bool queue = false;  // add after the current orders
+  std::string word;
   bool on = true;
 };
 
@@ -317,6 +318,12 @@ class Game {
   // story.cpp: the chapters of assets/data/story.txt. stage is the chapter.
   void startStory(const std::vector<std::string>& heroes = {}, int chapter = 0, float playedAlready = 0);
   bool inStory() const { return story_; }
+  // training.cpp: one part of the tutorial in assets/data/lessons.txt, with the usual four.
+  void startTraining(const std::string& part);
+  bool inTraining() const { return training_; }
+  LessonState lesson;
+  size_t lessons() const { return course_.size(); }         // in this part; stage is the one being taught
+  bool lessonOver() const { return doneFor_ >= 0; }          // and the next is about to begin
   float storyTime = 0;                  // seconds of story played, across saves
   std::string progress, radio, defeat;  // how the goal stands; the last thing said; why it was lost
   float radioAge = 0;
@@ -378,7 +385,7 @@ class Game {
 
  private:
   friend struct TestAccess;
-  void emit(Fx f) { if (f.type == Fx::WallBreak && cityOn_) bill(f.pos, float(f.count) * kVoxelCost, f.unit); fx_.push_back(std::move(f)); }
+  void emit(Fx f) { if (training_ && f.type == Fx::WallBreak && f.count > 0 && f.unit >= 0) did("break", f.unit); if (f.type == Fx::WallBreak && cityOn_) bill(f.pos, float(f.count) * kVoxelCost, f.unit); fx_.push_back(std::move(f)); }
   void shout(Vec3 at, const std::string& s, Color c, float size = 1) { if (!s.empty()) emit({Fx::Shout, at, {}, size, c, s}); }
 
   // movement.cpp
@@ -586,6 +593,15 @@ class Game {
   size_t waveAt_ = 0, lineAt_ = 0;
   float breach_ = 0, waveTime_ = 0, doneFor_ = -1;
   int targetCount_ = 0;
+  void tickTraining();
+  void openLesson(int n);
+  void bringFoes(const Lesson& l);
+  void did(const std::string& what, UnitId who = -1);   // who: counts only if they are a hero
+  bool training_ = false;
+  std::vector<Lesson> course_;
+  std::vector<UnitId> casters_;
+  int again_ = 0;
+  UnitId patient_ = -1;
   void tickCustom();
   void tickSkirmish();
   struct Group { size_t squad = 0; std::vector<std::string> who; };
