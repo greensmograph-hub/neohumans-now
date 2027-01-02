@@ -616,8 +616,12 @@ void WarMap::rivals(Rows& rows) {
     if (f != kPlayer && (x.hidden ? !s.in : std::find(c_.rules.cast.begin(), c_.rules.cast.end(), x.id) == c_.rules.cast.end())) continue;   // never took part, or not seen yet
     rows.push_back({12, [this, &x, &s, f](Rect q) {
       ui_.rect({q.x, q.y + 1, 8, 8}, x.color);
-      ui_.text(q.x + 12, q.y + 1, x.name, s.in ? ink::Text : ink::Dim);
-      ui_.textIn({q.x + q.w - 150, q.y, 146, 9}, s.in ? many(c_.districtsOf(f), words("district")) + ", " + many(c_.landmarks(f), "landmark") : "Gone", ink::Gold, 1);
+      const std::string has = s.in ? many(c_.districtsOf(f), words("district")) + ", " + many(c_.landmarks(f), "landmark") : "Gone";
+      const float w = float(has.size()) * 6;
+      const Rect name{q.x + 12, q.y, q.w - 24 - w, 9};
+      ui_.textIn(name, x.name, s.in ? ink::Text : ink::Dim);
+      if (ui_.hover(name)) ui_.tip(x.name);
+      ui_.textIn({q.x + q.w - w - 4, q.y, w, 9}, has, ink::Gold, 1);
     }});
     note(rows, "\"" + x.motto + "\"", mix(x.color, rgb(0xffffff), .4f), sheetW_);
     note(rows, x.text, ink::Dim, sheetW_);

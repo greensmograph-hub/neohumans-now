@@ -573,6 +573,7 @@ bool loadCampaign(const CampaignRules& scale, const std::vector<DataBlock>& data
 // A simple player, for tests and the balance tool: gives the orders for one night.
 void planNight(Campaign& c, Path way = Path::None);   // way: what it tends to build
 void planBuilding(Campaign& c, Path way);             // institution.cpp, part of it
+bool fairGame(const Campaign& c, int faction);      // whom it would attack
 void planArmy(Campaign& c);                        // army.cpp, its part with squads and crews
 
 }  // namespace neo

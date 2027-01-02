@@ -901,6 +901,12 @@ void Campaign::judge() {
 }
 
 // ------------------------------------------------------------------ a simple player
+// Nobody it is at peace with, unless they are all that is left between it and the end, and would not be won over.
+bool fairGame(const Campaign& c, int f) {
+  if (!c.peace(f)) return true;
+  const FactionState& x = c.s.factions[size_t(f)];
+  return c.rules.preset.goal == Preset::Unity && c.team(f) && c.s.night > 30 && !x.friendly() && !c.dealWith(f) && x.truce <= 0;
+}
 void planNight(Campaign& c, Path way) {
   CampaignState& s = c.s;
   if (s.phase != Phase::Orders) return;
@@ -921,7 +927,7 @@ void planNight(Campaign& c, Path way) {
   const float sure = std::max(.02f, .55f - .01f * float(std::max(0, s.night - 60)));   // a campaign that drags on makes it bolder
   for (size_t d = 0; d < s.districts.size(); d++) {
     const bool beast = c.threatAt(int(d)) >= 0;
-    if ((s.districts[d].owner == kPlayer && !beast) || (s.districts[d].owner > 0 && c.peace(s.districts[d].owner))) continue;
+    if ((s.districts[d].owner == kPlayer && !beast) || (s.districts[d].owner > 0 && !fairGame(c, s.districts[d].owner))) continue;
     std::vector<int> can;
     for (int h : go) { const auto r = c.reach(h); if (holds(r, int(d))) can.push_back(h); }
     if (can.empty()) continue;
@@ -931,6 +937,7 @@ void planNight(Campaign& c, Path way) {
   }
   // Nothing worth taking: whatever the city asks for. And money that lies about finds its way to those who sell.
   if (best < 0) for (auto& m : s.missions) { bool sent = false; for (int h : go) sent = c.setTask(h, Task::Mission, m.at) || sent; if (sent) { if (c.odds(c.preview(m.at, go, m.id)) > .6f) { best = -2; break; } for (int h : go) c.setTask(h, Task::Guard); } }
+  if (c.rules.preset.goal == Preset::Unity) for (int f = 1; f < int(s.factions.size()); f++) if (c.team(f) && !s.factions[size_t(f)].friendly()) for (auto& d : c.rules.factions[size_t(f)].deals) if (c.rules.deal(d)->nights && !c.whyNoDeal(f, *c.rules.deal(d))) { c.strike(f, d); break; }
   if (s.factions[kPlayer].funds > 70 && s.deals.size() < 2) for (int f = 1; f < int(s.factions.size()); f++) for (auto& d : c.rules.factions[size_t(f)].deals) if (!c.whyNoDeal(f, *c.rules.deal(d)) && c.rules.deal(d)->scandal < 20) { c.strike(f, d); break; }
   for (int f = 1; f < int(s.factions.size()); f++) c.annex(f);
   // Somebody is on their way here: that comes first.

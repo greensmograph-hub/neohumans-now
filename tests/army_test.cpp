@@ -177,9 +177,13 @@ TEST(crews_mend_and_serve_their_district) {
 }
 TEST(a_squad_can_change_its_faction) {
   Campaign c = army();
-  const int from = c.homeOf(1), home = c.home();
+  int who = 1;
+  while (who + 1 < int(c.s.factions.size()) && c.homeOf(who) < 0) who++;
+  const int from = c.homeOf(who), home = c.home();
+  CHECK(from >= 0);
+  if (from < 0) return;
   c.s.districts[size_t(from)].squads = {"officers", "watch_patrol"};
   c.s.districts[size_t(home)].squads.clear();
   CHECK(c.handOver(from, 0, kPlayer) && c.s.districts[size_t(home)].squads == std::vector<std::string>{"officers"} && c.s.districts[size_t(from)].squads.size() == 1);
-  CHECK(!c.handOver(home, 5, 1));
+  CHECK(!c.handOver(home, 5, who));
 }

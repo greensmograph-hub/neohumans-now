@@ -130,7 +130,8 @@ The campaign saves by itself after every order and every battle.
 See it without playing: `neohumans --campaign 9 --scale region --sheet rivals --district saltgate` plays nine nights by
 dice and opens the map. `build/tools/balance/campaigns map 1 40` plays whole campaigns by dice, `battles 1 3` plays them
 with real battles, `villains 1 6` sends the usual four against each villain, and `troop riot_line` sends them against one
-squad. Put `SCALE=region` or `SCALE=world` in front for the other scales, and `PRESET=hero_war` or `PRESET=sandbox` for the other kinds; `neohumans` takes `--preset hero_war`.
+squad. Put `SCALE=region` or `SCALE=world` in front for the other scales, `PRESET=hero_war` or
+`PRESET=sandbox` for the other kinds, and `WAY=army` for no heroes; `neohumans` takes `--preset hero_war` and `--lead army`.
 
 `chains`, `clues`, `patience`, `takeover` and `finale` in the `[campaign]` block shape the villains' ladder.
 
@@ -138,10 +139,13 @@ Measured for 0.9.5 on 2027-01-02: 40 campaigns each, by a simple player that let
 
 | Scale | Calm | Tense | Grim |
 |---|---|---|---|
-| City | won 40, lost 0 | won 37, lost 3 | won 27, lost 13 |
-| Region | won 40, lost 0 | won 36, lost 4 | won 25, lost 15 |
-| World | won 38, lost 2 | won 37, lost 3 | won 18, lost 20 |
-| City, Hero War | won 24, lost 0 | won 19, lost 0 | won 13, lost 5 |
+| City | won 40, lost 0 | won 38, lost 2 | won 30, lost 10 |
+| Region | won 40, lost 0 | won 37, lost 3 | won 19, lost 21 |
+| World | won 40, lost 0 | won 32, lost 8 | won 15, lost 25 |
+| City, Hero War | won 30, lost 0 | won 17, lost 1 | won 16, lost 4 |
+| City, an army | won 40, lost 0 | won 37, lost 3 | won 22, lost 18 |
+| Region, an army | won 40, lost 0 | won 33, lost 7 | won 21, lost 19 |
+| City, Hero War, an army | won 28, lost 0 | won 25, lost 0 | won 28, lost 2 |
 
 With the battles really fought, a team does better than the dice, and fights with a villain take one to two minutes.
 

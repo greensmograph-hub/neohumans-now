@@ -289,7 +289,7 @@ void planArmy(Campaign& c) {
     for (size_t t = 0; t < n; t++) {
       const DistrictState& d = s.districts[t];
       const bool beast = c.threatAt(int(t)) >= 0;
-      if ((mine(t) && !beast) || (d.owner > kPlayer && s.factions[size_t(d.owner)].truce > 0) || std::any_of(s.marches.begin(), s.marches.end(), [&](const March& m) { return m.to == int(t); })) continue;
+      if ((mine(t) && !beast) || (d.owner > kPlayer && !fairGame(c, d.owner)) || std::any_of(s.marches.begin(), s.marches.end(), [&](const March& m) { return m.to == int(t); })) continue;
       const bool villain = std::any_of(d.remembered.begin(), d.remembered.end(), [&](auto& q) { const Troop* x = c.rules.troop(q); return x && !x->villain.empty(); });
       Battle b = c.preview(int(t), {});
       std::vector<size_t> can;
