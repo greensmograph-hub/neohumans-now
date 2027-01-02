@@ -55,17 +55,23 @@ layout(location = 6) in vec4 iTintB;
 layout(location = 7) in vec4 iParam;  // flash, emissive, 1 = world chunk, silhouette
 uniform sampler2D uMaterials;         // row 0: colour, row 1: pattern
 #ifndef SHADOW
-out vec3 vPos; out vec3 vVox; flat out vec3 vN; flat out vec3 vLN; out float vAo; flat out vec3 vCol; flat out vec4 vPar; flat out int vPat;
+out vec3 vPos; out vec3 vVox; out vec3 vN; flat out vec3 vLN; out float vAo; flat out vec3 vCol; flat out vec4 vPar; flat out int vPat;
 #endif
 const vec3 kN[6] = vec3[6](vec3(1,0,0), vec3(-1,0,0), vec3(0,1,0), vec3(0,-1,0), vec3(0,0,1), vec3(0,0,-1));
 void main() {
+  bool rounded = (aPos.w & 128u) != 0u;
   vec4 l = vec4(vec3(aPos.xyz), 1);
+  if (rounded) l.xyz += vec3(aMat.yzw & 7u) * .125;
   vec3 p = vec3(dot(iRow0, l), dot(iRow1, l), dot(iRow2, l));
 #ifdef SHADOW
   gl_Position = uShadowVP * vec4(p, 1);
 #else
   vec3 n = kN[aPos.w & 7u];
   vLN = n;
+  if (rounded) {
+    vec3 smoothN = vec3(aMat.yzw >> 3u) - 15.;
+    if (dot(smoothN, smoothN) > 0.) n = smoothN;
+  }
   vN = normalize(vec3(dot(iRow0.xyz, n), dot(iRow1.xyz, n), dot(iRow2.xyz, n)));
   vAo = float((aPos.w >> 3) & 3u) / 3.;
   vec4 c = texelFetch(uMaterials, ivec2(int(aMat.x), 0), 0);
@@ -82,7 +88,7 @@ void main() {
 )";
 
 inline const char* kVoxelFS = R"(
-in vec3 vPos; in vec3 vVox; flat in vec3 vN; flat in vec3 vLN; in float vAo; flat in vec3 vCol; flat in vec4 vPar; flat in int vPat;
+in vec3 vPos; in vec3 vVox; in vec3 vN; flat in vec3 vLN; in float vAo; flat in vec3 vCol; flat in vec4 vPar; flat in int vPat;
 out vec4 oCol;
 void main() {
   // Cut a dithered hole in any building that stands between the camera and someone who matters.
@@ -98,7 +104,7 @@ void main() {
   vec3 v = vVox - vLN * .5;   // inside the voxel that owns this face
   vec2 uv = an.x > .5 ? v.zy : an.y > .5 ? v.xz : v.xy;
   vec2 cell = floor(uv);
-  vec3 c = vCol, n = vN;
+  vec3 c = vCol, n = normalize(vN);
   float glow = 0.;
   float big = noise(uv * .09 + an.xy * 7.);
   if (vPat == 1) {                       // brick: two voxels long, offset rows, mortar

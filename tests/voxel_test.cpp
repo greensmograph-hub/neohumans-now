@@ -11,6 +11,38 @@ TEST(mesh_of_a_box_is_six_quads) {
   auto s = faceStarts(q);
   for (size_t i = 0; i < 7; i++) CHECK(s[i] == int(i));
 }
+TEST(rounded_mesh_keeps_thin_surfaces_and_paint_seams) {
+  Volume v(2, 1, 1);
+  v.set(0, 0, 0, mat::TintA);
+  v.set(1, 0, 0, mat::TintB);
+  std::vector<VoxelVertex> q;
+  meshRounded(v, q);
+  CHECK(q.size() == 40);  // ten exterior faces, no wall between colors
+  auto position = [](VoxelVertex a) {
+    return Vec3{a.x + (a.pad[0]&7)*.125f, a.y + (a.pad[1]&7)*.125f, a.z + (a.pad[2]&7)*.125f};
+  };
+  int seams = 0;
+  for (size_t i = 0; i + 3 < q.size(); i += 4) {
+    Vec3 n = cross(position(q[i+1]) - position(q[i]), position(q[i+3]) - position(q[i]));
+    CHECK(dot(n, position(q[i]) - Vec3{1,.5f,.5f}) > 0);
+    for (size_t j = i; j < i+4; ++j) {
+      const auto& a = q[j];
+      CHECK((a.normalAo & 128) && a.mat == q[i].mat);
+      CHECK(position(a).y > 0 && position(a).y < 1);
+      if (a.mat != mat::TintA || position(a).x != 1) continue;
+      ++seams;
+      bool joined = false;
+      for (auto& b : q) if (b.mat == mat::TintB && length(position(a) - position(b)) == 0) {
+        joined = true;
+        for (int k = 0; k < 3; ++k) CHECK(a.pad[k] == b.pad[k]);
+      }
+      CHECK(joined);
+    }
+  }
+  CHECK(seams == 8);
+  meshRounded(Volume(1, 1, 1), q);
+  CHECK(q.empty());
+}
 TEST(mesh_groups_quads_by_facing) {
   Volume v(12, 12, 12);
   v.ellipsoid({6, 6, 6}, {5, 5, 5}, mat::Leaf, 3, .4f);

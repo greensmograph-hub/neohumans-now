@@ -2,8 +2,15 @@
 
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 
-## 0.6.1 (not handed out yet)
+## 0.6.1 (2027-01-02)
 
+- Dress heroes for the street with eight new outfits, three muted palettes, eight masks and hats, a canvas pack and nine
+  props you can put in either hand, from a taped bat to a flashlight (from Codex)
+- Streetwear masks, helmets, handheld props, backpacks, character hair, armor, wings, weapons, shields and tails now have
+  rounded surfaces, smoother edges and softer highlights in the creator and in battle (from Codex)
+- Added a live Difficulty tab in Options (F10) with four presets (Easy, Standard, Heroic, Brutal) and eight global
+  tuners (hero damage, hero toughness, enemy damage, enemy toughness, knockback force, destruction force, downed timer,
+  and XP gain) that apply immediately mid-battle and save automatically (from Antigravity)
 - Downed heroes now show a 30-second countdown timer (over their body and on their hero card) with a pulsing red body
   filter, expanding ground beacon ring, minimap cross, and a heroic red-and-gold medkit badge before being knocked out
   for good: healing/repair powers revive them immediately, or any nearby ally (2× faster with a field medic) can stand

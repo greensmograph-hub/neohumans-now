@@ -2188,3 +2188,136 @@ offhand_color = #862219
 cape = #862219
 cape_lining = #231617
 accent = #ffa42e
+
+[outfit Night Shift]
+collection = streetwear
+headgear = balaclava
+weapon = crowbar
+offhand = flashlight
+back_part = canvas pack
+mask_style = none
+pattern = plain
+cut = high neck
+glove_style = plain
+glove_start = 0.8
+boot_style = plain
+boot_start = 0.79
+belt = pouches
+sleeves = 1
+
+[outfit Underpass]
+collection = streetwear
+headgear = half mask
+weapon = knife
+offhand = baton
+back_part = none
+mask_style = none
+pattern = harness
+cut = crew neck
+glove_style = fingerless
+glove_start = 0.8
+boot_style = plain
+boot_start = 0.79
+belt = plain
+sleeves = 0.5
+
+[outfit Road Crew]
+collection = streetwear
+headgear = biker helmet
+weapon = taped bat
+offhand = none
+back_part = none
+mask_style = none
+pattern = side panels
+cut = high neck
+glove_style = plain
+glove_start = 0.8
+boot_style = plain
+boot_start = 0.79
+belt = buckle
+sleeves = 1
+
+[outfit Iron Works]
+collection = streetwear
+headgear = welding mask
+weapon = pipe wrench
+offhand = none
+back_part = none
+mask_style = none
+pattern = harness
+cut = crew neck
+glove_style = plain
+glove_start = 0.8
+boot_style = plain
+boot_start = 0.79
+belt = pouches
+sleeves = 0.35
+
+[outfit Penalty Box]
+collection = streetwear
+headgear = hockey mask
+weapon = machete
+offhand = none
+back_part = none
+mask_style = none
+pattern = yoke
+cut = crew neck
+glove_style = wraps
+glove_start = 0.8
+boot_style = plain
+boot_start = 0.79
+belt = buckle
+sleeves = 0.55
+
+[outfit Dock Guard]
+collection = streetwear
+headgear = watch cap
+weapon = broadsword
+offhand = none
+back_part = none
+mask_style = none
+pattern = plain
+cut = open collar
+glove_style = wraps
+glove_start = 0.8
+boot_style = plain
+boot_start = 0.79
+belt = plain
+sleeves = 1
+
+[outfit Scrap Yard]
+collection = streetwear
+headgear = respirator
+weapon = claw
+offhand = claw
+back_part = none
+mask_style = none
+pattern = side panels
+cut = crew neck
+glove_style = fingerless
+glove_start = 0.8
+boot_style = plain
+boot_start = 0.79
+belt = pouches
+sleeves = 0.25
+
+[outfit Courier]
+collection = streetwear
+headgear = safety glasses
+weapon = baton
+offhand = flashlight
+back_part = canvas pack
+mask_style = none
+pattern = yoke
+cut = open collar
+glove_style = fingerless
+glove_start = 0.8
+boot_style = plain
+boot_start = 0.79
+belt = plain
+sleeves = 0.3
+
+[theme streetwear]
+colors = #303940 #171b20 #a45735, #505848 #262825 #cab88d, #502c30 #21242a #afa599
+outfits = Night Shift, Underpass, Road Crew, Iron Works, Penalty Box, Dock Guard, Scrap Yard, Courier
+emblems = star, gear, ring
