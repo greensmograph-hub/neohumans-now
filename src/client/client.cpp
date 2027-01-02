@@ -542,6 +542,9 @@ void Client::drawGroundMarks(float alpha) {
         v.insert(v.end(), {{a - s, c}, {a + s, c}, {b + s, c}, {a - s, c}, {b + s, c}, {b - s, c}});
       }
       r_->overlay(v.data(), int(v.size()));
+      if (t && !t->down && (o.type == Order::Attack || o.type == Order::UsePower)) {
+        groundRing(t->pos, t->radius() + .45f, .12f, withAlpha(rgb(0xff6048), .75f));
+      }
       from = to;
     }
   }

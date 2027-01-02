@@ -110,7 +110,7 @@ void Options::controlRows(Rows& rows) {
   };
 
   addGroup("Powers & Combat", {Action::Power1, Action::Power2, Action::Power3, Action::Power4, Action::AttackMove, Action::ForceFire, Action::GrabThrow, Action::PutDown});
-  addGroup("Unit Orders", {Action::Stop, Action::Hold, Action::CrouchLand, Action::SightCones, Action::NextHero, Action::CenterHero, Action::Minions, Action::CallMinions, Action::LevelUp});
+  addGroup("Unit Orders", {Action::Stop, Action::Hold, Action::CrouchLand, Action::SightCones, Action::NextHero, Action::SelectAll, Action::CenterHero, Action::Minions, Action::CallMinions, Action::LevelUp});
   addGroup("Camera & View", {Action::CamLeft, Action::CamRight, Action::CamUp, Action::CamDown, Action::RotateLeft, Action::RotateRight, Action::ToggleMap});
   addGroup("Time, Audio & Menus", {Action::Pause, Action::SpeedDown, Action::SpeedUp, Action::Mute, Action::VolDown, Action::VolUp, Action::Help, Action::Options});
 }

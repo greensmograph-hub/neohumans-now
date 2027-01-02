@@ -48,7 +48,7 @@ const char* actionId(Action a) {
       "power_1", "power_2", "power_3", "power_4",
       "attack_move", "force_fire", "grab_throw", "put_down",
       "stop", "hold", "crouch_land", "sight_cones",
-      "pause", "next_hero", "center_hero", "toggle_map",
+      "pause", "next_hero", "select_all", "center_hero", "toggle_map",
       "cam_left", "cam_right", "cam_up", "cam_down",
       "rotate_left", "rotate_right",
       "speed_down", "speed_up",
@@ -63,7 +63,7 @@ const char* actionLabel(Action a) {
       "Power 1", "Power 2", "Power 3", "Power 4",
       "Attack-move", "Smash / Force fire", "Grab / Throw", "Put down",
       "Stop", "Hold position", "Sneak / Land / Dive", "Enemy sight cones",
-      "Pause", "Next hero", "Center on hero", "Toggle map zoom",
+      "Pause", "Next hero", "Select entire team", "Center on hero", "Toggle map zoom",
       "Camera left", "Camera right", "Camera up", "Camera down",
       "Rotate camera left", "Rotate camera right",
       "Slower speed", "Faster speed",
@@ -216,10 +216,11 @@ void Client::keyDown(const InputEvent& e) {
   }
   if (e.key == Key::Enter && game_->outcome != Outcome::Playing) { playAgain(); return; }
   const bool queue = e.shift && e.key != Key::Shift;
-  if (e.ctrl && e.key == Key::A) {
+  if (is(Action::SelectAll) || (e.ctrl && e.key == Key::A)) {
     selected_.clear();
     for (auto& u : game_->units) if (u.active && u.team == Team::Heroes && !u.down && !u.minion) selected_.push_back(u.id);
     active_ = 0;
+    if (!selected_.empty()) audio_.playUi("ui_select");
     return;
   }
   if (is(Action::Power1)) { castPower(0, queue); return; }

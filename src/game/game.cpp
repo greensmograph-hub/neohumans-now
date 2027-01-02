@@ -94,6 +94,16 @@ void Game::command(const Command& c) {
           if (!aside) u->orders.clear();
           else if (!u->orders.empty() && u->orders.front().type == Order::UsePower) u->orders.pop_front();
           u->path.clear(); u->stuck = 0; u->repathIn = 0; if (!u->pending || u->pendingIn > .1f) u->pending = nullptr;
+        } else if (o.type == Order::Attack) {
+          if (u->orders.empty() && u->target >= 0 && u->target != o.target) {
+            if (const Unit* cur = unit(u->target); cur && !cur->down && hostile(u->team, cur->team)) {
+              Order first;
+              first.type = Order::Attack;
+              first.target = u->target;
+              u->orders.push_back(first);
+            }
+          }
+          if (!u->orders.empty() && u->orders.back().type == Order::Attack && u->orders.back().target == o.target) break;
         }
         if (aside) u->orders.push_front(o);
         else { u->held = false; u->orders.push_back(o); }
