@@ -1,5 +1,7 @@
 // Reads campaign.txt, and saves and loads how a campaign stands.
 #include <algorithm>
+#include <cctype>
+#include <cstring>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -67,8 +69,26 @@ CampaignRules readCampaign(const std::vector<DataBlock>& shared, const std::vect
   return readRules(std::move(data), errors);
 }
 
-CampaignRules readRules(std::vector<DataBlock> data, std::vector<std::string>& errors) {
+std::string Side::us() const { return name.rfind("The ", 0) == 0 ? "the " + name.substr(4) : name; }
+void Side::tidy() {
+  const Side usual;
+  for (auto [s, other] : {std::pair<std::string*, const std::string*>{&name, &usual.name}, {&base, &usual.base}}) {
+    s->erase(std::remove_if(s->begin(), s->end(), [](char c) { return !(std::isalnum(static_cast<unsigned char>(c)) || c == ' ' || c == '\'' || c == '-' || c == '.' || c == '&'); }), s->end());
+    *s = trim(s->substr(0, kLongest));
+    if (std::none_of(s->begin(), s->end(), [](char c) { return std::isalnum(static_cast<unsigned char>(c)); })) *s = *other;
+  }
+}
+
+CampaignRules readRules(std::vector<DataBlock> raw, std::vector<std::string>& errors) {
   CampaignRules r;
+  Side side;
+  for (auto& b : raw) if (b.type == "side") { side.name = b.str("name"); side.base = b.str("base"); side.color = b.color("color", side.color); }
+  side.tidy();
+  r.us = side.us(); r.base = side.base;
+  std::vector<DataBlock> data = raw;   // kept as it was, for another side to lead it
+  std::string start = r.us;
+  if (!start.empty() && start[0] >= 'a' && start[0] <= 'z') start[0] = char(start[0] - 32);
+  for (auto& b : data) for (auto& kv : b.values) for (auto& [gap, with] : {std::pair<const char*, const std::string*>{"{us}", &r.us}, {"{Us}", &start}, {"{base}", &r.base}}) for (size_t at = 0; (at = kv.second.find(gap, at)) != std::string::npos; at += with->size()) kv.second.replace(at, std::strlen(gap), *with);
   for (auto& b : data) if (b.type == "campaign") { r.place = b.str("place", r.place); r.places = b.str("places", r.place + "s"); r.area = b.str("area", r.area); r.city = b.str("city", r.city); }
   for (auto& b : data) {
     auto known = [&](std::initializer_list<const char*> keys) { for (auto& kv : b.values) if (std::none_of(keys.begin(), keys.end(), [&](const char* k) { return kv.first == k; })) errors.push_back(b.where + ": unknown key '" + kv.first + "'"); };
@@ -124,6 +144,7 @@ CampaignRules readRules(std::vector<DataBlock> data, std::vector<std::string>& e
       for (auto& kv : b.values) if (kv.first == "step") k.steps.push_back(kv.second);
       r.chainsIn.push_back(std::move(k));
     } else if (b.type == "cast") r.cast = b.list("in");
+    else if (b.type == "side") continue;
     else if (b.type == "unit") continue;   // for the game, see enlist()
     else if (b.type == "district") {
       known({"name", "text", "map", "x", "y", "income", "sparks", "near", "landmark", "landmarkText", "guards", "shape", "size", "snow", "habitat"});
@@ -175,7 +196,8 @@ CampaignRules readRules(std::vector<DataBlock> data, std::vector<std::string>& e
     }
   }
   for (auto& l : r.links) std::sort(l.begin(), l.end());
-  r.data = std::move(data);
+  if (!r.factions.empty()) r.factions[0].color = side.color;
+  r.data = std::move(raw);
   return r;
 }
 
@@ -195,11 +217,13 @@ CampaignRules withPreset(CampaignRules r, const std::string& id) {
   return r;
 }
 
-CampaignRules castRules(const CampaignRules& plain, uint32_t seed, int rivals, std::vector<std::string>& errors, const std::string& preset) {
+CampaignRules castRules(const CampaignRules& plain, uint32_t seed, int rivals, std::vector<std::string>& errors, const std::string& preset, const Side& side) {
   const CampaignRules scale = withPreset(plain, preset.empty() ? plain.preset.id : preset);
   Casting c;
   c.seed = seed; c.rivals = std::max({rivals, scale.chains, scale.preset.rivals}); c.teams = scale.preset.teams; c.hirelings = scale.preset.hirelings; c.chains = scale.chains; c.finale = scale.finale;
-  c.words = {{"city", scale.city}, {"place", scale.place}, {"area", scale.area}};
+  Side us = side;
+  us.tidy();
+  c.words = {{"city", scale.city}, {"us", us.us()}, {"base", us.base}, {"place", scale.place}, {"area", scale.area}};
   // Gangs start where no outfit has its home and not on the player's doorstep. Each ladder has its own end
   // of the map: the districts are dealt out from west to east.
   const int mine = scale.district(scale.factions.empty() ? "" : scale.factions[0].home);
@@ -214,7 +238,11 @@ CampaignRules castRules(const CampaignRules& plain, uint32_t seed, int rivals, s
   c.homes.resize(ends);
   for (size_t k = 0; k < free.size(); k++) c.homes[k * ends / free.size()].push_back(scale.districts[size_t(free[k])].id);
   for (size_t i = 1; i < scale.factions.size(); i++) if (!scale.factions[i].hidden && !scale.factions[i].street) c.outfits.push_back(scale.factions[i].id);
-  return withMade(scale, castCampaign(scale.book, c), errors);
+  auto made = castCampaign(scale.book, c);
+  char color[12];
+  std::snprintf(color, sizeof color, "#%02x%02x%02x", us.color.r, us.color.g, us.color.b);
+  made.insert(made.begin(), {"side", "player", "the player's side", {{"name", us.name}, {"base", us.base}, {"color", color}}});
+  return withMade(scale, made, errors);
 }
 
 bool enlist(Defs& defs, const CampaignRules& rules, std::vector<std::string>& errors) {
@@ -225,7 +253,7 @@ bool enlist(Defs& defs, const CampaignRules& rules, std::vector<std::string>& er
 
 std::vector<CampaignRules> readCampaigns(const std::string& folder, std::vector<std::string>& errors) {
   auto shared = loadData(folder + "/campaign.txt", errors), book = loadData(folder + "/saga.txt", errors);
-  for (const char* more : {"/needs.txt", "/institution.txt", "/deals.txt", "/presets.txt"}) for (auto& b : loadData(folder + more, errors)) shared.push_back(std::move(b));
+  for (const char* more : {"/needs.txt", "/institution.txt", "/deals.txt", "/presets.txt"}) for (auto& b : loadData(folder + more, errors)) (b.type == "words" ? book : shared).push_back(std::move(b));
   for (auto& b : loadData(folder + "/saga_factions.txt", errors)) book.push_back(std::move(b));
   std::vector<std::string> files;
   std::error_code e;
@@ -312,7 +340,7 @@ bool loadCampaign(const CampaignRules& scale, const std::vector<DataBlock>& data
   std::vector<DataBlock> made;
   for (auto& b : data) if (b.type.rfind("made_", 0) == 0) { made.push_back(b); made.back().type = b.type.substr(5); }
   // Only what the writer makes: a save must not bring districts or projects of its own.
-  for (auto& b : made) { static const char* const kinds[] = {"unit", "faction", "troop", "villain", "chain", "threat", "happening", "cast"}; if (std::none_of(std::begin(kinds), std::end(kinds), [&](const char* k) { return b.type == k; })) return false; }
+  for (auto& b : made) { static const char* const kinds[] = {"side", "unit", "faction", "troop", "villain", "chain", "threat", "happening", "cast"}; if (std::none_of(std::begin(kinds), std::end(kinds), [&](const char* k) { return b.type == k; })) return false; }
   std::vector<std::string> errors;
   std::string preset;
   for (auto& b : data) if (b.type == "night") preset = b.str("preset");

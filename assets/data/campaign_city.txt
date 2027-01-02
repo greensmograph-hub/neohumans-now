@@ -11,7 +11,7 @@ takeover = 9
 chains = 1
 clues = 9
 patience = 12
-text = Eleven years ago a light fell on Saltgate, and some of the people who saw it changed. Most of them only want to get on with their lives. The Beacon Institute was opened to help them do it. The gangs have noticed that some of them can be used.
+text = Eleven years ago a light fell on Saltgate, and some of the people who saw it changed. Most of them only want to get on with their lives. {Us} was opened to help them do it. The gangs have noticed that some of them can be used.
 
 [faction watch]
 home = watch_house
@@ -189,7 +189,7 @@ shape = works
 landmarkText = Whoever holds the switch holds the evening.
 guards = holdouts, looters
 [district watch_house]
-name = Beacon House
+name = {base}
 text = A fire station with a pole, a kitchen, and your names on the lockers.
 x = 48
 y = 47

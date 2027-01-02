@@ -30,3 +30,7 @@ goal = none
 chains = 0
 finale = false
 takeover = false
+
+# Names for the player's side that the wizard suggests.
+[words side]
+list = The Lanterns | Night Shift | The Open Hand | Harbor Watch | The Long Table | Team Daybreak | The Ninth Floor | Common Ground | The Stormglass Society | Firehouse Nine | The Last Bus | Vanguard House

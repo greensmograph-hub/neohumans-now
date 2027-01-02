@@ -140,6 +140,7 @@ struct CampaignRules {
   std::vector<Villain> villains;
   std::vector<Chain> chainsIn;                     // of this campaign
   std::vector<std::string> cast;                   // the rivals in this campaign
+  std::string us, base;                            // the player's side and its home, as in Side
   std::vector<DataBlock> data, book, made;         // what it was read from; the writer's book; what was made up for this campaign
   std::vector<std::vector<int>> links;             // by district: who is next door, both ways
   int district(const std::string& id) const;       // -1 if there is none, as in the next one
@@ -159,7 +160,15 @@ struct CampaignRules {
 CampaignRules readCampaign(const std::vector<DataBlock>& shared, const std::vector<DataBlock>& scale, std::vector<std::string>& errors);
 CampaignRules readRules(std::vector<DataBlock> data, std::vector<std::string>& errors);
 // The same scale with villains of its own, made up from the seed; and with those of a save.
-CampaignRules castRules(const CampaignRules& scale, uint32_t seed, int rivals, std::vector<std::string>& errors, const std::string& preset = "");
+// Who the player leads. Texts say {us} and {base} for it. It is kept with what was made up for the campaign.
+struct Side {
+  static constexpr size_t kLongest = 24;
+  std::string name = "The Beacon Institute", base = "Beacon House";
+  Color color = rgb(0x3a86e0);
+  std::string us() const;                          // the name inside a sentence
+  void tidy();                                     // only what a file and a screen can take; the usual name for an empty one
+};
+CampaignRules castRules(const CampaignRules& scale, uint32_t seed, int rivals, std::vector<std::string>& errors, const std::string& preset = "", const Side& side = {});
 CampaignRules withMade(const CampaignRules& scale, const std::vector<DataBlock>& made, std::vector<std::string>& errors);
 CampaignRules withPreset(CampaignRules scale, const std::string& preset);   // the first one for a name there is none of
 struct Defs;
@@ -322,7 +331,8 @@ class Campaign {
 
   // moreSparks: brought along from a campaign won at a smaller scale.
   // Casts new villains first, which are then in `rules`: enlist() them before a battle.
-  void begin(uint32_t seed, int rivals, int daring, const std::vector<HeroState>& team, float moreSparks = 0, const std::string& preset = "");
+  void begin(uint32_t seed, int rivals, int daring, const std::vector<HeroState>& team, float moreSparks = 0, const std::string& preset = "", const Side& side = {});
+  Side side() const { return {rules.factions[kPlayer].name, rules.base, rules.factions[kPlayer].color}; }
   bool started() const { return !s.districts.empty(); }
 
   // ---- the player's turn ----

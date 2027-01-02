@@ -354,7 +354,7 @@ std::vector<DataBlock> castMission(const std::vector<DataBlock>& book, uint32_t 
   const auto plots = boss.from->list("plots");
   const DataBlock& plot = *w.block("plot", plots[size_t(w.rng.range(0, int(plots.size()) - 1))]);
   Words words{{"gang", one.name}, {"other", two.name}, {"captain", one.captain}, {"second", two.captain}, {"lt", lt.name}, {"boss", boss.name}, {"army", armyName},
-              {"plot", w.fill(plot.str("name"), {})}, {"aim", plot.str("aim")}, {"city", "Saltgate"}, {"district", "Downtown"}, {"bosstitle", boss.title}, {"lttitle", lt.title}};
+              {"plot", w.fill(plot.str("name"), {})}, {"aim", plot.str("aim")}, {"city", "Saltgate"}, {"us", "the Beacon Institute"}, {"base", "Beacon House"}, {"district", "Downtown"}, {"bosstitle", boss.title}, {"lttitle", lt.title}};
   for (auto& [k, v] : one.people) words["a_" + k] = v;
   for (auto& [k, v] : two.people) words["b_" + k] = v;
   words["line"] = people.at("line"); words["elite"] = people.at("elite"); words["lt_unit"] = lt.unit; words["boss_unit"] = boss.unit;

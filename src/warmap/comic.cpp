@@ -5,6 +5,7 @@
 namespace neo {
 namespace {
 const Color kPaper = rgb(0xefe3c2), kCaption = rgb(0xf6dc7c), kInk = rgb(0x1a1614), kRed = rgb(0xb8281e);
+std::string caps(std::string s) { for (char& c : s) if (c >= 'a' && c <= 'z') c = char(c - 32); return s; }
 constexpr float kBoxEvery = .45f;   // seconds between one caption and the next
 }  // namespace
 
@@ -40,7 +41,7 @@ void WarMap::comic(Rect r) {
   ui_.panel(r);
   ui_.rect(r.inset(3), kPaper);
   ui_.rect({r.x + 3, r.y + 3, r.w - 6, 14}, kRed);
-  ui_.text(r.x + 9, r.y + 6, "THE BEACON", rgb(0xffe9a0));
+  ui_.text(r.x + 9, r.y + 6, caps(c_.nameOf(kPlayer)), rgb(0xffe9a0));
   ui_.textIn({r.x + 8, r.y + 5, w, 9}, "#" + std::to_string(x.number) + ", night " + std::to_string(x.night), rgb(0xffe9a0), 1);
 
   // The picture: a face in front of printed dots.

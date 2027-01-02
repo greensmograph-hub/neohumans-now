@@ -26,7 +26,6 @@ void WarMap::open(const std::string& sheet) {
   for (size_t i = 1; i < std::size(kSheets); i++) if (sheet == kSheets[i].name) sheet_ = Sheet(i);
   if (!c_.started()) sheet_ = Sheet::New;
   scroll_ = 0;
-  restart_ = false;
   refresh();
 }
 
@@ -63,13 +62,13 @@ bool WarMap::setPreset(const std::string& id) {
   for (size_t i = 0; i < scales_[0].presets.size(); i++) if (scales_[0].presets[i].id == id) { preset_ = i; return true; }
   return false;
 }
-void WarMap::begin(uint32_t seed, int rivals, int daring) { start(team, seed, rivals, daring, 0, scales_[pick_].presets[preset_].id); }
-void WarMap::start(const std::vector<std::string>& units, uint32_t seed, int rivals, int daring, float moreSparks, const std::string& preset) {
+void WarMap::begin(uint32_t seed, int rivals, int daring) { start(team, seed, rivals, daring, 0, scales_[pick_].presets[preset_].id, side_); }
+void WarMap::start(const std::vector<std::string>& units, uint32_t seed, int rivals, int daring, float moreSparks, const std::string& preset, const Side& side) {
   std::vector<HeroState> four;
   for (auto& id : units) { HeroState h; h.unit = id; four.push_back(h); }
   show(pick_);
   for (auto& h : four) if (const UnitDef* d = unitOf(h)) h.name = d->name;
-  c_.begin(seed, rivals, daring, four, moreSparks, preset);
+  c_.begin(seed, rivals, daring, four, moreSparks, preset, side);
   std::vector<std::string> wrong;
   enlist(client_.unitDefs(), c_.rules, wrong);
   for (auto& w : wrong) std::fprintf(stderr, "%s\n", w.c_str());
@@ -590,7 +589,7 @@ void WarMap::dealings(Rows& rows, int f) {
   if (s.regard >= 50) rows.push_back({15, [this, f](Rect q) {
     const char* no = c_.whyNoAnnex(f);
     const Rect b{q.x, q.y + 1, q.w, 13};
-    if (ui_.hover(b)) ui_.tip(words("Their districts, squads and heroes join the Institute, for good. ") + (no ? no : ""));
+    if (ui_.hover(b)) ui_.tip(words("Their districts, squads and heroes join you, for good. ") + (no ? no : ""));
     if (ui_.button(b, "Ask them to join you, for " + num(c_.annexCost(f)), false, !no) && c_.annex(f)) { client_.audio().playUi("ui_power"); morning(); changed = true; }
   }});
 }
@@ -624,7 +623,7 @@ void WarMap::rivals(Rows& rows) {
 
 void WarMap::recruiting(Rows& rows) {
   const size_t n = c_.s.heroes.size();
-  note(rows, n >= size_t(c_.lockers()) ? "Beacon House has " + std::to_string(c_.lockers()) + " lockers, and they are all taken." : "Beacon House has " + std::to_string(c_.lockers() - int(n)) + " empty lockers. A new hero costs " + num(c_.recruitCost()) + " sparks, more each time, and starts at home. Six at most fight in one place. Heroes you make yourself can join too.", ink::Dim, sheetW_);
+  note(rows, n >= size_t(c_.lockers()) ? c_.rules.base + " has " + std::to_string(c_.lockers()) + " lockers, and they are all taken." : c_.rules.base + " has " + std::to_string(c_.lockers() - int(n)) + " empty lockers. A new hero costs " + num(c_.recruitCost()) + " sparks, more each time, and starts at home. Six at most fight in one place. Heroes you make yourself can join too.", ink::Dim, sheetW_);
   rows.push_back({4, nullptr});
   for (auto& id : recruits) {
     const UnitDef* d = client_.unitDefs().find(id);
@@ -657,50 +656,6 @@ void WarMap::news(Rows& rows) {
       if (at >= 0 && ui_.clicked(q)) { district_ = at; sideScroll_ = 0; }
     }});
   }
-}
-
-void WarMap::beginning(Rect r) {
-  ui_.panel(r);
-  const CampaignRules& c = scales_[pick_];
-  const float x = r.x + 10, w = r.w - 20;
-  ui_.textIn({x, r.y + 8, w, 10}, c.name, ink::Gold, 0);
-  float y = r.y + 22;
-  // How big it is comes first: it is most of how hard it is.
-  const float sw = (w - 4 * float(scales_.size() - 1)) / float(scales_.size());
-  for (size_t i = 0; i < scales_.size(); i++) {
-    const Rect b{x + float(i) * (sw + 4), y, sw, 17};
-    if (ui_.hover(b)) ui_.tip(scales_[i].blurb);
-    if (ui_.button(b, caps(scales_[i].scale), pick_ == i)) { pick_ = i; if (!going()) show(i); }
-  }
-  y += 22;
-  y += ui_.paragraph({x, y, w, 0}, c.text) + 5;
-  // What it is about comes second.
-  float spare = w + 4, px = x;
-  for (auto& p : c.presets) spare -= float(p.name.size()) * 6 + 4;
-  for (size_t i = 0; i < c.presets.size(); i++) {
-    const float pw = float(c.presets[i].name.size()) * 6 + spare / float(c.presets.size());
-    if (ui_.button({px, y, pw, 17}, c.presets[i].name, preset_ == i)) preset_ = i;
-    px += pw + 4;
-  }
-  y += 22;
-  const Preset& about = c.presets[preset_];
-  y += ui_.paragraph({x, y, w, 0}, c.words(about.text), ink::Gold) + 5;
-  if (about.chains != 0) y += ui_.paragraph({x, y, w, 0}, c.blurb, ink::Dim) + 5;
-  const int most = int(c.factions.size()) - 1;
-  if (const int hit = ui_.stepper({x, y, w, 14}, "Rivals", std::to_string(rivals_), rivals_ > 2, rivals_ < most)) rivals_ += hit;
-  y += 18;
-  static const char* const names[] = {"Calm", "Tense", "Grim"};
-  static const char* const tips[] = {"Rivals start poor and think twice. To learn how it works.", "As it is meant to be.", "They are rich, hard and come for you early."};
-  const float bw = (w - 8) / 3;
-  for (int i = 0; i < 3; i++) { const Rect b{x + float(i) * (bw + 4), y, bw, 15}; if (ui_.hover(b)) ui_.tip(tips[i]); if (ui_.button(b, names[i], daring_ == i)) daring_ = i; }
-  y += 22;
-  ui_.textIn({x, y, w, 9}, "Your team:", ink::Dim);
-  y += 11;
-  for (size_t i = 0; i < team.size() && i < 8; i++) { face(team[i], x + float(i) * 26, y, 22); if (const UnitDef* d = client_.unitDefs().find(team[i]); d && ui_.hover({x + float(i) * 26, y, 22, 22})) ui_.tip(d->name); }
-  const Rect go{r.x + r.w - 110, r.y + r.h - 24, 100, 17}, back{x, r.y + r.h - 24, 60, 17};
-  if (going() && ui_.button(back, "Go back")) { sheet_ = Sheet::None; restart_ = false; return; }
-  if (going()) ui_.textIn({x, go.y - 13, w, 9}, "This replaces the campaign you have going.", ink::Bad, 1);
-  if (ui_.button(go, "OPEN ISSUE #1", true)) begin(1 + hash2(int(time_ * 1000), ++seedRoll_, 99) % 1000000u, rivals_, daring_);
 }
 
 void WarMap::battle(Rect r, bool go) {
@@ -793,11 +748,11 @@ void WarMap::ending(Rect r) {
       const int rivals = c_.s.rivals, daring = c_.s.daring;
       const uint32_t seed = 1 + hash2(int(c_.s.seed % 1000000u), c_.s.night, 7) % 1000000u;
       pick_ = scale_ + 1;
-      start(all, seed, rivals, daring, sparks, c_.rules.preset.id);
+      start(all, seed, rivals, daring, sparks, c_.rules.preset.id, c_.side());
       return;
     }
   }
-  if (ui_.button({x + w - half, r.y + r.h - 24, half, 17}, "A new campaign", !more)) { sheet_ = Sheet::New; }
+  if (ui_.button({x + w - half, r.y + r.h - 24, half, 17}, "A new campaign", !more)) { sheet_ = Sheet::New; step_ = 0; }
 }
 
 }  // namespace neo

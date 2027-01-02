@@ -514,8 +514,8 @@ title = WHAT THE STREETLIGHTS SAW
 title = EVERYBODY WANTS THE KEYS
 title = A BAD NIGHT FOR GOOD PEOPLE
 face = captain
-text = {city}. The Beacon Institute has been open for a year, and the beds are finally all made. Then the sirens start.
-text = {city}, a little after midnight. At the Beacon Institute the kettle has just boiled. Nobody will get to drink it.
+text = {city}. {Us} has been open for a year, and the beds are finally all made. Then the sirens start.
+text = {city}, a little after midnight. At {us} the kettle has just boiled. Nobody will get to drink it.
 more = {Gang} took three blocks tonight. Street gangs don't take blocks. Street gangs take wallets.
 more = {captain} has new guns, a new car, and a phone that rings at the same time every night.
 more = Somebody is giving orders. Beat the gangs, search their districts, and find out who.
@@ -524,7 +524,7 @@ title = THE SAME HANDWRITING
 title = CONNECT THE DOTS
 title = WHO PAYS THE PIPER
 face = gang
-text = {hero} pins it to the wall in the Institute kitchen: receipts, maps, a bus ticket. Put together, they have one author.
+text = {hero} pins it to the wall in your kitchen: receipts, maps, a bus ticket. Put together, they have one author.
 text = At four in the morning {hero} stops, goes back two pages, and swears quietly.
 more = {Gang} answer to somebody. They are not alone in it.
 more = {rumor}
@@ -605,7 +605,7 @@ more = Tonight. Call everybody home.
 [issue allies]
 title = STRANGE BEDFELLOWS
 face = gang
-text = {Gang} turn up at the Institute, hats in hands. They don't like you. They like {boss} less.
+text = {Gang} turn up at {us}, hats in hands. They don't like you. They like {boss} less.
 more = Their people will stand with yours.
 [issue bossfalls]
 title = THE MASK COMES OFF
@@ -636,12 +636,12 @@ title = THE SIREN STAYS ON THE ROOF
 face = hero
 text = {fall}
 more = {ending}
-more = In the Institute kitchen {hero} puts the kettle on again. This time there is time to drink it.
+more = In your kitchen {hero} puts the kettle on again. This time there is time to drink it.
 [issue defeat]
 title = NO MORE LIGHTS
 title = THE WRONG KIND OF QUIET
 face = villain
-text = The siren on the Institute's roof goes off once, and then does not.
+text = The siren on {us}'s roof goes off once, and then does not.
 more = {villain} has {city}. Somewhere, under a floor, somebody is writing down names for the next issue.
 
 # ------------------------------------------------------------------ how the player leads
@@ -652,13 +652,13 @@ title = THE WORLD OF TOMORROW, TODAY
 title = PATENT PENDING
 face = hero
 text = The buses in {city} float now. Nobody voted on it, exactly, but nobody has asked for the old ones back.
-more = Children queue outside the Institute with broken radios and very good questions.
+more = Children queue outside {us} with broken radios and very good questions.
 more = {boss} has noticed too. Anything you can build, somebody can steal.
 [issue path_kin]
 title = A HOUSE OF OUR OWN
 title = OUR KIND OF PEOPLE
 face = hero
-text = The Institute looks after its own now. The beds are full, the lights are warm, and the front door has a second lock.
+text = {Us} looks after its own now. The beds are full, the lights are warm, and the front door has a second lock.
 more = Across the street somebody is painting over the sign that used to say thank you.
 more = {boss} could not have asked for more. Frightened people are cheap.
 [issue path_rule]
@@ -666,7 +666,7 @@ title = FOR THEIR OWN GOOD
 title = THE QUIET STREETS OF {CITY}
 face = hero
 text = There has been no crime in {city} for three days. There has been no music either.
-more = A curfew bell hangs on the Institute's roof, where the siren used to be. {hero} hung it there.
+more = A curfew bell hangs on {us}'s roof, where the siren used to be. {hero} hung it there.
 more = {boss} sends a card. It says: "Finally, somebody to talk to."
 more = Somewhere, in a cellar, people who used to wave at you are learning how to march.
 [issue redemption]
@@ -674,7 +674,7 @@ title = THE BELL COMES DOWN
 title = SAY IT OUT LOUD
 face = hero
 text = {hero} takes the bell off the roof alone, at night, and carries it down eleven flights.
-more = In the morning there are forty people outside the Institute. Nobody claps. Nobody leaves, either.
+more = In the morning there are forty people outside {us}. Nobody claps. Nobody leaves, either.
 more = It is a start.
 [issue doubt]
 title = WHAT ARE WE, EXACTLY
@@ -750,12 +750,12 @@ title = A HOUSE WITH THE LIGHTS ON
 face = hero
 text = {fall}
 more = {ending}
-more = In the Institute kitchen there are no empty chairs. Outside, across the street, somebody is taking down a fence. {hero} brings them coffee.
+more = In your kitchen there are no empty chairs. Outside, across the street, somebody is taking down a fence. {hero} brings them coffee.
 [issue defeat_rule]
 title = THUS ALWAYS
 title = SO ENDS THE REIGN
 face = villain
-text = The bell on the Institute's roof rings once, and somebody cuts the rope.
+text = The bell on {us}'s roof rings once, and somebody cuts the rope.
 more = They keep the chair, in a museum, behind glass. Children are told what it was for.
 
 # ------------------------------------------------------------------ the story mission

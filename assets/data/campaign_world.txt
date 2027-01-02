@@ -22,7 +22,7 @@ riches = 1.2
 heroes = 12
 funds = 45
 sparks = 10
-text = There is a second Institute now, and a third. There are also two people who have never met, on two sides of the world, who have each decided to own it. They are arming faster than either needs to. Nobody has asked them why.
+text = There are houses like yours on every continent now. There are also two people who have never met, on two sides of the world, who have each decided to own it. They are arming faster than either needs to. Nobody has asked them why.
 
 # ------------------------------------------------------------------ what wakes up
 # ------------------------------------------------------------------ more to fight with

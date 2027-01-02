@@ -107,10 +107,10 @@ int Campaign::homeOf(int f) const {
 }
 
 // ------------------------------------------------------------------ the beginning
-void Campaign::begin(uint32_t seed, int rivals, int daring, const std::vector<HeroState>& team, float moreSparks, const std::string& preset) {
+void Campaign::begin(uint32_t seed, int rivals, int daring, const std::vector<HeroState>& team, float moreSparks, const std::string& preset, const Side& side) {
   std::vector<std::string> wrong;
   if (!rules.made.empty()) rules = withMade(rules, {}, wrong);   // those of the last campaign go first
-  rules = castRules(rules, seed, rivals, wrong, preset);
+  rules = castRules(rules, seed, rivals, wrong, preset, side);
   s = {};
   s.seed = seed; s.dice = seed; s.daring = std::clamp(daring, 0, 2);
   const int nf = int(rules.factions.size());
@@ -855,7 +855,7 @@ void Campaign::judge() {
   if (!districtsOf(kPlayer)) {
     int most = -1;   // whoever had come furthest
     for (size_t c = 0; c < s.chains.size(); c++) if (s.chains[c].stage != ChainState::Hidden && s.chains[c].stage != ChainState::Broken && (most < 0 || s.chains[c].stage > s.chains[size_t(most)].stage)) most = int(c);
-    lose("The Institute has nowhere left to stand.", most, -1);
+    lose(nameOf(kPlayer) + " has nowhere left to stand.", most, -1);
     return;
   }
   if (rules.preset.goal == Preset::Unity) {

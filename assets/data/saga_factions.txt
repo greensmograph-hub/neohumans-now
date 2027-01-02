@@ -276,7 +276,7 @@ more = "{motto}" it says on their door. Think about whether you agree. They will
 title = TWO SIRENS, ONE NIGHT
 title = THE TEAM-UP
 face = captain
-text = {captain} is in the Institute kitchen at four in the morning, drinking your coffee, with both boots on your table.
+text = {captain} is in your kitchen at four in the morning, drinking your coffee, with both boots on your table.
 more = {Gang} will stand with you now. They will also have opinions.
 [issue feud]
 title = WE USED TO BE ON THE SAME SIDE
@@ -302,7 +302,7 @@ title = EVERYBODY AGAINST YOU
 title = THE OTHER SIDE OF THE LAW
 face = captain
 text = They met in a church hall, every team there is, with folding chairs and bad coffee. Your name was on the board.
-more = {captain} spoke last. "We stop the Institute first. Then we can go back to disagreeing."
+more = {captain} spoke last. "We stop {us} first. Then we can go back to disagreeing."
 [issue hired]
 title = NAME YOUR PRICE
 title = THE SMALL PRINT
@@ -326,7 +326,7 @@ title = UNDER NEW MANAGEMENT
 title = ONE BIG HOUSE
 face = captain
 text = They take down the sign themselves, carefully, and carry it inside.
-more = {Gang} are part of the Institute now. Every one of them still keeps a key to the old door.
+more = {Gang} are part of {us} now. Every one of them still keeps a key to the old door.
 
 # ------------------------------------------------------------------ flashpoints: where two teams cannot both be right
 #   team     a belief the other team has to have, or any
@@ -385,13 +385,13 @@ choice = Rebuild the other one | It takes money, and it has their name on it | r
 title = EVERYBODY AT ONE TABLE
 title = ASSEMBLED
 face = hero
-text = The Institute kitchen has never been this full. Somebody has brought folding chairs. Nobody is wearing a mask.
+text = Your kitchen has never been this full. Somebody has brought folding chairs. Nobody is wearing a mask.
 more = They disagree about the coffee, the washing up and the future of the world. They disagree about it here.
 more = When the phone rings, everybody gets up.
 [issue opening_free]
 title = A CITY WITH NO SCRIPT
 title = NIGHT ONE
 face = hero
-text = {city}. The Beacon Institute has been open for a year, and the beds are finally all made. Nobody has told you what happens next.
+text = {city}. {Us} has been open for a year, and the beds are finally all made. Nobody has told you what happens next.
 more = There are gangs, and heroes, and people who are not sure yet. All of them have heard of you.
 more = The siren on the roof works. What you do with it is up to you.

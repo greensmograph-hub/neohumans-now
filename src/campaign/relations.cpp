@@ -153,7 +153,7 @@ bool Campaign::annex(int f) {
   }
   s.factions[kPlayer].sparks += x.sparks * .5f;
   x.in = false; x.regard = 100;
-  say(nameOf(f) + " are part of the Institute now, with everybody they have.", 1);
+  say(nameOf(f) + " are part of " + rules.us + " now, with everybody they have.", 1);
   look();
   return true;
 }

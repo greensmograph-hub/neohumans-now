@@ -17,7 +17,7 @@ void WarMap::teach() {
   if (going()) { sheet_ = Sheet::None; return; }
   // Somebody learning starts small, and among rivals who think twice.
   setScale(scales_[0].id);
-  daring_ = 0; rivals_ = 3; preset_ = 0;
+  daring_ = 0; rivals_ = 3; preset_ = 0; step_ = 0;
   sheet_ = Sheet::New;
 }
 

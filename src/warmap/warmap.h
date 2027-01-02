@@ -85,7 +85,12 @@ class WarMap {
   void happening(Rect r);
   void ending(Rect r);
   void show(size_t scale);                             // puts its map on the table, with no campaign on it
-  void start(const std::vector<std::string>& units, uint32_t seed, int rivals, int daring, float moreSparks, const std::string& preset);
+  void start(const std::vector<std::string>& units, uint32_t seed, int rivals, int daring, float moreSparks, const std::string& preset, const Side& side);
+  // wizard.cpp: a new campaign, one question a page
+  int step_ = 0;
+  Side side_;
+  Path belief_ = Path::None;
+  float pageScroll_ = 0;
   size_t preset_ = 0;                                  // what the next campaign is about
   const CampaignRules* next() const;                   // the scale after this one, if there is one
   std::string words(const std::string& t) const { return c_.rules.words(t); }
@@ -126,7 +131,6 @@ class WarMap {
   int district_ = -1, over_ = -1;
   std::string operation_;                              // waiting for a district to be clicked
   int seedRoll_ = 0, rivals_ = 4, daring_ = 1;         // the new campaign being set up
-  bool restart_ = false;
 
   std::string message_;
   bool messageBad_ = false;

@@ -113,7 +113,7 @@ nights = 2
 from = 3
 win = sparks 5, influence_all 1
 lose = unrest_all 10
-good = They had cocoa at the Institute, and asked if there is a spare bed.
+good = They had cocoa at {us}, and asked if there is a spare bed.
 bad = Somebody else got to them first.
 [mission witness]
 title = A WITNESS WHO WANTS TO LIVE

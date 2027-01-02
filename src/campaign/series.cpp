@@ -44,7 +44,7 @@ int Campaign::cover(int chain) const {
 // ------------------------------------------------------------------ the comic
 Words Campaign::wordsFor(int chain, int f, int at) {
   Rng r = roll();
-  Words w{{"city", rules.city}, {"district", at >= 0 ? rules.districts[size_t(at)].name : rules.city}, {"hero", "The team"}};
+  Words w{{"city", rules.city}, {"us", rules.us}, {"base", rules.base}, {"district", at >= 0 ? rules.districts[size_t(at)].name : rules.city}, {"hero", "The team"}};
   std::vector<const std::string*> up;
   for (auto& h : s.heroes) if (!h.name.empty()) up.push_back(&h.name);
   if (!up.empty()) w["hero"] = *up[size_t(r.range(0, int(up.size()) - 1))];
@@ -309,7 +309,7 @@ void Campaign::unfold(Rng& r) {
     if (nights > 0 && nights % every == 0) {
       use(k.effects, -1);
       if (k.recruits > 0) { const int f = rules.faction(k.army); if (const int home = homeOf(f); home >= 0) for (auto& t : rules.troops) if (t.faction == k.army && !t.champion) { station(f, home, std::vector<std::string>(size_t(k.recruits), t.id)); break; } }
-      if (!k.steps.empty()) { Writer w(rules.book, r.next()); say(k.plot + ": " + w.fill(k.steps[size_t(r.range(0, int(k.steps.size()) - 1))], {{"boss", top ? rules.villain(k.mastermind)->name : "somebody"}, {"city", rules.city}}), -1); }
+      if (!k.steps.empty()) { Writer w(rules.book, r.next()); say(k.plot + ": " + w.fill(k.steps[size_t(r.range(0, int(k.steps.size()) - 1))], {{"boss", top ? rules.villain(k.mastermind)->name : "somebody"}, {"city", rules.city}, {"us", rules.us}, {"base", rules.base}}), -1); }
     }
     // An offer to those who still stand alone. A truce with you keeps them out of it.
     if (nights > 0 && nights % 5 == 0 && r.chance(.45f)) {
