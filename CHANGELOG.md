@@ -5,6 +5,11 @@ Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes a
 
 ## 0.9.5 (not handed out yet)
 
+- GUI reorganization (Phase 2): added a dedicated **`Play` Home Main Menu** as the startup screen with a live 3D
+  showcase of your active squad, Campaign / Comic Story / Learn to Play on the left, Quick Battle & Custom Sandbox on
+  the right, and a unified top navigation bar (`Play`, `Hero Studio`, `Team`, `Creatures`, `Saves`, `Options`) shared
+  across Home, Hero Studio, Creature Lair, and Campaign WarMap (`Opts` button); cleared mode-launcher clutter out of the
+  Hero Studio's `Heroes` tab so it focuses purely on your roster and squad (from Antigravity)
 - GUI reorganization (Phase 1): added an in-battle **`Esc` Pause Menu** (`Resume`, `Save / Load`, `Options`, `Controls &
   Help`, `Return to Campaign Map / Main Menu`), clickable **`Menu` / `Options` / `Help`** buttons above the minimap,
   fixed the Formation bar overlapping campaign Squad cards (and enabled formations in army-only battles), renamed `Save`
