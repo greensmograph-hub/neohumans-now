@@ -147,7 +147,7 @@ std::vector<CampaignRules> readCampaigns(const std::string& folder, std::vector<
 
 // ---- how one campaign stands ----
 constexpr int kPlayer = 0, kNobody = -1, kThreat = -2;
-constexpr int kMostLots = 3, kPatience = 5;
+constexpr int kMostLots = 3, kPatience = 7;
 constexpr int kMostSquads = 8, kMostInfluence = 10, kMostFort = 2, kHeroesPerBattle = 6, kBelieves = 3;
 
 struct DistrictState {

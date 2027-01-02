@@ -5,7 +5,7 @@
 #   belong to the same side with `near`. Less than 0 takes away: nobody wants to live beside a prison.
 #   word     one or two words for the map          ask     what people say about it, split by |
 #   short    what it does when nobody listens, in words
-#   After 5 nights of asking, every night until it is met:
+#   After 7 nights of asking, every night until it is met:
 #   and up to three times as much as the weeks go by:
 #     income   a share of the income lost, in %     unrest   added       people   how many move out, in %
 #     doubt    the chance in % that somebody stops believing in the owner

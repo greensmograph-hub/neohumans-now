@@ -106,9 +106,8 @@ TEST(an_institution_goes_through_a_save) {
   CHECK(d.house().wing == "quarters" && d.house().belief == "future" && d.house(2).sway[1] == 4 && d.s.districts[size_t(at)].scars.size() == 2);
 }
 TEST(another_institution_builds_as_well) {
-  CampaignRules r = maps()[0];
-  r.factions[2].house = true; r.factions[2].belief = Path::Kin;
-  Campaign c = begun(5, r);
+  Campaign c = begun(5);
+  c.rules.factions[2].house = true; c.rules.factions[2].belief = Path::Kin;
   give(c, 3);
   for (auto& d : c.s.districts) if (d.owner == kPlayer && &d != &c.s.districts[size_t(c.home())]) d.owner = 2;
   for (auto& d : c.s.districts) if (d.owner == 2) { d.believer = 2; d.influence = 8; }
@@ -179,7 +178,7 @@ TEST(lots_survive_saving_and_a_battle_makes_one) {
   CHECK(d.lots.size() == 3 && c.freeLot(at) == 1);
   Campaign back(maps()[0]);
   std::vector<std::string> errors;
-  CHECK(loadCampaign(maps()[0], parseData(saveCampaign(c.s, maps()[0]), "save", errors), back));
+  CHECK(loadCampaign(maps()[0], parseData(saveCampaign(c.s, c.rules), "save", errors), back));
   const DistrictState& e = back.s.districts[size_t(at)];
   CHECK(e.lots == d.lots && e.ground == d.ground && e.people == 71 && e.waited == 3);
   CHECK(briefRebuild(back, at).fight.lots.size() == 3 && briefRebuild(back, at).fight.lots[2].building == 17);
