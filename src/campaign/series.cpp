@@ -125,8 +125,9 @@ void Campaign::callOut(int c, const std::string& id, int fort, Rng& r) {
   }
   std::vector<std::string> guard{id};
   for (auto& t : rules.troops) if (t.faction == k.army && !t.champion && (t.from <= s.night || t.from == 0)) { guard.push_back(t.id); guard.push_back(t.id); }
-  while (int(guard.size()) < 3 + rules.guards) guard.push_back(guard.back());
-  while (int(guard.size()) > std::min(kMostSquads, 3 + rules.guards + (fort > 1))) guard.pop_back();
+  const size_t want = size_t(std::min(kMostSquads, 4 + rules.guards + (fort > 1)));
+  while (guard.size() < want) guard.push_back(guard.back());
+  guard.resize(want);
   x.lair = best;
   if (best < 0) {   // you hold everything there is, so they come to you
     const int home = homeOf(kPlayer);
@@ -141,7 +142,7 @@ void Campaign::callOut(int c, const std::string& id, int fort, Rng& r) {
   d.owner = f;
   if (before > 0) station(before, best, old);
   d.squads = guard;
-  d.fort = std::max(d.fort, fort); d.believer = f; d.influence = 5; d.unrest = 0;
+  d.fort = std::max(d.fort, 1); d.believer = f; d.influence = 5; d.unrest = 0;
   d.seen = s.night; d.remembered = d.squads; d.rememberedOwner = f;   // it is no secret
 }
 
@@ -167,6 +168,7 @@ void Campaign::beaten(const std::string& villain, int at) {
       x.turned = r.chance(.25f + hope() * .5f);
       if (x.turned) { if (const int home = homeOf(kPlayer); home >= 0) station(kPlayer, home, {k.lieutenant}); x.clues += 3; }
       issue(x.turned ? "turn" : "fall", wordsFor(int(c), -1, at), -1, k.lieutenant);
+      s.factions[kPlayer].sparks += 5;
       say(rules.villain(villain)->name + (x.turned ? " has changed sides, and will fight for you." : " is behind bars. The gangs have nobody to tell them what to do."), 1, at);
       if (gangs.size() > 1 && r.chance(.6f)) {
         const int g = gangs[size_t(r.range(0, int(gangs.size()) - 1))];

@@ -372,7 +372,7 @@ void Campaign::planRivals(Rng& r) {
   std::vector<int> order;
   for (int f = 1; f < int(s.factions.size()); f++) if (s.factions[size_t(f)].in) order.push_back(f);
   for (size_t i = order.size(); i > 1; i--) std::swap(order[i - 1], order[size_t(r.range(0, int(i) - 1))]);
-  int bold = s.night < 3 ? 0 : 1 + (s.night > 7 && s.daring > 0) + (s.night > 5 && s.daring > 1);   // attacks the player has to face in one night
+  int bold = s.night < 3 ? 0 : 1 + (s.night > 9 && s.daring > 0 && r.chance(.5f)) + (s.night > 6 && s.daring > 1 && r.chance(.7f));   // attacks the player has to face in one night
   // What a place would take to hold against them, counting heroes less than they are worth.
   auto guard = [&](int at, int f) {
     const DistrictState& d = s.districts[size_t(at)];
@@ -783,12 +783,17 @@ void Campaign::dawn() {
 void Campaign::judge() {
   auto lose = [&](const std::string& why, int chain, int f) {
     s.phase = Phase::Lost; s.ending = why;
-    const std::string v = s.threats.size() && s.threats[0].stage == ThreatState::Awake ? "finale" : chain >= 0 ? s.chains[size_t(chain)].stage == ChainState::Hidden ? "" : s.chains[size_t(chain)].stage == ChainState::Lieutenant ? rules.chainsIn[size_t(chain)].lieutenant : rules.chainsIn[size_t(chain)].mastermind : "";
+    const std::string v = s.threats.size() && s.threats[0].stage == ThreatState::Awake ? "finale" : chain >= 0 ? s.chains[size_t(chain)].stage == ChainState::Hidden ? "" : s.chains[size_t(chain)].stage <= ChainState::Gap ? rules.chainsIn[size_t(chain)].lieutenant : rules.chainsIn[size_t(chain)].mastermind : "";
     Words w = wordsFor(chain, f, -1);
     if (v.empty()) w["villain"] = f > 0 ? nameOf(f) : "Somebody nobody has named";
     issue("defeat", w, f, v);
   };
-  if (!districtsOf(kPlayer)) { lose("The Institute has nowhere left to stand.", -1, -1); return; }
+  if (!districtsOf(kPlayer)) {
+    int most = -1;   // whoever had come furthest
+    for (size_t c = 0; c < s.chains.size(); c++) if (s.chains[c].stage != ChainState::Hidden && s.chains[c].stage != ChainState::Broken && (most < 0 || s.chains[c].stage > s.chains[size_t(most)].stage)) most = int(c);
+    lose("The Institute has nowhere left to stand.", most, -1);
+    return;
+  }
   if (std::all_of(s.chains.begin(), s.chains.end(), [](auto& c) { return c.stage == ChainState::Broken; }) && std::all_of(s.threats.begin(), s.threats.end(), [](auto& t) { return t.stage == ThreatState::Gone; })) {
     s.phase = Phase::Won;
     s.ending = rules.city + " is safe, and knows who to thank. The siren stays on the roof.";

@@ -495,7 +495,7 @@ look.finish_torso = metal
 look.glow_eyes = true
 look.emblem = sun
 [finale kaiju]
-name = The <Sleeper/Drowned King/Long Hunger/Last Tide> of {district}
+name = The <Sleeper/Drowned King/Long Hunger/Last Tide/Old Appetite/Ninth Wave>
 title = Was here before the continents
 omen = The sea pulled back from {district} and did not return. Something is standing where it was.
 arrival = It is fifty storeys of appetite, and both masterminds were poking it with a stick.
