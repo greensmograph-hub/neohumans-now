@@ -279,7 +279,7 @@ void Effects::spawn(const Use& u, Vec3 pos, float size, Vec3 dir, const Palette&
     p.vel = v * (rng_.range(l.speed0, l.speed1) * pace);
     p.life = fixedLife > 0 ? fixedLife : rng_.range(l.life0, l.life1);
     p.age = -(l.delay + u.delay + (l.over > 0 ? l.over * rng_.unit() : 0) + l.wave * length(off));
-    p.size = l.exact ? size : l.fixedSize ? rng_.range(.75f, 1.3f) : size * .42f * rng_.range(.7f, 1.25f);
+    p.size = l.exact ? size : l.fixedSize ? rng_.range(.75f, 1.3f) : std::min(size, 9.f) * .42f * rng_.range(.7f, 1.25f);
     p.seed = rng_.unit();
     const bool icon = l.family > 0 && l.style == (l.family == 1 ? 4 : 6);
     p.spin = icon ? float(l.icon) + .5f : rng_.range(0.f, 10.f);
@@ -307,7 +307,8 @@ void Effects::run(const Effect& f, Vec3 pos, float size, Vec3 dir, const Palette
   for (auto& u : f.base) spawn(u, pos, size, dir, c, 1);
   for (auto& u : f.layers) spawn(u, pos, size, dir, c, u.layer->exact ? 1 : k);
   const Color light = pick(f.light.role, f.light.c, c.core, c.main, c.tail);
-  if (f.lightRadius > 0) lights_.push_back({pos + Vec3{0, .6f, 0}, f.lightRadius * std::max(size, .6f) + 2, 0, .12f + .06f * size, toVec3(light) * f.lightPower});
+  const float lit = std::clamp(size, .6f, 12.f);
+  if (f.lightRadius > 0) lights_.push_back({pos + Vec3{0, .6f, 0}, f.lightRadius * lit + 2, 0, .12f + .06f * std::min(size, 12.f), toVec3(light) * f.lightPower});
   if (f.ringRadius > 0) rings_.push_back({pos + Vec3{0, .15f, 0}, length(Vec3{dir.x, 0, dir.z}) > .3f ? dir : Vec3{}, f.ringRadius * size, -f.ringDelay, f.ringLife, strong(pick(f.ring.role, f.ring.c, c.core, c.main, c.tail))});
   for (int i = 0; i < f.arcs; i++) {
     const bool wedge = length(Vec3{dir.x, 0, dir.z}) > .3f;
@@ -587,6 +588,7 @@ void Effects::draw(Renderer& r, const Camera& cam, const World& world) {
     // fadeIn is when it is fully there; from fadeOut on it goes.
     float a = l.alpha;
     if (t < l.fadeIn) a *= t / l.fadeIn; else if (t > l.fadeOut) a *= 1 - (t - l.fadeOut) / (1 - l.fadeOut);
+    if (l.exact && l.family == 2 && p.size > 12) a *= std::max(5 / p.size, .12f);   // light as wide as a street would hide everything
     float grow = t;
     if (l.grow == Grow::Swell) grow = 1 - (1 - t) * (1 - t);                     // swells fast, then drifts
     else if (l.grow == Grow::Pop) { const float q = clamp01(p.age / std::min(.14f, p.life * .3f)); grow = 1 - (1 - q) * (1 - q); }
@@ -620,7 +622,7 @@ void Effects::draw(Renderer& r, const Camera& cam, const World& world) {
   if (!solid.empty()) r.overlay(solid.data(), int(solid.size()));
   for (auto& g : rings_) {
     if (g.age < 0) continue;
-    const float t = g.age / g.life, rad = g.radius * (1 - (1 - t) * (1 - t) * (1 - t)), w = std::max(.25f, g.radius * .16f * (1 - t));
+    const float t = g.age / g.life, rad = g.radius * (1 - (1 - t) * (1 - t) * (1 - t)), w = std::max(.25f, std::min(g.radius * .16f, 2.4f) * (1 - t));   // a giant's ring is long, not a white sheet
     const bool wedge = length(g.dir) > .1f;
     const float mid = wedge ? dirYaw(g.dir) : 0, half = wedge ? .95f : kPi;
     const int n = std::clamp(int(g.radius * 4), 16, 64);

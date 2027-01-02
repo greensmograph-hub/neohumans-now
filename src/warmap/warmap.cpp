@@ -1,0 +1,655 @@
+// The panels round the city, and what the clicks do.
+#include "warmap/warmap.h"
+#include <cmath>
+#include <cstdio>
+
+namespace neo {
+namespace {
+constexpr float kTop = 20, kLeft = 128, kRight = 170, kBottom = 36;
+std::string num(float v) { char b[24]; std::snprintf(b, sizeof b, "%.0f", double(v)); return b; }
+std::string signedNum(float v) { char b[24]; std::snprintf(b, sizeof b, "%+.0f", double(v)); return b; }
+std::string many(int n, const std::string& one) { return std::to_string(n) + " " + one + (n == 1 ? "" : one == "hero" ? "es" : "s"); }
+std::string caps(std::string s) { for (char& c : s) if (c >= 'a' && c <= 'z') c = char(c - 32); return s; }
+const char* oddsWord(float o) { return o > .95f ? "a sure thing" : o > .75f ? "good odds" : o > .5f ? "slightly better than even" : o > .3f ? "risky" : o > .1f ? "a long shot" : "a lost cause"; }
+Color oddsColor(float o) { return o > .7f ? ink::Good : o > .4f ? ink::Gold : ink::Bad; }
+struct SheetName { const char* name; const char* title; };
+constexpr SheetName kSheets[] = {{"", ""}, {"projects", "PROJECTS"}, {"operations", "OPERATIONS"}, {"rivals", "WHO WANTS THE CITY"}, {"team", "THE TEAM"}, {"news", "LAST NIGHT"}, {"new", ""}};
+}  // namespace
+
+WarMap::WarMap(Renderer& r, Client& client, const std::vector<CampaignRules>& scales) : r_(r), client_(client), ui_(r), scales_(scales), c_(scales[0]), boards_(scales.size()) {}
+
+Color WarMap::colorOf(int f) const { return f < 0 ? rgb(0x70747a) : c_.rules.factions[size_t(f)].color; }
+
+void WarMap::open(const std::string& sheet) {
+  if (board().tiles.empty()) build();
+  sheet_ = Sheet::None;
+  for (size_t i = 1; i < std::size(kSheets); i++) if (sheet == kSheets[i].name) sheet_ = Sheet(i);
+  if (!c_.started()) sheet_ = Sheet::New;
+  scroll_ = 0;
+  restart_ = false;
+  refresh();
+}
+
+void WarMap::refresh() {
+  for (auto& h : c_.s.heroes) {
+    // Somebody whose file is gone is stood in for by one of the usual four.
+    if (!unitOf(h)) for (const char* other : {"skylance", "big_monday", "quickstep", "madame_static", "guywire", "eight_rail", "slipface", "second_stage"})
+      if (client_.unitDefs().find(other) && std::none_of(c_.s.heroes.begin(), c_.s.heroes.end(), [&](auto& o) { return o.unit == other; })) { h.unit = other; changed = true; break; }
+    h.level = levelOf(client_.record.of(h.unit));
+    if (const UnitDef* d = unitOf(h)) h.quick = d->flies || d->speed >= 14;
+  }
+  ticked_.resize(c_.s.heroes.size(), true);
+  for (auto& u : c_.s.rested) if (auto it = client_.record.careers.find(u); it != client_.record.careers.end()) {   // a night off heals
+    auto& hurts = it->second.hurts;
+    hurts.erase(std::remove_if(hurts.begin(), hurts.end(), [](auto& h) { return --h.battles <= 0; }), hurts.end());
+    client_.recordChanged = true;
+  }
+  c_.s.rested.clear();
+}
+
+bool WarMap::setScale(const std::string& id) {
+  for (size_t i = 0; i < scales_.size(); i++) if (scales_[i].id == id) { pick_ = i; if (!going()) show(i); return true; }
+  return false;
+}
+void WarMap::show(size_t i) {
+  scale_ = pick_ = i;
+  c_ = Campaign(scales_[i]);
+  walkers_.clear(); beasts_.clear(); ticked_.clear();
+  district_ = over_ = -1; zoom_ = 1; pan_ = {}; operation_.clear();
+}
+const CampaignRules* WarMap::next() const { return scale_ + 1 < scales_.size() ? &scales_[scale_ + 1] : nullptr; }
+
+void WarMap::begin(uint32_t seed, int rivals, int daring) { start(team, seed, rivals, daring, 0); }
+void WarMap::start(const std::vector<std::string>& units, uint32_t seed, int rivals, int daring, float moreSparks) {
+  std::vector<HeroState> four;
+  for (auto& id : units) { HeroState h; h.unit = id; four.push_back(h); }
+  show(pick_);
+  c_.begin(seed, rivals, daring, four, moreSparks);
+  refresh();
+  select(c_.rules.factions[kPlayer].home);
+  sheet_ = Sheet::News;
+  scroll_ = 0;
+  changed = true;
+}
+
+bool WarMap::load(const std::vector<DataBlock>& data) {
+  CampaignState s;
+  std::string id = scales_[0].id;   // before there were scales there was only the city
+  for (auto& b : data) if (b.type == "night") id = b.str("campaign", id);
+  size_t i = 0;
+  while (i < scales_.size() && scales_[i].id != id) i++;
+  if (i == scales_.size() || !loadCampaign(scales_[i], data, s)) return false;
+  show(i);
+  c_.s = std::move(s);
+  district_ = c_.s.heroes.empty() ? 0 : c_.s.heroes[0].at;
+  return true;
+}
+
+void WarMap::select(const std::string& id) { district_ = c_.rules.district(id); sideScroll_ = 0; }
+
+std::vector<int> WarMap::chosen() const {
+  std::vector<int> out;
+  for (size_t i = 0; i < c_.s.heroes.size(); i++) if (i < ticked_.size() && ticked_[i] && !c_.s.heroes[i].away) out.push_back(int(i));
+  return out;
+}
+
+void WarMap::sendTo(int d) {
+  if (d < 0 || c_.s.phase != Phase::Orders) return;
+  const auto who = chosen();
+  if (who.empty()) { say("Tick the heroes who should go, on the left.", true); return; }
+  int went = 0;
+  for (int h : who) if (c_.s.heroes[size_t(h)].at == d) { c_.setTask(h, Task::Guard); went++; } else went += c_.setTask(h, Task::Move, d);
+  const std::string& name = c_.rules.districts[size_t(d)].name;
+  if (!went) say(name + " is too far for tonight. Go by your own " + c_.rules.places + ", or next door.", true);
+  else { say((went < int(who.size()) ? std::to_string(went) + " of " + many(int(who.size()), "hero") : many(went, "hero")) + (went == 1 ? " goes to " : " go to ") + name + " tonight."); client_.audio().playUi("ui_order_move"); }
+  changed = true;
+}
+
+void WarMap::conclude() {
+  if (!client_.hasBattle() || !client_.game().inSkirmish() || c_.s.phase != Phase::Battle) return;
+  refresh();
+  c_.finish(debrief(client_.game().skirmishResult()));
+  refresh();
+  sheet_ = c_.s.phase == Phase::Orders ? Sheet::News : Sheet::None;
+  changed = true;
+}
+
+void WarMap::endNight() {
+  refresh();
+  c_.endNight();
+  refresh();
+  operation_.clear();
+  sheet_ = c_.s.phase == Phase::Orders ? Sheet::News : Sheet::None;
+  scroll_ = 0;
+  if (c_.s.phase == Phase::Battle) district_ = c_.s.battle.at;
+  client_.audio().playUi("ui_banner", .6f);
+  changed = true;
+}
+
+// ------------------------------------------------------------------ the frame
+void WarMap::frame(float dt, int fbW, int fbH) {
+  dt = std::min(dt, .1f);
+  time_ += dt; messageAge_ += dt;
+  ui_.begin(fbW, fbH, dt);
+  drawMap(dt, fbW, fbH);
+  const float W = ui_.width(), H = ui_.height();
+  const bool on = c_.started(), orders = on && c_.s.phase == Phase::Orders;
+  const bool go = c_.s.phase == Phase::Battle && std::any_of(ui_.keys.begin(), ui_.keys.end(), [](auto& e) { return e.key == Key::Enter; });
+  for (auto& e : ui_.keys) {
+    if (e.key == Key::F11) wantFullscreen = true;
+    else if (e.key == Key::F10) wantOptions = true;
+    else if (e.key == Key::F2) wantHeroes = true;
+    else if (e.key == Key::Escape) { if (!operation_.empty()) operation_.clear(); else if (on) sheet_ = Sheet::None; }
+    else if (e.key == Key::Enter && orders && c_.s.happening.empty()) { if (sheet_ == Sheet::News) sheet_ = Sheet::None; else if (sheet_ == Sheet::None) { endNight(); break; } }
+    else if (e.key >= Key::Num1 && e.key <= Key::Num8 && orders) { const size_t i = size_t(int(e.key) - int(Key::Num1)); if (i < ticked_.size()) ticked_[i] = !ticked_[i]; }
+  }
+  const Rect stage{kLeft + 6, kTop, W - kLeft - kRight - 12, H - kTop - kBottom - 2};
+  // Whatever covers the map keeps the clicks meant for it.
+  Rect cover{};
+  const float cw = std::min(stage.w - 8, 320.f);
+  const Rect middle{stage.x + (stage.w - cw) / 2, stage.y + 6, cw, stage.h - 12};
+  const bool asked = orders && !c_.s.happening.empty() && sheet_ != Sheet::News;
+  if (c_.s.phase != Phase::Orders || asked || sheet_ != Sheet::None || !on) cover = middle;
+  over_ = -1;
+  if (!cover.has(ui_.mouse().x, ui_.mouse().y)) {
+    Vec2 moved;
+    float wheel;
+    bool pressed;
+    const bool let = ui_.clicked(stage);
+    ui_.dragArea(stage, moved, wheel, pressed);
+    if (wheel != 0) zoom_ = std::clamp(zoom_ * std::pow(1.15f, std::clamp(wheel, -4.f, 4.f)), 1.f, 3.f);
+    const float k = ui_.scale() / std::max(1.f, std::round(float(fbH) / 360)) / cam_.pixelsPerMetre;
+    pan_.x -= moved.x * k; pan_.y -= moved.y * k / std::sin(cam_.pitch);
+    if (stage.has(ui_.mouse().x, ui_.mouse().y)) over_ = districtAt(ui_.mouse());
+    if (let && over_ >= 0) {
+      district_ = over_; sideScroll_ = 0;
+      if (!operation_.empty() && orders) {
+        const Operation* o = c_.rules.operation(operation_);
+        if (const char* no = c_.whyNot(*o, over_)) say(no, true);
+        else { c_.operate(operation_, over_); say(o->name + ": " + c_.rules.districts[size_t(over_)].name + "."); client_.audio().playUi("ui_power"); operation_.clear(); changed = true; }
+      }
+    }
+    if (orders && over_ >= 0 && ui_.rightClicked(stage)) { district_ = over_; operation_.clear(); sendTo(over_); }
+  }
+  if (on) labels();
+  topBar();
+  if (on) {
+    heroPanel({4, kTop, kLeft - 4, H - kTop - kBottom - 2});
+    districtPanel({W - kRight, kTop, kRight - 4, H - kTop - kBottom - 2});
+  }
+  bottomBar({0, H - kBottom, W, kBottom});
+  if (sheet_ == Sheet::New || !on) beginning(middle);
+  else if (c_.s.phase == Phase::Won || c_.s.phase == Phase::Lost) ending(middle);
+  else if (c_.s.phase == Phase::Battle) battle(middle, go);
+  else if (asked) happening(middle);
+  else if (sheet_ != Sheet::None) sheet(middle);
+  ui_.end();
+  r_.flushUi();
+}
+
+void WarMap::topBar() {
+  const float W = ui_.width();
+  ui_.rect({0, 0, W, 17}, ink::Back);
+  float right = W - 4;
+  auto press = [&](const char* name, float w, bool on, bool enabled, const std::string& tip) { const Rect b{right - w, 2, w, 13}; right -= w + 2; if (ui_.hover(b)) ui_.tip(tip); return ui_.button(b, name, on, enabled); };
+  if (press("Menu", 32, false, true, "F2. Heroes, other battles, the story. The campaign is saved.")) wantHeroes = true;
+  if (!c_.started()) { ui_.text(6, 5, c_.rules.name, ink::Gold); return; }
+  const auto toggle = [&](Sheet s) { sheet_ = sheet_ == s ? Sheet::None : s; scroll_ = 0; operation_.clear(); };
+  const bool can = c_.s.phase == Phase::Orders && c_.s.happening.empty();
+  if (press("News", 32, sheet_ == Sheet::News, can, "What happened last night.")) toggle(Sheet::News);
+  if (press("Team", 32, sheet_ == Sheet::Team, can, "Bring in more heroes, up to eight.")) toggle(Sheet::Team);
+  if (press("Rivals", 44, sheet_ == Sheet::Rivals, can, words("Who else wants the city, how they stand, and truces."))) toggle(Sheet::Rivals);
+  if (press("Operations", 66, sheet_ == Sheet::Operations, can, "One-night actions, paid for in sparks.")) toggle(Sheet::Operations);
+  const bool idle = c_.s.project.empty() && std::any_of(c_.rules.projects.begin(), c_.rules.projects.end(), [&](auto& p) { return c_.canStudy(p); });
+  if (press("Projects", 56, sheet_ == Sheet::Projects || (idle && std::fmod(time_, 1.2f) < .6f && can), can, idle ? "Nobody is working on anything. Pick a project." : "What your people are working on, for good.")) toggle(Sheet::Projects);
+  float x = 6;
+  auto stat = [&](const std::string& s, Color c, const std::string& tip) { const float w = float(s.size()) * 6 + 8; if (ui_.hover({x, 2, w, 13})) ui_.tip(tip); ui_.text(x, 5, s, c); x += w; };
+  const auto& me = c_.s.factions[kPlayer];
+  stat("Night " + std::to_string(c_.s.night), ink::Gold, c_.rules.city + ", and nobody in charge.");
+  stat("Funds " + num(me.funds) + " " + signedNum(c_.income(kPlayer)), c_.income(kPlayer) < 0 ? ink::Bad : ink::Text, words("For squads, strongholds and truces. Your districts pay every night; each squad costs 1."));
+  stat("Sparks " + num(me.sparks) + " " + signedNum(c_.sparksPerNight(kPlayer)), rgb(0x90e0ff), "Light from the bay. For operations and new heroes.");
+  stat(std::to_string(c_.landmarks(kPlayer)) + "/" + std::to_string(c_.rules.landmarksToWin) + " landmarks", ink::Text, "Whoever holds " + std::to_string(c_.rules.landmarksToWin) + words(" landmarks at dawn has the city. They are marked with a star, and count once the people there believe in their owner: influence ") + std::to_string(kBelieves) + ".");
+}
+
+void WarMap::face(const std::string& unit, float x, float y, float size) {
+  const UnitDef* d = client_.unitDefs().find(unit);
+  if (!d) return;
+  Unit u;
+  u.def = d; u.height = d->height;
+  client_.drawPortrait(u, x * ui_.scale(), y * ui_.scale(), size * ui_.scale());
+}
+
+void WarMap::heroPanel(Rect r) {
+  ui_.panel(r);
+  const bool orders = c_.s.phase == Phase::Orders;
+  const float tasks = 78;
+  Rows rows;
+  for (size_t i = 0; i < c_.s.heroes.size(); i++) rows.push_back({26, [this, i, orders](Rect q) {
+    HeroState& h = c_.s.heroes[i];
+    const UnitDef* d = unitOf(h);
+    const Rect box{q.x, q.y + 1, q.w, 24};
+    const bool on = ticked_[i] && !h.away;
+    ui_.rect(box, on ? rgb(0x3c3422) : ui_.hover(box) ? ink::Hot : ink::Field);
+    ui_.frame(box, on ? ink::Gold : ink::Edge);
+    face(h.unit, box.x + 2, box.y + 2, 20);
+    ui_.textIn({box.x + 25, box.y + 2, box.w - 27, 9}, d ? d->name : h.unit, h.away ? ink::Dim : ink::Text);
+    const Career& c = client_.record.of(h.unit);
+    std::string doing;
+    Color col = ink::Dim;
+    if (h.away) { doing = "Out " + many(h.away, "night"); col = ink::Bad; }
+    else if (h.task == Task::Move) { doing = "> " + c_.rules.districts[size_t(h.to)].name; col = ink::Gold; }
+    else doing = h.task == Task::Rally ? "Rallying" : h.task == Task::Search ? "Searching" : h.task == Task::Rest ? "Resting" : "On guard";
+    ui_.textIn({box.x + 25, box.y + 13, box.w - 27, 9}, doing, col);
+    if (ui_.hover(box)) ui_.tip((d ? d->name : h.unit) + ", level " + std::to_string(h.level) + ". In " + c_.rules.districts[size_t(h.at)].name + "." + (h.quick ? words(" Quick: reaches districts two away.") : "") + (c.hurts.empty() ? "" : " Injured: a night of rest helps.") + " Click to pick or leave out.");
+    if (!c.hurts.empty()) ui_.rect({box.x + box.w - 6, box.y + 3, 3, 3}, ink::Bad);
+    if (ui_.clicked(box) && orders && !h.away) { ticked_[i] = !ticked_[i]; if (ticked_[i]) district_ = h.at; }
+  }});
+  ui_.column({r.x + 5, r.y + 5, r.w - 10, r.h - 10 - tasks}, teamScroll_, rows);
+
+  const auto who = chosen();
+  const float y = r.y + r.h - tasks, w = (r.w - 14) / 2;
+  ui_.rect({r.x + 5, y - 2, r.w - 10, .5f}, ink::Edge);
+  auto all = [&](Task t) { return !who.empty() && std::all_of(who.begin(), who.end(), [&](int h) { return c_.s.heroes[size_t(h)].task == t; }); };
+  auto task = [&](int n, const char* name, Task t, const std::string& tip) {
+    const Rect b{r.x + 5 + float(n % 2) * (w + 4), y + 2 + float(n / 2) * 16, w, 14};
+    if (ui_.hover(b)) ui_.tip(tip);
+    if (!ui_.button(b, name, all(t), orders && !who.empty())) return;
+    int did = 0;
+    for (int h : who) did += c_.setTask(h, t);
+    if (!did) say("There is nothing left to find there.", true);
+    changed = true;
+  };
+  task(0, "Guard", Task::Guard, "Stay and defend the place. Calms it a little.");
+  task(1, "Rally", Task::Rally, words("Win the people of this district over. Works in a rival's district too: an empty one that believes in you changes sides."));
+  task(2, "Search", Task::Search, words("Half the districts hide something useful, for whoever holds them. Usually found in a night."));
+  task(3, "Rest", Task::Rest, "An injury heals by one battle.");
+  const bool bring = !who.empty() && std::all_of(who.begin(), who.end(), [&](int h) { return c_.s.heroes[size_t(h)].bring; });
+  const bool moving = std::any_of(who.begin(), who.end(), [&](int h) { const HeroState& x = c_.s.heroes[size_t(h)]; return x.task == Task::Move && c_.s.districts[size_t(x.at)].owner == kPlayer && !c_.s.districts[size_t(x.at)].squads.empty(); });
+  const Rect b{r.x + 5, y + 36, r.w - 10, 14};
+  if (ui_.hover(b)) ui_.tip("The squads where they are go along, up to four behind each hero. Nobody stays to guard the place.");
+  if (ui_.button(b, bring && moving ? "Squads come along" : "Bring the squads", bring && moving, orders && moving)) { for (int h : who) c_.s.heroes[size_t(h)].bring = !bring; changed = true; }
+  ui_.paragraph({r.x + 5, y + 54, r.w - 10, 22}, who.empty() ? "Click heroes to pick them." : "Right-click the map to send them.", ink::Dim);
+}
+
+void WarMap::heading(Rows& rows, const std::string& s) { rows.push_back({15, [this, s](Rect r) { ui_.text(r.x, r.y + 5, s, ink::Gold); }}); }
+void WarMap::note(Rows& rows, const std::string& s, Color c, float width) { for (auto& l : Ui::wrap(s, int((width > 0 ? width : kRight - 24) / 6))) rows.push_back({9, [this, l, c](Rect r) { ui_.text(r.x, r.y, l, c); }}); }
+
+void WarMap::districtPanel(Rect r) {
+  ui_.panel(r);
+  if (district_ < 0) { ui_.paragraph(r.inset(8), words("Click a district to see who holds it.")); return; }
+  const size_t at = size_t(district_);
+  const District& d = c_.rules.districts[at];
+  const DistrictState& s = c_.s.districts[at];
+  const bool orders = c_.s.phase == Phase::Orders && c_.s.happening.empty(), mine = s.owner == kPlayer, seen = c_.visible(district_);
+  const int owner = seen ? s.owner : s.rememberedOwner;
+  const float col = r.w - 20;
+  Rows rows;
+  rows.push_back({12, [this, &d](Rect q) { ui_.textIn({q.x, q.y, q.w, 10}, caps(d.name), ink::Gold); }});
+  rows.push_back({11, [this, owner](Rect q) { ui_.rect({q.x, q.y, 7, 7}, colorOf(owner)); ui_.text(q.x + 11, q.y, owner < 0 ? "Nobody's" : c_.nameOf(owner), owner == kPlayer ? ink::Good : ink::Text); }});
+  note(rows, d.text, ink::Dim, col);
+  if (!d.landmark.empty()) { rows.push_back({5, nullptr}); rows.push_back({10, [this, &d](Rect q) { ui_.text(q.x, q.y, "* " + d.landmark, rgb(0xffe070)); if (ui_.hover(q)) ui_.tip(d.landmarkText); }});
+    if (mine && !c_.counts(district_)) note(rows, "Does not count yet. Its people have to believe in you first: influence " + std::to_string(kBelieves) + ". Rally here to hurry it up.", ink::Gold, col);
+  }
+  rows.push_back({4, nullptr});
+  auto line = [&](const std::string& a, const std::string& b, Color c, const std::string& tip) { rows.push_back({10, [this, a, b, c, tip](Rect q) { ui_.text(q.x, q.y, a, ink::Dim); ui_.textIn({q.x + 54, q.y - 1, q.w - 54, 9}, b, c, 1); if (ui_.hover(q)) ui_.tip(tip); }}); };
+  line("Income", num(c_.incomeOf(district_)) + " (usually " + num(d.income) + ")", ink::Text, "What it pays its owner each night. Unrest takes a share of it, and influence adds to it or takes away.");
+  if (d.sparks > 0) line("Sparks", num(d.sparks), rgb(0x90e0ff), "Light from the bay, every night.");
+  line(s.believer > 0 ? "Belief" : "Believes in", s.believer < 0 ? "nobody" : (s.believer == kPlayer ? "you" : c_.nameOf(s.believer)) + " " + std::to_string(s.influence), s.believer == kPlayer ? ink::Good : s.believer < 0 ? ink::Dim : colorOf(s.believer), words("Influence, 0 to 10. People fight harder for those they believe in. An undefended district goes over at 8."));
+  line("Unrest", std::to_string(s.unrest) + "%", s.unrest > 50 ? ink::Bad : s.unrest > 25 ? ink::Gold : ink::Text, "That share of the income is lost. Guards, squads and influence bring it down; battles and broken buildings bring it up.");
+  if (s.fort) line("Stronghold", s.fort > 1 ? "II" : "I", ink::Text, "Whoever defends here fights better. It loses a level when it is taken.");
+  if (s.found && !s.site.empty()) if (const Site* x = c_.rules.site(s.site)) { heading(rows, "Found: " + x->name); note(rows, x->text, ink::Dim, col); }
+
+  // Who is there.
+  const auto& squads = seen ? s.squads : s.remembered;
+  rows.push_back({4, nullptr});
+  heading(rows, mine ? "Your squads (" + std::to_string(squads.size()) + " of " + std::to_string(kMostSquads) + ")" : seen ? "Who is there" : s.seen ? "Seen on night " + std::to_string(s.seen) : "Out of sight");
+  if (squads.empty()) note(rows, mine ? "None. Anybody could walk in." : seen ? "Nobody is guarding it." : s.seen ? "Nobody, back then." : "You have to be closer to see.", mine ? ink::Bad : ink::Dim, col);
+  for (size_t i = 0; i < squads.size(); i++) if (const Troop* t = c_.rules.troop(squads[i])) rows.push_back({12, [this, t, i, mine, orders](Rect q) {
+    ui_.rect({q.x, q.y + 1, 3, 7}, t->champion ? rgb(0xffe070) : ink::Edge);
+    ui_.textIn({q.x + 6, q.y, q.w - 30, 9}, t->name, t->champion ? rgb(0xffe070) : ink::Text);
+    ui_.textIn({q.x + q.w - 36, q.y, 20, 9}, num(t->strength), ink::Dim, 1);
+    if (ui_.hover({q.x, q.y, q.w - 14, 11})) ui_.tip((t->text.empty() ? t->name : t->text) + " Strength " + num(t->strength) + (t->champion ? ". One of a kind: once beaten, gone for good." : "."));
+    if (mine) { const Rect x{q.x + q.w - 12, q.y, 11, 10}; if (ui_.hover(x)) ui_.tip("Send this squad home."); if (ui_.button(x, "x", false, orders)) { c_.dismiss(district_, i); changed = true; } }
+  }});
+
+  // What can be done about it.
+  const int threat = c_.threatAt(district_);
+  const bool beast = threat >= 0;
+  if (beast) { rows.push_back({5, nullptr}); rows.push_back({10, [this, threat](Rect q) { ui_.textIn({q.x, q.y, q.w, 9}, caps(c_.rules.threats[size_t(threat)].name) + " IS HERE", ink::Bad); }}); note(rows, num(c_.s.threats[size_t(threat)].health * 100) + "% left in it. It moves every night and wrecks wherever it stops.", ink::Dim, col); }
+  if (!mine || beast) {
+    std::vector<int> who;
+    for (int h : chosen()) { const auto can = c_.reach(h); if (std::find(can.begin(), can.end(), district_) != can.end() || c_.s.heroes[size_t(h)].at == district_) who.push_back(h); }
+    rows.push_back({6, nullptr});
+    if (who.empty()) note(rows, words("Too far for the heroes you picked. Go by your own districts, or next door."), ink::Dim, col);
+    else {
+      Battle b = c_.preview(district_, who);
+      for (int h : who) if (c_.s.heroes[size_t(h)].bring) for (auto& q : c_.s.districts[size_t(c_.s.heroes[size_t(h)].at)].squads) if (b.ours.size() < who.size() * 4 && b.ours.size() < size_t(kMostSquads) && c_.s.heroes[size_t(h)].at == c_.s.heroes[size_t(who[0])].at) b.ours.push_back(q);
+      const float odds = c_.odds(b);
+      const bool going = std::all_of(who.begin(), who.end(), [&](int h) { return c_.s.heroes[size_t(h)].to == district_; });
+      rows.push_back({18, [this, who, going, orders](Rect q) { if (ui_.button({q.x, q.y + 1, q.w, 15}, going ? "On the way tonight" : "Send " + many(int(who.size()), "hero") + " here", going, orders)) sendTo(district_); }});
+      if (seen || s.seen) { rows.push_back({10, [this, odds](Rect q) { ui_.text(q.x, q.y + 1, "Looks like " + std::string(oddsWord(odds)), oddsColor(odds), 1); if (ui_.hover(q)) ui_.tip("About " + num(odds * 100) + "% if the dice decide. Fought by you, it is up to you."); }}); }
+      if (s.owner > 0 && c_.s.factions[size_t(s.owner)].truce > 0) note(rows, "You have a truce with them. Breaking it costs you influence everywhere.", ink::Bad, col);
+    }
+  }
+  if (mine) {
+    heading(rows, "Call up");
+    for (auto& t : c_.rules.troops) if (t.faction == c_.rules.factions[kPlayer].id) rows.push_back({15, [this, &t, orders](Rect q) {
+      const char* no = c_.whyNot(t, district_);
+      const float cost = t.cost * (1 - c_.has("thrift") / 100);
+      const Rect b{q.x, q.y + 1, q.w, 13};
+      std::string needs;
+      if (no && !t.needs.empty()) if (const Project* p = c_.rules.project(t.needs); p && std::find(c_.s.done.begin(), c_.s.done.end(), t.needs) == c_.s.done.end()) needs = " Needs the project " + p->name + ".";
+      if (ui_.hover(b)) ui_.tip(t.text + " Strength " + num(t.strength) + "." + (needs.empty() ? no ? words(std::string(" ") + no) : " Ready at once." : needs));
+      if (ui_.button(b, "", false, orders && !no)) { c_.hire(t.id, district_); client_.audio().playUi("ui_select"); changed = true; }
+      ui_.textIn({b.x + 4, b.y, b.w - 30, b.h}, t.name, no ? ink::Dim : ink::Text);
+      ui_.textIn({b.x + b.w - 30, b.y, 26, b.h}, num(cost), no ? ink::Dim : ink::Gold, 1);
+    }});
+    rows.push_back({15, [this, orders](Rect q) {
+      const char* no = c_.whyNotFort(district_);
+      const Rect b{q.x, q.y + 1, q.w, 13};
+      if (ui_.hover(b)) ui_.tip(std::string("Walls and lights. Whoever defends here fights better. ") + (no ? no : ""));
+      if (ui_.button(b, "", false, orders && !no)) { c_.fortify(district_); changed = true; }
+      ui_.textIn({b.x + 4, b.y, b.w - 30, b.h}, "Build a stronghold", no ? ink::Dim : ink::Text);
+      ui_.textIn({b.x + b.w - 30, b.y, 26, b.h}, num(c_.fortCost(district_)), no ? ink::Dim : ink::Gold, 1);
+    }});
+  }
+  ui_.column(r.inset(6), sideScroll_, rows);
+}
+
+void WarMap::bottomBar(Rect r) {
+  ui_.rect(r, ink::Back);
+  if (!c_.started()) return;
+  const Rect go{r.x + r.w - 88, r.y + 4, 82, 27};
+  const bool orders = c_.s.phase == Phase::Orders && c_.s.happening.empty();
+  if (ui_.hover(go)) ui_.tip("Enter. Everybody moves at once, you first.");
+  if (ui_.button(go, "END NIGHT", true, orders)) { endNight(); return; }
+  const Project* p = c_.rules.project(c_.s.project);
+  const Rect bar{r.x + 6, r.y + 5, 210, 11};
+  ui_.rect(bar, ink::Field);
+  if (p) ui_.rect({bar.x, bar.y, bar.w * clamp01(c_.s.work / p->cost), bar.h}, rgb(0x6a5420));
+  ui_.frame(bar, ink::Edge);
+  ui_.textIn({bar.x + 4, bar.y, bar.w - 8, bar.h}, p ? p->name + " " + num(std::min(c_.s.work, p->cost)) + "/" + num(p->cost) + ", " + signedNum(c_.workPerNight()) + " a night" : "No project. " + num(c_.s.work) + " work saved up", p ? ink::Text : ink::Bad);
+  if (ui_.clicked(bar) && orders) { sheet_ = Sheet::Projects; scroll_ = 0; }
+  const Rect line{r.x + 6, r.y + 20, r.w - 104, 12};
+  if (!operation_.empty()) ui_.textIn(line, c_.rules.operation(operation_)->name + words(": click a district. Escape to leave it."), ink::Gold);
+  else if (messageAge_ < 5) ui_.textIn(line, message_, messageBad_ ? ink::Bad : ink::Good);
+  else if (over_ >= 0) { const District& d = c_.rules.districts[size_t(over_)]; const int o = c_.visible(over_) ? c_.s.districts[size_t(over_)].owner : c_.s.districts[size_t(over_)].rememberedOwner; ui_.textIn(line, d.name + ", " + (o < 0 ? "nobody's" : c_.nameOf(o)) + (d.landmark.empty() ? "" : ". Landmark: " + d.landmark), ink::Text); }
+  else {
+    bool empty = false;
+    for (size_t i = 0; i < c_.s.districts.size(); i++) empty |= c_.s.districts[i].owner == kPlayer && c_.s.districts[i].squads.empty() && std::none_of(c_.s.heroes.begin(), c_.s.heroes.end(), [&](auto& h) { return h.at == int(i) && !h.away; });
+    const bool stirring = std::any_of(c_.s.threats.begin(), c_.s.threats.end(), [](auto& t) { return t.stage == ThreatState::Stirring; });
+    ui_.textIn(line, stirring ? "Something is stirring. Look for the light." : empty ? words("One of your districts has nobody to guard it.") : "Pick heroes on the left, right-click where they should go, then end the night.", ink::Dim);
+  }
+}
+
+void WarMap::labels() {
+  const float s = ui_.scale(), k = std::max(1.f, std::ceil(s / 2)) / s;
+  const Rect stage{kLeft + 6, kTop, ui_.width() - kLeft - kRight - 12, ui_.height() - kTop - kBottom - 2};
+  const size_t all = c_.rules.districts.size();
+  for (size_t n = 0; n < all * 2; n++) {   // the chosen one last, over its neighbours
+    const size_t i = n % all;
+    if ((int(i) == over_ || int(i) == district_) != (n >= all)) continue;
+    const District& d = c_.rules.districts[i];
+    const Vec2 p = onScreen(spot(int(i)) + Vec3{0, 0, 5.6f});
+    const bool hot = int(i) == over_ || int(i) == district_;
+    const float size = hot ? 1 : k, w = float(d.name.size()) * 6 * size + (d.landmark.empty() ? 0 : 7 * size);
+    const Rect box{std::clamp(p.x - w / 2 - 2, stage.x, stage.x + stage.w - w - 4), p.y, w + 4, 8 * size + 2};
+    if (!stage.has(box.x + 1, box.y) || !stage.has(box.x + 1, box.y + box.h)) continue;
+    const bool known = c_.visible(int(i));
+    const int owner = known ? c_.s.districts[i].owner : c_.s.districts[i].rememberedOwner;
+    ui_.rect(box, rgb(0x0c1114, hot ? 235 : 170));
+    ui_.rect({box.x, box.y, 1, box.h}, colorOf(owner));
+    float x = box.x + 3;
+    if (!d.landmark.empty()) { ui_.text(x, box.y + 1, "*", rgb(0xffe070), size); x += 7 * size; }
+    ui_.text(x, box.y + 1, d.name, known ? owner < 0 ? ink::Text : mix(colorOf(owner), rgb(0xffffff), .55f) : ink::Dim, size);
+  }
+}
+
+// ------------------------------------------------------------------ sheets over the map
+void WarMap::sheet(Rect r) {
+  sheetW_ = r.w - 26;
+  Rows rows;
+  switch (sheet_) {
+    case Sheet::Projects: projects(rows); break;
+    case Sheet::Operations: operations(rows); break;
+    case Sheet::Rivals: rivals(rows); break;
+    case Sheet::Team: recruiting(rows); break;
+    case Sheet::News: news(rows); break;
+    default: break;
+  }
+  float all = 32;
+  for (auto& k : rows) all += k.h;
+  r.h = std::min(r.h, all);
+  ui_.panel(r);
+  ui_.text(r.x + 8, r.y + 8, kSheets[size_t(sheet_)].title, ink::Gold);
+  ui_.column({r.x + 8, r.y + 22, r.w - 14, r.h - 28}, scroll_, rows);
+  if (ui_.button({r.x + r.w - 46, r.y + 5, 40, 13}, "Close", sheet_ == Sheet::News)) sheet_ = Sheet::None;
+}
+
+void WarMap::projects(Rows& rows) {
+  note(rows, "Your people work on one at a time, and it stays done. Each school opens from the top down. " + num(c_.workPerNight()) + words(" work a night: more with more districts."), ink::Dim, sheetW_);
+  std::vector<std::string> schools;
+  for (auto& p : c_.rules.projects) if (std::find(schools.begin(), schools.end(), p.school) == schools.end()) schools.push_back(p.school);
+  for (auto& school : schools) {
+    heading(rows, school);
+    for (auto& p : c_.rules.projects) if (p.school == school) {
+      const auto lines = Ui::wrap(p.text, int((sheetW_ - 10) / 6));
+      rows.push_back({16 + 9 * float(lines.size()), [this, &p, lines](Rect q) {
+        const bool done = std::find(c_.s.done.begin(), c_.s.done.end(), p.id) != c_.s.done.end(), now = c_.s.project == p.id, can = c_.canStudy(p);
+        const Rect b{q.x, q.y + 1, q.w, q.h - 2};
+        ui_.rect(b, now ? rgb(0x3c3422) : can && ui_.hover(b) ? ink::Hot : ink::Field); ui_.frame(b, now ? ink::Gold : ink::Edge);
+        ui_.text(b.x + 4, b.y + 3, p.name, done ? ink::Good : can ? ink::Text : ink::Dim);
+        ui_.textIn({b.x + b.w - 84, b.y + 2, 80, 9}, done ? "Done" : now ? num(std::max(0.f, std::ceil((p.cost - c_.s.work) / c_.workPerNight()))) + " more nights" : num(p.cost) + " work", done ? ink::Good : ink::Gold, 1);
+        for (size_t i = 0; i < lines.size(); i++) ui_.text(b.x + 4, b.y + 13 + float(i) * 9, lines[i], ink::Dim);
+        if (can && ui_.clicked(b)) { c_.study(p.id); client_.audio().playUi("ui_select"); changed = true; }
+      }});
+    }
+  }
+}
+
+void WarMap::operations(Rows& rows) {
+  note(rows, "You have " + num(c_.s.factions[kPlayer].sparks) + " sparks. Each works at once, and only once a night.", ink::Dim, sheetW_);
+  rows.push_back({4, nullptr});
+  for (auto& o : c_.rules.operations) {
+    const auto lines = Ui::wrap(o.text, int((sheetW_ - 10) / 6));
+    rows.push_back({16 + 9 * float(lines.size()), [this, &o, lines](Rect q) {
+      const char* no = c_.whyNot(o, -1);
+      const bool pick = !o.at.empty() && no && std::string(no) == "Pick a district on the map.";
+      const bool can = !no || pick;
+      const Rect b{q.x, q.y + 1, q.w, q.h - 2};
+      ui_.rect(b, can && ui_.hover(b) ? ink::Hot : ink::Field); ui_.frame(b, ink::Edge);
+      ui_.text(b.x + 4, b.y + 3, o.name, can ? ink::Text : ink::Dim);
+      const Project* need = o.needs.empty() || std::find(c_.s.done.begin(), c_.s.done.end(), o.needs) != c_.s.done.end() ? nullptr : c_.rules.project(o.needs);
+      ui_.textIn({b.x + b.w - 184, b.y + 2, 180, 9}, need ? "Needs " + need->name : num(o.cost) + " sparks", need ? ink::Dim : rgb(0x90e0ff), 1);
+      for (size_t i = 0; i < lines.size(); i++) ui_.text(b.x + 4, b.y + 13 + float(i) * 9, lines[i], ink::Dim);
+      if (!can) { if (ui_.hover(b)) ui_.tip(no); return; }
+      if (!ui_.clicked(b)) return;
+      if (pick) { operation_ = o.id; sheet_ = Sheet::None; }
+      else { c_.operate(o.id, -1); say(o.name + " is done."); client_.audio().playUi("ui_power"); changed = true; }
+    }});
+  }
+}
+
+void WarMap::rivals(Rows& rows) {
+  for (int f = 0; f < int(c_.rules.factions.size()); f++) {
+    const Faction& x = c_.rules.factions[size_t(f)];
+    const FactionState& s = c_.s.factions[size_t(f)];
+    if (!s.in && !c_.districtsOf(f) && f != kPlayer && s.funds <= 0) continue;   // never took part
+    rows.push_back({12, [this, &x, &s, f](Rect q) {
+      ui_.rect({q.x, q.y + 1, 8, 8}, x.color);
+      ui_.text(q.x + 12, q.y + 1, x.name, s.in ? ink::Text : ink::Dim);
+      ui_.textIn({q.x + q.w - 150, q.y, 146, 9}, s.in ? many(c_.districtsOf(f), words("district")) + ", " + many(c_.landmarks(f), "landmark") : "Gone", ink::Gold, 1);
+    }});
+    note(rows, "\"" + x.motto + "\"", mix(x.color, rgb(0xffffff), .4f), sheetW_);
+    note(rows, x.text, ink::Dim, sheetW_);
+    note(rows, x.trait, ink::Text, sheetW_);
+    if (f != kPlayer && s.in) rows.push_back({17, [this, f, &s](Rect q) {
+      const char* no = c_.whyNoTruce(f);
+      const Rect b{q.x, q.y + 1, 150, 13};
+      if (ui_.hover(b)) ui_.tip(no ? no : words("They leave your districts alone for four nights. So should you: breaking it costs influence everywhere."));
+      if (ui_.button(b, s.truce > 0 ? "Truce, " + many(s.truce, "night") + " left" : "Buy a truce for " + num(c_.truceCost(f)), s.truce > 0, !no)) { c_.makeTruce(f); changed = true; }
+      if (s.asleep > 0) ui_.text(q.x + 156, q.y + 4, "In the dark", ink::Good); else if (s.grudge > 0) ui_.text(q.x + 156, q.y + 4, "Holds a grudge", ink::Bad);
+    }});
+    rows.push_back({8, nullptr});
+  }
+}
+
+void WarMap::recruiting(Rows& rows) {
+  const size_t n = c_.s.heroes.size();
+  note(rows, n >= size_t(c_.rules.mostHeroes) ? "The Watch House has " + std::to_string(c_.rules.mostHeroes) + " lockers, and they are all taken." : "The Watch House has " + std::to_string(c_.rules.mostHeroes - int(n)) + " empty lockers. A new hero costs " + num(c_.recruitCost()) + " sparks, more each time, and starts at home. Six at most fight in one place. Heroes you make yourself can join too.", ink::Dim, sheetW_);
+  rows.push_back({4, nullptr});
+  for (auto& id : recruits) {
+    const UnitDef* d = client_.unitDefs().find(id);
+    if (!d || std::any_of(c_.s.heroes.begin(), c_.s.heroes.end(), [&](auto& h) { return h.unit == id; })) continue;
+    rows.push_back({26, [this, d, id](Rect q) {
+      const Rect b{q.x, q.y + 1, q.w, 24};
+      const bool can = c_.s.factions[kPlayer].sparks >= c_.recruitCost() && c_.s.heroes.size() < size_t(c_.rules.mostHeroes);
+      ui_.rect(b, can && ui_.hover(b) ? ink::Hot : ink::Field); ui_.frame(b, ink::Edge);
+      face(id, b.x + 2, b.y + 2, 20);
+      ui_.text(b.x + 26, b.y + 3, d->name, can ? ink::Text : ink::Dim);
+      ui_.textIn({b.x + 26, b.y + 13, b.w - 110, 9}, d->role, ink::Dim);
+      ui_.textIn({b.x + b.w - 84, b.y + 3, 80, 9}, "Level " + std::to_string(levelOf(client_.record.of(id))), ink::Gold, 1);
+      ui_.textIn({b.x + b.w - 84, b.y + 13, 80, 9}, num(c_.recruitCost()) + " sparks", rgb(0x90e0ff), 1);
+      if (!can || !ui_.clicked(b)) return;
+      HeroState h;
+      h.unit = id;
+      if (c_.recruit(h)) { say(d->name + " has joined the team."); client_.audio().playUi("ui_power"); refresh(); changed = true; }
+    }});
+  }
+}
+
+void WarMap::news(Rows& rows) {
+  if (c_.s.news.empty()) note(rows, "A quiet night.", ink::Dim, sheetW_);
+  for (auto& n : c_.s.news) {
+    const auto lines = Ui::wrap(n.text, int((sheetW_ - 8) / 6));
+    rows.push_back({6 + 9 * float(lines.size()), [this, lines, tone = n.tone, at = n.at](Rect q) {
+      ui_.rect({q.x, q.y + 1, 2, q.h - 5}, tone > 0 ? ink::Good : tone < 0 ? ink::Bad : ink::Edge);
+      const bool hot = at >= 0 && ui_.hover(q);
+      for (size_t i = 0; i < lines.size(); i++) ui_.text(q.x + 7, q.y + float(i) * 9, lines[i], hot ? rgb(0xffffff) : tone ? ink::Text : ink::Dim);
+      if (at >= 0 && ui_.clicked(q)) { district_ = at; sideScroll_ = 0; }
+    }});
+  }
+}
+
+void WarMap::beginning(Rect r) {
+  ui_.panel(r);
+  const CampaignRules& c = scales_[pick_];
+  const float x = r.x + 10, w = r.w - 20;
+  ui_.textIn({x, r.y + 8, w, 10}, c.name, ink::Gold, 0);
+  float y = r.y + 22;
+  // How big it is comes first: it is most of how hard it is.
+  const float sw = (w - 4 * float(scales_.size() - 1)) / float(scales_.size());
+  for (size_t i = 0; i < scales_.size(); i++) {
+    const Rect b{x + float(i) * (sw + 4), y, sw, 17};
+    if (ui_.hover(b)) ui_.tip(scales_[i].blurb);
+    if (ui_.button(b, caps(scales_[i].scale), pick_ == i)) { pick_ = i; if (!going()) show(i); }
+  }
+  y += 22;
+  y += ui_.paragraph({x, y, w, 0}, c.text) + 5;
+  y += ui_.paragraph({x, y, w, 0}, c.blurb, ink::Gold) + 5;
+  y += ui_.paragraph({x, y, w, 0}, c.words("Send heroes, call up squads, then everybody moves at once. Hold " + std::to_string(c.landmarksToWin) + words(" landmarks, with their people behind you, and the city is yours. So can anybody else.")), ink::Text) + 6;
+  const int most = int(c_.rules.factions.size()) - 1;
+  if (const int hit = ui_.stepper({x, y, w, 14}, "Rivals", std::to_string(rivals_), rivals_ > 2, rivals_ < most)) rivals_ += hit;
+  y += 18;
+  static const char* const names[] = {"Calm", "Tense", "Grim"};
+  static const char* const tips[] = {"Rivals start poor and think twice. To learn how it works.", "As it is meant to be.", "They are rich, hard and come for you early."};
+  const float bw = (w - 8) / 3;
+  for (int i = 0; i < 3; i++) { const Rect b{x + float(i) * (bw + 4), y, bw, 15}; if (ui_.hover(b)) ui_.tip(tips[i]); if (ui_.button(b, names[i], daring_ == i)) daring_ = i; }
+  y += 22;
+  ui_.textIn({x, y, w, 9}, "Your team:", ink::Dim);
+  y += 11;
+  for (size_t i = 0; i < team.size() && i < 8; i++) { face(team[i], x + float(i) * 26, y, 22); if (const UnitDef* d = client_.unitDefs().find(team[i]); d && ui_.hover({x + float(i) * 26, y, 22, 22})) ui_.tip(d->name); }
+  const Rect go{r.x + r.w - 110, r.y + r.h - 24, 100, 17}, back{x, r.y + r.h - 24, 60, 17};
+  if (going() && ui_.button(back, "Go back")) { sheet_ = Sheet::None; restart_ = false; return; }
+  if (going()) ui_.textIn({x, go.y - 13, w, 9}, "This replaces the campaign you have going.", ink::Bad, 1);
+  if (ui_.button(go, c.words("TAKE THE CITY"), true)) begin(1 + hash2(int(time_ * 1000), ++seedRoll_, 99) % 1000000u, rivals_, daring_);
+}
+
+void WarMap::battle(Rect r, bool go) {
+  const Battle b = c_.s.battle;
+  const District& d = c_.rules.districts[size_t(b.at)];
+  r.h = std::min(r.h, 236.f);
+  ui_.panel(r);
+  const float x = r.x + 10, w = r.w - 20;
+  const int them = b.defending() ? b.attacker : b.defender;
+  const std::string who = c_.who(b);
+  const bool beast = b.threat >= 0;
+  ui_.textIn({x, r.y + 8, w, 10}, b.defending() ? "THEY ARE COMING FOR " + caps(d.name) : "THE FIGHT FOR " + caps(d.name), ink::Gold, 0);
+  float y = r.y + 22;
+  y += ui_.paragraph({x, y, w, 0}, beast ? "It is as tall as the buildings and it does not take sides." : b.defending() ? who + " picked tonight to take it from you. Your heroes are there." : d.text) + 6;
+  const float half = (w - 10) / 2;
+  auto column = [&](float cx, const std::string& name, Color c, const std::vector<std::string>& squads, bool ours) {
+    float cy = y;
+    ui_.rect({cx, cy, half, 11}, mix(c, rgb(0x10161a), .5f));
+    ui_.textIn({cx + 4, cy, half - 8, 11}, name, ink::Text);
+    cy += 15;
+    if (ours) { for (size_t i = 0; i < b.heroes.size(); i++) face(c_.s.heroes[size_t(b.heroes[i])].unit, cx + float(i) * 21, cy, 19); cy += 23; }
+    if (!ours && beast) { ui_.text(cx, cy, num(c_.s.threats[size_t(b.threat)].health * 100) + "% left in it", ink::Bad); cy += 11; }
+    std::vector<std::pair<const Troop*, int>> sorted;
+    for (auto& id : squads) if (const Troop* t = c_.rules.troop(id)) { auto it = std::find_if(sorted.begin(), sorted.end(), [&](auto& p) { return p.first == t; }); if (it == sorted.end()) sorted.push_back({t, 1}); else it->second++; }
+    for (auto& [t, n] : sorted) { ui_.textIn({cx, cy, half, 9}, (n > 1 ? std::to_string(n) + " " : "") + t->name, t->champion ? rgb(0xffe070) : ink::Text); cy += 10; }
+    if (squads.empty() && !beast) ui_.text(cx, cy, "No squads", ink::Dim);
+  };
+  column(x, c_.nameOf(kPlayer), colorOf(kPlayer), b.ours, true);
+  column(x + half + 10, who, beast ? c_.rules.threats[size_t(b.threat)].glow : colorOf(them), b.theirs, false);
+  const float odds = c_.odds(b), by = r.y + r.h - 40;
+  ui_.textIn({x, by - 14, w, 9}, std::string("Left to the dice: ") + oddsWord(odds) + " (" + num(odds * 100) + "%)", oddsColor(odds), 0);
+  if (ui_.button({x, by, w, 16}, "FIGHT", true) || go) { briefing = brief(c_); wantBattle = true; changed = true; }
+  const Rect dice{x, by + 19, half, 14}, leave{x + half + 10, by + 19, half, 14};
+  if (ui_.hover(dice)) ui_.tip("Settled at once, without you. Heroes count for less than they do in your hands, and can be hurt.");
+  if (ui_.hover(leave)) ui_.tip(b.defending() ? words("Give the district up. Everybody gets home.") : "Turn round. Nobody is hurt, and the night is over for them.");
+  auto after = [&] { refresh(); sheet_ = c_.s.phase == Phase::Orders ? Sheet::News : Sheet::None; scroll_ = 0; if (c_.s.phase == Phase::Battle) district_ = c_.s.battle.at; changed = true; };
+  if (ui_.button(dice, "Leave it to them")) { c_.settle(); after(); }
+  else if (ui_.button(leave, b.defending() ? "Pull out" : "Turn back")) { c_.retreat(); after(); }
+}
+
+void WarMap::happening(Rect r) {
+  const Happening* h = nullptr;
+  for (auto& x : c_.rules.happenings) if (x.id == c_.s.happening) h = &x;
+  if (!h) { c_.s.happening.clear(); return; }
+  r.h = std::min(r.h, 70 + 32 * float(h->choices.size()));
+  ui_.panel(r);
+  const float x = r.x + 10, w = r.w - 20;
+  ui_.textIn({x, r.y + 8, w, 10}, h->title, ink::Gold, 0);
+  ui_.paragraph({x, r.y + 24, w, 0}, h->text, ink::Text);
+  for (size_t i = 0; i < h->choices.size(); i++) {
+    const float y = r.y + r.h - 32 * float(h->choices.size() - i) - 2;
+    const Rect b{x, y, w, 28};
+    const auto& c = h->choices[i];
+    ui_.rect(b, ui_.hover(b) ? ink::Hot : ink::Field); ui_.frame(b, ui_.hover(b) ? ink::Gold : ink::Edge);
+    ui_.text(b.x + 6, b.y + 5, c.label, ink::Text); ui_.text(b.x + 6, b.y + 16, c.text, ink::Dim);
+    if (ui_.clicked(b)) { c_.answer(i); client_.audio().playUi("ui_select"); changed = true; return; }
+  }
+}
+
+void WarMap::ending(Rect r) {
+  r.h = std::min(r.h, 190.f);
+  ui_.panel(r);
+  const float x = r.x + 10, w = r.w - 20;
+  const bool won = c_.s.phase == Phase::Won;
+  ui_.textIn({x, r.y + 10, w, 10}, won ? words("THE CITY IS YOURS") : words("THE CITY IS LOST"), won ? ink::Gold : ink::Bad, 0);
+  ui_.paragraph({x, r.y + 28, w, 0}, c_.s.ending, ink::Text);
+  ui_.textIn({x, r.y + 62, w, 9}, many(c_.s.night - 1, "night") + ", " + many(c_.s.won, "battle") + " won and " + std::to_string(c_.s.lost) + " lost.", ink::Dim);
+  for (int f = 0, y = 0; f < int(c_.rules.factions.size()); f++) if (c_.districtsOf(f)) { ui_.rect({x, r.y + 78 + float(y) * 11, 7, 7}, colorOf(f)); ui_.text(x + 11, r.y + 78 + float(y++) * 11, c_.nameOf(f) + ": " + many(c_.districtsOf(f), words("district")), ink::Text); }
+  ui_.textIn({x, r.y + r.h - 38, w, 9}, "Levels and friendships stay with your heroes.", ink::Dim);
+  // A win is a way to the next scale, with everybody who was there and some of what is left.
+  const CampaignRules* more = won ? next() : nullptr;
+  const float half = more ? (w - 6) / 2 : w;
+  if (more) {
+    const Rect b{x, r.y + r.h - 24, half, 17};
+    const float sparks = std::min(20.f, c_.s.factions[kPlayer].sparks / 2);
+    if (ui_.hover(b)) ui_.tip(more->blurb + " Your whole team comes along, with " + num(sparks) + " more sparks to start with.");
+    if (ui_.button(b, "On to: " + more->name, true)) {
+      std::vector<std::string> all;
+      for (auto& h : c_.s.heroes) all.push_back(h.unit);
+      const int rivals = c_.s.rivals, daring = c_.s.daring;
+      const uint32_t seed = 1 + hash2(int(c_.s.seed % 1000000u), c_.s.night, 7) % 1000000u;
+      pick_ = scale_ + 1;
+      start(all, seed, rivals, daring, sparks);
+      return;
+    }
+  }
+  if (ui_.button({x + w - half, r.y + r.h - 24, half, 17}, "A new campaign", !more)) { sheet_ = Sheet::New; }
+}
+
+}  // namespace neo

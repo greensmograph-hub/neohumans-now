@@ -96,6 +96,10 @@ std::vector<Beast> readBeasts(const std::vector<DataBlock>& data, std::vector<st
       else if (k == "name") b.name = v;
       else if (k == "text") b.text = v;
       else if (k == "temper") b.temper = v;
+      else if (k == "grounded") b.grounded = v == "true";
+      else if (k == "hp") b.hp = std::clamp(std::atoi(v.c_str()), 0, 20000);
+      else if (k == "might") b.might = std::clamp(std::atoi(v.c_str()), 0, 110);
+      else if (k == "hide") b.hide = std::clamp(std::atoi(v.c_str()), 0, 30);
       else if (k == "size") b.size = float(std::atof(v.c_str()));
       else if (k == "gifts") b.gifts = d.list("gifts");
       else if (k == "spine") {
@@ -145,6 +149,10 @@ std::string writeBeast(const Beast& source) {
   if (!b.text.empty()) o += "text = " + b.text + "\n";
   std::snprintf(t, sizeof t, "size = %.4g\n", double(b.size)); o += t;
   if (!b.temper.empty()) o += "temper = " + b.temper + "\n";
+  if (b.grounded) o += "grounded = true\n";
+  if (b.hp) o += "hp = " + std::to_string(b.hp) + "\n";
+  if (b.might) o += "might = " + std::to_string(b.might) + "\n";
+  if (b.hide) o += "hide = " + std::to_string(b.hide) + "\n";
   o += "spine = ";
   for (size_t i = 0; i < b.spine.size(); i++) { auto& p = b.spine[i]; std::snprintf(t, sizeof t, "%s%.4g %.4g %.4g %.4g", i ? ", " : "", double(p.z), double(p.y), double(p.r), double(p.w)); o += t; }
   Writer h; visitHead(h, b.head);

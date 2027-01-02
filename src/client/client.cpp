@@ -39,7 +39,7 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   battleHeat_ = 0;
   std::vector<DataBlock> powers = powerData_;
   powers.insert(powers.end(), beastLooks_.begin(), beastLooks_.end());
-  game_ = std::make_unique<Game>(defs_, makeRules(combatData_, powers, seed, errors), seed, harbour || story.on ? MapSpec{} : map);
+  game_ = std::make_unique<Game>(defs_, makeRules(combatData_, powers, seed, errors), seed, skirmish ? map : harbour || story.on ? MapSpec{} : map);
   game_->difficulty = difficulty;
   game_->formationConfig = formationConfig;
   game_->rules->setBleedOutScale(difficulty.bleedOutScale);
@@ -49,7 +49,8 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   if (counts_) { game_->record = record; game_->record.careers.erase("hero:"); }
   game_->cityLife = plain ? 2 : cityLife;
   standingSeen_.clear(); shownName_ = -1;
-  if (story.on) game_->startStory(heroes_, story.chapter, story.time);
+  if (skirmish) game_->startSkirmish(*skirmish);
+  else if (story.on) game_->startStory(heroes_, story.chapter, story.time);
   else if (customBattle) game_->startCustom(heroes_, customSpawns, harbour);
   else if (harbour) game_->startHarbour(heroes_);
   else if (map.biome != Biome::City) game_->startWilds(heroes_);
@@ -70,7 +71,7 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
 }
 
 bool Client::checkpoint() {
-  if (!story.on || !game_ || !game_->inStory() || demo_) return false;
+  if (!story.on || skirmish || !game_ || !game_->inStory() || demo_) return false;
   const Game& g = *game_;
   if (g.outcome == Outcome::Won) { if (saved.chapter < 0) return false; saved.chapter = -1; return true; }
   if (saved.chapter == g.stage && saved.seed == g.world.seed) return false;
@@ -80,6 +81,7 @@ bool Client::checkpoint() {
 
 void Client::playAgain() {
   const Game& g = *game_;
+  if (skirmish) { wantMap = true; return; }
   if (!story.on) { newBattle(g.world.seed + 1); return; }
   const bool won = g.outcome == Outcome::Won;
   story.chapter = won ? 0 : g.stage;
@@ -344,8 +346,8 @@ void Client::takeFx() {
         Color col = f.color;
         applyPowerTheme(fxUnit, fxName, col);
         const Vec3 dir = length(f.to) > .1f ? f.to : Vec3{0, 1, 0};
-        if (!fxName.empty()) fx_.power(fxName, Moment::Hit, f.pos, f.size, dir, col);
-        else fx_.play(f.size > 1.4f ? "impact_heavy" : "impact", f.pos, f.size, dir, col);
+        if (!fxName.empty()) fx_.power(fxName, Moment::Hit, f.pos, std::min(f.size, 7.f), dir, col);
+        else fx_.play(f.size > 1.4f ? "impact_heavy" : "impact", f.pos, std::min(f.size, 7.f), dir, col);
         const std::string tag = themeTag(fxName);
         const char* impSfx = (tag == "fire") ? "fire_hit"
             : (tag == "ice" || tag == "cold" || tag == "frost") ? "ice"
@@ -434,7 +436,7 @@ void Client::takeFx() {
         std::string fxName = f.text;
         Color col = f.color;
         applyPowerTheme(fxUnit, fxName, col);
-        if (fxName.empty()) { fx_.ring(f.pos + Vec3{0, .2f, 0}, f.size, col, .38f, f.to); fx_.play("wind", f.pos, f.size, f.to, col); }
+        if (fxName.empty()) { fx_.ring(f.pos + Vec3{0, .2f, 0}, f.size, col, .38f, f.to); fx_.play("wind", f.pos, std::min(f.size, 14.f), f.to, col); }
         else fx_.power(fxName, Moment::Wave, f.pos, f.size, f.to, col);
         const std::string tag = themeTag(fxName);
         const char* wSfx = tag == "lightning" ? "lightning" : tag == "fire" ? "fire_whoosh" : tag == "ice" ? "ice" : (tag == "poison" || tag == "acid") ? "splash" : (tag == "grave" || tag == "psychic" || tag == "cosmic") ? "mystic_cast" : "wind";
@@ -571,8 +573,8 @@ void Client::takeFx() {
       }
       case Fx::Roar:
         shake_ = std::max(shake_, std::min(.1f * f.size, .9f));
-        fx_.play("roar", f.pos, f.size);
-        fx_.ring(f.pos, f.size * 1.6f, rgb(0xffffff), .6f);
+        fx_.play("roar", f.pos, std::min(f.size, 9.f));
+        fx_.ring(f.pos, std::min(f.size * 1.6f, 40.f), rgb(0xffffff), .6f);
         audio_.play("roar", f.pos, std::clamp(0.95f + f.size * 0.05f, 0.9f, 1.5f), std::clamp(1.1f - f.size * 0.025f, 0.65f, 1.05f), spatialFor(f.pos));
         battleHeat_ = std::min(1.f, battleHeat_ + 0.45f * near);
         break;

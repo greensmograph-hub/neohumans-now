@@ -1,0 +1,109 @@
+// The campaign's screen: the city, coast or world as a small model, and the panels round it.
+// Draws and asks; every rule is in src/campaign. Uses the hero creator's controls (creator/ui.h).
+#pragma once
+#include "campaign/brief.h"
+#include "client/client.h"
+#include "creator/ui.h"
+
+namespace neo {
+
+class WarMap {
+ public:
+  WarMap(Renderer& r, Client& client, const std::vector<CampaignRules>& scales);   // smallest first, at least one
+
+  void input(const InputState& in) { ui_.input(in); }
+  void frame(float dt, int fbW, int fbH);
+  void open(const std::string& sheet = "");            // by name: projects, operations, rivals, team, news, new
+  bool setScale(const std::string& id);                // what begin() starts; false when there is none by that name
+  void begin(uint32_t seed, int rivals, int daring);   // with `team`
+  bool load(const std::vector<DataBlock>& data);       // false when it is damaged
+  std::string text() const { return saveCampaign(c_.s, c_.rules); }
+  bool going() const { return c_.started() && c_.s.phase != Phase::Won && c_.s.phase != Phase::Lost; }
+  Campaign& campaign() { return c_; }
+  void select(const std::string& district);
+  void showNews() { if (c_.s.phase == Phase::Orders) sheet_ = Sheet::News; }
+  void conclude();                                     // the battle in the client is over: what came of it
+
+  std::vector<std::string> team, recruits;             // unit ids: who starts, and who could join. main.cpp fills them in
+  // For main.cpp to act on. changed: the save is out of date.
+  bool wantBattle = false, wantHeroes = false, wantFullscreen = false, wantOptions = false, changed = false;
+  Briefing briefing;                                   // of the battle wanted
+
+ private:
+  enum class Sheet { None, Projects, Operations, Rivals, Team, News, New };
+  // model.cpp: the city on the table
+  void build();                                        // the board of the scale being shown
+  void landmark(Volume& v, const District& d, int half, Rng& r);
+  void drawMap(float dt, int fbW, int fbH);
+  void drawHeroes(float dt);
+  void drawThreats(float dt);
+  Vec3 spot(int district) const;                       // the middle of it, in the scene
+  Vec2 onScreen(Vec3 p) const;                         // in interface units
+  int districtAt(Vec2 mouse) const;                    // -1 for the sea
+  // warmap.cpp
+  void topBar();
+  void heroPanel(Rect r);
+  void districtPanel(Rect r);
+  void bottomBar(Rect r);
+  void labels();
+  void sheet(Rect r);
+  void projects(Rows& rows);
+  void operations(Rows& rows);
+  void rivals(Rows& rows);
+  void recruiting(Rows& rows);
+  void news(Rows& rows);
+  void beginning(Rect r);
+  void battle(Rect r, bool go);
+  void happening(Rect r);
+  void ending(Rect r);
+  void show(size_t scale);                             // puts its map on the table, with no campaign on it
+  void start(const std::vector<std::string>& units, uint32_t seed, int rivals, int daring, float moreSparks);
+  const CampaignRules* next() const;                   // the scale after this one, if there is one
+  std::string words(const std::string& t) const { return c_.rules.words(t); }
+  void sendTo(int district);
+  void endNight();
+  void refresh();                                      // levels and speed from the team's record, and what a night's rest did for it
+  std::vector<int> chosen() const;                     // heroes ticked who can act
+  Color colorOf(int faction) const;
+  const UnitDef* unitOf(const HeroState& h) const { return client_.unitDefs().find(h.unit); }
+  void face(const std::string& unit, float x, float y, float size);
+  void heading(Rows& rows, const std::string& s);
+  void note(Rows& rows, const std::string& s, Color c = ink::Dim, float width = 0);
+  void say(const std::string& s, bool bad = false) { message_ = s; messageBad_ = bad; messageAge_ = 0; }
+
+  Renderer& r_;
+  Client& client_;
+  Ui ui_;
+  const std::vector<CampaignRules>& scales_;
+  Campaign c_;
+  size_t scale_ = 0, pick_ = 0;                        // the one shown, and the one a new campaign would have
+  Sheet sheet_ = Sheet::None;
+  float scroll_ = 0, sideScroll_ = 0, teamScroll_ = 0;
+  float sheetW_ = 300;
+  std::vector<bool> ticked_;
+  int district_ = -1, over_ = -1;
+  std::string operation_;                              // waiting for a district to be clicked
+  int seedRoll_ = 0, rivals_ = 4, daring_ = 1;         // the new campaign being set up
+  bool restart_ = false;
+
+  std::string message_;
+  bool messageBad_ = false;
+  float messageAge_ = 99;
+
+  Camera cam_;
+  float time_ = 0, zoom_ = 1;
+  Vec2 pan_;
+  struct Board {                                       // built once for each scale, when it is first shown
+    std::vector<ModelId> tiles;                        // one for each district
+    std::vector<uint8_t> land;                         // whose ground each cell is, 255 for the sea
+    std::vector<std::pair<int, int>> lanes;            // links that cross the sea
+  };
+  std::vector<Board> boards_;
+  const Board& board() const { return boards_[scale_]; }
+  ModelId flag_ = -1, pawn_ = -1, tower_ = -1;
+  struct Walker { Vec3 at; bool fresh = true; float yaw = 0, stride = 0; Pose pose; BeastMotion beast; };
+  std::vector<Walker> walkers_;
+  std::vector<Walker> beasts_;                         // one for each threat
+};
+
+}  // namespace neo

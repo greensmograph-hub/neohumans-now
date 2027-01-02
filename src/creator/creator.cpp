@@ -91,6 +91,20 @@ bool Creator::enlistTeam(std::string& error) {
   return true;
 }
 
+std::vector<std::string> Creator::enlistAll() {
+  std::vector<std::string> out;
+  for (bool starter : {false, true}) for (auto& e : roster_.entries()) if (e.starter == starter) {
+    std::string error;
+    const std::string id = enlist(book(), client_.unitDefs(), e.hero, error);
+    if (id.empty()) continue;   // unfinished
+    client_.looks().forget(id);
+    out.push_back(id);
+  }
+  for (const char* id : {"skylance", "big_monday", "quickstep", "madame_static"}) out.push_back(id);
+  out.insert(out.end(), movers().begin(), movers().end());
+  return out;
+}
+
 // ---- the stage ----
 void Creator::drawStage(float dt, int fbW, int fbH) {
   // The Team page shows whoever is picked there, who may be one of the game's own.

@@ -46,6 +46,7 @@ void Game::tickMission() {
   if (outcome != Outcome::Playing || objective.empty()) return;
   stageTime += kTick;
   if (story_) { tickStory(); return; }
+  if (skirmish_) { tickSkirmish(); return; }
   if (custom_) { tickCustom(); return; }
   if (harbour_) { tickHarbour(); return; }
   if (wilds_) { tickWilds(); return; }

@@ -307,7 +307,7 @@ void Client::keyDown(const InputEvent& e) {
       message(next < 0 ? "PICTURE: AUTOMATIC" : std::string("PICTURE: ") + kQuality[next].name);
       break;
     }
-    case Key::F2: wantHeroes = true; break;
+    case Key::F2: (skirmish ? wantMap : wantHeroes) = true; break;
     case Key::F11: wantFullscreen = true; break;
     case Key::Enter: if (game_->outcome != Outcome::Playing) playAgain(); break;
     default: if (e.key >= Key::Num0 && e.key <= Key::Num9) group(int(e.key) - int(Key::Num0)); break;

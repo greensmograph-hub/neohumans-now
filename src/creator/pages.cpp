@@ -134,19 +134,27 @@ void Creator::heroesPage(Rows& rows) {
     if (ui_.button({r.x, r.y + 1, w, 14}, "New hero")) { edit(newHero(book())); saved_.clear(); open("origin"); }
     if (ui_.button({r.x + w + 4, r.y + 1, w, 14}, "Surprise me")) { edit(randomHero(book(), ++dice_, hero_.build.budget, hero_.build.villain)); saved_.clear(); }
   }});
+  heading(rows, "Campaign");
+  rows.push_back({18, [this](Rect r) {
+    const Rect b{r.x, r.y + 1, r.w, 15};
+    if (ui_.hover(b)) ui_.tip("Six sides fight over a city, a coast or the whole world, one night at a time. You plan on the map, and fight the battles your heroes are in. Starts with the heroes ticked below.");
+    std::string error;
+    remember();
+    if (ui_.button(b, campaignNight ? "Continue: night " + std::to_string(campaignNight) : "New campaign", true)) { travelTeam_ = false; if (enlistTeam(error)) wantCampaign = true; else say(error, true); }
+  }});
   heading(rows, "Story: The Clockwork Night");
   const auto& chapters = client_.unitDefs().story;
   const int at = client_.saved.chapter;
   if (at >= 0 && at < int(chapters.size())) rows.push_back({18, [this, at](Rect r) {
     const Rect b{r.x, r.y + 1, r.w, 15};
     if (ui_.hover(b)) ui_.tip("Goes on from the start of this chapter, with the heroes ticked below.");
-    if (ui_.button(b, "Continue: " + std::to_string(at + 1) + ". " + client_.unitDefs().story[size_t(at)].title, true)) startStory(true);
+    if (ui_.button(b, "Continue: " + std::to_string(at + 1) + ". " + client_.unitDefs().story[size_t(at)].title)) startStory(true);
   }});
   rows.push_back({18, [this, at](Rect r) {
     const float w = (r.w - 4) / 2;
     const Rect b{r.x, r.y + 1, w, 15}, s{r.x + w + 4, r.y + 1, w, 15};
     if (ui_.hover(b)) ui_.tip("From a street shakedown to a war machine to a kaiju. Saves at every chapter. Plays the heroes ticked below.");
-    if (ui_.button(b, startOver_ ? "Sure? Replace" : "New story", at < 0)) { if (at > 0 && !startOver_) startOver_ = true; else startStory(false); }
+    if (ui_.button(b, startOver_ ? "Sure? Replace" : "New story")) { if (at > 0 && !startOver_) startOver_ = true; else startStory(false); }
     if (ui_.hover(s)) ui_.tip("Manage multiple save slots: save, load, copy, rename, or delete.");
     if (ui_.button(s, "Manage saves")) wantSaves = true;
   }});
@@ -194,7 +202,7 @@ void Creator::heroesPage(Rows& rows) {
     if (ui_.button(mine, "My team", !travelTeam_)) travelTeam_ = false;
     if (ui_.button(show, "Movement six", travelTeam_)) travelTeam_ = true;
   }});
-  if (client_.hasBattle()) rows.push_back({18, [this](Rect r) { if (ui_.button({r.x, r.y + 1, r.w, 14}, "Back to the fight")) wantReturn = true; }});
+  if (client_.hasBattle() && !client_.game().inSkirmish()) rows.push_back({18, [this](Rect r) { if (ui_.button({r.x, r.y + 1, r.w, 14}, "Back to the fight")) wantReturn = true; }});
   auto list = [&](bool starter) {
     for (auto& e : roster_.entries()) if (e.starter == starter) {
       const std::string id = e.id;

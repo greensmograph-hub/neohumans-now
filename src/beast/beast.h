@@ -77,6 +77,8 @@ struct Beast {
   SkinPaint paint;
   std::vector<std::string> gifts;   // extra powers and traits from the combat rules
   std::string temper;           // "timid", "wild" or "fierce"
+  bool grounded = false;        // has wings and does not fly
+  int hp = 0, might = 0, hide = 0;  // for a creature written for one big fight; 0: worked out from the body
 };
 
 // Names as written in files, in the order of the enums.

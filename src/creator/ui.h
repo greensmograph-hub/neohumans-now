@@ -62,6 +62,7 @@ class Ui {
   // For whatever lies under the panels: drag and wheel that no control has taken.
   bool dragArea(Rect r, Vec2& moved, float& wheel, bool& pressed);
   bool pressedIn(Rect r) const { return press_ && r.has(mx_, my_); }
+  bool rightClicked(Rect r) const { return rightPress_ && !held_ && r.has(mx_, my_); }
   bool buttonDown() const { return down_; }
   Vec2 mouse() const { return {mx_, my_}; }
   std::vector<InputEvent> keys;                // key presses no text field took

@@ -12,11 +12,12 @@
 #include "creator/options.h"
 #include "lair/lair.h"
 #include "platform/platform.h"
+#include "warmap/warmap.h"
 
 using namespace neo;
 
 // Which screen has the window. Each has its own input and frame calls in the loop below.
-enum class Screen { Battle, HeroCreator, Lair, SpeedTest, Options };
+enum class Screen { Battle, HeroCreator, Lair, SpeedTest, Options, Map };
 
 static const char* kUsage =
     "neohumans [options]\n"
@@ -43,6 +44,10 @@ static const char* kUsage =
     "  --fight ID[:N],ID  creatures from beasts.txt to let loose at the start, N of each\n"
     "  --play ID,ID      fight as these creatures instead of the heroes\n"
     "  --story N         play the story from chapter N\n"
+    "  --campaign N      the campaign's map, after N nights played by themselves\n"
+    "  --scale ID        of that campaign: city, region or world\n"
+    "  --sheet NAME      open on the map: projects, operations, rivals, team, news or new\n"
+    "  --district ID     chosen on the map\n"
     "  --career FILE     levels and injuries to start with, as in career.txt\n"
     "  --custom          sandbox test mode: no default bank job, robot or kaiju stages\n"
     "  --spawn ID[:N],.. enemies to place in custom mode (unit ids from units.txt or beast:id)\n"
@@ -80,6 +85,7 @@ static void saveStory(const Client::StoryRun& s) {
 }
 // Levels, injuries and friendships (game/team.h). Apart from the story, which starts over while these stay.
 static std::filesystem::path careerFile() { return userDataDir() / "career.txt"; }
+static std::filesystem::path campaignFile() { return userDataDir() / "campaign.txt"; }
 static int qualityNamed(const std::string& s) {   // -1 for anything else
   for (int i = 0; i < kQualities; i++) { std::string n = kQuality[i].name; n[0] = char(std::tolower(n[0])); if (s == n) return i; }
   return -1;
@@ -100,7 +106,8 @@ int main(int argc, char** argv) {
   std::string quality;
   bool battle = false, creating = false, lurking = false, savedTeam = false, custom = false;
   std::vector<SpawnEntry> spawns;
-  int chapter = 0;
+  int chapter = 0, nights = -1;
+  std::string sheet, district, scale;
   std::string page = "heroes", heroId, beastId, career;
   std::filesystem::path heroDir = userDataDir() / "heroes", beastDir = userDataDir() / "creatures";
   int dice = -1, points = 100, pose = 0;
@@ -144,6 +151,10 @@ int main(int argc, char** argv) {
     else if (a == "--pose") pose = std::atoi(next());
     else if (a == "--saved-team") savedTeam = true;
     else if (a == "--story") { chapter = std::max(1, std::atoi(next())); battle = true; }
+    else if (a == "--campaign") nights = std::max(0, std::atoi(next()));
+    else if (a == "--scale") scale = next();
+    else if (a == "--sheet") sheet = next();
+    else if (a == "--district") district = next();
     else if (a == "--career") career = next();
     else if (a == "--custom") { custom = true; battle = true; }
     else if (a == "--spawn") {
@@ -281,6 +292,22 @@ int main(int argc, char** argv) {
   if (!beastId.empty() && !lair.show(beastId)) { showError("There is no creature called " + beastId); return 1; }
   lair.open(page);
   lair.pose(pose);
+  std::vector<std::string> wrong;
+  const std::vector<CampaignRules> scales = readCampaigns(assets + "/data", wrong);
+  if (!wrong.empty()) { showError("Could not read the campaign: " + wrong[0]); return 1; }
+  WarMap warMap(*renderer, client, scales);
+  if (!scripted && std::filesystem::exists(campaignFile())) {
+    // One that cannot be read is kept beside the new one, in case a later version can.
+    const auto data = loadData(campaignFile().string(), unread);
+    std::error_code e;
+    if (!warMap.load(data)) std::filesystem::rename(campaignFile(), userDataDir() / "campaign unread.txt", e);
+  }
+  auto openMap = [&](const std::string& on) {
+    if (!creator.enlistTeam(error)) creator.battleTeam = {"skylance", "big_monday", "quickstep", "madame_static"};
+    warMap.team = creator.battleTeam;
+    warMap.recruits = creator.enlistAll();
+    warMap.open(on);
+  };
   SaveManager saves(userDataDir() / "saves");
   Options options(*renderer, client, saves, creator.roster());
   Screen optionsReturn = Screen::HeroCreator;
@@ -288,6 +315,18 @@ int main(int argc, char** argv) {
   Screen screen = creating || (!battle && !demo && !scripted && team.empty() && tour < 0) ? Screen::HeroCreator : Screen::Battle;
   if (lurking) screen = Screen::Lair;
   if (bench) screen = Screen::SpeedTest;
+  if (nights >= 0) {
+    screen = Screen::Map;
+    openMap("");
+    if (!team.empty()) warMap.team = team;
+    if (!scale.empty() && !warMap.setScale(scale)) { std::fprintf(stderr, "no such scale: %s\n", scale.c_str()); return 2; }
+    Campaign& c = warMap.campaign();
+    if (nights > 0 || !sheet.empty()) warMap.begin(seed, 4, 1);
+    for (int i = 1; i < nights; i++) { planNight(c); c.endNight(); while (c.s.phase == Phase::Battle) c.settle(); }
+    if (!sheet.empty() && sheet != "news" && !c.s.happening.empty()) c.answer(0);
+    warMap.open(sheet);
+    if (!district.empty()) warMap.select(district);
+  }
   if (savedTeam) { if (!creator.enlistTeam(error)) { showError(error); return 1; } screen = Screen::Battle; }
   for (auto& id : team) if (!client.unitDefs().find(id)) { showError("There is no character called " + id); return 1; }
   for (auto& id : play) if (!client.unitDefs().find(id)) { showError("There is no creature called " + id.substr(6)); return 1; }
@@ -340,6 +379,8 @@ int main(int argc, char** argv) {
           std::string ignoredErr;
           saves.save("autosave", "Autosave", client, creator.roster().team, ignoredErr, true);
         }
+        if (client.skirmish && client.game().outcome != Outcome::Playing) warMap.conclude();   // at once, so that nothing is lost if the lid closes
+        if (std::exchange(client.wantMap, false)) { client.skirmish.reset(); client.map = map; screen = Screen::Map; openMap(""); warMap.showNews(); }
         if (std::exchange(client.wantHeroes, false)) { screen = Screen::HeroCreator; creator.open("heroes"); }
         if (std::exchange(client.wantOptions, false)) { optionsReturn = Screen::Battle; options.open(); screen = Screen::Options; }
         break;
@@ -349,6 +390,8 @@ int main(int argc, char** argv) {
         if (std::exchange(creator.wantOptions, false)) { optionsReturn = Screen::HeroCreator; options.open(false); screen = Screen::Options; break; }
         if (std::exchange(creator.wantSaves, false)) { optionsReturn = Screen::HeroCreator; options.open(true); screen = Screen::Options; break; }
         if (std::exchange(creator.wantSpeedTest, false)) { client.story.on = false; screen = Screen::SpeedTest; win->setVsync(false); speed.start(benchScale); last = timeSeconds(); break; }
+        creator.campaignNight = warMap.going() ? warMap.campaign().s.night : 0;
+        if (std::exchange(creator.wantCampaign, false)) { client.skirmish.reset(); screen = Screen::Map; openMap(""); break; }
         if (std::exchange(creator.wantLair, false)) { screen = Screen::Lair; lair.open("creatures"); }
         if (std::exchange(creator.wantBattle, false)) { screen = Screen::Battle; startBattle(creator.battleTeam); last = timeSeconds(); }
         else if (std::exchange(creator.wantReturn, false)) screen = Screen::Battle;
@@ -381,6 +424,21 @@ int main(int argc, char** argv) {
           last = timeSeconds();
         }
         break;
+      case Screen::Map:
+        warMap.input(in);
+        warMap.frame(dt, fw, fh);
+        if (std::exchange(warMap.wantOptions, false)) { optionsReturn = Screen::Map; options.open(); screen = Screen::Options; break; }
+        if (std::exchange(warMap.wantHeroes, false)) menu();
+        else if (std::exchange(warMap.wantBattle, false)) {
+          map = client.map;   // the one picked for other battles
+          client.story.on = false; client.customBattle = false; client.harbour = false;
+          client.map = warMap.briefing.map;
+          client.skirmish = std::make_unique<Skirmish>(warMap.briefing.fight);
+          screen = Screen::Battle;
+          client.newBattle(warMap.briefing.seed, warMap.briefing.fight.heroes);
+          last = timeSeconds();
+        }
+        break;
       case Screen::Options:
         options.input(in);
         options.frame(dt, fw, fh);
@@ -401,8 +459,9 @@ int main(int argc, char** argv) {
         if (std::exchange(options.wantClose, false)) { screen = optionsReturn; last = timeSeconds(); }
         break;
     }
+    if (std::exchange(warMap.changed, false) && !scripted) writeText(campaignFile(), warMap.text());
     if (std::exchange(client.recordChanged, false) && !scripted) writeText(careerFile(), saveTeam(client.record));
-    if (std::exchange(client.wantFullscreen, false) || std::exchange(creator.wantFullscreen, false) || std::exchange(lair.wantFullscreen, false) || std::exchange(options.wantFullscreen, false)) win->toggleFullscreen();
+    if (std::exchange(client.wantFullscreen, false) || std::exchange(creator.wantFullscreen, false) || std::exchange(lair.wantFullscreen, false) || std::exchange(warMap.wantFullscreen, false) || std::exchange(options.wantFullscreen, false)) win->toggleFullscreen();
     for (auto& s : shots) if (s.first == f) { std::vector<uint8_t> px; renderer->readPixels(fw, fh, px); if (!writePng(s.second, fw, fh, px.data())) std::fprintf(stderr, "could not write %s\n", s.second.c_str()); }
     if (raw && f % rawEvery == 0) { std::vector<uint8_t> px; renderer->readPixels(fw, fh, px); std::fwrite(px.data(), 1, px.size(), raw); }
     const float cpuMs = float(timeSeconds() - now) * 1000, frameMs = f ? float(now - began) * 1000 : 0;
