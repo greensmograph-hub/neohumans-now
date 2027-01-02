@@ -251,7 +251,7 @@ TEST(custom_battles_spawn_what_was_picked) {
   auto g = newGame();
   g->startCustom({"skylance"}, {{"thug", 3}, {"gunner", 2}, {"no_such_unit", 4}});
   int heroes = 0, villains = 0;
-  for (auto& u : g->units) (u.team == Team::Heroes ? heroes : villains)++;
+  for (auto& u : g->units) { heroes += u.team == Team::Heroes; villains += u.team == Team::Villains; }   // the rest live here
   CHECK(heroes == 1 && villains == 5);
   run(*g, .5f);
   CHECK(g->outcome == Outcome::Playing);

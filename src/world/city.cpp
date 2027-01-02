@@ -30,6 +30,7 @@ class CityBuilder {
         block(b, bx, bz);
       }
     streetFurniture();
+    signals();
     wilderness();
     w.spawns.push_back({"heroes", {Layout::streetX[1], 0, 138}, kPi});
     w.spawns.push_back({"enemy_base", {150, 0, 104}, kPi});
@@ -256,6 +257,10 @@ class CityBuilder {
         if (nearCross(z, Layout::streetZ, 4)) continue;
         for (int s : {-1, 1}) along(c + float(s) * (curb + .5f), z, c + float(s) * (curb - 1.1f), z, s > 0 ? 0.f : kPi, s > 0 ? -kPi / 2 : kPi / 2);
       }
+  }
+  void signals() {
+    constexpr float at = Layout::kStreet / 2 + .5f;
+    for (float cx : Layout::streetX) for (float cz : Layout::streetZ) for (float s : {-1.f, 1.f}) prop(PropType::TrafficLight, cx + s * at, cz + s * at);
   }
   void along(float px, float pz, float cx, float cz, float carYaw, float face) {
     const float r = rng.unit();

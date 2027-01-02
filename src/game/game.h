@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 #include "combat/combat.h"
+#include "game/city.h"
 #include "game/defs.h"
 #include "game/scale.h"
 #include "game/team.h"
@@ -23,8 +24,12 @@ constexpr size_t kMaxUnits = 1000;  // over a whole battle, the fallen included;
 constexpr float kGravity = 20.f;   // a little more than real, so landings are snappy
 
 using UnitId = int;
-enum class Team : uint8_t { Heroes, Villains, Monsters, Civilians };
-inline bool hostile(Team a, Team b) { return a != b && a != Team::Civilians && b != Team::Civilians; }
+// Police are on the heroes' side without being under their orders. Hunters are police who are after them.
+enum class Team : uint8_t { Heroes, Villains, Monsters, Civilians, Police, Hunters };
+inline bool hostile(Team a, Team b) {   // src/combat/rules.cpp has the same table
+  if (a == b || a == Team::Civilians || b == Team::Civilians) return false;
+  return a == Team::Police ? b != Team::Heroes && b != Team::Hunters : b == Team::Police ? a != Team::Heroes && a != Team::Hunters : true;
+}
 
 struct Order {
   enum Type { Move, AttackMove, Attack, AttackGround, UsePower, TravelTo, Patrol, Grab, Throw, Board } type = Move;   // Board: get into the machine `target`, or the parked car `prop`
@@ -142,6 +147,7 @@ struct Unit {
   Team lastTeam = Team::Civilians;       // whose it was before it was left
   UnitId lastDriver = -1;
   Color tint{0, 0, 0, 0};                        // paint, for what was a parked car
+  Citizen citizen;                       // city.cpp: who is not in the fight, and the police
   bool machine() const { return def->seats > 0; }
   bool empty() const { return def->seats > 0 && riders.empty(); }
   bool drives() const { return def->drive != Drive::Legs; }
@@ -236,7 +242,7 @@ struct Fx {
   std::string text;             // lettering, a name, or the look of the power behind it
   UnitId unit = -1;
   std::vector<RemovedVoxel> voxels;  // WallBreak: an even sample of what came out
-  int count = 0;                // WallBreak: how many voxels came out
+  int count = 0;                // WallBreak: how many voxels came out, and unit is whoever did it: the city sends them the bill
 };
 
 enum class Outcome { Playing, Won, Lost };
@@ -308,6 +314,14 @@ class Game {
   int stage = 0;
   float stageTime = 0;
 
+  // city.cpp: people in the streets, traffic, police and the team's reputation (record.reputation).
+  int cityLife = 2;                     // how busy the streets are: 0 empty, 1 quiet, 2 normal, 3 busy. Set before start...()
+  bool cityAwake() const { return cityOn_; }
+  CityTally tally;
+  std::string headline;                 // the front page, once a battle or chapter is settled
+  const Standing& standingNow() const { return defs.city.standing(record.reputation); }
+  static Vec3 cornerAt(int corner);     // corners of the pavement: (crossing j * 5 + i) * 4 + south * 2 + east
+
   // physics.cpp
   struct BlastOptions { const PowerDef* power = nullptr; UnitId source = -1; Team team = Team::Villains; bool hurtsAll = false; float damage = 0; float strength = 1; const Object* with = nullptr; };
   void explode(Vec3 pos, float radius, float force, const BlastOptions& o);
@@ -333,7 +347,7 @@ class Game {
 
  private:
   friend struct TestAccess;
-  void emit(Fx f) { fx_.push_back(std::move(f)); }
+  void emit(Fx f) { if (f.type == Fx::WallBreak && cityOn_) bill(f.pos, float(f.count) * kVoxelCost, f.unit); fx_.push_back(std::move(f)); }
   void shout(Vec3 at, const std::string& s, Color c, float size = 1) { if (!s.empty()) emit({Fx::Shout, at, {}, size, c, s}); }
 
   // movement.cpp
@@ -484,6 +498,41 @@ class Game {
   const Talk* talk_ = nullptr;
   size_t talkAt_ = 0;
   std::vector<std::string> talked_;
+
+  // city.cpp
+  static constexpr float kVoxelCost = .0003f;   // millions of dollars for a block of a building
+  void wakeCity(Vec3 scene, bool trouble);       // fills the streets, or tops them up; trouble: somebody there is hurt already
+  void tickCity();
+  bool thinkCitizen(Unit& u);                    // false: not one, think as usual
+  void thinkWalker(Unit& u);
+  void thinkCar(Unit& u);
+  void thinkOfficer(Unit& u);
+  void thinkPatrol(Unit& u);
+  bool strollTo(Unit& u, Vec3 to, float speed);
+  int nextCorner(Unit& u, bool away);
+  void retire(Unit& u);                          // off the map, to come back as somebody new
+  UnitId enter(const UnitDef& d, Vec3 pos, float yaw);
+  UnitId spawnWalker(Vec3 clear, float gap);
+  UnitId spawnCar(Vec3 clear, float gap);
+  float roomAhead(const Unit& u, Vec3 way, float look, UnitId& who);   // metres of free road, and who ends it
+  void bailOut(Unit& u);
+  void callPolice(Vec3 scene);
+  void tendHurt(Unit& u);
+  void citizenDown(Unit& u);
+  void bystander(Unit& u, Vec3 from, float k, UnitId by);
+  void bill(Vec3 at, float millions, UnitId by);
+  bool teamDid(UnitId by) const;
+  void deed(const std::string& what, float times = 1);
+  void heard(const Unit& u, const char* when, float chance = 1);
+  void printHeadline(bool won);
+  bool cityOn_ = false;
+  std::vector<const UnitDef*> walkers_, motors_;
+  std::vector<UnitId> breakers_;                 // by building: who last broke a piece out of it
+  struct Caught { Vec3 pos; float at = 0; bool rubble = false; };
+  std::vector<Caught> caught_;                   // where somebody will be found hurt, and when
+  int citySpawned_ = 0, calls_ = 0;
+  float heat_ = 0, refill_ = 0, crowdQuiet_ = 0;
+  Vec3 scene_;
 
   // ai.cpp
   void think(Unit& u);

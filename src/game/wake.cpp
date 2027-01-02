@@ -51,7 +51,7 @@ void Game::disturb(Unit& u) {
   // Glass first, then timber, brick and concrete as the wind grows. Hard runners tear up the road.
   const float force = std::min(wind * 1.2f, 130.f);
   BlastResult r = world.gust(mid, radius, force);
-  if (r.removed) { Fx f{Fx::WallBreak, mid, dir * 12, radius * .5f}; f.voxels = std::move(r.sample); f.count = r.removed; emit(std::move(f)); }
+  if (r.removed) { Fx f{Fx::WallBreak, mid, dir * 12, radius * .5f}; f.unit = u.id; f.voxels = std::move(r.sample); f.count = r.removed; emit(std::move(f)); }
   if (above < .6f && u.move != Move::Water && wind > 20) { world.blast(u.pos, std::min(u.radius() * 1.3f, 8.f), force); emit({Fx::Footfall, u.pos, {}, u.scale.ratio, {}, {}, u.id}); }
   if (wind > 15) emit({Fx::Ring, u.pos + Vec3{0, .3f, 0}, {}, radius, rgb(0xe8f0f8), "wind", u.id});
   noise(u.pos, radius * 4, u.id);

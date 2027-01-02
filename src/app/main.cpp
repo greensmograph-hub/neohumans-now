@@ -221,6 +221,7 @@ int main(int argc, char** argv) {
           client.setSpeed(b.num("speed", 1));
           client.audio().setVolume(std::clamp(b.num("volume", 0.85f), 0.f, 1.f));
           client.setMuted(b.flag("muted", false));
+          client.cityLife = std::clamp(b.integer("city_life", 2), 1, 3);
           client.showPerf = b.flag("perf", false);
         } else if (b.type == "settings" && b.id == "mouse") {
           auto& c = client.controls;
@@ -404,6 +405,7 @@ int main(int argc, char** argv) {
         << "speed = " << client.speed() << "\n"
         << "volume = " << client.audio().volume() << "\n"
         << "muted = " << (client.audio().muted() ? "true" : "false") << "\n"
+        << "city_life = " << client.cityLife << "\n"
         << "perf = " << (client.showPerf ? "true" : "false") << "\n\n"
         << "[settings mouse]\n"
         << "edge_scroll = " << (client.controls.edgeScroll ? "true" : "false") << "\n"

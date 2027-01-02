@@ -61,7 +61,7 @@ struct Link {
 class Rules final : public CombatRules {
  public:
   Rules(const nh::Database& db, const std::vector<DataBlock>& looks, uint64_t seed, std::vector<std::string>& errors) : db_(db), world_(db, config(seed), &ground_) {
-    for (int a = 0; a < 32; a++) for (int b = a + 1; b < 32; b++) world_.setHostile(a, b, a != kCivilians && b != kCivilians);
+    for (int a = 0; a < 32; a++) for (int b = a + 1; b < 32; b++) world_.setHostile(a, b, a != kCivilians && b != kCivilians && !(b == kPolice && a == kHeroes) && !(a == kPolice && b == kHunters));   // as hostile() in game/game.h
     for (auto& b : looks) readLook(b, errors);
   }
 
@@ -268,7 +268,7 @@ class Rules final : public CombatRules {
   std::vector<CombatEvent> takeEvents() override { return std::exchange(events_, {}); }
 
  private:
-  static constexpr int kTicks = 30, kCivilians = 3;
+  static constexpr int kTicks = 30, kHeroes = 0, kCivilians = 3, kPolice = 4, kHunters = 5;
   struct Body {
     nh::UnitId unit = 0;
     int team = 0;

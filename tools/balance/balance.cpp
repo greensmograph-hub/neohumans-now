@@ -41,6 +41,8 @@ int main(int argc, char** argv) {
   }
   const bool idle = std::getenv("IDLE");       // nobody gives orders
   const int from = std::getenv("CHAPTER") ? std::atoi(std::getenv("CHAPTER")) - 1 : 0;
+  double standingAt = 0, lowest = 100, highest = 0, saved = 0, hurtBy = 0, mine = 0, all = 0;   // the city, per battle or chapter
+  int settled = 0;
   double reached = 0, hurts = 0, helpers = 0, helpersUp = 0;
 
   int won = 0, lost = 0, standing = 0, team = 0;
@@ -53,7 +55,7 @@ int main(int argc, char** argv) {
     g.record = record;
     if (story) g.startStory({}, from); else if (bay) g.startHarbour(); else if (map.biome != Biome::City) g.startWilds(); else g.startMission();
     float next = 0, since = 0;
-    int stage = 0;
+    int stage = 0, chapters = 0;
     std::set<UnitId> gone;
     std::map<UnitId, float> bossFrom;
     while (g.time < (story ? 1500 : 420) && g.outcome == Outcome::Playing) {
@@ -62,6 +64,7 @@ int main(int argc, char** argv) {
       g.tick();
       ticks.push_back(std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - t0).count());
       g.takeFx();
+      if (g.settled != chapters) { chapters = g.settled; settled++; saved += g.tally.saved; hurtBy += g.tally.hurt; mine += double(g.tally.damage); all += double(g.tally.all); }
       for (auto& u : g.units) if (u.team == Team::Heroes && !u.minion && u.down && gone.insert(u.id).second) { fellAt[std::min(g.stage, 7)]++; fell[u.def->id]++; }
       for (auto& u : g.units) if (u.active && u.def->boss) {
         if (!bossFrom.count(u.id)) bossFrom[u.id] = g.time;
@@ -74,6 +77,7 @@ int main(int argc, char** argv) {
     lost += g.outcome == Outcome::Lost;
     if (g.outcome == Outcome::Lost) lostAt[std::min(g.stage, 7)]++;
     length += double(g.time);
+    standingAt += double(g.record.reputation); lowest = std::min(lowest, double(g.record.reputation)); highest = std::max(highest, double(g.record.reputation));
     for (auto& u : g.units) if (u.team == Team::Heroes && !u.minion) { team++; standing += !u.down; const Career& c = g.record.of(u.def->id); reached += levelOf(c); hurts += double(c.hurts.size()); }
   }
   std::sort(ticks.begin(), ticks.end());
@@ -83,6 +87,8 @@ int main(int argc, char** argv) {
   for (int i = 0; i < 8; i++) if (stageSeen[i]) std::printf(" %.0f", stageTime[i] / stageSeen[i]);
   std::printf(" s; tick %.2f ms usual, %.2f 99%%, %.2f 99.9%%, %.1f worst\n", at(.5), at(.99), at(.999), at(1));
   std::printf("          level %.1f at the end, %.2f injuries each, %.0f%% of minions standing\n", reached / std::max(team, 1), hurts / std::max(team, 1), 100 * helpersUp / std::max(helpers, 1.));
+  const double n = std::max(settled, 1);
+  std::printf("          reputation %.0f at the end (%.0f to %.0f); each time %.1f saved, %.1f hurt, $%.1fM of $%.1fM broken by the team\n", standingAt / count, lowest, highest, saved / n, hurtBy / n, mine / n, all / n);
   std::printf("          heroes fell in stages %d %d %d %d %d %d %d %d, battles lost in %d %d %d %d %d %d %d %d;", fellAt[0], fellAt[1], fellAt[2], fellAt[3], fellAt[4], fellAt[5], fellAt[6], fellAt[7], lostAt[0], lostAt[1], lostAt[2], lostAt[3], lostAt[4], lostAt[5], lostAt[6], lostAt[7]);
   for (auto& [who, n] : fell) std::printf(" %s %d", who.c_str(), n);
   std::printf("\n");

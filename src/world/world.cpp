@@ -44,6 +44,7 @@ static const PropDef kProps[int(PropType::Count)] = {
     {"flower tub", 0.70f, 1.250f, 240, 35, true, true, 0, 0, {1.3f, 1.25f, 1.3f}, "rock", false},
     {"plaza fountain", 1.55f, 2.000f, 3200, 180, true, false, 0, 0, {3.0f, 2.0f, 3.0f}, "rock", true},
     {"news box", 0.45f, 1.250f, 60, 18, false, true, 0, 0, {0.8f, 1.25f, 0.8f}, "steel", false},
+    {"traffic light", .25f, 4.625f, 160, 30, false, true, 0, 0, {.875f, 4.625f, .875f}, "steel", true},
 };
 static_assert(sizeof(kProps)/sizeof(kProps[0]) == int(PropType::Count));
 const PropDef& propDef(PropType t) { return kProps[int(t)]; }

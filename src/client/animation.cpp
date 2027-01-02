@@ -568,6 +568,13 @@ Pose targetPose(const Unit& u, float time, const Object* held) {
       else if (u.crouched) crouchIdle(p, time, seed);
       else if (u.alert == Alert::Fighting || u.sinceHit < 3) combatIdle(p, time, seed, weaponGripOf(u), hasShield(u));
       else stand(p, time, seed);
+      if (u.citizen.cheer > 0) {   // both arms up, bouncing
+        const float b = std::sin(time * 9 + seed);
+        p.r[ArmL] = rotZ(.35f + .2f * b) * rotX(-2.7f); p.r[ArmR] = rotZ(-.35f + .2f * b) * rotX(-2.7f); p.r[ForearmL] = p.r[ForearmR] = rotX(-.3f - .2f * b);
+      } else if (u.citizen.panic > 0 && u.id % 3) {   // hands over the head, or waving
+        const float b = std::sin(time * 13 + seed);
+        p.r[Spine] = rotX(.25f); p.r[ArmL] = rotZ(.5f) * rotX(-2.5f + .35f * b); p.r[ArmR] = rotZ(-.5f) * rotX(-2.5f - .35f * b); p.r[ForearmL] = p.r[ForearmR] = rotX(-.9f);
+      }
       break;
     case Move::Air: fly(p, clamp01(speed / u.def->flySpeed), time, seed); break;
     case Move::Water:

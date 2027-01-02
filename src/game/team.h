@@ -42,6 +42,8 @@ struct TeamRecord {
   std::map<std::string, int> together;      // battles won side by side, by bondKey
   std::string crew = "watch";
   int won = 0;
+  float reputation = 50;                    // 0 to 100, what the city thinks of them (city.h)
+  int saved = 0;                            // people helped, over all battles
   const Career& of(const std::string& unit) const { static const Career fresh; auto i = careers.find(unit); return i == careers.end() ? fresh : i->second; }
 };
 

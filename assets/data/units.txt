@@ -681,6 +681,64 @@ legs = #38445a
 hair = #2a1c14
 hair_style = long
 
+# More faces for the crowd. Only looks differ.
+[unit civilian_suit]
+like = civilian_m
+skin = #8a5a3c
+hair = #1c1512
+torso = #3a3e48
+legs = #2c3038
+accent = #c03028
+sleeves = 1
+pattern = 2
+
+[unit civilian_courier]
+like = civilian_f
+skin = #a87858
+hair = #201814
+hair_style = bob
+torso = #e0a028
+legs = #30343c
+accent = #30343c
+height = 1.7
+
+[unit civilian_jogger]
+like = civilian_m
+skin = #e0b494
+hair = #b08040
+torso = #30a088
+legs = #20242c
+boots = #e8e4d8
+sleeves = 0
+
+[unit civilian_coat]
+like = civilian_f
+skin = #e0b494
+hair = #8a4a24
+hair_style = wavy
+torso = #7a4a8c
+legs = #5a3468
+accent = #e0d0a0
+sleeves = 1
+
+[unit civilian_worker]
+like = civilian_m
+skin = #c89878
+torso = #d86a28
+legs = #3a5078
+accent = #f0e060
+pattern = 2
+height = 1.82
+
+[unit civilian_elder]
+like = civilian_m
+skin = #b88868
+hair = #d8d4cc
+torso = #8a7a58
+legs = #4a4438
+sleeves = 1
+height = 1.68
+
 # ---- Crews: the minions of the heroes, picked on the Team page (team.txt) ----
 [unit watch_member]
 rules = crew_watch

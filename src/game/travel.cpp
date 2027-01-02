@@ -265,7 +265,7 @@ void Game::touchDown(Unit& u, const TravelStyle& s, float speed) {
   if (wind < 2) return;
   const float radius = std::min(u.radius() + 1.2f * std::sqrt(wind * u.scale.ratio), 15.f), force = std::min(wind * 5, 140.f);
   BlastResult r = world.blast(u.pos + Vec3{0, .3f, 0}, radius, force);
-  if (r.removed) { Fx f{Fx::WallBreak, u.pos, {}, radius * .5f}; f.voxels = std::move(r.sample); f.count = r.removed; emit(std::move(f)); }
+  if (r.removed) { Fx f{Fx::WallBreak, u.pos, {}, radius * .5f}; f.unit = u.id; f.voxels = std::move(r.sample); f.count = r.removed; emit(std::move(f)); }
   if (u.scale.shake > 0) emit({Fx::Footfall, u.pos, {}, u.scale.ratio * 1.5f, {}, {}, u.id});
   for (auto& o : units) {
     if (!o.active || o.down || o.id == u.id || !hostile(u.team, o.team)) continue;
@@ -490,7 +490,7 @@ void Game::travelSwing(Unit& u, const TravelStyle& s) {
       else {
         const float r = .5f + u.radius() * .8f;
         BlastResult b = world.gust(t.anchor, r, 20 * std::cbrt(u.scale.mass / 85));
-        Fx f{Fx::WallBreak, t.anchor, normalize(u.pos - t.anchor) * 12, r};
+        Fx f{Fx::WallBreak, t.anchor, normalize(u.pos - t.anchor) * 12, r}; f.unit = u.id;
         f.voxels = std::move(b.sample); f.count = b.removed;
         emit(std::move(f));
         noise(t.anchor, 30, u.id);
@@ -626,7 +626,7 @@ void Game::travelTeleport(Unit& u, const TravelStyle& s) {
   emit({Fx::Ring, u.pos, {}, 2.4f * u.scale.ratio, s.color});
   // The air it lands in has to go somewhere, and so do the walls.
   BlastResult r = world.carve(u.pos + Vec3{0, .05f, 0}, u.radius() * 1.1f, u.height, 400);
-  if (r.removed) { Fx f{Fx::WallBreak, u.chest(), {}, u.scale.ratio}; f.voxels = std::move(r.sample); f.count = r.removed; emit(std::move(f)); }
+  if (r.removed) { Fx f{Fx::WallBreak, u.chest(), {}, u.scale.ratio}; f.unit = u.id; f.voxels = std::move(r.sample); f.count = r.removed; emit(std::move(f)); }
   for (auto& o : units)
     if (o.active && !o.down && hostile(u.team, o.team) && length(o.pos - u.pos) < u.radius() * 1.6f + o.radius() + .4f)
       launch(o, normalize(flat(o.pos - u.pos) + Vec3{.01f, 0, 0}) * std::min(5 * std::sqrt(u.scale.ratio) * o.scale.knockScale, 22.f) + Vec3{0, 4, 0});

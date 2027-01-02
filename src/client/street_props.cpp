@@ -198,6 +198,17 @@ Volume streetProp(PropType t) {
       v.ellipsoid({12.5f,14,12.5f},{2,2,2},Gold);
       return v;
     }
+    case PropType::TrafficLight: {   // TintA is what those going east and west see, TintB the others
+      Volume v(7,37,7);
+      v.box(2,0,2,4,1,4,MetalDark);
+      v.box(3,2,3,3,26,3,Steel);
+      v.box(1,27,1,5,36,5,Black);
+      for (int y : {28,31,34}) { v.box(0,y+1,2,6,y+1,4,Black); v.box(2,y+1,0,4,y+1,6,Black); }
+      v.box(0,28,2,0,35,4,MetalDark); v.box(6,28,2,6,35,4,MetalDark); v.box(2,28,0,4,35,0,MetalDark); v.box(2,28,6,4,35,6,MetalDark);
+      v.box(0,30,2,0,33,4,TintA); v.box(6,30,2,6,33,4,TintA);
+      v.box(2,30,0,4,33,0,TintB); v.box(2,30,6,4,33,6,TintB);
+      return v;
+    }
     case PropType::NewsBox: {
       Volume v(7,10,6);
       v.box(0,0,0,6,0,5,MetalDark);

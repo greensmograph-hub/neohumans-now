@@ -519,7 +519,7 @@ void Client::boardOrLeave(bool queue) {
   if (!aimed) {
     const Unit& who = *game_->unit(walking[0]);
     float bd = 16;
-    for (auto& m : game_->units) if (m.active && !m.down && m.machine() && m.gripped < 0 && (m.empty() || m.team == Team::Heroes) && game_->freeSeats(m) > 0 && game_->mayBoard(who, *m.def)) if (const float d = distXZ(m.pos, who.pos); d < bd) { bd = d; o.target = m.id; o.pos = m.pos; }
+    for (auto& m : game_->units) if (m.active && !m.down && m.machine() && m.gripped < 0 && (m.empty() || m.team == Team::Heroes || m.citizen.role == Civic::Traffic) && game_->freeSeats(m) > 0 && game_->mayBoard(who, *m.def)) if (const float d = distXZ(m.pos, who.pos); d < bd) { bd = d; o.target = m.id; o.pos = m.pos; }
     const auto& props = game_->world.props;
     if (o.target < 0) for (size_t i = 0; i < props.size(); i++) if (const float d = distXZ(props[i].pos, who.pos); d < bd) if (const UnitDef* def = game_->carFrom(props[i]); def && game_->mayBoard(who, *def)) { bd = d; o.prop = int(i); o.pos = props[i].pos; }
     if (o.target < 0 && o.prop < 0) { message("NOTHING TO GET INTO HERE"); return; }

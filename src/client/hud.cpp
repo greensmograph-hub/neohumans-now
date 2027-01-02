@@ -51,8 +51,9 @@ void Client::drawMinimap(float x, float y, float s) {
   Vec2 p[4] = {{x, y}, {x + s, y}, {x + s, y + s}, {x, y + s}}, uv[4] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
   r_->minimapQuad(p, uv);
   const float k = s / kWorldSize;
+  drawCityDots(x, y, k);
   for (auto& u : game_->units) {
-    if (!u.active || u.down || u.team == Team::Civilians) continue;
+    if (!u.active || u.down || u.team == Team::Civilians || u.team == Team::Police) continue;
     const float d = (u.def->boss ? 4.f : u.team == Team::Heroes && !u.minion ? 2.5f : 1.5f) * ui_;
     const Color c = u.team == Team::Heroes ? rgb(0x70e8ff) : u.def->boss && std::fmod(time_, .75f) < .3f ? rgb(0xffffff) : rgb(0xff4a38);
     r_->rect(x + u.pos.x * k - d / 2, y + u.pos.z * k - d / 2, d, d, c);
@@ -107,7 +108,7 @@ void Client::drawPortrait(const Unit& u, float x, float y, float s) {
 void Client::drawUnitTags() {
   const float u1 = ui_;
   for (auto& u : game_->units) {
-    if (!u.active || u.team == Team::Civilians || !r_->visible(u.pos, 1)) continue;
+    if (!u.active || u.team == Team::Civilians || (!u.down && u.team == Team::Police && u.vitals.health > u.vitals.maxHealth * .99f) || !r_->visible(u.pos, 1)) continue;
     const Vitals vit = game_->vitals(u);
     if (u.down) {
       if (u.team == Team::Heroes && vit.bleedOut > 0) {
@@ -140,7 +141,7 @@ void Client::drawUnitTags() {
       const float x = std::round(p.x - w / 2), y = std::round(p.y - h);
       r_->rect(x - u1 * .5f, y - u1 * .5f, w + u1, h + u1, rgb(0x080c0e, 200));
       r_->rect(x, y, w * v.shownHealth, h, rgb(0xfff0c0, 220));
-      r_->rect(x, y, w * f, h, mate ? healthColor(f) : rgb(0xe05840));
+      r_->rect(x, y, w * f, h, mate ? healthColor(f) : u.team == Team::Police ? rgb(0x6090ff) : rgb(0xe05840));
       if (hero) {
         r_->rect(x, y + h + u1 * .5f, w * vit.energy / vit.maxEnergy, u1, rgb(0x60b0e8));
         if (chosen || zoom_ > 7) { const float k = std::max(1.f, std::round(u1 * .75f)); const std::string n = u.machine() && !u.riders.empty() ? game_->driver(&u)->def->name : u.def->name; r_->text(std::round(p.x - Renderer::textWidth(n, k) / 2), y - 9 * k, k, n, chosen ? kAmber : kInk); }
@@ -159,7 +160,7 @@ void Client::drawIcons() {
     if (!u.active || u.down || u.team == Team::Civilians || !r_->visible(u.pos, 1)) continue;
     const Vec2 p = r_->project(u.chest());
     const bool hero = u.team == Team::Heroes, chosen = std::find(selected_.begin(), selected_.end(), u.id) != selected_.end();
-    const Color c = withAlpha(hero ? rgb(0x70e0ff) : rgb(0xff5040), fade), e = withAlpha(chosen ? rgb(0xffe070) : rgb(0x081014), fade);
+    const Color c = withAlpha(hero ? rgb(0x70e0ff) : u.team == Team::Police ? rgb(0x6090ff) : rgb(0xff5040), fade), e = withAlpha(chosen ? rgb(0xffe070) : rgb(0x081014), fade);
     auto shape = [&](float s, Color col) {
       if (u.def->boss) { r_->triangle({p.x - s, p.y}, {p.x - s * .5f, p.y - s}, {p.x + s * .5f, p.y - s}, col); r_->triangle({p.x - s, p.y}, {p.x + s * .5f, p.y - s}, {p.x + s, p.y}, col); r_->triangle({p.x - s, p.y}, {p.x + s, p.y}, {p.x + s * .5f, p.y + s}, col); r_->triangle({p.x - s, p.y}, {p.x + s * .5f, p.y + s}, {p.x - s * .5f, p.y + s}, col); }
       else if (u.def->flies) r_->triangle({p.x, p.y - s}, {p.x + s, p.y + s * .8f}, {p.x - s, p.y + s * .8f}, col);
@@ -177,6 +178,7 @@ void Client::drawHud() {
   buttons_.clear();
   Game& g = *game_;
   drawIcons();
+  drawHurt();
   if (!strategic()) drawUnitTags();
 
   // Comic lettering and numbers.
@@ -231,7 +233,7 @@ void Client::drawHud() {
     if (!progress.empty()) label(x + 12 * u, y + 28 * u, progress, kAmber);
     label(x + 12 * u, y + 6 * u, g.objective, kInk);
     int foes = 0;
-    for (auto& o : g.units) foes += o.active && !o.down && hostile(Team::Heroes, o.team);
+    for (auto& o : g.units) foes += o.active && !o.down && hostile(Team::Heroes, o.team) && o.team != Team::Hunters;
     char buf[64];
     const int clock = int(story ? g.storyTime : g.time);
     if (story) std::snprintf(buf, sizeof buf, "Chapter %d of %d   %02d:%02d%s", std::min(g.stage + 1, int(g.defs.story.size())), int(g.defs.story.size()), clock / 60, clock % 60, paused ? "   PAUSED" : "");
@@ -263,6 +265,8 @@ void Client::drawHud() {
       label(x + 10 * u, y + 5 * u, line, kInk);
     }
   }
+
+  drawCity();
 
   // Team cards.
   std::vector<const Unit*> team;
@@ -406,7 +410,7 @@ void Client::drawHud() {
   if (g.outcome != Outcome::Playing && bannerAge_ > 2.6f) {
     const std::string s = g.outcome == Outcome::Won ? "VICTORY" : g.world.map.biome == Biome::City ? "THE CITY FALLS" : "LOST IN THE WILD";
     const std::string why = !story ? "" : g.outcome == Outcome::Lost ? g.defeat : "The Clockwork Night, in " + std::to_string(int(g.storyTime) / 60) + " min " + std::to_string(int(g.storyTime) % 60) + " s";
-    const float k = std::round(u * 5), w = std::max({270 * u, Renderer::textWidth(why, u) + 24 * u, reportWidth() + 24 * u}), px = (W - w) / 2, py = H * .28f;
+    const float k = std::round(u * 5), w = std::max({(g.headline.empty() ? 270.f : 340.f) * u, Renderer::textWidth(why, u) + 24 * u, reportWidth() + 24 * u}), px = (W - w) / 2, py = std::max(H * .28f, g.headline.empty() ? 0.f : 54 * u + drawFrontPage(0, 0, w, false));
     const bool news = counts_ && !g.report.empty();
     panel(px, py, w, 74 * u + (news ? float(std::min<size_t>(g.report.size(), 8)) * 11 * u + 6 * u : 0), true);
     if (news) drawReport(px + 12 * u, py + 74 * u, 8);
@@ -414,6 +418,8 @@ void Client::drawHud() {
     if (!why.empty()) label(px + (w - Renderer::textWidth(why, u)) / 2, py + 43 * u, why, kInk);
     const std::string t = !story ? "Enter: fight again on a new map    F2: menu" : g.outcome == Outcome::Lost ? "Enter: try this chapter again    F2: menu" : "Enter: play it again    F2: menu";
     label(px + (w - Renderer::textWidth(t, u)) / 2, py + (why.empty() ? 50 : 58) * u, t, kInk);
+    const float paper = drawFrontPage(px, 0, w, false);   // over it, or where there is room
+    if (paper > 0) drawFrontPage(px, std::max(py - paper - 6 * u, 48 * u), w, true);
   }
 
   if (showHelp) {
@@ -426,11 +432,11 @@ void Client::drawHud() {
     const std::string lines[][2] = {
         {select + " click, drag", "Select. Double click for everyone"}, {order + " click", "Move or attack"}, {order + " click twice", "Cross town in style"},
         {powers, "Use a power at the mouse"}, {k(Action::NextHero), "Switch whose powers you use"}, {"1 2 3 4  " + k(Action::SelectAll), "Pick a hero (twice jumps). " + k(Action::SelectAll) + " all"}, {k(Action::ForceFire) + ", then click", "Smash a wall, car or street"},
-        {k(Action::AttackMove) + ", then click", "Attack-move"}, {k(Action::GrabThrow), "Pick up at the mouse, then throw"}, {k(Action::Board), "Get in at the mouse, get out"}, {k(Action::PutDown), "Put it down. " + k(Action::Hold) + " hides behind it"}, {k(Action::Pause), "Pause, and keep giving orders"}, {"Shift", "Queue orders"},
+        {k(Action::AttackMove) + ", then click", "Attack-move"}, {k(Action::GrabThrow), "Pick up at the mouse, then throw"}, {k(Action::Board), "Get in at the mouse, get out"}, {"Stand still", "By somebody hurt, to help them up"}, {k(Action::PutDown), "Put it down. " + k(Action::Hold) + " hides behind it"}, {k(Action::Pause), "Pause, and keep giving orders"}, {"Shift", "Queue orders"},
         {k(Action::Minions) + "  " + k(Action::CallMinions), "Pick your minions, call them back"}, {k(Action::LevelUp), "Choose a perk after a new level"}, {k(Action::CrouchLand), "Sneak, land or dive"}, {k(Action::SightCones), "Show where enemies are looking"}, {k(Action::Stop) + "  " + k(Action::Hold), "Stop, hold position"},
         {"Scroll, " + k(Action::ToggleMap), "Zoom, from street to whole city"}, {camera + (controls.edgeScroll ? ", edges" : ""), "Move the camera. " + k(Action::RotateLeft) + " " + k(Action::RotateRight) + " turn it"},
         {k(Action::VolDown) + " " + k(Action::VolUp) + "  " + k(Action::Mute), "Volume, mute sound"}, {"F2", "Menu: heroes, battles, speed test"}, {k(Action::Options), "Options: keys, mouse, sound"}, {"F4  P", "Picture quality, frame rate"}, {k(Action::SpeedDown) + "  " + k(Action::SpeedUp), "Game slower, faster"}};
-    const float w = 330 * u, h = (34 + 12 * 25) * u, px = (W - w) / 2, py = std::max((H - h) / 2, 40 * u);
+    const float w = 330 * u, h = (34 + 12 * 26) * u, px = (W - w) / 2, py = std::max((H - h) / 2, 40 * u);
     panel(px, py, w, h, true);
     label(px + 12 * u, py + 9 * u, "NEOHUMANS", kAmber);
     float ly = py + 25 * u;

@@ -168,7 +168,7 @@ void Game::bargeTowards(Unit& u, Vec3 dir) {
   const Vec3 next = u.pos + u.vel * kTick;
   BlastResult r = world.carve(next + dir * .35f + Vec3{0, .1f, 0}, u.radius() + .35f, u.height + .15f, 400);
   if (r.removed > 0) {
-    Fx f{Fx::WallBreak, next + dir * .5f + Vec3{0, u.height * .5f, 0}, u.vel * 1.5f, 1.2f};
+    Fx f{Fx::WallBreak, next + dir * .5f + Vec3{0, u.height * .5f, 0}, u.vel * 1.5f, 1.2f}; f.unit = u.id;
     f.voxels = std::move(r.sample); f.count = r.removed;
     emit(std::move(f));
     noise(u.pos, 18, u.id);
@@ -186,7 +186,7 @@ void Game::treadThrough(Unit& u) {
   BlastResult r = world.carve(ahead + Vec3{0, u.scale.stepUp * .5f, 0}, u.radius() * 1.05f, u.height * .95f, u.scale.treadForce);
   if (r.removed > 0) {
     u.vel = u.vel * std::max(.55f, 1 - float(r.removed) / (60 * u.scale.ratio * u.scale.ratio));
-    Fx f{Fx::WallBreak, ahead + Vec3{0, u.height * .4f, 0}, u.vel, u.scale.ratio};
+    Fx f{Fx::WallBreak, ahead + Vec3{0, u.height * .4f, 0}, u.vel, u.scale.ratio}; f.unit = u.id;
     f.voxels = std::move(r.sample); f.count = r.removed;
     emit(std::move(f));
   }
@@ -277,7 +277,7 @@ void Game::moveThrown(Unit& u) {
       }
       if (breaks) {
         BlastResult r = world.carve(next + yawDir(dirYaw(u.vel)) * .2f, u.radius() + .45f, u.height + .25f, punch);
-        Fx f{Fx::WallBreak, lead, u.vel, u.scale.ratio};
+        Fx f{Fx::WallBreak, lead, u.vel, u.scale.ratio}; f.unit = u.lastHitBy;
         f.voxels = std::move(r.sample); f.count = r.removed;
         emit(std::move(f));
         u.vel = u.vel * .8f;
@@ -366,7 +366,7 @@ void Game::moveDash(Unit& u) {
     if (world.voxels.solid(mid)) {
       if (p && p->force > material(world.voxels.at(mid)).strength) {
         BlastResult r = world.carve(next + dir * .3f, u.radius() + .4f, u.height + .2f, p->force);
-        Fx f{Fx::WallBreak, mid, u.vel, 1};
+        Fx f{Fx::WallBreak, mid, u.vel, 1}; f.unit = u.id;
         f.voxels = std::move(r.sample); f.count = r.removed;
         emit(std::move(f));
       } else { blocked = true; break; }
