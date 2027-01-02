@@ -775,7 +775,7 @@ void Campaign::dawn() {
   }
   // Money, then influence and unrest.
   for (int f = 0; f < int(s.factions.size()); f++) if (FactionState& x = s.factions[size_t(f)]; x.in) {
-    x.funds = std::max(0.f, x.funds + income(f) * (f == kPlayer ? 1.f : (1.1f + .4f * float(s.daring)) * rules.riches)); x.sparks += sparksPerNight(f);
+    x.funds = std::max(0.f, x.funds + income(f) * (f == kPlayer ? 1.f : (1.1f + .8f * float(s.daring)) * rules.riches)); x.sparks += sparksPerNight(f);
     x.truce = std::max(0, x.truce - 1); x.grudge = std::max(0, x.grudge - 1); x.asleep = std::max(0, x.asleep - 1);
     if (f != kPlayer) continue;
     // Nobody works for nothing: with no money left and more going out than in, a squad goes home.

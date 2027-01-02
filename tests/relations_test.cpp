@@ -168,3 +168,17 @@ TEST(heroes_of_another_team_come_for_yours) {
   for (auto& d : c.s.districts) if (d.owner == f) back = back || std::find(d.squads.begin(), d.squads.end(), hero) != d.squads.end();
   CHECK(back);
 }
+TEST(the_players_side_goes_by_its_own_name) {
+  Campaign c(city());
+  Side as{"The Night [Shift] #9 = {x}", " ", rgb(0xd04848)};
+  c.begin(7, 4, 1, {}, 0, "sandbox", as);
+  CHECK(c.nameOf(kPlayer) == "The Night Shift 9  x" && c.rules.us == "the Night Shift 9  x" && c.rules.base == "Beacon House");
+  c.begin(7, 4, 1, {}, 0, "sandbox", {"Team Daybreak", "The Old Pool", rgb(0xd04848)});
+  CHECK(c.rules.us == "Team Daybreak" && c.rules.districts[size_t(c.home())].name == "The Old Pool" && c.rules.factions[kPlayer].color.r == 0xd0);
+  for (auto& x : c.s.issues) for (auto& t : x.what.text) CHECK(t.find('{') == std::string::npos);
+  for (auto& m : c.rules.missions) CHECK(m.good.find('{') == std::string::npos);
+  const Campaign b = again(c);
+  CHECK(b.nameOf(kPlayer) == "Team Daybreak" && b.rules.base == "The Old Pool" && b.rules.factions[kPlayer].color.r == 0xd0);
+  c.begin(8, 4, 1, {});   // the next one starts from nothing
+  CHECK(c.nameOf(kPlayer) == "The Beacon Institute");
+}
