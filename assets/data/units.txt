@@ -429,7 +429,7 @@ weapon = rifle
 [unit foreclosure]
 rules = foreclosure
 name = Foreclosure
-role = Repossesses buildings, tenants included
+role = Flying battlesuit
 boss = true
 body = heroic_m
 height = 2.3
@@ -477,7 +477,7 @@ glow_eyes = true
 [unit overtime]
 rules = overtime
 name = Overtime
-role = Mecha that never clocks off
+role = Duelling mecha
 boss = true
 body = champion
 height = 6.5
