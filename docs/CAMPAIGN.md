@@ -3,15 +3,17 @@
 Press **New campaign** on the Heroes page and pick how big it is. The rules are the same at every scale. What changes is
 the map, how hard the rivals are, and what wakes up.
 
-| Scale | Map | To win | Threats | Room for heroes |
+| Scale | Map | Villains | Landmarks that draw a mastermind out | Room for heroes |
 |---|---|---|---|---|
-| City: The Long Night | Saltgate, 19 districts | 7 of its landmarks | Old Brine | 8 |
-| Region: The Long Coast | 19 towns along the coast | 8 landmarks | the Iron Commuter and Ashmother | 10 |
-| World: The Longest Night | 22 regions of the planet | 9 landmarks | the Rime, the Drowned Shelf, the Fourth Voice and the Visitor | 12 |
+| City: The Long Night | Saltgate, 19 districts | one ladder | 6 | 8 |
+| Region: The Long Coast | 19 towns along the coast | one ladder, harder | 7 | 10 |
+| World: The Longest Night | 22 regions of the planet | two ladders, then the last big thing | 9 | 12 |
 
-Up to six factions want the map. Hold enough landmarks (marked with a star) and it is yours. A landmark counts once the
-people there believe in its owner: influence 3. Landmarks also raise a few guards of their own. If a rival gets there
-first, or you have no place left, you lose. This page says "district" for one place on the map, whatever its size.
+You lead the Beacon Institute against street gangs, the lieutenant who secretly runs them, and the mastermind above. Who
+they are is made up for each campaign: see [STORY.md](STORY.md). Bring down every mastermind to win. You lose if you
+have no place left, or if the other side keeps enough landmarks (marked with a star; 9, or 10 in the World) for a few
+nights. A landmark counts once the people there believe in its owner: influence 3. Landmarks also raise a few guards of
+their own. This page says "district" for one place on the map, whatever its size.
 
 Win a city or a region and you can take the same team on to the next scale, with up to 20 of its sparks.
 
@@ -44,7 +46,7 @@ A hero who goes down, or whose side loses, is away for a night or two. At most s
 - **Operations** work at once, each once a night.
 - **Truces** cost funds and last five nights. Attack during one and every district hears of it.
 
-**Who else is there**
+**Who else is there.** Made-up gangs, and some of these, one of whom may secretly work for the villains:
 
 | Faction | What to expect |
 |---|---|
@@ -54,11 +56,10 @@ A hero who goes down, or whose side loses, is away for a night or two. At most s
 | The Long Wake | A third of its lost squads get up again |
 | The Thicket | Squads cost a fifth less, and it is quick to attack |
 
-And the threats, which are on nobody's side. Each gives two nights' warning, then walks the map and wrecks what it finds.
-They keep the wounds you give them, so it is fine to need more than one night. On the bigger maps they also harden the
-longer they are left alone.
+Nobody on a villain's ladder keeps a truce. The last big thing in a World campaign walks the map and wrecks what it
+finds. It keeps the wounds you give it, so it is fine to need more than one night, and every rival stands with you.
 
-**Moods.** Calm, Tense and Grim change what rivals earn, how hardened their people are, and when the threats wake up. The
+**Moods.** Calm, Tense and Grim change what rivals earn, how hardened their people are, and how long you have to break their grip. The
 Difficulty page in Options works in campaign battles too.
 
 The campaign saves by itself after every order and every battle.
@@ -68,7 +69,7 @@ The campaign saves by itself after every order and every battle.
 | File | What it is |
 |---|---|
 | `assets/data/campaign.txt` | what every scale shares: factions, squads, projects, operations, hidden places, happenings. Its first lines list the effects |
-| `assets/data/campaign_*.txt` | one scale each: its map, its threats, its difficulty, and whatever it changes |
+| `assets/data/campaign_*.txt` | one scale each: its map, its ladders, its difficulty, and whatever it changes |
 | `src/campaign/campaign.h` | the rules as an interface. `night.cpp` plays them, `rules.cpp` reads the data and the save |
 | `src/campaign/brief.cpp` | turns a battle on the map into a `Skirmish` and its outcome into a `Result` |
 | `src/game/skirmish.cpp` | plays a battle where both sides are given |
@@ -94,16 +95,17 @@ The campaign saves by itself after every order and every battle.
 
 See it without playing: `neohumans --campaign 9 --scale region --sheet rivals --district saltgate` plays nine nights by
 dice and opens the map. `build/tools/balance/campaigns map 1 40` plays whole campaigns by dice, `battles 1 3` plays them
-with real battles, `threat 1 6` sends the usual four against each threat, and `troop riot_line` sends them against one
+with real battles, `villains 1 6` sends the usual four against each villain, and `troop riot_line` sends them against one
 squad. Put `SCALE=region` or `SCALE=world` in front for the other scales.
 
-Measured on 2027-01-02: 60 campaigns each, by a simple player that lets the dice decide, stopped after 60 nights.
+`chains`, `clues`, `patience`, `takeover` and `finale` in the `[campaign]` block shape the villains' ladder.
+
+Measured for 0.9.0 on 2027-01-02: 30 campaigns each, by a simple player that lets the dice decide, stopped after 90 nights.
 
 | Scale | Calm | Tense | Grim |
 |---|---|---|---|
-| City | won 60 | won 55, lost 1 | won 34, lost 11 |
-| Region | won 57 | won 38, lost 9 | won 11, lost 27 |
-| World | won 53, lost 1 | won 17, lost 18 | lost 54 |
+| City | won 30 | won 29, lost 1 | won 15, lost 15 |
+| Region | won 30 | won 23, lost 7 | won 7, lost 23 |
+| World | won 30 | won 22, lost 8 | won 5, lost 24 |
 
-With the battles really fought, a team does better than the dice. In single runs on Tense the self-playing team took the
-city and the region, lost one world and was still fighting over another after 60 nights.
+With the battles really fought, a team does better than the dice, and fights with a villain take one to two minutes.

@@ -1,5 +1,5 @@
-// Plays the story in assets/data/story.txt, a chapter at a time. Game::stage is the chapter, so a
-// saved game only has to remember that number: each chapter sets up its own people.
+// Plays the story mission, a chapter at a time. Game::stage is the chapter, so a saved game only has to
+// remember that number, the story's seed and which chapters went well: each sets up its own people.
 #include <cstdio>
 #include "game/game.h"
 
@@ -30,9 +30,17 @@ StoryChapter readChapter(const DataBlock& b, std::vector<std::string>& errors) {
   StoryChapter c;
   c.id = b.id;
   auto bad = [&](const std::string& what) { errors.push_back(b.where + ": " + what); };
-  for (auto& [key, value] : b.values) {
+  for (auto& [whole, value] : b.values) {
     const auto part = split(value, '|');
+    // wave_clean, say_rough, help_clean:lieutenant and so on.
+    std::string key = whole;
+    StoryChapter::When when;
+    for (const char* how : {"_clean", "_rough"}) if (const size_t at = whole.find(how); at != std::string::npos) {
+      key = whole.substr(0, at); when.clean = how[1] == 'c';
+      if (const size_t colon = whole.find(':', at); colon != std::string::npos) when.part = whole.substr(colon + 1);
+    }
     if (key == "title") c.title = value;
+    else if (key == "part") c.part = value;
     else if (key == "objective") c.objective = value;
     else if (key == "fail") c.fail = value;
     else if (key == "goal") {
@@ -54,7 +62,7 @@ StoryChapter readChapter(const DataBlock& b, std::vector<std::string>& errors) {
     } else if (key == "group") {
       StoryChapter::Group g;
       if (part.size() != 2 || !spot(part[0], g.at)) bad("group needs x, z | units");
-      else { g.who = names(part[1]); c.groups.push_back(g); }
+      else { g.who = names(part[1]); g.when = when; c.groups.push_back(g); }
     } else if (key == "parked") {
       StoryChapter::Group g;
       if (part.size() != 2 || !spot(part[0], g.at)) bad("parked needs x, z | machines");
@@ -63,13 +71,13 @@ StoryChapter readChapter(const DataBlock& b, std::vector<std::string>& errors) {
       StoryChapter::Group g;
       Vec3 to;
       if (part.size() != 3 || !spot(part[0], g.at) || !spot(part[1], to)) bad("patrol needs x, z | x, z | units");
-      else { g.route = {g.at, to}; g.who = names(part[2]); c.groups.push_back(g); }
-    } else if (key == "wave") {
+      else { g.route = {g.at, to}; g.who = names(part[2]); g.when = when; c.groups.push_back(g); }
+    } else if (key == "wave" || key == "help") {
       StoryChapter::Wave w;
       if (part.size() != 3 || !spot(part[1], w.at)) bad("wave needs seconds | x, z | units");
-      else { w.after = float(std::atof(part[0].c_str())); w.who = names(part[2]); c.waves.push_back(w); }
+      else { w.after = float(std::atof(part[0].c_str())); w.who = names(part[2]); w.when = when; w.friends = key == "help"; c.waves.push_back(w); }
     } else if (key == "say") {
-      if (part.size() != 2) bad("say needs seconds | words"); else c.lines.push_back({float(std::atof(part[0].c_str())), part[1]});
+      if (part.size() != 2) bad("say needs seconds | words"); else c.lines.push_back({float(std::atof(part[0].c_str())), part[1], when});
     } else if (key == "civilians") {
       StoryChapter::Crowd w;
       if (part.size() != 2 || !spot(part[0], w.at)) bad("civilians needs x, z | how many"); else { w.count = std::atoi(part[1].c_str()); c.crowds.push_back(w); }
@@ -82,8 +90,9 @@ StoryChapter readChapter(const DataBlock& b, std::vector<std::string>& errors) {
   return c;
 }
 
-void Game::startStory(const std::vector<std::string>& heroes, int chapter, float playedAlready) {
+void Game::startStory(const std::vector<std::string>& heroes, int chapter, float playedAlready, uint32_t clean) {
   story_ = true;
+  storyClean = clean;
   chapter = std::clamp(chapter, 0, std::max(0, int(defs.story.size()) - 1));
   storyTime = playedAlready;
   const Vec3 start = defs.story.empty() ? Vec3{} : defs.story[size_t(chapter)].start;
@@ -130,12 +139,23 @@ void Game::openChapter(int n) {
   waveAt_ = lineAt_ = 0; breach_ = waveTime_ = 0; doneFor_ = -1; quarry = -1;
   radio.clear(); radioAge = 0; progress.clear();
   if (n >= int(defs.story.size())) return;
-  const StoryChapter& c = defs.story[size_t(n)];
+  // What happens this time depends on how it went before.
+  now_ = defs.story[size_t(n)];
+  fell_ = false;
+  auto off = [&](const StoryChapter::When& w) {
+    if (w.clean < 0) return false;
+    int k = n - 1;
+    if (!w.part.empty()) for (k = 0; k < int(defs.story.size()) && defs.story[size_t(k)].part != w.part;) k++;
+    return (k >= 0 && k < n && (storyClean >> k & 1)) != (w.clean == 1);
+  };
+  auto cut = [&](auto& v) { v.erase(std::remove_if(v.begin(), v.end(), [&](auto& x) { return off(x.when); }), v.end()); };
+  cut(now_.groups); cut(now_.waves); cut(now_.lines);
+  const StoryChapter& c = now_;
   wakeCity(c.at, true);
   muster();
   talkIn_ = 9; challenge_ = -1;
   objective = c.objective;
-  emit({Fx::Message, {}, {}, 1, {}, c.title});
+  emit({Fx::Message, {}, {}, 1, {}, "#" + std::to_string(n + 1) + "  " + c.title});
   for (auto& g : c.groups) {
     const float yaw = rng.range(0.f, kTau);
     for (int i = 0; i < int(g.who.size()); i++) {
@@ -169,9 +189,10 @@ void Game::openChapter(int n) {
 
 void Game::tickStory() {
   if (defs.story.empty() || stage >= int(defs.story.size())) return;
-  const StoryChapter& c = defs.story[size_t(stage)];
+  const StoryChapter& c = now_;
   storyTime += kTick;
   radioAge += kTick;
+  for (auto& u : units) fell_ |= u.team == Team::Heroes && !u.minion && u.down;
   if (!standing()) { lose("Your whole team is down."); return; }
 
   if (doneFor_ >= 0) {   // won: a moment to look at what is left, then on
@@ -193,6 +214,12 @@ void Game::tickStory() {
   while (lineAt_ < c.lines.size() && waveTime_ >= c.lines[lineAt_].after) { radio = c.lines[lineAt_++].text; radioAge = 0; }
   while (waveAt_ < c.waves.size() && waveTime_ >= c.waves[waveAt_].after) {
     const StoryChapter::Wave& w = c.waves[waveAt_++];
+    if (w.friends) {   // they fall in behind the first hero who can stand
+      UnitId lead = -1;
+      for (auto& u : units) if (lead < 0 && u.active && !u.down && u.team == Team::Heroes && !u.minion) lead = u.id;
+      for (int i = 0; i < int(w.who.size()); i++) if (Unit* u = unit(spawn(w.who[size_t(i)], Team::Heroes, w.at + Vec3{float(i % 3) * 2.2f - 2.2f, 0, float(i / 3) * 2.2f}, 0))) { u->minion = true; u->leader = lead; u->rank = i; }
+      continue;
+    }
     for (int i = 0; i < int(w.who.size()); i++) {
       const UnitId id = spawn(w.who[size_t(i)], Team::Villains, w.at + Vec3{float(i % 3) * 2.2f - 2.2f, 0, float(i / 3) * 2.2f}, dirYaw(c.at - w.at));
       if (Unit* u = unit(id)) {
@@ -270,6 +297,7 @@ void Game::tickStory() {
   }
   progress = buf;
   if (!done) return;
+  if (!fell_) storyClean |= 1u << stage;
   markers.clear(); targets.clear(); progress.clear(); quarry = -1;
   if (stage + 1 >= int(defs.story.size())) {
     stage++;

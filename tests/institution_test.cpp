@@ -101,8 +101,8 @@ TEST(an_institution_goes_through_a_save) {
   const std::string text = saveCampaign(c.s, c.rules);
   std::vector<std::string> e;
   Campaign d(c.rules);
-  if (!loadCampaign(d.rules, parseData(text, "save", e), d.s)) { std::printf("%s", text.substr(0, 1500).c_str()); CHECK(false); return; }
-  CHECK(loadCampaign(d.rules, parseData(text, "save", e), d.s) && saveCampaign(d.s, d.rules) == text);
+  if (!loadCampaign(d.rules, parseData(text, "save", e), d)) { std::printf("%s", text.substr(0, 1500).c_str()); CHECK(false); return; }
+  CHECK(loadCampaign(d.rules, parseData(text, "save", e), d) && saveCampaign(d.s, d.rules) == text);
   CHECK(d.house().wing == "quarters" && d.house().belief == "future" && d.house(2).sway[1] == 4 && d.s.districts[size_t(at)].scars.size() == 2);
 }
 TEST(another_institution_builds_as_well) {
@@ -179,7 +179,7 @@ TEST(lots_survive_saving_and_a_battle_makes_one) {
   CHECK(d.lots.size() == 3 && c.freeLot(at) == 1);
   Campaign back(maps()[0]);
   std::vector<std::string> errors;
-  CHECK(loadCampaign(maps()[0], parseData(saveCampaign(c.s, maps()[0]), "save", errors), back.s));
+  CHECK(loadCampaign(maps()[0], parseData(saveCampaign(c.s, maps()[0]), "save", errors), back));
   const DistrictState& e = back.s.districts[size_t(at)];
   CHECK(e.lots == d.lots && e.ground == d.ground && e.people == 71 && e.waited == 3);
   CHECK(briefRebuild(back, at).fight.lots.size() == 3 && briefRebuild(back, at).fight.lots[2].building == 17);

@@ -37,7 +37,7 @@ void WarMap::did(const char* what) {
 }
 
 float WarMap::guideHeight() {
-  if (!guiding_ || !c_.started() || sheet_ == Sheet::New || c_.s.phase == Phase::Won || c_.s.phase == Phase::Lost) return 0;
+  if (!guiding_ || !c_.started() || sheet_ == Sheet::New || sheet_ == Sheet::Comic || c_.s.phase == Phase::Won || c_.s.phase == Phase::Lost) return 0;
   if (pageDone_ >= 0 && time_ - pageDone_ > kPraise) {
     if (sheet_ == Sheet::Projects) sheet_ = Sheet::None;   // done there; the next page is about the map
     openPage(pageAt_ + 1);

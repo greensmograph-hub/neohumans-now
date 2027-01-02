@@ -158,7 +158,12 @@ class Rules final : public CombatRules {
     return v;
   }
 
-  const PowerDef* power(const std::string& id) const override { auto i = looks_.find(id); return i == looks_.end() ? nullptr : &i->second.look; }
+  // Those with no [power] block of their own have a plain look, made from their element.
+  const PowerDef* power(const std::string& id) const override {
+    if (auto i = looks_.find(id); i != looks_.end()) return &i->second.look;
+    const nh::DefId p = db_.powers.find(id);
+    return p == nh::kNone ? nullptr : const_cast<Rules*>(this)->lookForPower(p);
+  }
   const PowerDef* arsenal(CombatId id, int slot) const override { const Body& b = bodies_[size_t(id)]; return slot < 0 ? b.basic : slot < int(b.powers.size()) ? b.powers[size_t(slot)] : nullptr; }
   std::string nameOf(const std::string& unit) const override { const nh::DefId d = db_.units.find(unit); return d == nh::kNone ? unit : db_.units[d].name; }
   float heightOf(const std::string& unit) const override { const nh::DefId d = db_.units.find(unit); return d == nh::kNone ? 1.8f : db_.units[d].height; }

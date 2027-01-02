@@ -22,6 +22,7 @@ app ── lair ── creator ── client ──┬── beast ── game �
 | `client` | camera, controls, animation, costumes, effects, HUD | `client.h` |
 | `creator` | the hero creator: its screen and widgets, hero files, the roster, handing heroes to the battle | `hero.h`, `creator.h` |
 | `lair` | the creature creator | `lair.h` |
+| `saga` | writes the stories: casts villains, plots and comic issues from a book of words. Text in, text out. [STORY.md](STORY.md) | `saga.h` |
 | `campaign` | the strategy layer: factions, districts and nights, with no pictures. [CAMPAIGN.md](CAMPAIGN.md) | `campaign.h` |
 | `warmap` | the city map screen | `warmap.h` |
 | `app` | `main()` and command-line options | `main.cpp` |
@@ -76,7 +77,7 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 
 **A rock formation or a hut:** a function in `world/formations.cpp`, placed with `rocks` or `place` in `wilds.cpp`. It is a building like any other, so it breaks and falls by itself.
 
-**A story chapter:** a `[chapter id]` block in `assets/data/story.txt`, whose first lines explain the keys: a goal (clear, destroy, hold or stop), who is there, waves, radio lines. `game/story.cpp` plays them in order, and a saved game is just the chapter's number, so each chapter must work started on its own (`neohumans --story 5`; `tests/story_test.cpp` tries them all). `build/tools/balance/balance story 1 12` plays the whole story. A new kind of goal is a value in `StoryChapter::Goal` and a case in `tickStory`.
+**A story chapter:** a `[scene id]` block in `assets/data/saga.txt`, in the section on the story mission, whose first lines explain the keys. Each new story picks one scene for every part and fills in its own villains ([STORY.md](STORY.md)): a goal (clear, destroy, hold or stop), who is there, waves, radio lines. `game/story.cpp` plays them in order, and a saved game is just the chapter's number, so each chapter must work started on its own (`neohumans --story 5`; `tests/story_test.cpp` tries them all). `build/tools/balance/balance story 1 12` plays the whole story. A new kind of goal is a value in `StoryChapter::Goal` and a case in `tickStory`.
 
 **A lesson of the tutorial:** a `[lesson id]` block in `assets/data/lessons.txt`, whose first lines explain the keys: words, things to tick off, who is there. `game/training.cpp` plays the parts on the street and `client/training.cpp` shows them; `warmap/guide.cpp` is the part on the campaign map. What only the screen can know reaches the game as `Command::Did`. Names such as `{pause}` become the player's own keys (`Client::words`). A new kind of task is a name in `training.cpp` and a `did("name")` where it happens. Try one with `neohumans --lesson basics`; `tests/training_test.cpp` does every lesson by what it says, so a task nobody can do fails there.
 

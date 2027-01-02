@@ -18,6 +18,26 @@ Your headquarters, and rebuilding the city (from Claude):
 - **Headquarters:** a page for your base, with eight wings. The building grows on the map and in the street
 - Rule by force and the police come for your heroes, people stop believing in you, and districts rise up
 - Projects have three new lines and a fourth for building better
+## 0.9.0 (2027-01-02)
+
+A new story, told like a comic series (from Claude):
+
+- **Your side is the Beacon Institute**, a hero institution in an old fire station. The campaign is no longer about
+  giant monsters
+- **A ladder of villains.** Street gangs hold the districts, a mid-tier neohuman lieutenant runs them in secret, and a
+  supervillain gives the lieutenant orders. Beat gangs and win people over to find out who works for whom
+- **New every time.** Gangs, lieutenants, masterminds, their powers, looks and plots, and who secretly serves them are
+  made up for each campaign
+- **It follows what you do.** Each turn of the story is a comic issue: lieutenants may change sides, gangs break away,
+  rivals get recruited or crushed, and villains who beat you remember it. Press Rivals to read the issues again
+- **City and Region** have one ladder. **World** has two, in two realms, and then what both masterminds were afraid of:
+  a conqueror from the stars or a giant from the deep
+- **Villains you leave alone come to you**, with a day's warning, and only heroes can finish them
+- You no longer lose at once when the gangs hold too many landmarks: you get two to six nights to take one back
+- **The story mission** works the same way: eight issues, different villains each time, and a big last fight. It replaces
+  The Clockwork Night
+- Campaigns from before this version cannot go on. Their save is kept as `campaign unread.txt`. A story mission under way
+  goes on at the same chapter, in a new story
 
 ## 0.8.0 (2027-01-02)
 
