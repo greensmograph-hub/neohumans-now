@@ -3,7 +3,7 @@
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
-## 0.9.5 (2027-01-02)
+## 0.9.7 (2027-01-02)
 
 Open-ended campaigns (from Claude):
 
@@ -27,7 +27,14 @@ Open-ended campaigns (from Claude):
 - Lead **an army** from the wizard too, on any size of map and in any story
 - Campaigns from 0.9.0 and later go on as Beat the Supervillain
 
-Menus and sounds (from Antigravity):
+## 0.9.6 (2027-01-02)
+
+- **Soldiers take cover by themselves:** when somebody shoots at them they run behind the nearest car, tree, rock or
+  dumpster, keep low and shoot from there. Where there is nothing to hide behind they spread out instead of standing in
+  a heap. Every faction's shooters do it, and cars wear out under fire. Against a neohuman it is no use, and nobody
+  tries (from Claude)
+
+## 0.9.5 (2027-01-02)
 
 - GUI reorganization (Phase 1): added an in-battle **`Esc` Pause Menu** (`Resume`, `Save / Load`, `Options`, `Controls &
   Help`, `Return to Campaign Map / Main Menu`), clickable **`Menu` / `Options` / `Help`** buttons above the minimap,
@@ -37,6 +44,9 @@ Menus and sounds (from Antigravity):
   use a dedicated `heavy_hit` bank (`heavy_hit_1..4.wav` from Deadly Combat), keeping `thud_1..4.wav` strictly for
   ground landings and environmental impacts (from Antigravity)
 - Replaced the four heavy ground impact (`thud_1..4.wav`) sound effects with the new normalized impact clips (from Antigravity)
+- Running the Speed test in the middle of a campaign battle now plays its own fights instead of yours, and that battle
+  still waits for you on the map. `Save Hero`, `Run Speed Test` and the buttons above the minimap fit their words (from
+  Claude)
 
 ## 0.9.4 (2027-01-02)
 

@@ -164,3 +164,31 @@ TEST(shrinking_or_falling_drops_the_load) {
   run(*g, .2f);
   CHECK(!g->held(*g->unit(id)) && g->unit(id)->holding < 0);
 }
+// Soldiers, on either side, go behind what is near when somebody shoots at them. Fists do not send them there.
+TEST(soldiers_take_cover_from_guns) {
+  for (const Team side : {Team::Heroes, Team::Villains}) for (const bool guns : {true, false}) {
+    const Team other = side == Team::Heroes ? Team::Villains : Team::Heroes;
+    auto g = newGame();
+    clearStreet(*g, kOpen, 40);
+    const size_t van = put(*g, PropType::Van, kOpen + Vec3{3, 0, 0});
+    g->world.props[van].hp = 5000;
+    const UnitId a = g->spawn("army_rifle", side, kOpen + Vec3{0, 0, -5}, 0), b = g->spawn(guns ? "army_rifle" : "thug", other, kOpen + Vec3{3, 0, 14}, kPi);
+    for (UnitId id : {a, b}) { Unit* u = g->unit(id); u->minion = u->posted = u->team == Team::Heroes; u->alert = Alert::Fighting; }
+    bool low = false, hidden = false;
+    for (int i = 0; i < 8 * 30 && !g->unit(a)->down && !g->unit(b)->down; i++) { g->tick(); g->takeFx(); const Unit& u = *g->unit(a); if (u.low) { low = true; hidden |= bool(g->coverFor(g->unit(b)->chest(), u)); } }
+    CHECK(low == guns && hidden == guns);
+  }
+}
+// Where there is nothing, they do not stand in a heap.
+TEST(soldiers_make_room_for_each_other) {
+  auto g = newGame();
+  clearStreet(*g, kOpen, 40);
+  std::vector<UnitId> ids;
+  for (int i = 0; i < 6; i++) { ids.push_back(g->spawn("army_rifle", Team::Heroes, kOpen + Vec3{float(i % 2) * .5f, 0, float(i / 2) * .5f}, 0)); Unit* u = g->unit(ids.back()); u->minion = u->posted = true; }
+  const UnitId foe = g->spawn("army_rifle", Team::Villains, kOpen + Vec3{0, 0, 16}, kPi);
+  g->unit(foe)->alert = Alert::Fighting;
+  auto width = [&] { float lo = 1e9f, hi = -1e9f; for (UnitId id : ids) { lo = std::min(lo, g->unit(id)->pos.x); hi = std::max(hi, g->unit(id)->pos.x); } return hi - lo; };
+  const float before = width();
+  for (int i = 0; i < 4 * 30; i++) { g->rules->restore(g->unit(foe)->combat); g->tick(); g->takeFx(); }
+  CHECK(width() > before + 3);
+}
