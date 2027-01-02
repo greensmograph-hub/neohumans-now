@@ -30,7 +30,9 @@ void Client::refreshMinimap(bool all) {
   const int from = miniRow_, to = all ? N : from + kStrip;
   miniRow_ = to % N;
   static const uint32_t ground[] = {0x4a5a30, 0x6a6840, 0x6a5638, 0xa8966a, 0x6a645c, 0x3a3c40, 0x8a867c, 0x8a867c, 0x8a867c, 0x8c8474, 0x76736c, 0x2a2624,
-                                   0x4c6a2c, 0x4e4428, 0xdfe6ee, 0xcf9a5c, 0x9c5a3c, 0x7d7a72};
+                                   0x4c6a2c, 0x4e4428, 0xdfe6ee, 0xcf9a5c, 0x9c5a3c, 0x7d7a72,
+                                   0x2f4a20, 0x7a5430, 0x4a2858, 0xa0502c, 0x59626c, 0x2a5a68, 0x8a9870, 0x8cc0c0, 0x4a4c48, 0x6a6f80};
+  static_assert(std::size(ground) == size_t(Ground::Count));
   for (int z = from; z < to; z++) for (int x = 0; x < N; x++) {
     const float fx = (float(x) + .5f) * 2, fz = (float(z) + .5f) * 2;
     const float h = w.groundHeight(fx, fz), top = w.voxels.topBelow(fx, 60, fz);
@@ -251,7 +253,7 @@ void Client::drawHud() {
     for (auto& o : g.units) foes += o.active && !o.down && hostile(Team::Heroes, o.team) && o.team != Team::Hunters;
     char buf[64];
     const int clock = int(story ? g.storyTime : g.time);
-    if (story) std::snprintf(buf, sizeof buf, "Chapter %d of %d   %02d:%02d%s", std::min(g.stage + 1, int(g.defs.story.size())), int(g.defs.story.size()), clock / 60, clock % 60, paused ? "   PAUSED" : "");
+    if (story) std::snprintf(buf, sizeof buf, "Issue %d of %d   %02d:%02d%s", std::min(g.stage + 1, int(g.defs.story.size())), int(g.defs.story.size()), clock / 60, clock % 60, paused ? "   PAUSED" : "");
     else std::snprintf(buf, sizeof buf, "%02d:%02d   Hostiles %d%s", clock / 60, clock % 60, foes, paused ? "   PAUSED" : "");
     label(x + 12 * u, y + 17 * u, buf, paused ? kAmber : kDim);
   }
@@ -448,6 +450,7 @@ void Client::drawHud() {
     pointAt("powers", px, H - 6 * u - ph * 4 - 16 * u - 9 * u, pw * 1.25f, py - 3 * u - (H - 6 * u - ph * 4 - 16 * u - 9 * u));
   }
   drawLesson();
+  if (g.rebuilding()) { drawSites(); drawOffers(); }
 
   const float ms = 104 * u;
   drawMinimap(W - ms - 9 * u, H - ms - 9 * u, ms);
@@ -481,8 +484,8 @@ void Client::drawHud() {
     r_->text(bx, byy, k, banner_, withAlpha(rgb(0xffe070), in * out), 2);
   }
   if (g.outcome != Outcome::Playing && bannerAge_ > 2.6f) {
-    const std::string s = g.inTraining() ? part_ == "basics" ? "YOU CAN FIGHT" : "READY FOR ANYTHING" : g.outcome == Outcome::Won ? "VICTORY" : g.inSkirmish() ? "DRIVEN BACK" : g.world.map.biome == Biome::City ? "THE CITY FALLS" : "LOST IN THE WILD";
-    const std::string why = g.inTraining() ? part_ == "basics" ? "Next: powers, cars and falling buildings." : "Next: the campaign, where you take the whole city." : g.inSkirmish() ? g.objective : !story ? "" : g.outcome == Outcome::Lost ? g.defeat : "The Clockwork Night, in " + std::to_string(int(g.storyTime) / 60) + " min " + std::to_string(int(g.storyTime) % 60) + " s";
+    const std::string s = g.inTraining() ? part_ == "basics" ? "YOU CAN FIGHT" : "READY FOR ANYTHING" : g.rebuilding() && g.outcome == Outcome::Won ? "A GOOD NIGHT'S WORK" : g.outcome == Outcome::Won ? "VICTORY" : g.inSkirmish() ? "DRIVEN BACK" : g.world.map.biome == Biome::City ? "THE CITY FALLS" : "LOST IN THE WILD";
+    const std::string why = g.inTraining() ? part_ == "basics" ? "Next: powers, cars and falling buildings." : "Next: the campaign, where you take the whole city." : g.inSkirmish() ? g.objective : !story ? "" : g.outcome == Outcome::Lost ? g.defeat : g.defs.storyName + ", in " + std::to_string(int(g.storyTime) / 60) + " min " + std::to_string(int(g.storyTime) % 60) + " s";
     const float k = std::round(u * 5), w = std::max({(g.headline.empty() ? 270.f : 340.f) * u, Renderer::textWidth(why, u) + 24 * u, reportWidth() + 24 * u}), px = (W - w) / 2, py = std::max(H * .28f, g.headline.empty() ? 0.f : 54 * u + drawFrontPage(0, 0, w, false));
     const bool news = counts_ && !g.report.empty();
     panel(px, py, w, 74 * u + (news ? float(std::min<size_t>(g.report.size(), 8)) * 11 * u + 6 * u : 0), true);

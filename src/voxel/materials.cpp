@@ -69,6 +69,32 @@ static const Material kTable[mat::Count] = {
     {"red", rgb(0xb8281f), P::Plain, 20, mat::Char},
     {"cyan_glow", rgb(0x60e0ff), P::Glow, 20, mat::Char},
     {"canopy_glass", rgb(0x29475d), P::Canopy, 4, mat::Char},
+    {"bone", rgb(0xd8ccae), P::Plain, 30, mat::Char},
+    {"thatch", rgb(0xa5854a), P::Shingles, 12, mat::Char},
+    {"bark", rgb(0x54402c), P::Planks, 42, mat::Char},
+    {"leaf_jungle", rgb(0x2f7434), P::Foliage, 3, mat::Char},
+    {"leaf_lime", rgb(0x86a834), P::Foliage, 3, mat::Char},
+    {"hide", rgb(0xa8552e), P::Plain, 8, mat::Char},
+    {"chitin", rgb(0x6d4a78), P::Chitin, 36, mat::Char},
+    {"chitin_dark", rgb(0x3a2b48), P::Chitin, 40, mat::Char},
+    {"resin", rgb(0xb4662c), P::Chitin, 22, mat::Char},
+    {"hive_glow", rgb(0xc4f03c), P::Glow, 6, mat::Char},
+    {"plate_dark", rgb(0x343a42), P::Plates, 80, mat::Char},
+    {"plate_light", rgb(0x8c969c), P::Plates, 80, mat::Char},
+    {"plate_rust", rgb(0x96552f), P::Plates, 62, mat::Char},
+    {"hot_glow", rgb(0xff7a26), P::Glow, 20, mat::Char},
+    {"coral_red", rgb(0xdd5c4c), P::Coral, 26, mat::Char},
+    {"coral_violet", rgb(0x9a58b4), P::Coral, 26, mat::Char},
+    {"coral_gold", rgb(0xe6a63e), P::Coral, 26, mat::Char},
+    {"nacre", rgb(0xe2d8d6), P::Metal, 46, mat::Char},
+    {"kelp", rgb(0x57702a), P::Foliage, 3, mat::Char},
+    {"sea_glass", rgb(0x3f9c9c), P::Glass, 6, mat::Char},
+    {"brick_black", rgb(0x4a4750), P::Brick, 44, mat::Char},
+    {"slate_roof", rgb(0x343c4e), P::Shingles, 22, mat::Char},
+    {"gravestone", rgb(0x777b80), P::Concrete, 50, mat::Char},
+    {"ghost_glow", rgb(0x7cf0cc), P::Glow, 6, mat::Char},
+    {"stained_glass", rgb(0xc8486a), P::Glass, 4, mat::Char},
+    {"leaf_black", rgb(0x3c4636), P::Foliage, 3, mat::Char},
 };
 const Material& material(uint8_t id) { return kTable[id < mat::Count ? id : 0]; }
 float voxelKg(uint8_t id) {
@@ -80,6 +106,8 @@ float voxelKg(uint8_t id) {
     case P::Metal: return 28;
     case P::Foliage: return 1;
     case P::Glass: case P::Canopy: case P::Glow: return 5;
+    case P::Plates: return 28;
+    case P::Chitin: case P::Coral: return 12;
     case P::Plain: return 8;
   }
   return 8;

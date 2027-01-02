@@ -33,7 +33,8 @@ const char* family(uint8_t m) {
     case Pattern::Brick: case Pattern::Tiles: return "brick";
     case Pattern::Planks: case Pattern::Shingles: case Pattern::Foliage: return "timber";
     case Pattern::Glass: return "glass";
-    case Pattern::Metal: return "steel";
+    case Pattern::Metal: case Pattern::Plates: return "steel";
+    case Pattern::Coral: return "rock";
     default: return "concrete";
   }
 }

@@ -33,7 +33,7 @@ void Client::drawCity() {
     if (!standingSeen_.empty() && g.time > 2) { message(s.name); audio_.playUi("ui_banner", .7f); }
     standingSeen_ = s.id;
   }
-  const float rep = g.record.reputation;
+  const float rep = g.regard();
   shownName_ = shownName_ < 0 ? rep : approach(shownName_, rep, .12f);
   panel(x, y, w, 32 * u);
   label(x + 5 * u, y + 4 * u, s.name, nameColor(rep));

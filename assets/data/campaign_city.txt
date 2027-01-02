@@ -2,21 +2,16 @@
 [campaign city]
 order = 1
 scale = City
-blurb = One city, nineteen districts, and one thing under the bay. Where to begin.
+blurb = One city, a handful of gangs, and the two people who run them. Where to begin.
 name = THE LONG NIGHT
 city = Saltgate
 look = city
-landmarks = 7
-text = Eleven years ago a light fell into the bay, and some of the people who saw it changed. Saltgate has argued ever since about who they belong to. Tonight the mayor left town with the keys, and everyone who ever wanted the city has stopped arguing.
-
-[threat old_brine]
-name = Old Brine
-unit = old_brine_woken
-land = breakwater
-from = 6
-strength = 62
-omen = The tide went out tonight and did not come back. Something under the bay is turning over.
-arrival = It goes where the lights are. Bring everybody.
+landmarks = 6
+takeover = 9
+chains = 1
+clues = 9
+patience = 12
+text = Eleven years ago a light fell on Saltgate, and some of the people who saw it changed. Most of them only want to get on with their lives. The Beacon Institute was opened to help them do it. The gangs have noticed that some of them can be used.
 
 [faction watch]
 home = watch_house
@@ -194,7 +189,7 @@ shape = works
 landmarkText = Whoever holds the switch holds the evening.
 guards = holdouts, looters
 [district watch_house]
-name = The Watch House
+name = Beacon House
 text = A fire station with a pole, a kitchen, and your names on the lockers.
 x = 48
 y = 47

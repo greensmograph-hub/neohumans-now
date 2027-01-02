@@ -1,0 +1,279 @@
+# What a place looks like under each people that is not human. A faction or a district names one of these with
+# habitat = ID (campaign*.txt); leaving it out is the human city. docs/HABITATS.md explains it with pictures.
+#
+#   title       how a battle there is announced, in capitals
+#   sun sky bounce   the light: direct, from above, from the ground. The human city has 1.02 .92 .76, .37 .43 .54
+#                    and .25 .23 .21. Keep their sum about the same, or everybody in it gets hard to see
+#   water       what the colour of water is multiplied by
+#   floor patch the ground at home, and the patches in it
+#   path        their ways; width in metres, and wander: how far they stray from a straight line
+#   creep       what grows over the streets of a place they hold, and spread: the share of them it covers
+#   coat        a material (voxel/materials.cpp) on walls and roofs there, and how much of them
+#   turn        a kind of ground: what it turns into. One line each
+#   swap        a thing: what stands there instead, each with its weight, or none. One line each
+#   grow        what else comes up wherever there is room, and growth: how thick
+#   lamp        what lights their ways
+#   great homes their buildings (world/dwellings.cpp): one great one to a block, and homes round it
+#   pools       the share of blocks at home that are ponds
+#   orderly     buildings line up and ways are straight
+# Things are named as in world/world.cpp, ground as in world/habitat.cpp.
+
+[habitat jungle]
+name = Jungle
+people = beast clans and the green
+title = THE GREEN HAS IT NOW
+text = Trees the size of offices, halls of thatch and bone, and the city's own walls holding up the vines.
+sun = 1.06, .94, .62
+sky = .31, .46, .40
+bounce = .22, .27, .13
+water = .80, 1.0, .72
+floor = jungle floor
+patch = lush
+path = root path
+width = 6
+wander = 4
+creep = jungle floor
+spread = .55
+coat = moss .5
+turn = grass: jungle floor
+turn = dry grass: lush
+turn = needles: jungle floor
+turn = dune: lush
+turn = snow: lush
+turn = red rock: rock
+turn = line white: jungle floor
+swap = tree: jungle tree
+swap = pine: jungle tree, giant fern 1.5, none .7
+swap = snow_pine: jungle tree, giant fern 1.5, none .7
+swap = birch: jungle tree, giant fern, palm .4
+swap = palm: jungle tree, palm
+swap = dead_tree: jungle tree
+swap = cactus: giant fern
+swap = scrub: giant fern
+swap = lamp: lamp, brazier, totem
+swap = bench: none, bone pile, log
+swap = mailbox: none
+swap = trash can: giant fern
+swap = news box: none
+swap = sedan: sedan 2, giant fern 3, none
+swap = van: van, bush, none
+swap = pickup: pickup, giant fern 2, none
+grow = giant fern 10, bush 4, jungle tree 5, totem .5, bone pile .7, log .6, palm 1
+growth = .62
+lamp = brazier
+great = great_tree, ruin, great_tree, totems
+homes = lodge, den, lodge, ruin, totems
+pools = .22
+
+[habitat hive]
+name = Hive
+people = aliens with one mind
+title = ONE MIND LIVES HERE
+text = Nothing was built. It was grown, and it is still growing. The ground feels you walk on it.
+sun = .98, .86, .84
+sky = .42, .36, .56
+bounce = .27, .20, .25
+water = 1.5, .74, 1.2
+floor = creep
+patch = jungle floor
+path = ichor
+width = 6.5
+wander = 4.5
+creep = creep
+spread = .6
+coat = resin .45
+turn = grass: creep
+turn = dry grass: creep
+turn = lush: creep
+turn = needles: creep
+turn = dune: ichor
+turn = snow: creep
+turn = dirt: ichor
+turn = scree: ichor
+turn = line white: creep
+swap = tree: spore stalk 3, egg pod
+swap = pine: spore stalk 1.5, chitin shard, tendrils, none
+swap = snow_pine: spore stalk 1.5, chitin shard, tendrils, none
+swap = birch: spore stalk, glow bulb .5, none .5
+swap = palm: spore stalk, glow bulb
+swap = dead_tree: chitin shard
+swap = cactus: glow bulb
+swap = bush: tendrils
+swap = scrub: tendrils
+swap = reeds: tendrils
+swap = log: tendrils
+swap = rock: chitin shard, rock
+swap = lamp: glow bulb 2, lamp
+swap = bench: none, tendrils
+swap = mailbox: none
+swap = trash can: egg pod, none
+swap = news box: none
+swap = hydrant: none, hydrant
+swap = barrel: egg pod, barrel
+swap = dumpster: egg pod, dumpster
+swap = sedan: sedan 2, tendrils 2, none 2
+swap = van: van, egg pod, none
+swap = pickup: pickup, tendrils, none
+grow = tendrils 9, egg pod 2, spore stalk 2.4, glow bulb 1.5, chitin shard 1.2
+growth = .46
+lamp = glow bulb
+great = spire, brood, spire, hatchery
+homes = brood, hatchery, maw, ribs, hatchery
+pools = .15
+
+[habitat machine]
+name = Machine
+people = a collective of machines
+title = NO ONE SLEEPS HERE
+text = Every street is a circuit and every building has a job. The lights are not for you.
+sun = .98, .92, .84
+sky = .34, .44, .54
+bounce = .24, .22, .21
+water = .72, .80, .80
+floor = deck
+patch = conduit
+path = conduit
+width = 8
+wander = 0
+creep = deck
+spread = .55
+coat = plate_rust .3
+turn = grass: deck
+turn = dry grass: deck
+turn = lush: deck
+turn = needles: scree
+turn = dune: deck
+turn = snow: deck
+turn = dirt: conduit
+turn = line white: conduit
+turn = line yellow: conduit
+swap = tree: mast 2, pylon
+swap = pine: mast, scrap heap, none
+swap = snow_pine: mast, scrap heap, none
+swap = birch: mast
+swap = palm: pylon
+swap = dead_tree: scrap heap
+swap = cactus: pylon, scrap heap
+swap = bush: server stack, scrap heap, none
+swap = scrub: none 2, scrap heap
+swap = reeds: none
+swap = log: scrap heap
+swap = lamp: pylon, lamp
+swap = bench: none, server stack
+swap = mailbox: control desk
+swap = trash can: scrap heap, none
+swap = news box: server stack
+swap = flower tub: coolant tank
+swap = lunch cart: site generator
+swap = sedan: sedan, scrap heap 2, none
+swap = van: van, scrap heap, none
+swap = pickup: pickup, scrap heap, none
+grow = server stack 4, scrap heap 3, coolant tank 2, pylon 1.5, mast 1.5, flux cell .5, cable reel 1, relay mast 1
+growth = .34
+lamp = pylon
+great = foundry, data_core, gantry, reactor
+homes = ziggurat, reactor, data_core, gantry
+pools = .08
+orderly = true
+
+[habitat reef]
+name = Reef
+people = the sea folk
+title = THE TIDE LIVES HERE
+text = The sea did not stop at the shore. Streets of mother of pearl, towers of coral, and ponds that go down further than they should.
+sun = .94, .95, .84
+sky = .30, .50, .60
+bounce = .19, .30, .30
+water = 1.0, 1.15, 1.05
+floor = seabed
+patch = sand
+path = shell path
+width = 6.5
+wander = 3.5
+creep = seabed
+spread = .55
+coat = coral_violet .28
+turn = grass: seabed
+turn = dry grass: sand
+turn = lush: seabed
+turn = needles: seabed
+turn = dune: seabed
+turn = snow: sand
+turn = dirt: shell path
+turn = line white: seabed
+swap = tree: coral tree 3, kelp stalk
+swap = pine: kelp stalk 2, coral tree, none
+swap = snow_pine: kelp stalk 2, coral tree, none
+swap = birch: coral tree
+swap = palm: kelp stalk
+swap = dead_tree: coral tree
+swap = cactus: coral tree
+swap = bush: brain coral, kelp stalk
+swap = scrub: reeds
+swap = log: giant clam
+swap = rock: brain coral
+swap = lamp: pearl lamp 2, lamp
+swap = bench: giant clam, none
+swap = mailbox: none
+swap = trash can: brain coral, none
+swap = news box: none
+swap = flower tub: giant clam
+swap = sedan: sedan 2, brain coral, none
+swap = van: van, kelp stalk, none
+swap = pickup: pickup, kelp stalk, none
+grow = kelp stalk 7, coral tree 3, brain coral 3, giant clam 1.5, reeds 2
+growth = .5
+lamp = pearl lamp
+great = palace, coral, shell, wreck
+homes = pearl, shell, pearl, coral, wreck
+pools = .34
+
+[habitat grave]
+name = Graveyard
+people = the dead and those who keep them
+title = THE DEAD KEEP THIS STREET
+text = Black brick, cold lamps, and names on every stone. Some of them are still being added.
+sun = .78, .84, .98
+sky = .36, .42, .56
+bounce = .20, .22, .25
+water = .62, .74, .78
+floor = ash grass
+patch = dirt
+path = cobble
+width = 6
+wander = 2
+creep = ash grass
+spread = .42
+coat = gravestone .22
+turn = grass: ash grass
+turn = dry grass: ash grass
+turn = lush: ash grass
+turn = needles: ash grass
+turn = dune: ash grass
+turn = line white: cobble
+turn = line yellow: cobble
+swap = tree: black yew
+swap = pine: black yew 2, headstone, none
+swap = snow_pine: black yew 2, headstone, none
+swap = birch: black yew
+swap = palm: black yew
+swap = cactus: dead_tree
+swap = bush: headstone, scrub
+swap = reeds: scrub
+swap = lamp: grave lantern 3, lamp
+swap = bench: headstone, bench
+swap = mailbox: none
+swap = trash can: headstone, none
+swap = news box: none
+swap = flower tub: headstone
+swap = lunch cart: none
+swap = plaza fountain: stone angel
+swap = sedan: sedan 2, headstone, none
+swap = van: van, none
+swap = pickup: pickup, none
+grow = headstone 12, black yew 3, stone angel .8, iron fence 2.5, dead_tree 1, scrub 2
+growth = .46
+lamp = grave lantern
+great = chapel, mausoleum, belfry, crypts
+homes = dead_house, crypts, mausoleum, dead_house
+pools = .08

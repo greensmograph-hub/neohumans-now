@@ -89,6 +89,7 @@ bool SaveManager::parseMeta(const DataBlock& b, SaveSlot& out) {
   out.chapterTitle = b.str("chapter_title", "");
   out.seconds = std::max(0.f, b.num("seconds", 0.f));
   out.seed = uint32_t(std::max(1, b.integer("seed", 7)));
+  out.clean = uint32_t(b.integer("clean"));
   out.reputation = b.num("reputation", 0.f);
   out.savedCivilians = b.integer("saved_civilians", 0);
   out.heroesCount = b.integer("heroes_count", 0);
@@ -152,11 +153,12 @@ bool SaveManager::save(const std::string& id, const std::string& name, Client& c
   // Pull live story progress if currently playing a story chapter, otherwise use client.saved.
   int ch = client.saved.chapter;
   float secs = client.saved.time;
-  uint32_t seed = client.saved.seed;
+  uint32_t seed = client.saved.seed, cleared = client.saved.clean;
   if (client.hasBattle() && client.game().inStory()) {
     ch = client.story.chapter;
     secs = client.game().storyTime;
     seed = client.story.seed;
+    cleared = client.game().storyClean;
   }
   std::string chTitle;
   const auto& story = client.unitDefs().story;
@@ -176,6 +178,7 @@ bool SaveManager::save(const std::string& id, const std::string& name, Client& c
       << "chapter_title = " << chTitle << "\n"
       << "seconds = " << int(secs) << "\n"
       << "seed = " << seed << "\n"
+      << "clean = " << cleared << "\n"
       << "reputation = " << client.record.reputation << "\n"
       << "saved_civilians = " << client.record.saved << "\n"
       << "heroes_count = " << client.record.careers.size() << "\n"
@@ -229,7 +232,8 @@ bool SaveManager::load(const std::string& id, Client& client, std::vector<std::s
   if (!map.empty()) metaOut.campaignBack = campaign.restore && campaign.restore(map) ? SaveSlot::Campaign::Restored : SaveSlot::Campaign::Unreadable;
   // Restore story checkpoint.
   if (metaOut.chapter >= 0 && metaOut.chapter < int(client.unitDefs().story.size())) {
-    client.saved = {false, metaOut.chapter, metaOut.seconds, metaOut.seed};
+    client.saved = {false, metaOut.chapter, metaOut.seconds, metaOut.seed, metaOut.clean};
+    client.castStory(metaOut.seed);
   } else {
     client.saved = {};
   }

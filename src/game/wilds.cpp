@@ -33,13 +33,14 @@ void Game::startWilds(const std::vector<std::string>& heroes) {
   muster();
   objective = "Clear the Syndicate's camp at the end of the trail";
   static const char* const titles[] = {"", "INTO THE WOODS", "HEAT HAZE", "THIN AIR", "HIGH TIDE"};
-  emit({Fx::Message, {}, {}, 1, {}, titles[int(world.map.biome)]});
+  const Habitat* lived = world.habitat();
+  emit({Fx::Message, {}, {}, 1, {}, lived && world.map.home ? lived->title : titles[int(world.map.biome)]});
 }
 
 void Game::tickWilds() {
   int heroes = 0, villains = 0, monsters = 0;
   for (auto& u : units) if (u.active && !u.down) { heroes += u.team == Team::Heroes && !u.minion; villains += u.team == Team::Villains; monsters += u.team == Team::Monsters; }
-  if (!heroes) { outcome = Outcome::Lost; emit({Fx::Message, {}, {}, 1, {}, "LOST IN THE WILD"}); return; }
+  if (!heroes) { outcome = Outcome::Lost; emit({Fx::Message, {}, {}, 1, {}, world.map.biome == Biome::City ? "DRIVEN OFF" : "LOST IN THE WILD"}); return; }
   const Vec3 lair = world.findSpawn("lair")->pos;
   const bool machine = world.map.biome == Biome::Desert;   // nothing that size hides in an oasis
   auto wake = [&](UnitId id) { if (Unit* u = unit(id)) { u->alert = Alert::Fighting; u->target = nearestEnemy(*u, 500, false); } };

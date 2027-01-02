@@ -1,1 +1,1 @@
-neo_module(campaign DEPS core voxel nav world combat game)
+neo_module(campaign DEPS core voxel nav world combat game saga)

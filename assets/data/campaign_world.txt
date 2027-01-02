@@ -3,76 +3,28 @@
 [campaign world]
 order = 3
 scale = World
-blurb = The whole planet. Rivals at full strength, and four threats that grow for as long as they are left alone. Meant to be too much.
+blurb = The whole planet, two masterminds in two realms, and the thing that both of them are afraid of. Meant to be too much.
 name = THE LONGEST NIGHT
 city = The world
 place = region
 area = the world
 look = world
 landmarks = 9
-grade = 4
-ahead = 6
-guards = 2
+takeover = 10
+chains = 2
+finale = true
+clues = 11
+patience = 12
+grade = 3
+ahead = 3
+guards = 1
 riches = 1.2
 heroes = 12
 funds = 45
 sparks = 10
-text = The light that fell in the bay was the first. There were others, and something has been counting them. Tonight the count is finished, and every power on Earth has worked out at the same moment that there will only be one seat left.
+text = There is a second Institute now, and a third. There are also two people who have never met, on two sides of the world, who have each decided to own it. They are arming faster than either needs to. Nobody has asked them why.
 
 # ------------------------------------------------------------------ what wakes up
-[threat the_rime]
-name = The Rime
-unit = beast:the_rime
-land = deep_cold
-from = 4
-strength = 160
-reward = 14
-grade = 1
-grows = 4
-height = 12
-glow = #80d8ff
-omen = The lid has come off the borehole. It was pushed.
-arrival = Winter has started walking.
-[threat drowned_shelf]
-name = The Drowned Shelf
-unit = beast:drowned_shelf
-land = thousand_isles
-from = 7
-strength = 185
-reward = 16
-grade = 2
-grows = 4
-height = 13
-glow = #ffb040
-omen = The thousand-and-first island has legs.
-arrival = It is carrying forty wrecks on its back, and it has room for more.
-[threat fourth_voice]
-name = The Fourth Voice
-unit = beast:fourth_voice
-land = white_shelf
-from = 11
-strength = 205
-reward = 18
-grade = 3
-grows = 4
-height = 14
-glow = #bc88ff
-omen = Every choir in the world missed the same note this evening. Something else sang it.
-arrival = Cover your ears, and do not sing along.
-[threat visitor]
-name = The Visitor
-unit = beast:visitor
-land = glass_sea
-from = 15
-strength = 250
-reward = 30
-grade = 4
-grows = 3
-height = 17
-glow = #ff60c0
-omen = The countdown from the Polar Array has stopped. It stopped at one.
-arrival = It is what the lights were for.
-
 # ------------------------------------------------------------------ more to fight with
 [troop armored_column]
 name = Armored Column

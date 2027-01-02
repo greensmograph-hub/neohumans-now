@@ -439,7 +439,7 @@ void Effects::debris(const std::vector<RemovedVoxel>& voxels, Vec3 origin, Vec3 
     const Palette c{m.color, m.color, m.color};
     if (i % 5 == 0 && !glass && dust != layers_.end()) { Use u{&dust->second}; const float was = u.count; u.count = was; spawn(u, v.pos, .8f, {0, 1, 0}, {mix(m.color, rgb(0xb0a898), .5f), mix(m.color, rgb(0xb0a898), .5f), m.color}); }
     if (glass && i % 3 == 0 && sparkle != layers_.end()) spawn({&sparkle->second}, v.pos, .8f, {0, 1, 0}, c);
-    if (m.pattern == Pattern::Metal && i % 2 == 0) if (auto s = layers_.find("weld_sparks"); s != layers_.end()) spawn({&s->second}, v.pos, .8f, {0, 1, 0}, c);
+    if ((m.pattern == Pattern::Metal || m.pattern == Pattern::Plates) && i % 2 == 0) if (auto s = layers_.find("weld_sparks"); s != layers_.end()) spawn({&s->second}, v.pos, .8f, {0, 1, 0}, c);
   }
 }
 

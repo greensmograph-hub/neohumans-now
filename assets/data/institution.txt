@@ -1,0 +1,460 @@
+# The player's institution: its headquarters, what it builds where the fighting has been, and what it
+# turns into by doing so. Played by src/campaign/institution.cpp. Shared by every campaign, like campaign.txt,
+# which lists the effects. docs/CAMPAIGN.md has the rules in plain words.
+
+# ------------------------------------------------------------------ what it turns into
+#   Nobody picks this from a list. What is built and decided moves the institution along three scales:
+#   future (technology for everybody), kin (neohumans first) and rule (control). The fourth, trust, is how much
+#   of the map believes in it. With 3 points on one scale and 2 more than on any other, people give it a name:
+#   the [stand] with that path. With two scales at 3 or more and close together it is the one with that path and
+#   that `also`. Names change when the points do, so there are ways back: tearing down takes points away, and
+#   building for everybody (a work without a path) takes one off control.
+#   path     what the story goes by       word     what people call it
+#   effects  every night
+#   here     in your districts without a work of this path, or of `also`:
+#     neglect   unrest a night         doubt   the chance in % that somebody there stops believing in you
+#   envy     how much more, in %, rivals want your districts that have something you built
+#   control  landmarks count because you hold them down, whatever their people believe
+#   uprising the chance in % each night that one of your districts rises against you
+#   feared   the police come for your heroes, and people run from them
+[stand future]
+path = future
+name = The Future, Ahead of Schedule
+word = Builders
+text = You give the city machines nobody else has. It gets richer, and everybody watching wants one.
+cost = Rivals want the districts where you have built such things half as much again.
+effects = work 2, sparks 1
+envy = 50
+[stand kin]
+path = kin
+name = Our Own First
+word = Kin
+text = You look after the neohumans, and the rest of society looks after itself. Your heroes have never been stronger.
+cost = Ordinary districts without one of your havens grow restless and stop believing in you. Squads cost 10% more.
+effects = heroes 6, recover 1, welcome 40, sparks 1, thrift -10
+neglect = 3
+doubt = 12
+[stand rule]
+path = rule
+name = Order, Whatever It Costs
+word = The Regime
+text = Nobody breaks anything any more, because nobody is allowed out. Landmarks count while you hold them down.
+cost = Belief drains away everywhere, the police hunt your heroes, and districts you leave thinly held rise against you.
+effects = funds 8, strength 15, welcome -50
+doubt = 40
+control = true
+uprising = 30
+feared = true
+
+[stand machine_state]
+name = The Machine State
+word = The Administrators
+path = rule
+also = future
+text = Everything works. The trains, the lights, the cameras. Nobody remembers voting for it.
+cost = Belief drains away, the police hunt your heroes, and rivals want your machines. The districts you hold lightly rise against you.
+effects = funds 8, work 2, sparks 1
+doubt = 32
+envy = 30
+control = true
+uprising = 20
+feared = true
+[stand higher_order]
+name = The Higher Order
+word = The Chosen
+path = rule
+also = kin
+text = Neohumans give the orders now. It says so on the coins.
+cost = Everybody else hates it. Districts rise against you more than anywhere, and squads cost 20% more.
+effects = heroes 6, funds 5, thrift -20
+neglect = 4
+doubt = 42
+control = true
+uprising = 36
+feared = true
+[stand bright_enclave]
+name = The Shining Enclave
+word = The Enclave
+path = kin
+also = future
+text = Your own people live forty years ahead of everybody else, behind a very beautiful wall.
+cost = Ordinary districts grow restless looking at it, and rivals want what is inside.
+effects = heroes 3, sparks 2, work 1
+neglect = 4
+doubt = 14
+envy = 40
+
+# ------------------------------------------------------------------ what can be built in a district
+#   One on each lot, up to three in a district. path: future, kin, rule or nothing. points: towards that way. needs: points already there.
+#   here     only where it stands: income (% more), calm (unrest gone a night), belief (influence a night),
+#            guard (fort levels while it stands)
+#   gives    what it supplies of the needs in needs.txt, and near: what reaches the districts next door
+#   upkeep   funds every night
+#   effects  every night, for the whole institution     shape  what it looks like, see world/works.cpp
+[work homes]
+gives = homes 3
+near = homes 1
+upkeep = 1
+name = New Homes
+text = Brick, balconies, and somebody's washing out by the weekend.
+shape = homes
+cost = 18
+here = income 25, calm 4, belief 1
+[work aid_clinic]
+gives = health 3
+near = health 1
+upkeep = 1
+name = Aid Clinic
+text = Open all night, and nobody asks who hit you.
+shape = clinic
+cost = 26
+here = income 15, calm 4, belief 1
+effects = recover 1
+[work power_station]
+name = Power Station
+text = It works, it is cheap, and you can see it from anywhere. You can also taste it.
+shape = power
+cost = 22
+gives = power 4, jobs 1, health -1
+near = power 2, health -1
+upkeep = 1
+here = income 10
+[work police_station]
+name = Police Station
+text = Two cars, nine officers, and a coffee machine that has seen everything.
+shape = police
+cost = 24
+gives = safety 3
+near = safety 1
+upkeep = 1
+here = calm 6
+[work market_hall]
+name = Market Hall
+text = Forty stalls under one roof. Somebody is always shouting about fish.
+shape = market
+cost = 24
+gives = jobs 3
+near = jobs 1
+upkeep = 1
+here = income 20, belief 1
+[work sun_hall]
+gives = power 3
+near = power 1
+upkeep = 1
+name = Sunlight Hall
+text = The roof drinks light and the whole district runs on it.
+path = future
+points = 1
+shape = solar
+cost = 24
+here = income 40
+effects = sparks 1
+[work maker_hall]
+gives = jobs 4, power -1
+near = jobs 1
+upkeep = 1
+study = maker_plans
+name = Maker Hall
+text = Machines that make machines, and a waiting list of children who want to see them.
+path = future
+points = 1
+shape = maker
+cost = 30
+here = income 20, belief 1
+effects = work 2
+[work arc_tower]
+gives = power 5
+near = power 3
+upkeep = 2
+study = arc_theory
+name = The Arc Tower
+text = Clean power for everybody in sight of it. It hums in a major key.
+path = future
+points = 2
+needs = 3
+shape = arc
+cost = 48
+here = income 50, belief 1
+effects = funds 6, sparks 2, steady 1
+[work safehouse]
+gives = homes 2, safety 1
+upkeep = 1
+name = Safehouse
+text = A walled garden, a back door, and beds for anybody who glows.
+path = kin
+points = 1
+shape = safehouse
+cost = 20
+here = guard 1, calm 2
+effects = heroes 1
+[work gifted_school]
+gives = jobs 2, health 1
+near = health 1
+upkeep = 1
+study = open_lessons
+name = School for the Changed
+text = The gym has been rebuilt four times. Enrollment is up.
+path = kin
+points = 1
+shape = school
+cost = 32
+here = belief 1
+effects = heroes 2, welcome 10
+[work free_quarter]
+gives = homes 4, jobs 1
+near = homes 1, safety -1
+upkeep = 2
+study = free_ground
+name = The Free Quarter
+text = A whole block where nobody hides what they can do. Everybody else goes round.
+path = kin
+points = 2
+needs = 3
+shape = quarter
+cost = 46
+here = guard 1, calm 5, belief 1
+effects = heroes 4, sparks 1
+[work watch_posts]
+gives = safety 3
+near = safety 1
+upkeep = 1
+name = Watch Posts
+text = Searchlights, checkpoints, and a very quiet street.
+path = rule
+points = 1
+shape = posts
+cost = 18
+here = calm 14, guard 1
+[work curfew_mast]
+gives = safety 4, homes -1
+near = safety 2
+upkeep = 2
+study = one_voice
+name = Curfew Mast
+text = One voice, every evening, in every room. It can hear you too.
+path = rule
+points = 1
+shape = mast
+cost = 28
+here = calm 10, income 15
+effects = scout 1, strength 6
+[work technoprison]
+gives = safety 5, homes -2
+near = safety 2, homes -1
+upkeep = 3
+study = iron_law
+name = The Technoprison
+text = Whoever you beat ends up in here, and some of them come out working for you.
+path = rule
+points = 2
+needs = 3
+shape = prison
+cost = 44
+here = calm 20, guard 2
+effects = funds 8, strength 10
+captives = conscripts
+
+# ------------------------------------------------------------------ what has to be worked out first
+#   Projects like those of campaign.txt. wing: one that has to stand at headquarters. path and needs: points
+#   already on that scale. A work names the one that unlocks it with `study`.
+[project quick_walls]
+school = Construction
+level = 1
+name = Walls By The Meter
+text = Broken streets mend half as fast again, and buildings go up quicker.
+cost = 9
+effects = mend 50
+[project deep_roots]
+school = Construction
+level = 2
+wing = lab
+name = Built To Be Hit
+text = Battles do a third less damage in your districts.
+cost = 24
+effects = sturdy 33
+[project maker_plans]
+school = For Everybody
+level = 1
+name = Machines That Make Machines
+text = Unlocks the Maker Hall.
+cost = 11
+[project arc_theory]
+school = For Everybody
+level = 2
+wing = lab
+path = future
+needs = 2
+name = The Arc Equation
+text = Unlocks the Arc Tower. It fits on a napkin. The napkin is in a safe.
+cost = 26
+[project open_lessons]
+school = For Our Own
+level = 1
+name = Lessons In Being Different
+text = Unlocks the School for the Changed.
+cost = 11
+[project free_ground]
+school = For Our Own
+level = 2
+wing = lab
+path = kin
+needs = 2
+name = A Street Of Our Own
+text = Unlocks the Free Quarter.
+cost = 26
+[project one_voice]
+school = For Order
+level = 1
+name = One Voice
+text = Unlocks the Curfew Mast.
+cost = 11
+[project iron_law]
+school = For Order
+level = 2
+wing = lab
+path = rule
+needs = 2
+name = Cells That Think
+text = Unlocks the Technoprison.
+cost = 26
+
+# ------------------------------------------------------------------ the headquarters
+#   Wings go up one at a time at home. after: how many wings have to stand already.
+[wing quarters]
+name = Living Quarters
+text = Two more lockers, and hot water. New heroes cost fewer sparks.
+cost = 20
+effects = lockers 2, welcome 15
+[wing infirmary]
+name = Infirmary
+text = Those who were beaten are back a night sooner.
+cost = 26
+effects = recover 1
+[wing training_hall]
+name = Training Hall
+text = Padded walls, mostly. Every hero counts for more.
+cost = 30
+effects = heroes 2
+[wing lab]
+name = Laboratory
+text = Projects go faster. Some of them on purpose.
+cost = 34
+after = 1
+effects = work 3
+[wing hangar]
+name = Hangar
+text = Something with engines. Every hero can reach districts two away.
+cost = 44
+after = 2
+effects = reach 1
+[wing workshop_floor]
+name = The Foundry
+text = The suits get built here now, and some of them walk out by themselves.
+path = future
+points = 1
+needs = 2
+after = 3
+cost = 40
+effects = sparks 1, strength 12
+[wing sanctuary]
+name = The Sanctuary
+text = Underneath everything else. Only your own kind know the way down.
+path = kin
+points = 1
+needs = 2
+after = 3
+cost = 40
+effects = heroes 4
+[wing war_room]
+name = The Throne Room
+text = It was going to be a conference room.
+path = rule
+points = 1
+needs = 2
+after = 3
+cost = 40
+effects = funds 6, calm 4
+
+# ------------------------------------------------------------------ squads and help that come with it
+[troop conscripts]
+name = Conscripts
+faction = watch
+units = enforcer thug gunner gunner enforcer thug gunner gunner
+text = Last week they were on the other side. The collar is a reminder.
+cost = 12
+strength = 7
+needs = captives
+[troop resistance]
+name = The Resistance
+units = watch_member watch_member police_officer watch_member watch_member police_officer field_medic watch_member
+cost = 12
+strength = 6
+[operation relief]
+name = Relief Convoy
+text = Food, blankets and bricks for any district that needs them, whoever holds it: 30 damage mended, 3 influence.
+at = any
+cost = 4
+effects = repair 30, influence 3, unrest -15
+
+# ------------------------------------------------------------------ what comes of it: only under that way
+[happening stolen_plans]
+stand = future
+title = SOMEBODY COPIED YOUR HOMEWORK
+text = The plans for your newest machine are on sale downtown. The drawings are good. The safety notes are missing.
+choice = Buy them back | 25 funds | funds -25
+choice = Publish them | Everybody has one now, and remembers who gave it away | influence_all 2, sparks -4, future 1
+[happening old_grid]
+stand = future
+title = THE OLD POWER COMPANY WRITES
+text = Nobody pays them any more. Nine hundred people are out of work, and they have your address.
+choice = Hire them | 20 funds for 9 work | funds -20, work 9, rule -1
+choice = That is progress | It gets loud | unrest_all 18
+[happening not_our_problem]
+stand = kin
+title = A FIRE ON THE OTHER SIDE OF TOWN
+text = No neohumans live there. Somebody has painted a question on your gate: AND US?
+choice = Go anyway | 15 funds, and the gate gets washed | funds -15, influence_all 2, kin -1
+choice = It is not our problem | They will remember | influence_all -2, sparks 4, kin 1
+[happening runaway]
+stand = kin
+title = THIRTY PEOPLE AT THE BACK DOOR
+text = They walked here from three towns away. One of them is floating.
+choice = Make room | 12 funds, and 8 sparks walk in with them | funds -12, sparks 8
+choice = Ask around for beds | Some districts say yes | unrest_all 10, influence_all 1
+[happening statue]
+stand = rule
+title = THE STATUE IS FINISHED
+text = It is of you. It is eleven meters tall. Nobody will say who ordered it.
+choice = Unveil it | Attendance is required | unrest_all -30, influence_all -1, rule 1
+choice = Melt it down | 20 funds, and a rumor that you blushed | funds 20, rule -1
+[happening empty_chair]
+stand = rule
+title = AN EMPTY CHAIR AT BREAKFAST
+text = One of your people has left a letter. It uses the word "before" eleven times.
+choice = Read it out | It costs you a quiet evening | work -6, influence_all 1, rule -1
+choice = Burn it | 4 sparks, and nobody asks | sparks 4, unrest_all 12
+# ---- for anybody: the small decisions that add up
+[happening first_arrests]
+from = 3
+title = FORTY LOOTERS AND NO JAIL
+text = The cells are full and the judge has left town. They are sitting in your garage, and they are hungry.
+choice = Feed them and let them go | Most of them come back to help: 2 influence | influence_all 2, rule -1
+choice = Put them to work | 18 funds of work, like it or not | funds 18, unrest_all 8, rule 1
+[happening patent]
+from = 4
+title = THE THING ON THE WORKBENCH
+text = It makes clean water out of harbor water. Nobody can find the instructions, including whoever built it.
+choice = Give it to everybody | The city remembers | influence_all 1, future 1
+choice = Keep it in the family | 5 sparks for your own | sparks 5, kin 1
+[happening cameras]
+from = 5
+title = EYES ON EVERY CORNER
+text = Somebody has offered you four hundred cameras, already installed. They do not say by whom.
+choice = Switch them on | See everything for three nights | scan 3, rule 1
+choice = Take them down | People notice what is missing | influence_all 1, rule -1
+[happening first_class]
+from = 4
+title = SHE LIT UP IN SCIENCE CLASS
+text = She is nine. The school would like her to stay at home. So would the other parents.
+choice = Teach her yourselves | 2 sparks, and one very bright pupil | sparks 2, kin 1
+choice = Talk to the school | It takes all week, and it works | work -4, influence_all 1, kin -1

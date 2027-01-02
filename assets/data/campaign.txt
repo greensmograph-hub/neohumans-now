@@ -1,4 +1,5 @@
-# The campaign, "The Long Night": factions, squads, and everything a night on the map can bring.
+# The campaign: factions, squads, and everything a night on the map can bring. The villains, and the street gangs
+# that work for them, are not in here: saga.txt makes up new ones for every campaign.
 # Played by src/campaign. docs/CAMPAIGN.md explains the rules in plain words.
 #
 # Effects are written "key amount, key amount". Projects and sites work every night they are yours;
@@ -17,11 +18,12 @@
 # ------------------------------------------------------------------ who wants it
 #   greed   income    daring  readiness to attack   preach  influence   thrift  price of squads
 #   grit    strength  mend    share of lost squads that find their way back
+#   habitat what its home and the districts it takes look like (habitats.txt); leave it out for a human city
 [faction watch]
-name = The Watch
-motto = Somebody has to.
+name = The Beacon Institute
+motto = Somebody has to. We have the beds.
 color = #3a86e0
-text = Your team, a converted fire station, and neighbors with flashlights who decided the city belongs to the people who live in it.
+text = A converted fire station, a team with unusual gifts, and the neighbors who bring soup. It takes in neohumans, trains them, and looks after everybody else while it does.
 trait = Heroes. Nobody else has you.
 [faction syndicate]
 name = Clockwork Syndicate
@@ -42,6 +44,7 @@ thrift = 1.1
 name = The Choir
 motto = You were already going to agree.
 color = #a070e0
+habitat = grave
 text = The Actuary worked out the exact date the world ends and decided to be early. Her interns share one calendar and, more and more, one voice.
 trait = Wins people over twice as fast.
 preach = 2
@@ -50,6 +53,7 @@ grit = .9
 name = The Long Wake
 motto = Nobody is ever really a former client.
 color = #58c0a0
+habitat = grave
 text = Madame Ossuary has buried the old families for a hundred and sixty years. Now the families are coming back to see what was done with their houses.
 trait = A third of its lost squads get up again.
 mend = .34
@@ -58,6 +62,7 @@ grit = .95
 name = The Thicket
 motto = The roots go deeper than your foundations.
 color = #78c038
+habitat = jungle
 text = A botanist spent nine years trying to save a wetland from a parking lot. Then the wetland started trying too. It has not stopped at the lot.
 trait = Squads cost a fifth less. Quick to attack.
 thrift = .8
@@ -370,7 +375,7 @@ effects = strength 5
 school = Workshop
 level = 2
 name = Spark Lamps
-text = Light from the bay, in jars. 2 more sparks a night.
+text = Light that fell eleven years ago, in jars. 2 more sparks a night.
 cost = 17
 effects = sparks 2
 [project listening_post]
@@ -384,7 +389,7 @@ effects = scout 1, work 2
 school = Workshop
 level = 4
 name = The Borrowed Light
-text = Your heroes carry a little of what fell in the bay. Everybody they meet is less sure of winning.
+text = Your heroes carry a little of what fell that night. Everybody they meet is less sure of winning.
 cost = 40
 effects = heroes 5, steady 1
 [project signal_lamp]
@@ -482,7 +487,7 @@ choice = Take the line | 5 sparks, and some flickering | sparks 5, unrest_all 8
 choice = Pay like everyone | 12 funds, and a quiet night | funds -12, unrest_all -15
 [happening strike]
 title = THE DRIVERS HAVE STOPPED
-text = No buses, no trucks. They want to know whose side the Watch is on.
+text = No buses, no trucks. They want to know whose side the Institute is on.
 from = 3
 choice = Theirs | 18 funds to the strike fund | funds -18, influence_all 2
 choice = Nobody's | It gets loud | unrest_all 15
@@ -528,9 +533,21 @@ text = It stopped at a platform that is not there any more and opened its doors.
 from = 7
 choice = Send the squads through | Three squads of Street Watch at home | troop:watch_patrol 3
 choice = Strip it for parts | 15 funds and 3 sparks | funds 15, sparks 3
-[happening offering]
-title = THE FISHERMEN ASK A FAVOR
-text = They need something bright to leave on the breakwater. They do not say who it is for.
-from = 6
-choice = Give them 5 sparks | They nod for a long time | sparks -5, influence_all 2
-choice = Ask questions | Nobody in the Harbor speaks to you for a week | influence_all -1, work 4
+[happening runaway]
+title = A KNOCK AT FOUR IN THE MORNING
+text = A girl of eleven, a suitcase, and a front door that is now slightly melted. She asks if this is the place.
+from = 2
+choice = It is now | She sleeps for two days. The street brings clothes | funds -8, influence_all 1
+choice = Find her family | It takes three of you all night, and it goes well | work -3, influence_all 1, unrest_all -5
+[happening reporter]
+title = ONE QUESTION, THEN I'LL GO
+text = A reporter has worked out who pays one of the gangs. She wants an interview first.
+from = 4
+choice = Talk to her | See everything for two nights | scan 2, influence_all 1
+choice = No comment | She prints the no | influence_all -1, work 3
+[happening ringer]
+title = SOMEBODY IN YOUR COLORS
+text = A shop was robbed by a person in your costume. It was not you. The costume was better.
+from = 5
+choice = Pay the shopkeeper back | 15 funds, and a friend for life | funds -15, influence_all 2
+choice = Find the tailor | 5 work, and a lead on better cloth | work 5, unrest_all 6

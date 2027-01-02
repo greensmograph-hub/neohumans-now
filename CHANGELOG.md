@@ -3,6 +3,68 @@
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
+## 0.9.3 (2027-01-02)
+
+A look of its own for every building (from Claude):
+
+- **Every building you can put up is now easy to tell apart**, in the street and on the map: a row of coloured houses, a
+  clinic with an ambulance and a helipad, a police station with a gold star on its tower, a hall that opens like a
+  flower of solar panels, an ivy-covered safehouse, a school round a courtyard, and a checkpoint with searchlights
+- **Headquarters wings show from outside:** a roof garden with a water tank, a ball court, a red cross, an observatory,
+  a glowing foundry, a jet on the hangar deck, a garden with a golden tree, and black spires for a tyrant
+
+## 0.9.2 (2027-01-02)
+
+Places that are not human (from Claude):
+
+- **Five new environments**, each with its own ground, five buildings, plants, lamps, water and light: a beast clan's
+  **jungle**, an alien **hive**, a **machine** city, a sea people's **reef** and a **graveyard**
+- **In the campaign** the Thicket lives in the jungle, and the Choir and the Long Wake among the graves. A district one
+  of them takes over stays a human street with their growth over it, and looks human again when you take it back
+- **In quick battles** pick who lives there under Battle, and whether they built the place or took it over. It works for
+  the city, forest, desert, peaks and coast
+- The hive, machine and reef are ready for factions that come later
+- Heroes can rebuild in these places too, and a district keeps its damage and its buildings when it changes hands
+
+## 0.9.1 (2027-01-02)
+
+Your headquarters, and rebuilding the city (from Claude):
+
+- Battles leave real damage. Go back to a district and the same buildings are still broken, until somebody mends them
+- **Go down and rebuild:** take your heroes into the same streets they fight in. Strong heroes clear the wreckage, flyers
+  raise the walls, electric heroes bring the power back, and somebody may turn up to spoil it
+- **Empty lots:** up to three in a district, and a battle can clear a new one. Pick a building, click the lot, and your
+  heroes put it up. Fourteen to choose from, and most of the best ones have to be researched first
+- **People need things:** homes, power, health, jobs and safety. Each district says what it wants most. Some buildings
+  help next door, some do harm, most cost money to run. Meet the demand and a district grows and pays more; ignore it
+  and you get blackouts, crime and empty streets
+- **Who you become:** there is no menu for it. What you build and decide makes you the builders of the future, the
+  protectors of your own kind, or a regime with watch posts and a technoprison. Each has a price, mixtures have names of
+  their own, and there is a way back. You can state a belief in the first two nights if you want to
+- **Headquarters:** a page for your base, with eight wings. The building grows on the map and in the street
+- Rule by force and the police come for your heroes, people stop believing in you, and districts rise up
+- Projects have three new lines and a fourth for building better
+## 0.9.0 (2027-01-02)
+
+A new story, told like a comic series (from Claude):
+
+- **Your side is the Beacon Institute**, a hero institution in an old fire station. The campaign is no longer about
+  giant monsters
+- **A ladder of villains.** Street gangs hold the districts, a mid-tier neohuman lieutenant runs them in secret, and a
+  supervillain gives the lieutenant orders. Beat gangs and win people over to find out who works for whom
+- **New every time.** Gangs, lieutenants, masterminds, their powers, looks and plots, and who secretly serves them are
+  made up for each campaign
+- **It follows what you do.** Each turn of the story is a comic issue: lieutenants may change sides, gangs break away,
+  rivals get recruited or crushed, and villains who beat you remember it. Press Rivals to read the issues again
+- **City and Region** have one ladder. **World** has two, in two realms, and then what both masterminds were afraid of:
+  a conqueror from the stars or a giant from the deep
+- **Villains you leave alone come to you**, with a day's warning, and only heroes can finish them
+- You no longer lose at once when the gangs hold too many landmarks: you get two to six nights to take one back
+- **The story mission** works the same way: eight issues, different villains each time, and a big last fight. It replaces
+  The Clockwork Night
+- Campaigns from before this version cannot go on. Their save is kept as `campaign unread.txt`. A story mission under way
+  goes on at the same chapter, in a new story
+
 ## 0.8.0 (2027-01-02)
 
 Learn to play (from Claude):

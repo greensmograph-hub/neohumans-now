@@ -262,8 +262,10 @@ void WarMap::drawMap(float dt, int fbW, int fbH) {
       for (Vec3 e : {tip, back - side, back + side}) marks.push_back({e + Vec3{0, .2f, 0}, rgb(0xffe070, 240)});
     }
     if (!marks.empty()) r_.overlay(marks.data(), int(marks.size()));
+    drawWorks();
     drawHeroes(dt);
     drawThreats(dt);
+    drawVillains(dt);
   }
   r_.end();
 }
@@ -340,6 +342,33 @@ void WarMap::drawThreats(float dt) {
     FigureLight light;
     light.outline = Outline::Target;
     drawFigure(r_, l, bones, light, time_, 9 + float(i));
+  }
+}
+
+// A lieutenant or mastermind who has come out stands in their stronghold, for everybody to see.
+void WarMap::drawVillains(float dt) {
+  villains_.resize(c_.s.chains.size());
+  for (size_t i = 0; i < c_.s.chains.size(); i++) {
+    const ChainState& x = c_.s.chains[i];
+    const Chain& k = c_.rules.chainsIn[i];
+    const Villain* v = x.stage == ChainState::Lieutenant ? c_.rules.villain(k.lieutenant) : x.stage == ChainState::Mastermind ? c_.rules.villain(k.mastermind) : nullptr;
+    const int at = v ? c_.lairOf(v->id) : -1;
+    const UnitDef* d = at >= 0 ? client_.unitDefs().find(v->unit) : nullptr;
+    Walker& w = villains_[i];
+    if (!d) { w.fresh = true; continue; }
+    const Look& l = client_.looks().forUnit(r_, *d);
+    Unit u;
+    u.id = 199 + int(i); u.def = d; u.height = kFigure * (x.stage == ChainState::Mastermind ? 1.55f : 1.25f); u.scale = scaleFor(u.height);
+    u.yaw = u.prevYaw = .3f; u.pos = u.prevPos = spot(at) + Vec3{1, 0, -2.5f}; u.alert = Alert::Fighting;
+    const Pose p = targetPose(u, time_);
+    if (w.fresh) w.pose = p; else blendPose(w.pose, p, dt, 2);
+    w.fresh = false;
+    Mat4 bones[kBones];
+    poseToMatrices(w.pose, l.rig->joints, l.rig->body >= 0 ? l.rig->align : nullptr, rootTransform(u, 1, l.rig->baseHeight), bones);
+    FigureLight light;
+    light.outline = Outline::Target;
+    r_.light({u.pos + Vec3{0, 6, 4}, 12, toVec3(d->look.color("accent", rgb(0xff5040))) * .8f});
+    drawFigure(r_, l, bones, light, time_, 19 + float(i));
   }
 }
 
