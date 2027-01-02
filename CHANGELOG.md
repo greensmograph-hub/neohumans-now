@@ -2,7 +2,7 @@
 
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 
-## 0.6.1 (not handed out yet)
+## 0.6.1 (2027-01-02)
 
 - Downed heroes now show a 30-second countdown timer (over their body and on their hero card) before being knocked out
   for good: healing/repair powers revive them immediately, or any nearby ally (2× faster with a field medic) can stand

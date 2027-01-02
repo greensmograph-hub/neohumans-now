@@ -103,7 +103,9 @@ TEST(a_won_chapter_leaves_its_marks) {
   g->record.careers["resting"].hurts = {{"limp", 3}};
   g->startStory({}, 0);
   run(*g, 1);
-  strike(*g, 1);                 // Big Monday goes down and wakes up with something
+  // Big Monday goes down where no teammate is near enough to pick them up, and wakes up with something.
+  for (auto& u : g->units) if (u.team == Team::Heroes && u.id != 1) CHECK(distXZ(u.pos, g->unit(1)->pos = {90, 0, 100}) > 10);
+  strike(*g, 1);
   run(*g, .5f);
   CHECK(g->unit(1)->down);
   clearChapter(*g);
@@ -112,6 +114,17 @@ TEST(a_won_chapter_leaves_its_marks) {
   CHECK(g->record.of("quickstep").hurts.empty());
   CHECK(!g->record.of("resting").hurts.empty() && g->record.of("resting").hurts[0].battles == 1);
   CHECK(g->record.together[bondKey("skylance", "big_monday")] == 1 && !g->report.empty());
+}
+
+TEST(a_teammate_close_by_picks_up_the_fallen) {
+  auto g = newGame();
+  const UnitId hero = g->spawn("big_monday", Team::Heroes, {90, 0, 100}), mate = g->spawn("skylance", Team::Heroes, {110, 0, 100});
+  strike(*g, hero);
+  run(*g, 4);
+  CHECK(g->unit(hero)->down);              // nobody near
+  g->unit(mate)->pos = g->unit(hero)->pos + Vec3{1.5f, 0, 0};
+  run(*g, 4);
+  CHECK(!g->unit(hero)->down && g->vitals(*g->unit(hero)).health > 0);
 }
 
 TEST(losing_costs_no_more_than_the_battle) {
