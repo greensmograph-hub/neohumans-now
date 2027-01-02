@@ -147,7 +147,10 @@ bool Game::grabProp(Unit& u, size_t i) {
 // A whole machine. Friends get out first; an enemy crew comes along for the ride.
 bool Game::grabMachine(Unit& u, Unit& m) {
   if (held(u) || !canLift(u, m)) return false;
-  if (!hostile(u.team, m.team)) everyoneOut(m);
+  if (!hostile(u.team, m.team)) {
+    if (!m.riders.empty() && m.citizen.role != Civic::None) { heard(units[size_t(m.riders[0])], "car"); deed("car"); }
+    everyoneOut(m);
+  }
   auto o = std::make_unique<Object>();
   o->machine = m.id;
   o->lump = lumpOf(m);
@@ -216,12 +219,12 @@ bool Game::grabWall(Unit& u, Vec3 at) {
     LoosePiece p = world.tearOut(lo, hi, round);
     if (!p.voxels) return false;
     const Vec3 mid = Vec3{float(p.origin.x) + float(p.volume.nx) * .5f, float(p.origin.y), float(p.origin.z) + float(p.volume.nz) * .5f} * kVoxel;
-    Fx f{Fx::WallBreak, mid, {0, 3, 0}, std::min(1 + float(p.voxels) * .0005f, 6.f)};
+    Fx f{Fx::WallBreak, mid, {0, 3, 0}, std::min(1 + float(p.voxels) * .0005f, 6.f)}; f.unit = u.id;
     for (int k = 0; k < 60; k++) {   // dust and crumbs along the break
       const int x = rng.range(0, p.volume.nx - 1), z = rng.range(0, p.volume.nz - 1), y = rng.range(0, std::min(p.volume.ny - 1, 4));
       if (const uint8_t m = p.volume.get(x, y, z)) f.voxels.push_back({Vec3{float(p.origin.x + x), float(p.origin.y + y), float(p.origin.z + z)} * kVoxel, m});
     }
-    f.count = int(f.voxels.size());
+    f.count = p.voxels;
     emit(std::move(f));
     shout(mid + Vec3{0, 2, 0}, "RRRIP!", rgb(0xd8c8a8), std::min(1 + float(p.voxels) * .0003f, 2.2f));
     take(u, fromPiece(std::move(p)));
@@ -375,7 +378,7 @@ void Game::hurl(Unit& u, const PowerDef& p, Vec3 at) {
 
 void Game::smash(Vec3 at, float radius, float force, UnitId by) {
   BlastResult r = world.gust(at, radius, force);
-  if (r.removed) { Fx f{Fx::WallBreak, at, {}, radius}; f.voxels = std::move(r.sample); f.count = r.removed; emit(std::move(f)); }
+  if (r.removed) { Fx f{Fx::WallBreak, at, {}, radius}; f.unit = by; f.voxels = std::move(r.sample); f.count = r.removed; emit(std::move(f)); }
   for (size_t i = 0; i < world.props.size(); i++) if (const Prop& p = world.props[i]; p.alive && distXZ(p.pos, at) < radius + propDef(p.type).radius && std::fabs(p.pos.y - at.y) < radius + propDef(p.type).height) damageProp(i, force, by);
 }
 
@@ -421,10 +424,10 @@ void Game::wear(Object& o, float amount, UnitId by) {
       const int x = int(i % size_t(o.volume.nx)), z = int(i / size_t(o.volume.nx)) % o.volume.nz, y = int(i / size_t(o.volume.nx * o.volume.nz));
       f.voxels.push_back({at + Vec3{float(x) - float(o.volume.nx) * .5f, float(y) - float(o.volume.ny) * .5f, float(z) - float(o.volume.nz) * .5f} * kVoxel, m});
     }
-    f.count = int(f.voxels.size());
-    emit(std::move(f));
+    emit(std::move(f));   // paid for when it was torn out
     return;
   }
+  bill(at, std::min(d.mass * .00002f, .06f), by);
   Fx g{Fx::PropGone, at - Vec3{0, .8f, 0}, o.vel, d.height, o.tint};
   g.unit = int(o.type);
   emit(std::move(g));
@@ -493,7 +496,7 @@ void Game::flyObject(Object& o) {
       if (o.gentle || punch < wall || speed < 9) { land(o); return; }
       BlastResult r = world.carve(next - Vec3{0, o.radius, 0}, o.radius * 1.1f, o.radius * 2.2f, punch);
       o.vel = o.vel * (1 - .22f * std::min(wall / punch, 1.f));
-      if (r.removed && !broke) { broke = true; Fx f{Fx::WallBreak, lead, o.vel * .5f, std::min(o.radius, 4.f)}; f.voxels = std::move(r.sample); f.count = r.removed; emit(std::move(f)); }
+      if (r.removed && !broke) { broke = true; Fx f{Fx::WallBreak, lead, o.vel * .5f, std::min(o.radius, 4.f)}; f.unit = o.owner; f.voxels = std::move(r.sample); f.count = r.removed; emit(std::move(f)); }
       if (r.removed) noise(next, 24, o.owner);
     }
     const float ground = world.groundHeight(next.x, next.z);

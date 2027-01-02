@@ -36,14 +36,7 @@ void Game::startMission(const std::vector<std::string>& heroes) {
   spawn("police_cruiser", Team::Civilians, {132, 0, 109}, kPi / 2);
   group({108, 0, Layout::streetZ[2]}, {"gun_truck"}, -kPi / 2);
 
-  for (int i = 0; i < 26; i++) {
-    const int s = rng.range(0, 3);
-    Vec3 p{rng.range(30.f, 220.f), 0, Layout::streetZ[s] + (rng.chance(.5f) ? 5.7f : -5.7f)};
-    if (distXZ(p, bank) < 26) continue;
-    const float yaw = rng.range(0.f, kTau);
-    UnitId id = spawn(rng.chance(.5f) ? "civilian_m" : "civilian_f", Team::Civilians, p, yaw);
-    if (Unit* u = unit(id)) u->sinceSeen = 99;
-  }
+  wakeCity(bank, true);
   muster();
   objective = "Stop the Clockwork Syndicate at the bank";
   emit({Fx::Message, {}, {}, 1, {}, "THE BANK JOB"});
@@ -123,6 +116,7 @@ void Game::startCustom(const std::vector<std::string>& heroes, const std::vector
     spawn(team[size_t(i)], Team::Heroes, heroOrigin + off, heroYaw);
   }
 
+  wakeCity(heroOrigin, false);
   muster();
 
   auto findWaterNear = [&](Vec3 nearPos, float minDepth) {
@@ -177,7 +171,7 @@ void Game::tickCustom() {
   for (auto& u : units) {
     if (!u.active || u.down) continue;
     if (u.team == Team::Heroes) heroes += !u.minion;
-    else if (hostile(Team::Heroes, u.team)) enemies++;
+    else if (hostile(Team::Heroes, u.team) && u.citizen.role == Civic::None) enemies++;
   }
   if (!heroes) { outcome = Outcome::Lost; emit({Fx::Message, {}, {}, 1, {}, "DEFEAT"}); return; }
   if (customHadEnemies_ && enemies == 0) {

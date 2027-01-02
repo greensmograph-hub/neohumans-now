@@ -64,7 +64,7 @@ void Game::releasePower(Unit& u) {
         if (!h.hit) break;
         if (h.mat == 0 || force < material(h.mat).strength) { end = h.pos; explode(h.pos, p.radius * 1.2f, force, {nullptr, u.id, u.team, false, 12}); break; }
         BlastResult r = world.blast(h.pos + dir * .3f, p.radius, force * 1.6f);
-        Fx f{Fx::WallBreak, h.pos, dir * 10, 1};
+        Fx f{Fx::WallBreak, h.pos, dir * 10, 1}; f.unit = u.id;
         f.voxels = std::move(r.sample); f.count = r.removed;
         emit(std::move(f));
         force *= .88f;
@@ -245,6 +245,7 @@ void Game::applyCombatEvents() {
         case CombatEvent::Down:
           if (t->down) break;
           t->down = true;
+          if (t->def->boss && teamDid(t->lastHitBy) && hostile(Team::Heroes, t->team)) deed("boss");
           t->orders.clear();
           t->pending = nullptr;
           t->act = Act::None;
@@ -254,6 +255,7 @@ void Game::applyCombatEvents() {
             shareExperience(*t);
             if (const Unit* by = driver(unit(t->lastHitBy)); by && by->team == Team::Heroes) say(*by, "kill", t->def->boss ? 1.f : .12f);
           }
+          if (t->citizen.role != Civic::None) citizenDown(*t);
           if (t->machine()) { wreck(*t); break; }
           if (!e.text.empty()) { emit({Fx::Note, over, {}, 1, rgb(0xffe080), e.text, t->id}); break; }
           if (t->def->boss) explode(t->chest(), t->height * .8f, 70, {nullptr, -1, Team::Civilians, true, 30});

@@ -76,6 +76,16 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 
 **A single battle:** `game/mission.cpp`, `wilds.cpp` and `harbour.cpp`.
 
+## The living city
+
+Passers-by, traffic and police are ordinary units with a `Citizen` role (`game/city.h`). `game/city.cpp` decides what they want, and is asked first by `think()`. Steps of the reputation, what each deed is worth, what people say and the front pages are data, in `assets/data/city.txt`. `Game::record.reputation` is saved with the team.
+
+- `wakeCity()` fills the streets when a battle or chapter begins; `cityLife` says how busily. The fallen keep their place in `units`, so a battle has a budget of people.
+- Walkers go in a straight line from one pavement corner to the next and ask for a route only when stuck. Cars follow lanes and arcs worked out from `Layout`, so both cost little. The lights are `signalAt()`, a function of the time alone.
+- **Whatever breaks the map must say who did it.** Put the unit in `Fx::WallBreak`'s `unit`, and `emit()` sends the bill to the right side. A collapse is charged to whoever last broke a piece out of that building.
+- `Team::Police` are friends of the heroes, and `Team::Hunters` are the same police when the team is a menace. `hostile()` in `game/game.h` and the table in `combat/rules.cpp` have to agree. Code that counts enemies must leave Hunters out.
+- `build/tools/balance/balance` also prints reputation, rescues and damage.
+
 ## Picking things up
 
 ![Heroes with a van, a palm and a tree, and a kaiju with a house](img/carry.jpg)

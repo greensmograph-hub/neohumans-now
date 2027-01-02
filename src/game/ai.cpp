@@ -22,7 +22,7 @@ void Game::perceive(Unit& u) {
   if ((tickCount + u.id) % 5) return;  // six times a second is plenty
   const float dt = kTick * 5;
   u.sinceSeen += dt;
-  if (u.team == Team::Civilians) return;
+  if (u.team == Team::Civilians || u.citizen.role != Civic::None) return;
   const Unit* seen = nullptr;
   float best = 1e9f;
   for (auto& o : units) {
@@ -50,6 +50,7 @@ void Game::perceive(Unit& u) {
 
 void Game::think(Unit& u) {
   if (u.empty() || u.gripped >= 0) return;
+  if (thinkCitizen(u)) return;
   if (u.team == Team::Heroes && u.minion) { thinkMinion(u); return; }
   if (u.team == Team::Heroes) {
     // Heroes pick up a target by themselves only when idle, and only close by.

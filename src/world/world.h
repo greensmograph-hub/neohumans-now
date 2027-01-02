@@ -24,7 +24,7 @@ enum class Ground : uint8_t { Grass, DryGrass, Dirt, Sand, Rock, Asphalt, Sidewa
 enum class PropType : uint8_t { Sedan, Van, Pickup, Tree, Pine, Palm, Bush, Lamp, Hydrant, Bench, Dumpster, Mailbox, Barrel, Rock,
   Boulder, Birch, SnowPine, DeadTree, Cactus, Log, Reeds, Scrub, TrashCan,
   FreightCrate, Pallets, CableReel, Forklift, GasRack, Generator, Barricade, LightTower,
-  PowerCell, Terminal, Relay, CallBox, LunchCart, Planter, Fountain, NewsBox, Count };
+  PowerCell, Terminal, Relay, CallBox, LunchCart, Planter, Fountain, NewsBox, TrafficLight, Count };
 
 struct PropDef {
   const char* name;

@@ -1292,3 +1292,54 @@ radius = 75
 cooldown = 0.12
 priority = 5
 max_voices = 3
+
+# ---- The living city ----
+
+[layer siren_wail]
+wave = triangle
+freq = 620, 1180
+freq_curve = 1.0
+fm_freq = 1.1
+fm_depth = 240
+attack = 0.08
+hold = 1.1
+decay = 0.55
+gain = 0.34
+filter = bandpass
+cutoff = 1500, 1900
+resonance = 0.9
+
+[sound siren]
+layers = siren_wail
+gain = 0.5
+pitch = 0.98, 1.02
+cooldown = 0.9
+priority = 3
+max_voices = 2
+
+[layer horn_low]
+wave = saw
+freq = 392, 388
+attack = 0.01
+hold = 0.22
+decay = 0.08
+gain = 0.3
+filter = lowpass
+cutoff = 1900, 1500
+[layer horn_high]
+wave = saw
+freq = 494, 489
+attack = 0.01
+hold = 0.22
+decay = 0.08
+gain = 0.24
+filter = lowpass
+cutoff = 2100, 1600
+
+[sound horn]
+layers = horn_low, horn_high
+gain = 0.42
+pitch = 0.92, 1.08
+cooldown = 1.2
+priority = 2
+max_voices = 2

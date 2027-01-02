@@ -131,6 +131,7 @@ void Game::openChapter(int n) {
   radio.clear(); radioAge = 0; progress.clear();
   if (n >= int(defs.story.size())) return;
   const StoryChapter& c = defs.story[size_t(n)];
+  wakeCity(c.at, true);
   muster();
   talkIn_ = 9; challenge_ = -1;
   objective = c.objective;
