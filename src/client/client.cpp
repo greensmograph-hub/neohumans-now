@@ -66,6 +66,7 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   active_ = 0;
   const Vec3 first = game_->units[0].pos;
   focusOn({first.x, focusHeight(first.x, first.z), first.z + (game_->world.map.biome == Biome::City ? -6.f : 6.f)});
+  if (game_->rebuilding() && game_->keySite >= 0) { const Building& b = w.buildings[size_t(game_->keySite)]; const float x = (float(b.lo.x + b.hi.x) * .25f * kVoxel + first.x * .5f), z = (float(b.lo.z + b.hi.z) * .25f * kVoxel + first.z * .5f); focusOn({x, focusHeight(x, z), z}); }
   accumulator_ = 0;
   miniAge_ = 99;
   quality_.restart();

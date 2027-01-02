@@ -55,7 +55,7 @@ Briefing briefRebuild(const Campaign& c, int at) {
   Skirmish& s = out.fight;
   const DistrictState& d = c.s.districts[size_t(at)];
   const std::string& place = c.rules.districts[size_t(at)].name;
-  s.rebuild = true;
+  s.rebuild = s.defending = true;   // they start in the middle of it
   for (char ch : place) s.title += char(ch >= 'a' && ch <= 'z' ? ch - 32 : ch);
   s.objective = "Rebuild " + place;
   s.won = place + " is standing again"; s.lost = "They drove you off the building site.";

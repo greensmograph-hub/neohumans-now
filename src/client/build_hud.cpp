@@ -37,7 +37,7 @@ void Client::drawSites() {
       bx += bw;
     }
   }
-  if (siteHover_ >= 0 && siteHover_ < int(g.sites.size()) && !selected_.empty()) label(mx_ + 10 * u, my_ + 8 * u, std::string("work here: ") + kWho[int(g.sites[size_t(siteHover_)].trade())], rgb(0x90ffc0));
+  if (siteHover_ >= 0 && mx_ > 0 && siteHover_ < int(g.sites.size()) && !selected_.empty()) label(mx_ + 10 * u, my_ + 8 * u, std::string("work here: ") + kWho[int(g.sites[size_t(siteHover_)].trade())], rgb(0x90ffc0));
 }
 
 // The buildings that could go up, and the way home.
@@ -60,7 +60,7 @@ void Client::drawOffers() {
   int locked = 0;
   std::vector<const Skirmish::Offer*> can;
   for (auto& o : offers) if (o.why.empty()) can.push_back(&o); else locked++;
-  const float w = 168 * u, row = 15 * u, x = W - w - 6 * u, h = 30 * u + float(can.size()) * row + (locked ? 11 * u : 0);
+  const float w = 196 * u, row = 15 * u, x = W - w - 6 * u, h = 30 * u + float(can.size()) * row + (locked ? 11 * u : 0);
   panel(x, y, w, h, true);
   label(x + 6 * u, y + 5 * u, "THE EMPTY LOT", kAmber);
   label(x + 6 * u, y + 16 * u, can.empty() ? "Nothing you can afford yet" : "Pick a building to put here", kDim, .75f);
@@ -78,7 +78,7 @@ void Client::drawOffers() {
     buttons_.push_back({x, y, w, row, [this, id](bool) { Command c; c.type = Command::Choose; c.word = id; game_->command(c); audio_.playUi("ui_power"); }});
     y += row;
   }
-  if (locked) label(x + 6 * u, y + 3 * u, std::to_string(locked) + " more need funds, research or a path", kDim, .75f);
+  if (locked) label(x + 6 * u, y + 3 * u, std::to_string(locked) + " more to unlock", kDim, .75f);
   if (over) {
     const float tw = Renderer::textWidth(over->text, ks) + 12 * u, tx = std::max(4 * u, x - tw - 4 * u), ty = my_ - 6 * u;
     panel(tx, ty, tw, 14 * u);

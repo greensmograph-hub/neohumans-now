@@ -62,7 +62,7 @@ void Game::dressStreets(const Skirmish& s) {
   for (auto& [i, lost] : s.scars) if (i >= 0 && i < int(all.size()) && mendable(all[size_t(i)]) && lost > 0) todo.push_back({i, lost});
   if (todo.empty() && s.ruin >= 5) {   // nobody saw it happen: the nearest ones then
     int left = s.ruin * 4;
-    for (size_t k = 0; k < near.size() && left > 0 && todo.size() < 6; k++) { if (!mendable(all[size_t(near[k])])) continue; const int lost = std::min(left, r.range(35, 85)); todo.push_back({near[k], std::max(lost, 15)}); left -= lost; }
+    for (size_t k = 0; k < near.size() && left > 0 && todo.size() < 6; k++) { if (!mendable(all[size_t(near[k])]) || (all[size_t(near[k])].kind == "work" && s.ruin < 60)) continue;  const int lost = std::min(left, r.range(35, 85)); todo.push_back({near[k], std::max(lost, 15)}); left -= lost; }
   }
   // What it looked like, before any of it is broken.
   std::vector<std::pair<IVec3, Volume>> whole;
@@ -74,7 +74,15 @@ void Game::dressStreets(const Skirmish& s) {
     for (auto& t : todo) whole.push_back(frame(all[size_t(t.first)]));
     if (keySite >= 0) std::tie(lotAt_, lot_) = frame(all[size_t(keySite)]);
   }
+  // The neighbours get away with it: what is not on the list is put back as it was.
+  std::vector<std::pair<IVec3, Volume>> spared;
+  for (size_t k = 0; k < near.size() && !todo.empty(); k++) {
+    const Building& b = all[size_t(near[k])];
+    if (std::any_of(todo.begin(), todo.end(), [&](auto& t) { return t.first == near[k]; })) continue;
+    if (std::any_of(todo.begin(), todo.end(), [&](auto& t) { const Building& o = all[size_t(t.first)]; return b.lo.x - 24 <= o.hi.x && b.hi.x + 24 >= o.lo.x && b.lo.z - 24 <= o.hi.z && b.hi.z + 24 >= o.lo.z; })) spared.push_back({b.lo, world.voxels.extract(b.lo, b.hi)});
+  }
   for (auto& [i, lost] : todo) breakBuilding(i, lost, r);
+  for (auto& [lo, v] : spared) { const IVec3 hi{lo.x + v.nx - 1, lo.y + v.ny - 1, lo.z + v.nz - 1}; world.voxels.fill(lo, hi, 0); world.voxels.stamp(v, lo); world.refreshNav(Vec3{float(lo.x), 0, float(lo.z)} * kVoxel, Vec3{float(hi.x + 1), 0, float(hi.z + 1)} * kVoxel); }
   if (s.rebuild) for (size_t k = 0; k < todo.size(); k++) {
     if (todo[k].first == keySite && !s.going.empty()) continue;   // that one makes way
     addSite(todo[k].first, whole[k].second, whole[k].first, called(all[size_t(todo[k].first)].kind), false, todo[k].second, 0);
@@ -133,7 +141,7 @@ int Game::siteAt(Vec3 p) const {
 }
 
 float Game::skill(const Unit& u, Trade t) const {
-  float v = u.minion ? .4f : 1;
+  float v = u.minion ? .14f : 1;
   if (t == Trade::Clear && rules->grip(u.combat, {2.5f, 2, "rock"}).can) v *= 2.4f;
   if (t == Trade::Raise && (u.def->flies || u.height > 4)) v *= 2.2f;
   if (t == Trade::Power) {
@@ -240,6 +248,12 @@ void Game::tickRebuild() {
   }
   if (tickCount % 5) return;
   for (auto& u : units) if (u.marching && hostile(Team::Heroes, u.team) && (distXZ(u.pos, u.march) < 5 + u.radius() || u.stuck > 3)) u.marching = false;
+  // The squads lend a hand wherever it is open.
+  if (tickCount % 30 == 0) for (auto& u : units) if (u.active && !u.down && u.minion && u.team == Team::Heroes && u.orders.empty() && u.target < 0) {
+    int best = -1;
+    for (size_t i = 0; i < sites.size(); i++) if (!sites[i].whole() && distXZ(sites[i].middle(), u.pos) < 60 && (best < 0 || distXZ(sites[i].middle(), u.pos) < distXZ(sites[size_t(best)].middle(), u.pos))) best = int(i);
+    if (best >= 0) { Order w; w.type = Order::Mend; w.prop = best; w.pos = sites[size_t(best)].middle(); u.orders.push_back(w); }
+  }
   int foes = 0;
   markers.clear();
   for (auto& u : units) if (u.active && !u.down && hostile(Team::Heroes, u.team) && u.team != Team::Hunters && !u.vitals.fleeing) { foes++; if (tickCount % 60 == 0 && !u.marching && !unit(u.target)) u.target = nearestEnemy(u, 500, false); if (std::none_of(markers.begin(), markers.end(), [&](const Marker& m) { return distXZ(m.at, u.pos) < 18; })) markers.push_back({u.pos}); }

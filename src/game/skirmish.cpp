@@ -37,7 +37,7 @@ void Game::startSkirmish(const Skirmish& s) {
     const UnitId id = spawn(s.ours[q].who[i], Team::Heroes, at, s.defending ? turn : yaw);
     Unit* u = unit(id);
     if (!u) continue;
-    u->minion = true; u->leader = lead; u->rank = rank++; u->posted = s.defending;
+    u->minion = true; u->leader = lead; u->rank = rank++; u->posted = s.defending && !s.rebuild;
     if (s.defending && s.fort > 0) { rules->give(u->combat, "seasoned", 0, s.fort * 2); rules->restore(u->combat); u->vitals = rules->vitals(u->combat); }
     ourSquads_[q].push_back(id);
   }
