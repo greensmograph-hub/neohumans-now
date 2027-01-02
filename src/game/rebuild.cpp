@@ -10,7 +10,7 @@ namespace {
 constexpr float kReach = 7;                  // metres from the walls, to be working on them
 constexpr int kAround = 10;                  // voxels round a building that are cleared with it
 constexpr int kSteps = 14;                   // big pieces that each trade sets down, not one block at a time
-bool lot(const Building& b) { for (const char* k : {"house", "shop", "apartment", "office", "bank", "warehouse", "cabin", "watchtower", "tent", "work"}) if (b.kind == k) return true; return false; }
+bool mendable(const Building& b) { for (const char* k : {"house", "shop", "apartment", "office", "bank", "warehouse", "cabin", "watchtower", "tent", "work"}) if (b.kind == k) return true; return false; }
 int solid(const World& w, const Building& b) { int n = 0; for (int y = b.lo.y; y <= b.hi.y; y++) for (int z = b.lo.z; z <= b.hi.z; z++) for (int x = b.lo.x; x <= b.hi.x; x++) n += w.voxels.get(x, y, z) != 0; return n; }
 Vec3 middleOf(const Building& b) { return Vec3{float(b.lo.x + b.hi.x + 1), float(b.lo.y) * 2, float(b.lo.z + b.hi.z + 1)} * (.5f * kVoxel); }
 bool lights(uint8_t m) { return m == mat::GlassLit || m == mat::LampGlow || m == mat::CyanGlow || m == mat::RedGlow; }
@@ -24,7 +24,7 @@ void Game::putUp(int i, const std::string& shape) {
   world.voxels.fill(b.lo, b.hi, 0);
   const Volume v = makeWork(shape, b.hi.x - b.lo.x + 1, b.hi.z - b.lo.z + 1, sunk, world.seed + uint32_t(i));
   world.voxels.stamp(v, b.lo);
-  b.kind = "work";
+  b.kind = shape == "lot" ? "lot" : "work";   // an empty one is nothing to mend
   b.hi = {b.lo.x + v.nx - 1, std::min(b.lo.y + v.ny - 1, world.voxels.sizeY() - 1), b.lo.z + v.nz - 1};
   b.support = measureSupport(world.voxels, b.lo, b.hi);
   b.voxels = 0;
@@ -50,7 +50,7 @@ void Game::breakBuilding(int i, int percent, Rng& r) {
 void Game::dressStreets(const Skirmish& s) {
   auto& all = world.buildings;
   std::vector<int> near;
-  for (size_t i = 0; i < all.size(); i++) if (lot(all[i])) near.push_back(int(i));
+  for (size_t i = 0; i < all.size(); i++) if (mendable(all[i])) near.push_back(int(i));
   std::stable_sort(near.begin(), near.end(), [&](int a, int b) { return distXZ(middleOf(all[size_t(a)]), scene0_) < distXZ(middleOf(all[size_t(b)]), scene0_); });
   // Something new goes where there is room for it, close to the middle of things.
   const int least = world.map.biome == Biome::City ? 32 : 18;
@@ -59,10 +59,10 @@ void Game::dressStreets(const Skirmish& s) {
 
   Rng r(world.seed * 13u + 5);
   std::vector<std::pair<int, int>> todo;
-  for (auto& [i, lost] : s.scars) if (i >= 0 && i < int(all.size()) && lot(all[size_t(i)]) && lost > 0) todo.push_back({i, lost});
+  for (auto& [i, lost] : s.scars) if (i >= 0 && i < int(all.size()) && mendable(all[size_t(i)]) && lost > 0) todo.push_back({i, lost});
   if (todo.empty() && s.ruin >= 5) {   // nobody saw it happen: the nearest ones then
     int left = s.ruin * 4;
-    for (size_t k = 0; k < near.size() && left > 0 && todo.size() < 6; k++) { if (near[k] == keySite && !s.stands.empty()) continue; const int lost = std::min(left, r.range(35, 85)); todo.push_back({near[k], std::max(lost, 15)}); left -= lost; }
+    for (size_t k = 0; k < near.size() && left > 0 && todo.size() < 6; k++) { if (!mendable(all[size_t(near[k])])) continue; const int lost = std::min(left, r.range(35, 85)); todo.push_back({near[k], std::max(lost, 15)}); left -= lost; }
   }
   // What it looked like, before any of it is broken.
   std::vector<std::pair<IVec3, Volume>> whole;
@@ -81,7 +81,7 @@ void Game::dressStreets(const Skirmish& s) {
   }
   broken_ = todo;
   voxelsThen_.clear();
-  for (auto& b : all) voxelsThen_.push_back(lot(b) ? solid(world, b) : 0);
+  for (auto& b : all) voxelsThen_.push_back(mendable(b) ? solid(world, b) : 0);
   for (auto& p : world.props) if (p.alive && p.hp > 0 && world.voxels.solid(p.pos + Vec3{0, .6f, 0})) p.alive = false;   // under the rubble
 }
 
@@ -89,7 +89,7 @@ std::vector<std::pair<int, int>> Game::scarsNow() const {
   std::vector<std::pair<int, int>> out;
   for (size_t i = 0; i < world.buildings.size() && i < voxelsThen_.size(); i++) {
     const Building& b = world.buildings[i];
-    if (!lot(b) || b.voxels <= 0) continue;
+    if (!mendable(b) || b.voxels <= 0) continue;
     int before = 0;
     for (auto& x : broken_) if (x.first == int(i)) before = x.second;
     for (auto& x : sites) if (x.building == int(i)) before = x.fresh ? 0 : int(std::lround(float(x.lost) * (1 - x.share())));
@@ -120,7 +120,7 @@ void Game::addSite(int i, const Volume& want, IVec3 lo, const std::string& name,
   }
   std::reverse(s.todo[0].begin(), s.todo[0].end());   // from the top down
   const float size = fresh ? 1.5f : std::clamp(std::sqrt(float(s.todo[1].size()) / 9000), .45f, 1.5f);
-  for (int k = 0; k < 3; k++) s.worth[k] = s.todo[k].empty() ? 0 : (k == 1 ? 26.f : 13.f) * size;
+  for (int k = 0; k < 3; k++) s.worth[k] = s.todo[k].empty() ? 0 : (k == 1 ? 42.f : 20.f) * size;
   // What was done on other nights.
   float done = clamp01(ready) * (s.worth[0] + s.worth[1] + s.worth[2]);
   for (int k = 0; k < 3; k++) { s.done[k] = std::min(done, s.worth[k]); done -= s.done[k]; }

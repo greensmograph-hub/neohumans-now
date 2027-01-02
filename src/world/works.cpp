@@ -45,6 +45,16 @@ struct Yard {
   void plant(int x, int z, int y) { box(x, y, z, x, y + r.range(0, 2), z, r.chance(.2f) ? LeafGold : Leaf); }
 };
 
+// ---------------------------------------------------------------- nothing yet
+void emptyLot(Yard& k) {
+  for (int z = 1; z < k.d - 1; z++) for (int x = 1; x < k.w - 1; x++) k.box(x, 0, z, x, 0, z, k.r.chance(.25f) ? Moss : k.r.chance(.3f) ? StoneDark : Trunk);
+  auto fence = [&](int x, int z, bool post) { if (post) k.box(x, 0, z, x, 6, z, WoodDark); else k.box(x, 2, z, x, 5, z, WoodLight); };
+  for (int x = 0; x < k.w; x++) if (std::abs(x - k.cx()) > 4) { fence(x, 0, x % 6 == 0); fence(x, k.d - 1, x % 6 == 0); }
+  for (int z = 0; z < k.d; z++) if (std::abs(z - k.cz()) > 4) { fence(0, z, z % 6 == 0); fence(k.w - 1, z, z % 6 == 0); }
+  for (int i = 0; i < k.w * k.d / 160; i++) { const int x = k.r.range(4, k.w - 6), z = k.r.range(4, k.d - 6); k.box(x, 1, z, x + k.r.range(0, 2), 1, z + k.r.range(0, 2), k.r.chance(.5f) ? BrickRed : Concrete); }
+  k.box(k.w - 9, 1, 3, k.w - 4, 3, 7, WoodLight); k.box(k.w - 8, 4, 3, k.w - 5, 5, 6, WoodLight);   // planks
+  k.box(6, 1, 2, 6, 7, 2, WoodDark); k.box(3, 8, 2, 9, 12, 2, White); k.box(4, 10, 2, 8, 10, 2, Red);   // for anybody who wants to build
+}
 // ---------------------------------------------------------------- for everybody
 void homes(Yard& k) {
   static constexpr uint8_t walls[] = {BrickRed, StuccoYellow, StuccoBlue, StuccoCream, StuccoPink};
@@ -229,6 +239,7 @@ Volume makeWork(const std::string& shape, int w, int d, int sunk, uint32_t seed)
   if (sunk) k.v.box(0, 0, 0, w - 1, sunk - 1, d - 1, StoneDark);
   k.box(0, 0, 0, w - 1, 0, d - 1, Concrete);
   if (shape.rfind("hq", 0) == 0) headquarters(k, shape);
+  else if (shape == "lot") emptyLot(k);
   else if (shape == "clinic") clinic(k);
   else if (shape == "solar") solar(k);
   else if (shape == "maker") maker(k);

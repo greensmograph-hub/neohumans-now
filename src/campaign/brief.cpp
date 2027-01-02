@@ -14,6 +14,7 @@ void dress(const Campaign& c, int at, Briefing& out) {
   s.ruin = d.damage;
   if (at == c.home()) { s.stands = "hq"; for (auto& w : c.s.wings) s.stands += " " + w; }
   else if (const Work* w = c.rules.work(d.work)) s.stands = w->shape;
+  else s.stands = "lot";
   if (const Stand* x = c.standing()) s.feared = x->feared;
 }
 }  // namespace
