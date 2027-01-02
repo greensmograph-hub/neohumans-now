@@ -3,6 +3,10 @@
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
+## 0.9.5 (not handed out yet)
+
+- Replaced the four heavy ground impact (`thud_1..4.wav`) sound effects with the new normalized impact clips (from Antigravity)
+
 ## 0.9.4 (2027-01-02)
 
 Armies, for you and for everybody else (from Claude):
