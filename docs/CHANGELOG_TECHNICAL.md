@@ -5,6 +5,10 @@ What changed in the code, by branch. The plain-language list with version number
 ## [Unreleased] — `merge/integration`
 
 ### Added
+- **GUI Reorganization — Phase 1 (`src/client/client.*`, `src/client/controls.cpp`, `src/client/hud.cpp`, `src/creator/creator.cpp`, `src/creator/options.*`, `src/app/main.cpp`)**:
+  - Fixed vertical HUD collision between `drawSquads()` and the Formation & Rescue bar in `Client::drawHud()` and enabled the Formation bar in army-only battles (`!team.empty() || hasSquads`).
+  - Replaced the non-clickable minimap text hint with clickable **`Menu`**, **`Options`**, and **`Help`** buttons, and added an **`Esc`** in-battle Pause Menu overlay (`openPauseMenu()` / `closePauseMenu()` / `drawPauseMenu()`) that pauses gameplay and offers Resume, Save/Load, Options, Controls & Help, and Return to Map / Main Menu.
+  - Renamed Creator bottom-bar `Save` to **`Save Hero`** and moved the **Speed Test** launcher out of the Creator top bar into `Options → General → Diagnostics` (`options.wantSpeedTest`).
 - **Multi-Slot Save Game Manager (`src/creator/saves.h`, `src/creator/saves.cpp`, `src/creator/options.*`, `src/creator/creator.*`, `src/creator/pages.cpp`, `src/app/main.cpp`)**:
   - Built `SaveManager` storing self-contained `.sav` files in `userDataDir()/saves/` using the engine's `DataBlock` format (`[save meta]` + `saveTeam()`), capturing story chapter/time/seed, full `TeamRecord` (careers, XP, levels, perks, injuries, bonds, reputation, rescues, crew), active squad roster, and formation/rescue toggles.
   - Added a 5th **`Saves`** tab in `Options` (`Save New`, `Load`, `Play`, `Overwrite` with confirmation, inline `Rename`, `Copy`, `Delete` with confirmation) plus **`Saves`** / **`Manage saves`** shortcuts in the Hero Creator and automatic `autosave.sav` updates on story checkpoints.

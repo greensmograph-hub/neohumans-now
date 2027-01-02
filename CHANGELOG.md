@@ -18,14 +18,25 @@ Open-ended campaigns (from Claude):
 - **Flashpoints:** the comic asks you to take a side, and the other team remembers
 - **Neutrals for hire:** heroes with a price list, a shadow order that sells secrets and accidents, and salvagers. The
   villains can outbid you, and dirty work may come out
-- **Trade with anybody:** rented squads, squads to keep, bodyguards, joint patrols, secrets, sparks for funds. Feed some factions sparks
-  and they fight for you. Miss a payment and it is off, and remembered
+- **Trade with anybody:** rented squads, squads to keep, bodyguards, joint patrols, secrets, sparks for
+  funds. Feed some factions sparks and they fight for you. Miss a payment and it is off, and remembered
 - **Ask a friend to join you for good**, with everything they have
 - **Jobs for your heroes**, anywhere on the map: a vault full of hostages, a convoy, a satellite coming down. Play the
   fight yourself or leave it to them
 - Rivals earn more on Tense and Grim, since you can have friends now
 - Lead **an army** from the wizard too, on any size of map and in any story
 - Campaigns from 0.9.0 and later go on as Beat the Supervillain
+
+Menus and sounds (from Antigravity):
+
+- GUI reorganization (Phase 1): added an in-battle **`Esc` Pause Menu** (`Resume`, `Save / Load`, `Options`, `Controls &
+  Help`, `Return to Campaign Map / Main Menu`), clickable **`Menu` / `Options` / `Help`** buttons above the minimap,
+  fixed the Formation bar overlapping campaign Squad cards (and enabled formations in army-only battles), renamed `Save`
+  to **`Save Hero`** in the Hero Creator, and moved **Speed Test** into `Options → General` (from Antigravity)
+- Separated combat attack impact SFX from ground thud impacts: standard hits now use `hit_1..3.wav` and heavy hits
+  use a dedicated `heavy_hit` bank (`heavy_hit_1..4.wav` from Deadly Combat), keeping `thud_1..4.wav` strictly for
+  ground landings and environmental impacts (from Antigravity)
+- Replaced the four heavy ground impact (`thud_1..4.wav`) sound effects with the new normalized impact clips (from Antigravity)
 
 ## 0.9.4 (2027-01-02)
 

@@ -89,6 +89,7 @@ Volume habitatProp(PropType t) {
       Volume v(11, 14, 11);
       v.ellipsoid({5.5f, 5, 5.5f}, {5, 6.4f, 5}, Resin); v.ellipsoid({5.5f, 8.5f, 5.5f}, {3.9f, 5.5f, 3.9f}, HiveGlow);
       for (int k = 0; k < 4; k++) { const float a = float(k) * kTau / 4 + .8f; branch(v, {5.5f + std::sin(a) * 5, 0, 5.5f + std::cos(a) * 5}, {5.5f + std::sin(a) * 3, 11, 5.5f + std::cos(a) * 3}, .7f, .5f, ChitinDark); }
+      v.set(5, 0, 5, Resin); v.set(5, 13, 5, HiveGlow);
       return v;
     }
     case PropType::SporeStalk: {

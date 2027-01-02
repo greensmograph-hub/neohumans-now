@@ -416,7 +416,8 @@ int main(int argc, char** argv) {
         if (std::exchange(client.wantMap, false)) { client.skirmish.reset(); client.map = map; screen = Screen::Map; openMap(""); warMap.showNews(); }
         if (std::exchange(client.wantMapLesson, false)) { client.skirmish.reset(); screen = Screen::Map; openMap(""); warMap.teach(); }
         if (std::exchange(client.wantHeroes, false)) { screen = Screen::HeroCreator; creator.open("heroes"); }
-        if (std::exchange(client.wantOptions, false)) { optionsReturn = Screen::Battle; options.open(); screen = Screen::Options; }
+        if (std::exchange(client.wantOptions, false)) { optionsReturn = Screen::Battle; options.open(false); screen = Screen::Options; }
+        if (std::exchange(client.wantSaves, false)) { optionsReturn = Screen::Battle; options.open(true); screen = Screen::Options; }
         break;
       case Screen::HeroCreator:
         creator.input(in);
@@ -498,6 +499,15 @@ int main(int argc, char** argv) {
           startBattle(creator.battleTeam);
           client.game().formation = options.loaded.formation;
           client.game().autoRescue = options.loaded.autoRescue;
+          last = timeSeconds();
+          break;
+        }
+        if (std::exchange(options.wantSpeedTest, false)) {
+          options.wantClose = false;
+          client.story.on = false;
+          screen = Screen::SpeedTest;
+          win->setVsync(false);
+          speed.start(benchScale);
           last = timeSeconds();
           break;
         }

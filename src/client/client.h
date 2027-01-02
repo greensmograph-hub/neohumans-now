@@ -139,7 +139,7 @@ class Client {
   void leaveBattle() { game_.reset(); story.on = false; }   // for good, and nothing of it is kept
   Camera& camera() { return cam_; }
   bool showPerf = false, showHelp = true, showHud = true, paused = false;
-  bool wantFullscreen = false, wantHeroes = false, wantOptions = false;   // for main.cpp to act on
+  bool wantFullscreen = false, wantHeroes = false, wantOptions = false, wantSaves = false;   // for main.cpp to act on
   ControlConfig controls;
   DifficultyConfig difficulty;
   FormationConfig formationConfig;
@@ -318,6 +318,11 @@ class Client {
 
   // hud.cpp
   void drawHud();
+  void openPauseMenu();
+  void closePauseMenu();
+  void drawPauseMenu();
+  bool pauseMenu_ = false;
+  bool pausedBeforeMenu_ = false;
   void panel(float x, float y, float w, float h, bool accent = false);
   void label(float x, float y, const std::string& s, Color c, float scale = 1);
   void drawUnitTags();

@@ -100,6 +100,13 @@ void Options::generalRows(Rows& rows) {
   heading(rows, "Team Formations (live)");
   sliderRow(rows, "Stay close max radius (m)", client_.formationConfig.stayCloseMax, 3.0f, 20.0f, 7.5f, "Max distance (metres) a hero can drift from the team/fight before regrouping in Stay Close.");
   sliderRow(rows, "Spread out min radius (m)", client_.formationConfig.spreadOutMin, 3.0f, 24.0f, 8.5f, "Minimum spacing (metres) heroes keep apart from each other in Spread Out to avoid splash.");
+
+  heading(rows, "Diagnostics");
+  rows.push_back({16, [this](Rect r) {
+    if (ui_.hover(r)) ui_.tip("Runs an automated battle benchmark to measure how well the game runs on this computer.");
+    ui_.textIn({r.x + 2, r.y, r.w - 92, r.h}, "Performance benchmark");
+    if (ui_.button({r.x + r.w - 88, r.y + 2, 86, 12}, "Run Speed Test")) { wantSpeedTest = true; wantClose = true; }
+  }});
 }
 
 void Options::mouseRows(Rows& rows) {
