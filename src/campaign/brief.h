@@ -1,0 +1,12 @@
+#pragma once
+#include "campaign/campaign.h"
+#include "game/skirmish.h"
+#include "world/world.h"
+
+namespace neo {
+
+struct Briefing { Skirmish fight; MapSpec map; uint32_t seed = 1; };
+Briefing brief(const Campaign& c);             // of the battle that waits
+Result debrief(const SkirmishResult& r);
+
+}  // namespace neo

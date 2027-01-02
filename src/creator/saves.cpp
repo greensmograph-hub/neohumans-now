@@ -44,6 +44,17 @@ std::string slugify(const std::string& raw) {
   return s.empty() ? "save" : s;
 }
 
+// Everything after this block is the campaign, in the form of its own save file.
+constexpr const char* kCampaignStarts = "[slot campaign]";
+std::vector<DataBlock> takeCampaign(std::vector<DataBlock>& blocks) {
+  const auto at = std::find_if(blocks.begin(), blocks.end(), [](auto& b) { return b.type == "slot" && b.id == "campaign"; });
+  std::vector<DataBlock> out;
+  if (at == blocks.end()) return out;
+  out.assign(std::make_move_iterator(at + 1), std::make_move_iterator(blocks.end()));
+  blocks.erase(at, blocks.end());
+  return out;
+}
+
 bool writeWholeFile(const std::filesystem::path& p, const std::string& text) {
   std::error_code ec;
   std::filesystem::create_directories(p.parent_path(), ec);
@@ -85,6 +96,7 @@ bool SaveManager::parseMeta(const DataBlock& b, SaveSlot& out) {
   out.formation = Formation(std::clamp(b.integer("formation", 0), 0, 3));
   out.autoRescue = b.flag("auto_rescue", false);
   out.autosave = b.flag("autosave", false);
+  out.campaign = b.str("campaign", "");
   return true;
 }
 
@@ -153,6 +165,8 @@ bool SaveManager::save(const std::string& id, const std::string& name, Client& c
   const Formation form = client.hasBattle() ? client.game().formation : Formation::Free;
   const bool rescue = client.hasBattle() ? client.game().autoRescue : false;
 
+  const std::string map = campaign.text ? campaign.text() : "";
+
   std::ostringstream out;
   out << "[save meta]\n"
       << "name = " << clean << "\n"
@@ -176,7 +190,9 @@ bool SaveManager::save(const std::string& id, const std::string& name, Client& c
     }
     out << "\n";
   }
+  if (!map.empty()) out << "campaign = " << (campaign.title ? campaign.title() : "Campaign") << "\n";
   out << "\n" << saveTeam(client.record);
+  if (!map.empty()) out << "\n" << kCampaignStarts << "\n" << map;
 
   if (!writeWholeFile(pathFor(id), out.str())) {
     error = "Could not write save file.";
@@ -208,6 +224,9 @@ bool SaveManager::load(const std::string& id, Client& client, std::vector<std::s
     error = "Save file is damaged or unreadable.";
     return false;
   }
+  // The campaign. Where the slot has none, the one being played is left alone.
+  const auto map = takeCampaign(blocks);
+  if (!map.empty()) metaOut.campaignBack = campaign.restore && campaign.restore(map) ? SaveSlot::Campaign::Restored : SaveSlot::Campaign::Unreadable;
   // Restore story checkpoint.
   if (metaOut.chapter >= 0 && metaOut.chapter < int(client.unitDefs().story.size())) {
     client.saved = {false, metaOut.chapter, metaOut.seconds, metaOut.seed};

@@ -1,0 +1,536 @@
+# The campaign, "The Long Night": factions, squads, and everything a night on the map can bring.
+# Played by src/campaign. docs/CAMPAIGN.md explains the rules in plain words.
+#
+# Effects are written "key amount, key amount". Projects and sites work every night they are yours;
+# operations and happenings work once.
+#   every night   funds, sparks, work (for projects), influence (spread from each of your districts),
+#                 calm (unrest gone), strength (% for squads), heroes (strength of each), thrift (% off squads),
+#                 recover (nights less away), scout (how far you see), steady (foes a grade less hardened)
+#   once          funds, sparks, work, influence and unrest (there), influence_all and unrest_all (your districts),
+#                 heal (everybody back at once), scan (nights of seeing everything), asleep (nights a rival there
+#                 cannot attack), fort, rout (squads that leave), troop:ID (that many squads arrive)
+
+# This file is what every campaign shares. Each campaign_*.txt beside it is one scale with its own map, its
+# own threats and its own numbers, and may change or add to anything here. Write "district" and "the city" in
+# here: they turn into "region" and "the world" where that is what is fought over.
+
+# ------------------------------------------------------------------ who wants it
+#   greed   income    daring  readiness to attack   preach  influence   thrift  price of squads
+#   grit    strength  mend    share of lost squads that find their way back
+[faction watch]
+name = The Watch
+motto = Somebody has to.
+color = #3a86e0
+text = Your team, a converted fire station, and neighbors with flashlights who decided the city belongs to the people who live in it.
+trait = Heroes. Nobody else has you.
+[faction syndicate]
+name = Clockwork Syndicate
+motto = Everything has a price. We print it.
+color = #d08a30
+text = It began as a loan shark with a watchmaker in his debt. Now it is a bank with an army, and the army needs winding.
+trait = Earns more from a district than anybody else.
+greed = 1.15
+[faction strake]
+name = Strake Industrial
+motto = Safety first. Ours.
+color = #f0c81c
+text = Gideon Strake lost the defense contract and kept the prototypes. He says he is here to rebuild the city. He has not said what was wrong with it.
+trait = Fewer squads, each stronger than it looks.
+grit = 1.15
+thrift = 1.1
+[faction choir]
+name = The Choir
+motto = You were already going to agree.
+color = #a070e0
+text = The Actuary worked out the exact date the world ends and decided to be early. Her interns share one calendar and, more and more, one voice.
+trait = Wins people over twice as fast.
+preach = 2
+grit = .9
+[faction wake]
+name = The Long Wake
+motto = Nobody is ever really a former client.
+color = #58c0a0
+text = Madame Ossuary has buried the old families for a hundred and sixty years. Now the families are coming back to see what was done with their houses.
+trait = A third of its lost squads get up again.
+mend = .34
+grit = .95
+[faction thicket]
+name = The Thicket
+motto = The roots go deeper than your foundations.
+color = #78c038
+text = A botanist spent nine years trying to save a wetland from a parking lot. Then the wetland started trying too. It has not stopped at the lot.
+trait = Squads cost a fifth less. Quick to attack.
+thrift = .8
+daring = 1.15
+
+# ------------------------------------------------------------------ squads
+# ---- yours
+[troop watch_patrol]
+name = Street Watch
+faction = watch
+units = watch_member watch_member watch_member watch_member watch_member watch_member
+text = Neighbors with bats and opinions.
+cost = 10
+strength = 4
+[troop officers]
+name = City Police
+faction = watch
+units = police_officer police_officer police_officer field_medic police_officer police_officer
+text = Rifles, and a medic who gets the fallen back up.
+cost = 18
+strength = 6
+needs = good_neighbors
+[troop riot_line]
+name = Riot Line
+faction = watch
+units = police_riot police_riot police_officer police_officer police_riot police_riot
+text = Shields in front. Good at holding a place.
+cost = 24
+strength = 8
+needs = city_contract
+[troop dock_crew]
+name = Loader Crew
+faction = watch
+units = loader loader field_medic loader
+text = Dock robots twice your height, and somebody to patch them.
+cost = 34
+strength = 11
+needs = borrowed_tools
+# ---- the Syndicate
+[troop shakedown]
+name = Shakedown Crew
+faction = syndicate
+units = thug thug gunner thug gunner thug thug gunner thug gunner
+cost = 11
+strength = 5
+[troop collectors]
+name = Collectors
+faction = syndicate
+units = enforcer gunner rocketeer thug grenadier enforcer gunner rocketeer thug grenadier
+cost = 18
+strength = 8
+from = 3
+[troop clockworks]
+name = Clockwork Men
+faction = syndicate
+units = clockwork_man clockwork_man clockwork_man enforcer clockwork_man clockwork_man clockwork_man enforcer
+cost = 27
+strength = 12
+from = 6
+[troop gun_trucks]
+name = Gun Truck
+faction = syndicate
+units = gun_truck hornet rocketeer gun_truck hornet rocketeer
+cost = 28
+strength = 12
+from = 9
+[troop foreclosure]
+name = Foreclosure
+faction = syndicate
+units = foreclosure clockwork_man clockwork_man clockwork_man clockwork_man
+cost = 45
+strength = 18
+from = 6
+champion = true
+[troop overtime]
+name = Overtime
+faction = syndicate
+units = overtime gunner enforcer gunner enforcer
+cost = 55
+strength = 22
+from = 11
+champion = true
+# ---- Strake
+[troop site_security]
+name = Site Security
+faction = strake
+units = strake_contractor strake_contractor strake_contractor strake_contractor strake_contractor strake_contractor strake_contractor strake_contractor
+cost = 13
+strength = 6
+[troop jump_team]
+name = Jump Team
+faction = strake
+units = strake_jumper strake_jumper strake_contractor strake_cryo strake_jumper strake_jumper strake_contractor strake_cryo
+cost = 19
+strength = 8
+from = 3
+[troop heavies]
+name = Heavy Gang
+faction = strake
+units = strake_heavy strake_heavy strake_cryo strake_heavy strake_heavy strake_cryo
+cost = 29
+strength = 13
+from = 6
+[troop strake_armor]
+name = Strake Armor
+faction = strake
+units = tank strake_contractor strake_contractor tank strake_contractor strake_contractor
+cost = 36
+strength = 15
+from = 9
+[troop the_foreman]
+name = The Foreman
+faction = strake
+units = foreman strake_heavy strake_jumper strake_heavy strake_jumper
+cost = 50
+strength = 20
+from = 8
+champion = true
+# ---- the Choir
+[troop sleepwalkers]
+name = Sleepwalkers
+faction = choir
+units = choir_sleeper choir_sleeper choir_sleeper choir_sleeper choir_sleeper choir_sleeper choir_sleeper choir_sleeper choir_sleeper choir_sleeper
+cost = 10
+strength = 5
+[troop choir_row]
+name = Front Row
+faction = choir
+units = choir_adept choir_adept choir_sleeper choir_sleeper choir_usher choir_adept choir_adept choir_sleeper choir_sleeper choir_usher
+cost = 20
+strength = 9
+from = 3
+[troop ushers]
+name = Ushers
+faction = choir
+units = choir_usher choir_usher choir_usher choir_adept choir_usher choir_usher choir_usher choir_adept
+cost = 28
+strength = 12
+from = 7
+[troop lull]
+name = Mister Lull
+faction = choir
+units = mister_lull choir_sleeper choir_sleeper choir_sleeper choir_sleeper choir_sleeper choir_sleeper
+cost = 42
+strength = 17
+from = 6
+champion = true
+[troop actuary]
+name = The Actuary
+faction = choir
+units = the_actuary choir_adept choir_usher choir_adept choir_usher
+cost = 50
+strength = 20
+from = 11
+champion = true
+# ---- the Long Wake
+[troop procession]
+name = Procession
+faction = wake
+units = wake_mourned wake_mourned wake_mourned wake_mourned wake_mourned wake_mourned wake_mourned wake_mourned wake_mourned wake_mourned wake_mourned wake_mourned
+cost = 10
+strength = 5
+[troop mourners]
+name = Mourners
+faction = wake
+units = wake_mourner wake_mourner wake_mourned wake_mourned wake_mourned wake_mourner wake_mourner wake_mourned wake_mourned wake_mourned
+cost = 18
+strength = 8
+from = 3
+[troop pallbearers]
+name = Pallbearers
+faction = wake
+units = wake_pallbearer wake_pallbearer wake_pallbearer wake_mourner wake_pallbearer wake_pallbearer wake_pallbearer wake_mourner
+cost = 28
+strength = 12
+from = 6
+[troop ossuary]
+name = Madame Ossuary
+faction = wake
+units = madame_ossuary wake_pallbearer wake_pallbearer wake_pallbearer wake_pallbearer
+cost = 50
+strength = 20
+from = 9
+champion = true
+# ---- the Thicket
+[troop pack]
+name = Wolf Pack
+faction = thicket
+units = beast:wolf beast:wolf beast:wolf beast:wolf beast:wolf beast:wolf beast:wolf beast:wolf
+cost = 11
+strength = 5
+[troop wardens]
+name = Wardens
+faction = thicket
+units = thicket_warden thicket_warden thicket_warden beast:stag thicket_warden thicket_warden thicket_warden beast:stag
+cost = 17
+strength = 7
+from = 3
+[troop old_ones]
+name = The Old Ones
+faction = thicket
+units = beast:bear beast:bear beast:thorn_hart beast:bear beast:bear beast:thorn_hart
+cost = 30
+strength = 12
+from = 6
+[troop mire_king]
+name = The Mire King
+faction = thicket
+units = beast:mire_king thicket_warden thicket_warden thicket_warden thicket_warden
+cost = 40
+strength = 16
+from = 7
+champion = true
+[troop mother_thicket]
+name = Mother Thicket
+faction = thicket
+units = mother_thicket beast:thorn_hart thicket_warden thicket_warden beast:thorn_hart thicket_warden thicket_warden
+cost = 52
+strength = 20
+from = 10
+champion = true
+# ---- whoever is there when nobody owns a place
+[troop looters]
+name = Looters
+units = thug thug thug gunner thug thug thug gunner
+cost = 8
+strength = 4
+[troop holdouts]
+name = Holdouts
+units = thug gunner gunner enforcer thug gunner gunner enforcer
+cost = 14
+strength = 6
+[troop strays]
+name = Strays
+units = beast:guard_dog beast:guard_dog beast:guard_dog beast:guard_dog beast:guard_dog beast:guard_dog beast:guard_dog beast:guard_dog
+cost = 8
+strength = 4
+
+# ------------------------------------------------------------------ hidden places, found by searching
+[site speakeasy]
+name = The Back Room
+text = A bar behind a laundry. Everybody owes the owner, and the owner likes you.
+effects = funds 5
+[site clinic]
+name = Night Clinic
+text = A nurse who never asks how it happened.
+effects = recover 1
+[site shard]
+name = A Piece of the Light
+text = It fell through a roof eleven years ago. The family has been using it as a lamp.
+effects = sparks 2
+[site workshop]
+name = The Locked Garage
+text = Nobody agrees who built what is in here. Each of them left an apology note.
+effects = work 2
+[site pirate_radio]
+name = Pirate Radio
+text = One transmitter, one very good record collection, and the truth between songs.
+effects = influence 1
+[site switchboard]
+name = The Dead Exchange
+text = A telephone exchange from 1961. It still connects, including to some people it should not.
+effects = scout 1, work 1
+[site armory]
+name = Civil Defense Store
+text = Helmets and radios from a war that never came. They will do.
+effects = strength 8
+[site vault]
+name = The Mayor's Other Safe
+text = Every month, somebody is still paying into it.
+effects = funds 4, sparks 1
+
+# ------------------------------------------------------------------ projects
+[project good_neighbors]
+school = Streets
+level = 1
+name = Good Neighbors
+text = People report what they see. City Police will stand with you, and unrest fades faster.
+cost = 8
+effects = calm 4
+[project city_contract]
+school = Streets
+level = 2
+name = City Contract
+text = The city pays you, in a way. 8 more funds a night, and the Riot Line.
+cost = 16
+effects = funds 8
+[project block_captains]
+school = Streets
+level = 3
+name = Block Captains
+text = Somebody in charge on every corner. Squads cost 20% less.
+cost = 26
+effects = thrift 20
+[project whole_city]
+school = Streets
+level = 4
+name = The Whole City Shows Up
+text = Every squad fights a quarter harder.
+cost = 38
+effects = strength 25
+[project borrowed_tools]
+school = Workshop
+level = 1
+name = Borrowed Tools
+text = The dock lends you its Loaders, and does not ask about the dents.
+cost = 10
+effects = strength 5
+[project spark_lamp]
+school = Workshop
+level = 2
+name = Spark Lamps
+text = Light from the bay, in jars. 2 more sparks a night.
+cost = 17
+effects = sparks 2
+[project listening_post]
+school = Workshop
+level = 3
+name = Listening Post
+text = You see one district further, and plans get done quicker.
+cost = 26
+effects = scout 1, work 2
+[project borrowed_light]
+school = Workshop
+level = 4
+name = The Borrowed Light
+text = Your heroes carry a little of what fell in the bay. Everybody they meet is less sure of winning.
+cost = 40
+effects = heroes 5, steady 1
+[project signal_lamp]
+school = Legend
+level = 1
+name = Signal Lamp
+text = A light on the roof. Your districts spread the word every night.
+cost = 9
+effects = influence 1
+[project field_hospital]
+school = Legend
+level = 2
+name = Field Hospital
+text = Those who were beaten are back a night sooner.
+cost = 16
+effects = recover 1
+[project training_yard]
+school = Legend
+level = 3
+name = Training Yard
+text = Each hero counts for more when you are not there to lead them.
+cost = 25
+effects = heroes 3
+[project household_names]
+school = Legend
+level = 4
+name = Household Names
+text = Children play at being you. Word spreads twice as fast, and unrest fades.
+cost = 36
+effects = influence 2, calm 4
+
+# ------------------------------------------------------------------ operations, paid for in sparks
+[operation patch_up]
+name = Patch Everyone Up
+text = All your heroes are back on their feet tonight.
+cost = 5
+effects = heal 1
+[operation broadcast]
+name = Speak to the City
+text = Your voice from every window in one district: 4 influence, and calmer streets.
+at = any
+cost = 5
+effects = influence 4, unrest -30
+[operation eyes_open]
+name = Eyes Open
+text = See the whole map for three nights.
+cost = 4
+effects = scan 3
+[operation airlift]
+name = Airlift
+text = Two squads of City Police arrive in one of your districts.
+at = own
+needs = good_neighbors
+cost = 7
+effects = troop:officers 2
+[operation overnight_walls]
+name = Overnight Walls
+text = One of your districts is a stronghold by morning.
+at = own
+needs = borrowed_tools
+cost = 6
+effects = fort 1
+[operation blackout]
+name = Blackout
+text = Switch off a rival's district. That faction attacks nobody for two nights.
+at = rival
+needs = spark_lamp
+cost = 9
+effects = asleep 2, unrest 25
+[operation inside_job]
+name = Inside Job
+text = Two squads in a rival's district find a reason to be somewhere else.
+at = rival
+needs = listening_post
+cost = 9
+effects = rout 2, unrest 20
+
+# ------------------------------------------------------------------ happenings
+#   choice   what the button says | what comes of it | effects
+[happening donation]
+title = A SUITCASE ON THE STEPS
+text = It is full of money. The note says "for the roof", and the roof is fine.
+choice = Keep it | 25 funds, and some talk | funds 25, influence_all -1
+choice = Give it to the block | Word gets round | influence_all 1
+[happening understudy]
+title = THE KID WITH THE CAPE
+text = A teenager has been following the team for a week, taking notes. Good ones.
+choice = Put them to work | 6 work on your project | work 6
+choice = Walk them home | The street hears about it | influence_all 1
+[happening power_bill]
+title = STATION NINE WANTS A WORD
+text = The engineers can run a line past the meter. They would like it if nobody asked.
+from = 2
+choice = Take the line | 5 sparks, and some flickering | sparks 5, unrest_all 8
+choice = Pay like everyone | 12 funds, and a quiet night | funds -12, unrest_all -15
+[happening strike]
+title = THE DRIVERS HAVE STOPPED
+text = No buses, no trucks. They want to know whose side the Watch is on.
+from = 3
+choice = Theirs | 18 funds to the strike fund | funds -18, influence_all 2
+choice = Nobody's | It gets loud | unrest_all 15
+[happening old_friend]
+title = AN OLD FRIEND CALLS
+text = A retired sergeant has found sixty years of favors in a shoebox.
+from = 3
+choice = Call in the muscle | Two squads of Street Watch at home | troop:watch_patrol 2
+choice = Call in the gossip | See everything for two nights | scan 2
+[happening meteor]
+title = IT IS RAINING LIGHT
+text = Small pieces, all over town. People are filling buckets.
+from = 4
+choice = Buy them up | 20 funds for 8 sparks | funds -20, sparks 8
+choice = Let people keep them | The city glows, and remembers | influence_all 1, sparks 1
+[happening newspaper]
+title = THE PAPER HAS A PHOTOGRAPH
+text = It is of you, and a building, and the building is coming down. They print at six.
+from = 4
+choice = Explain yourself | It costs you an evening: 4 work | work -4
+choice = Let them print it | It costs you friends | influence_all -1
+[happening museum]
+title = SOMEBODY RETURNED THE MUSEUM
+text = The whole thing, overnight, on a different street. A card says "sorry, wrong one".
+from = 5
+choice = Charge admission | 22 funds | funds 22
+choice = Open the basement | 4 sparks and 3 work | sparks 4, work 3
+[happening defector]
+title = A MAN WITH NO SHOES
+text = He walked out of somebody's army and into your kitchen. He knows where they sleep.
+from = 5
+choice = Ask him | See everything for two nights | scan 2
+choice = Feed him and let him go | He tells everyone | influence_all 1
+[happening anniversary]
+title = ELEVEN YEARS TONIGHT
+text = Candles all along the bay wall, for those who changed and those who did not wake up.
+from = 6
+choice = Stand with them | The team rests, the city sees it | influence_all 2, heal 1
+choice = Use the quiet | 7 work on your project | work 7
+[happening tunnels]
+title = THE TRAIN THAT CLOSED IN 1961
+text = It stopped at a platform that is not there any more and opened its doors.
+from = 7
+choice = Send the squads through | Three squads of Street Watch at home | troop:watch_patrol 3
+choice = Strip it for parts | 15 funds and 3 sparks | funds 15, sparks 3
+[happening offering]
+title = THE FISHERMEN ASK A FAVOR
+text = They need something bright to leave on the breakwater. They do not say who it is for.
+from = 6
+choice = Give them 5 sparks | They nod for a long time | sparks -5, influence_all 2
+choice = Ask questions | Nobody in the Harbor speaks to you for a week | influence_all -1, work 4

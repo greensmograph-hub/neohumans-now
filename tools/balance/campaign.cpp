@@ -1,0 +1,131 @@
+// Plays campaigns with no window and says how they went.
+//   campaigns map FIRST COUNT          whole campaigns, every battle settled by dice: who wins, and when
+//   campaigns battles FIRST COUNT      a handful of nights each, every battle of the heroes fought for real
+//   campaigns threat FIRST COUNT       four heroes alone against each threat in turn
+// SCALE=region or SCALE=world in the environment: that campaign instead of the city.
+//   campaigns troop ID [COUNT]         four heroes against two of one squad, to see that squad at work
+#include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <map>
+#include "beast/nature.h"
+#include "beast/shape.h"
+#include "campaign/brief.h"
+#include "combat/data.h"
+#include "game/game.h"
+
+using namespace neo;
+
+int main(int argc, char** argv) {
+  const std::string what = argc > 1 ? argv[1] : "map", root = NEO_SOURCE_DIR, data = root + "/assets/data/";
+  std::vector<std::string> errors;
+  Defs defs = loadDefs(root + "/assets/data", errors);
+  auto powers = loadData(data + "powers.txt", errors);
+  nh::combat::Database db;
+  db.addFolder(root + "/combat/data");
+  db.addFile(data + "battle.def");
+  db.addFile(data + "beasts.def");
+  if (!db.link()) errors.insert(errors.end(), db.errors().begin(), db.errors().end());
+  for (auto& x : readBeasts(loadData(data + "beasts.txt", errors), errors)) { const BeastShape sh = buildShape(x); enlistBeast(db, defs, powers, x, natureOf(db, x, sh)); }
+  // SCALE=region in the environment plays that one instead of the city.
+  const auto scales = readCampaigns(root + "/assets/data", errors);
+  const char* wanted = std::getenv("SCALE");
+  const auto found = std::find_if(scales.begin(), scales.end(), [&](auto& r) { return r.id == (wanted ? wanted : "city"); });
+  if (found == scales.end()) { std::fprintf(stderr, "no such scale\n"); return 2; }
+  const CampaignRules& rules = *found;
+  for (auto& t : rules.threats) if (!defs.find(t.unit)) errors.push_back(t.id + ": no unit " + t.unit);
+  for (auto& t : rules.troops) for (auto& u : t.units) if (!defs.find(u)) errors.push_back(t.id + ": no unit " + u);
+  if (!errors.empty()) { for (auto& e : errors) std::fprintf(stderr, "%s\n", e.c_str()); return 1; }
+
+  const std::vector<std::string> usual{"skylance", "big_monday", "quickstep", "madame_static"};
+  TeamRecord record{{}, {}, "watch"};
+  double worst = 0, sum = 0; long ticks = 0;
+  // Returns how it went; the record goes on from battle to battle.
+  auto fight = [&](const Briefing& b, float& length) {
+    Game g(defs, makeRules(db, powers, b.seed, errors), b.seed, b.map);
+    g.record = record;
+    g.startSkirmish(b.fight);
+    float next = 0;
+    while (g.time < 420 && g.outcome == Outcome::Playing) {
+      autoplay(g, next);
+      const auto t0 = std::chrono::steady_clock::now();
+      g.tick(); g.takeFx();
+      const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+      worst = std::max(worst, ms); sum += ms; ticks++;
+    }
+    if (std::getenv("SHOW")) for (auto& u : g.units) if (u.citizen.role == Civic::None && u.team != Team::Civilians) std::printf("   %-18s %-9s %s%s%s health %.0f%% at %.0f %.0f\n", u.def->id.c_str(), u.team == Team::Heroes ? "ours" : "theirs", u.active ? "" : "gone ", u.down ? "down " : "", u.vitals.fleeing ? "fled " : "", double(100 * u.vitals.health / u.vitals.maxHealth), double(u.pos.x), double(u.pos.z));
+    record = g.record;
+    length = g.time;
+    SkirmishResult r = g.skirmishResult();
+    if (g.outcome == Outcome::Playing) { std::printf("   STUCK: %s, %s\n", b.fight.title.c_str(), g.progress.c_str()); for (auto& u : g.units) if (u.active && !u.down && hostile(Team::Heroes, u.team)) std::printf("      %s at %.0f %.0f%s%s, target %d\n", u.def->id.c_str(), double(u.pos.x), double(u.pos.z), u.marching ? " marching" : "", u.vitals.fleeing ? " fled" : "", u.target); for (auto& u : g.units) if (u.active && !u.minion && u.team == Team::Heroes) std::printf("      hero %s at %.0f %.0f%s, order %d, health %.0f%%\n", u.def->id.c_str(), double(u.pos.x), double(u.pos.z), u.down ? " down" : "", u.orders.empty() ? -1 : int(u.orders.front().type), double(100 * u.vitals.health / u.vitals.maxHealth)); }
+    return r;
+  };
+  auto count = [](const std::vector<bool>& v) { int n = 0; for (bool b : v) n += b; return n; };
+  auto levels = [&](Campaign& c) { for (auto& h : c.s.heroes) h.level = levelOf(record.of(h.unit)); };
+  auto team = [&] { std::vector<HeroState> t; for (auto& u : usual) { HeroState h; h.unit = u; h.quick = defs.find(u)->flies || u == "quickstep"; t.push_back(h); } return t; };
+
+  if (what == "troop") {
+    const Troop* t = rules.troop(argc > 2 ? argv[2] : "");
+    if (!t) { for (auto& x : rules.troops) std::printf("%s\n", x.id.c_str()); return 2; }
+    for (int s = 1; s <= (argc > 3 ? std::atoi(argv[3]) : 3); s++) {
+      Briefing b;
+      b.seed = uint32_t(s); b.fight.title = t->name; b.fight.objective = "x"; b.fight.heroes = usual; b.fight.place = s;
+      b.fight.theirs.assign(t->champion ? 1 : 2, {t->name, t->units});
+      record = {{}, {}, "none"};
+      float len = 0;
+      const auto r = fight(b, len);
+      std::printf("%s: %s in %.0f s, %d heroes down\n", t->id.c_str(), r.won ? "won" : "lost", double(len), count(r.heroDown));
+    }
+    return 0;
+  }
+  if (what == "threat") {   // the usual four alone against each of them in turn; GRADE=n hardens it
+    const int grade = std::getenv("GRADE") ? std::atoi(std::getenv("GRADE")) : 0;
+    for (int s = argc > 2 ? std::atoi(argv[2]) : 1, n = s + (argc > 3 ? std::atoi(argv[3]) : 6); s < n; s++) {
+      Briefing b;
+      b.seed = uint32_t(s); b.fight.title = "kaiju"; b.fight.objective = "x"; b.fight.heroes = usual; if (const char* m = std::getenv("MORE")) { std::string w; for (const char* q = m;; q++) { if (*q == 0 || *q == ' ') { if (!w.empty()) b.fight.heroes.push_back(w); w.clear(); if (!*q) break; } else w += *q; } } b.fight.place = s; const Threat& t = rules.threats[size_t(s) % rules.threats.size()]; b.fight.title = t.name; b.fight.brute = t.unit; b.fight.bruteName = t.name; b.fight.grade = grade; b.fight.defending = s % 3 == 0;
+      record = {{}, {}, "none"};
+      for (auto& u : b.fight.heroes) record.careers[u].xp = 900;
+      float len = 0;
+      const auto r = fight(b, len);
+      std::printf("%s, seed %d: %s in %.0f s, %d heroes down, %.0f%% left\n", b.fight.title.c_str(), s, r.won ? "won" : "lost", double(len), count(r.heroDown), double(r.brute) * 100);
+    }
+    return 0;
+  }
+  const int first = argc > 2 ? std::atoi(argv[2]) : 1, n = argc > 3 ? std::atoi(argv[3]) : 50;
+  const bool real = what == "battles";
+  for (int daring = 0; daring < 3; daring++) {
+    if (real && std::getenv("DARING") && std::atoi(std::getenv("DARING")) != daring) continue;
+    int won = 0, lost = 0, kaiju = 0, battles = 0, battlesWon = 0, falls = 0; double nights = 0, length = 0;
+    std::map<std::string, int> winners;
+    for (int s = first; s < first + n; s++) {
+      record = {{}, {}, "watch"};
+      Campaign c(rules);
+      c.begin(uint32_t(s), 3 + daring, daring, team());
+      while (c.s.night < 60 && (c.s.phase == Phase::Orders || c.s.phase == Phase::Battle)) {
+        if (real) levels(c); else for (auto& h : c.s.heroes) h.level = 1 + std::min(8, c.s.night / 3);
+        planNight(c);
+        c.endNight();
+        while (c.s.phase == Phase::Battle) {
+          battles++;
+          if (!real) { c.settle(); continue; }
+          const Briefing b = brief(c);
+          const float odds = c.odds(c.s.battle);
+          float len = 0;
+          const auto r = fight(b, len);
+          battlesWon += r.won; length += double(len); falls += count(r.heroDown);
+          std::printf("  night %d %-20s %s odds %3.0f%%  %s in %3.0f s  ours %d of %zu, theirs %d of %zu, heroes down %d, grade %d%s\n", c.s.night, b.fight.title.c_str(), b.fight.defending ? "hold" : "take", double(odds) * 100, r.won ? "won " : "LOST", double(len), count(r.oursLeft), r.oursLeft.size(), count(r.theirsLeft), r.theirsLeft.size(), count(r.heroDown), b.fight.grade, b.fight.brute.empty() ? "" : " THREAT");
+          std::fflush(stdout);
+          c.finish(debrief(r));
+        }
+      }
+      won += c.s.phase == Phase::Won; lost += c.s.phase == Phase::Lost; nights += c.s.night; for (auto& t : c.s.threats) kaiju += t.stage == ThreatState::Gone;
+      if (c.s.phase == Phase::Lost) for (size_t f = 1; f < c.s.factions.size(); f++) if (c.landmarks(int(f)) >= rules.landmarksToWin) winners[rules.factions[f].name]++;
+    }
+    std::printf("daring %d: won %d, lost %d of %d; %.1f nights, %.1f battles, threats beaten %d", daring, won, lost, n, nights / n, double(battles) / n, kaiju);
+    if (real) std::printf("; battles won %d of %d, %.0f s each, %.1f falls", battlesWon, battles, length / std::max(1, battles), double(falls) / std::max(1, battles));
+    for (auto& [who, k] : winners) std::printf("; %s won %d", who.c_str(), k);
+    std::puts("");
+  }
+  if (ticks) std::printf("tick %.2f ms average, %.1f ms worst\n", sum / double(ticks), worst);
+}

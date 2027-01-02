@@ -15,6 +15,7 @@ Before you open a pull request, or merge one:
 - Add a plain-language line for what you bring in to [CHANGELOG.md](../CHANGELOG.md), ending with your name, such as
   "(from Antigravity)". Put it under the first heading if that says "not handed out yet"; otherwise start a new heading
   above it with the next number, such as `## 0.1.1 (not handed out yet)`. The game shows the first heading's number.
+- Versions up to 0.9.x are alpha. After the last 0.9 comes 0.10.0, which starts the beta; do not skip to 1.0.0.
 
 Numbers: the middle one is the road map step (0.1 the merge, 0.2 feel and speed, 0.3 one great mission, and so on). The
 last one goes up with every build handed to Ashante within a step. Its heading then gets the date.
@@ -28,6 +29,7 @@ last one goes up with every build handed to Ashante within a step. Its heading t
 | `claude/project-thread-t6jkzr` | 40c11fe | Version 0.4.0: levels, perks, injuries, personalities, friendships and minions, in `assets/data/team.txt` and `src/game/team.cpp` | Nothing |
 | `claude/project-thread-iqk4gh` | 6582a34 | Version 0.5.0: vehicles and mecha to drive, hijack and throw (`src/game/machines.cpp`, `src/client/machines.cpp`), androids, cyborgs, battlesuits and mecha heroes, two new villains and a story chapter | Nothing |
 | `claude/project-thread-lrrnto` | 5d2898c | Version 0.6.0: people, traffic, police, rescues, the damage bill and reputation (`src/game/city.cpp`, `src/client/city_hud.cpp`, `assets/data/city.txt`) | Nothing |
+| `claude/project-thread-1nzh6z` | its pull request | Versions 0.7.0 and 0.7.1: the campaign at three scales, and all of 0.6.4 (`src/campaign`, `src/warmap`, `src/game/skirmish.cpp`, `assets/data/campaign*.txt`) | Nothing |
 | `codex/work` | 33b8740 | 16 street props, costume parts, capes, fabrics and badges, faction design notes, split shader text | The Creature Lab and Quick Battle menus and their launchers: the game already has a creature creator and a menu |
 | `codex/vehicle-polish` | 6157912 | Visual refinements to the cruiser, motorcycle, Long Bonnet, gun truck, bullion van, tank and helicopter in `src/client/machines.cpp` | Nothing |
 | `codex/streetwear` | 896d65a | Streetwear outfits, masks, helmets, hand props, canvas pack, palettes and smoother meshes across all hero accessories, hair and tails | Nothing |

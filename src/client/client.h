@@ -132,6 +132,8 @@ class Client {
   void setMuted(bool on) { audio_.setMuted(on); }
   AudioEngine& audio() { return audio_; }
 
+  void drawPortrait(const Unit& u, float x, float y, float size);   // in framebuffer pixels
+
   Game& game() { return *game_; }
   bool hasBattle() const { return game_ != nullptr; }
   void leaveBattle() { game_.reset(); story.on = false; }   // for good, and nothing of it is kept
@@ -154,6 +156,9 @@ class Client {
   TeamRecord record;
   bool recordChanged = false, plain = false;
   int cityLife = 2;             // how busy the streets are: 1 quiet, 2 normal, 3 busy
+  // A battle of the campaign, which newBattle() plays instead while there is one. Enter goes back to the map.
+  std::unique_ptr<Skirmish> skirmish;
+  bool wantMap = false;
   bool customBattle = false; // test mode: generate the chosen map with customSpawns instead of story stages
   uint32_t customSeed = 7;   // seed used when customBattle is active
   std::vector<SpawnEntry> customSpawns;
@@ -287,7 +292,6 @@ class Client {
   void drawIcons();
   void drawMinimap(float x, float y, float size);
   void refreshMinimap(bool all);
-  void drawPortrait(const Unit& u, float x, float y, float size);
   bool strategic() const { return zoom_ < 4.2f; }
 
   Renderer* r_ = nullptr;

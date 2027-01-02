@@ -1,8 +1,9 @@
 # What's new in Neohumans
 
 The newest version comes first. The game and the Windows download take their number from the first heading below.
+Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
-## 0.6.5 (not handed out yet)
+## 0.7.2 (not handed out yet)
 
 - Added a multi-slot **Save Game Manager** (`Saves` button in the Hero Creator, `Manage saves` under Story, and `Options
   → Saves` via `F10` even mid-battle): create named saves, load or jump straight into a saved story chapter (`Play`),
@@ -15,7 +16,42 @@ The newest version comes first. The game and the Windows download take their num
   Options, General (from Antigravity)
 - Loading a save in the middle of a battle now leaves that battle, which used to overwrite what was just loaded. A save's
   name may hold a # (from Claude)
+- Save slots hold the campaign too. A save without a campaign in it leaves the one you are playing alone (from Claude)
 - Radio messages in the story no longer hide behind the formation bar (from Claude)
+
+## 0.7.1 (2027-01-02)
+
+Pick how big the campaign is (from Claude):
+
+- A new campaign now starts with a choice: **City**, **Region** or **World**. The bigger it is, the harder it gets
+- **Region, The Long Coast:** nineteen towns along the coast, and two giants
+- **World, The Longest Night:** twenty-two regions across the planet, joined by sea lanes, and four giants
+- Threats grow with the campaign. A city has Old Brine. The coast has the Iron Commuter and Ashmother. The world has the
+  Rime, the Drowned Shelf, the Fourth Voice and the Visitor, which is 52 metres tall. The last ones harden the longer
+  they are left alone
+- Win one scale and take the same team on to the next, with its levels, friendships and up to 20 sparks
+- More lockers at home on the bigger maps, for 10 and 12 heroes, and a new squad: the Armored Column
+- The odds shown before you fight a giant are closer to how the fight goes, and a wounded one still hits hard
+- The blows of very big creatures no longer white out the screen
+- Campaigns saved in 0.7.0 carry on as a city
+- Includes everything in 0.6.4
+
+## 0.7.0 (2027-01-02)
+
+The campaign, The Long Night (from Claude):
+
+- Take the city of Saltgate, one night at a time. Press Take the city on the Heroes page. Hold seven landmarks, with
+  their people behind you, to win
+- A city map in the same pixel look, with 19 districts, each with its own story and its own ground to fight on
+- Five rival factions, each playing differently: the Clockwork Syndicate, Strake Industrial, the Choir, the Long Wake and
+  the Thicket. They take districts, fight each other and come for yours
+- Send heroes, call up squads, build strongholds, win people over and search for eight hidden places
+- Twelve projects that last, seven operations for when it matters, truces, and choices that come up at night
+- Fights your heroes are in are played in the real battle, with your squads beside them. Or leave them to the dice
+- Something is asleep under the bay
+- Three moods, Calm, Tense and Grim, and two to five rivals. It saves by itself
+- Levels, perks, injuries and friendships are shared with all your other battles
+- New squads to meet and to lead, from sleepwalkers to loader crews
 
 ## 0.6.4 (2027-01-02)
 

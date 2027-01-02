@@ -13,6 +13,7 @@
 #include "game/city.h"
 #include "game/defs.h"
 #include "game/scale.h"
+#include "game/skirmish.h"
 #include "game/team.h"
 #include "world/world.h"
 
@@ -335,6 +336,10 @@ class Game {
   int standing() const;                 // heroes on their feet, minions not counted
   const Personality* temperOf(const Unit& u) const;
   void startCustom(const std::vector<std::string>& heroes, const std::vector<SpawnEntry>& enemies, bool harbour = false);
+  // skirmish.cpp: a battle of the campaign, with both sides given; and who is left of them
+  void startSkirmish(const Skirmish& s);
+  bool inSkirmish() const { return skirmish_ != nullptr; }
+  SkirmishResult skirmishResult() const;
   Outcome outcome = Outcome::Playing;
   std::string objective;
   int stage = 0;
@@ -582,6 +587,16 @@ class Game {
   float breach_ = 0, waveTime_ = 0, doneFor_ = -1;
   int targetCount_ = 0;
   void tickCustom();
+  void tickSkirmish();
+  struct Group { size_t squad = 0; std::vector<std::string> who; };
+  void sendGroup(const Group& g, Vec3 at, bool coming);
+  std::vector<Group> groups_;           // still to come, from nextGroup_ on
+  std::unique_ptr<Skirmish> skirmish_;
+  std::vector<std::vector<UnitId>> ourSquads_, theirSquads_;
+  size_t nextGroup_ = 0;
+  float nextIn_ = 5;
+  Vec3 scene0_, entry_;                 // the place they fight over, and where the other side comes from
+  UnitId brute_ = -1;
   bool harbour_ = false, wilds_ = false, custom_ = false, customHadEnemies_ = false;
 
   std::map<std::string, UnitDef> summoned_;   // creatures the rules call up that units.txt does not describe

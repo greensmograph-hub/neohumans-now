@@ -22,6 +22,8 @@ app ── lair ── creator ── client ──┬── beast ── game �
 | `client` | camera, controls, animation, costumes, effects, HUD | `client.h` |
 | `creator` | the hero creator: its screen and widgets, hero files, the roster, handing heroes to the battle | `hero.h`, `creator.h` |
 | `lair` | the creature creator | `lair.h` |
+| `campaign` | the strategy layer: factions, districts and nights, with no pictures. [CAMPAIGN.md](CAMPAIGN.md) | `campaign.h` |
+| `warmap` | the city map screen | `warmap.h` |
 | `app` | `main()` and command-line options | `main.cpp` |
 
 Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists the only other modules it may include, and a test enforces that.
@@ -55,6 +57,8 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 **An android, cyborg, battlesuit or mecha hero:** nothing in C++. Traits, suits and machine powers are in `combat/data`; `flags = machine` is what Repair, Kill Switch and Short Circuit look for. The `champion` rig in `client/machines.cpp` is the tall mecha.
 
 **An animal, monster or kaiju:** a `[beast id]` block in `assets/data/beasts.txt`, or make it in the game. See [CREATURES_GUIDE.md](CREATURES_GUIDE.md).
+
+**A faction, district, squad, project or event for the campaign:** a block in `assets/data/campaign.txt`, or in `campaign_city.txt`, `campaign_region.txt` or `campaign_world.txt` when only that scale has it. A new scale is a new `campaign_*.txt`. See [CAMPAIGN.md](CAMPAIGN.md).
 
 **Something for the hero creator:** see [HERO_CREATOR.md](HERO_CREATOR.md). Nearly all of it is data in `assets/data/creator.txt`.
 

@@ -43,7 +43,7 @@ function(neo_module name)
   endforeach()
 endfunction()
 
-foreach(m core platform voxel nav world gfx audio combat game beast client creator lair app)
+foreach(m core platform voxel nav world gfx audio combat game beast client creator lair campaign warmap app)
   add_subdirectory(src/${m})
 endforeach()
 add_subdirectory(combat)  # the combat rules, which also build on their own

@@ -181,13 +181,22 @@ void Options::difficultyRows(Rows& rows) {
   sliderRow(rows, "XP gain", d.xpScale, 0.50f, 3.0f, 1.0f, "Scales how quickly heroes earn experience and level up.");
 }
 
+// What became of the campaign, after the name of a save that was loaded.
+static std::string aboutCampaign(const SaveSlot& s, bool going) {
+  switch (s.campaignBack) {
+    case SaveSlot::Campaign::Restored: return " Campaign: " + s.campaign + ".";
+    case SaveSlot::Campaign::Unreadable: return " This version cannot read its campaign, so yours was left as it is.";
+    default: return going ? " It has no campaign in it, so yours goes on as it is." : "";
+  }
+}
+
 void Options::savesRows(Rows& rows) {
   heading(rows, "Create New Save");
   rows.push_back({18, [this](Rect r) {
     const float btnW = 64;
     ui_.field({r.x + 2, r.y + 1, r.w - btnW - 8, 14}, "new_save_name", newSaveName_, 32, "Save name...");
     const Rect b{r.x + r.w - btnW - 2, r.y + 1, btnW, 14};
-    if (ui_.hover(b)) ui_.tip("Saves your current story progress, team careers, perks, reputation, and formation settings.");
+    if (ui_.hover(b)) ui_.tip("Saves your story progress, campaign, team careers, perks, reputation, and formation settings.");
     if (ui_.button(b, "Save New", true)) {
       std::string id, err;
       const std::string name = newSaveName_.empty() ? saves_.defaultName(client_) : newSaveName_;
@@ -235,6 +244,7 @@ void Options::savesRows(Rows& rows) {
       }
       meta += "  |  Rep " + std::to_string(int(std::lround(slot.reputation)));
       if (slot.savedCivilians > 0) meta += "  |  Saved " + std::to_string(slot.savedCivilians);
+      if (!slot.campaign.empty()) meta = slot.chapter >= 0 ? slot.campaign + "  |  " + meta : slot.campaign + meta.substr(std::string("Free Play").size());
       ui_.textIn({card.x + 5, card.y + 13, card.w - 10, 10}, meta, ink::Dim);
 
       // Optional inline rename row.
@@ -261,7 +271,7 @@ void Options::savesRows(Rows& rows) {
         if (tip && ui_.hover(b)) ui_.tip(tip);
         return ui_.button(b, lbl, hi);
       };
-      if (actBtn("Load", 34, true, "Load this save's team, careers, reputation, and story checkpoint.")) {
+      if (actBtn("Load", 34, true, slot.campaign.empty() ? "Load this save's team, careers, reputation, and story checkpoint. It has no campaign, so yours stays as it is." : "Load this save's team, careers, reputation, story checkpoint, and campaign. It replaces the campaign you are playing.")) {
         std::vector<std::string> loadedTeam;
         SaveSlot loadedMeta;
         std::string err;
@@ -269,7 +279,7 @@ void Options::savesRows(Rows& rows) {
           if (!loadedTeam.empty()) { roster_.team = loadedTeam; roster_.saveTeam(); }
           wantSyncLegacy = true;
           confirmDelete_.clear(); confirmOverwrite_.clear(); renameId_.clear();
-          say("Loaded '" + loadedMeta.name + "'.");
+          say("Loaded '" + loadedMeta.name + "'." + aboutCampaign(loadedMeta, saves_.campaign.text && !saves_.campaign.text().empty()), loadedMeta.campaignBack == SaveSlot::Campaign::Unreadable);
         } else say(err, true);
       }
       if (slot.chapter >= 0 && actBtn("Play", 34, false, "Load this save and jump straight into its story chapter.")) {
