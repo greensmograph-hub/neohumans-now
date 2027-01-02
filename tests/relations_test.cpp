@@ -9,7 +9,7 @@ Campaign started(const std::string& preset, uint32_t seed = 3, int rivals = 4) {
   std::vector<HeroState> t;
   for (const char* id : {"skylance", "big_monday", "quickstep", "madame_static"}) { HeroState h; h.unit = id; h.level = 4; t.push_back(h); }
   Campaign c(city());
-  c.begin(seed, rivals, 1, t, 0, preset);
+  c.begin(seed, rivals, 1, t, 0, "", preset);
   return c;
 }
 int first(const Campaign& c, const std::string& role) { for (size_t f = 1; f < c.s.factions.size(); f++) if (c.s.factions[f].in && c.rules.factions[f].role == role) return int(f); return -1; }
@@ -84,6 +84,28 @@ TEST(deals_are_paid_for_end_and_are_remembered) {
   c.s.factions[kPlayer].funds = c.s.factions[kPlayer].sparks = 0;
   c.meet(r);
   CHECK(!c.dealWith(f) && c.s.factions[size_t(f)].regard < before - 15 && c.s.factions[size_t(f)].grudge > 0);
+}
+TEST(bought_squads_stay_when_the_borrowed_ones_go) {
+  const Deal* sells = city().deal("recruits");
+  const Deal* rents = city().deal("squads");
+  CHECK(sells && rents);
+  Campaign c = started("sandbox", 3, 6);
+  const int f = c.rules.faction("strake");
+  if (!c.s.factions[size_t(f)].in) { c.s.factions[size_t(f)].in = true; c.s.factions[size_t(f)].chain = -1; }
+  const int base = c.homeOf(f) >= 0 ? c.homeOf(f) : c.rules.district(c.rules.factions[size_t(f)].home);
+  std::string id;
+  for (auto& t : c.rules.troops) if (t.faction == "strake" && !t.champion) id = t.id;
+  c.s.districts[size_t(base)].owner = f;
+  c.s.districts[size_t(base)].squads = {id};
+  c.s.factions[size_t(f)].regard = 40; c.s.factions[kPlayer].funds = 500;
+  CHECK(!c.strike(f, "recruits"));   // they keep the last ones
+  c.s.districts[size_t(base)].squads.assign(4, id);
+  CHECK(c.strike(f, "recruits") && c.boughtFrom(f) == 2 && !c.dealWith(f) && c.s.districts[size_t(base)].squads.size() <= 2);
+  CHECK(c.strike(f, "squads") && c.boughtFrom(f) == 4);
+  Campaign b = again(c);
+  Rng r{1};
+  b.s.night += rents->nights; b.meet(r);
+  CHECK(!b.dealWith(f) && b.boughtFrom(f) == 2);
 }
 TEST(a_friend_can_be_asked_to_join_for_good) {
   Campaign c = started("hero_war");
@@ -171,9 +193,9 @@ TEST(heroes_of_another_team_come_for_yours) {
 TEST(the_players_side_goes_by_its_own_name) {
   Campaign c(city());
   Side as{"The Night [Shift] #9 = {x}", " ", rgb(0xd04848)};
-  c.begin(7, 4, 1, {}, 0, "sandbox", as);
+  c.begin(7, 4, 1, {}, 0, "", "sandbox", as);
   CHECK(c.nameOf(kPlayer) == "The Night Shift 9  x" && c.rules.us == "the Night Shift 9  x" && c.rules.base == "Beacon House");
-  c.begin(7, 4, 1, {}, 0, "sandbox", {"Team Daybreak", "The Old Pool", rgb(0xd04848)});
+  c.begin(7, 4, 1, {}, 0, "", "sandbox", {"Team Daybreak", "The Old Pool", rgb(0xd04848)});
   CHECK(c.rules.us == "Team Daybreak" && c.rules.districts[size_t(c.home())].name == "The Old Pool" && c.rules.factions[kPlayer].color.r == 0xd0);
   for (auto& x : c.s.issues) for (auto& t : x.what.text) CHECK(t.find('{') == std::string::npos);
   for (auto& m : c.rules.missions) CHECK(m.good.find('{') == std::string::npos);

@@ -106,13 +106,13 @@ void WarMap::cityWorks(Rows& rows, float col, bool orders) {
       const Rect b{q.x, q.y + 1, q.w, 11};
       ui_.rect(b, ink::Field); ui_.rect({b.x, b.y, b.w * float(s.raised) / 100, b.h}, rgb(0x6a5420)); ui_.frame(b, ink::Edge);
       ui_.textIn({b.x + 4, b.y, b.w - 8, b.h}, "Going up: " + name, ink::Text);
-      if (ui_.hover(b)) ui_.tip(std::to_string(s.raised) + "% built. It rises by itself, slowly. Heroes who rebuild here make it quick.");
+      if (ui_.hover(b)) ui_.tip(std::to_string(s.raised) + "% built. It rises by itself, slowly. Workers on Mend help, and heroes who rebuild here make it quick.");
     }});
   }
   const char* no = c_.whyNotRebuild(district_);
   if (s.damage >= 5 || c_.building(district_) || c_.freeLot(district_) >= 0) rows.push_back({19, [this, no, orders](Rect q) {
     const Rect b{q.x, q.y + 2, q.w, 15};
-    if (ui_.hover(b)) ui_.tip(no ? words(no) : "Take the heroes who are here down into the street: clear the wreckage, raise what fell, and put something new on an empty lot.");
+    if (ui_.hover(b)) ui_.tip(no ? words(no) : "Take whoever is here, heroes, squads and workers, down into the street: clear the wreckage, raise what fell, and put something new on an empty lot.");
     if (ui_.button(b, "GO DOWN AND REBUILD", !no, orders && !no)) rebuildHere();
   }});
   if (c_.building(district_)) return;

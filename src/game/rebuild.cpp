@@ -148,7 +148,7 @@ int Game::siteAt(Vec3 p) const {
 }
 
 float Game::skill(const Unit& u, Trade t) const {
-  float v = u.minion ? .14f : 1;
+  float v = u.minion ? .14f * u.def->builder : 1;
   if (t == Trade::Clear && rules->grip(u.combat, {2.5f, 2, "rock"}).can) v *= 2.4f;
   if (t == Trade::Raise && (u.def->flies || u.height > 4)) v *= 2.2f;
   if (t == Trade::Power) {
@@ -249,7 +249,7 @@ void Game::tickRebuild() {
     }
   }
   if (outcome != Outcome::Playing) return;
-  if (!standing()) { outcome = Outcome::Lost; objective = defeat = skirmish_->lost; progress.clear(); markers.clear(); emit({Fx::Message, {}, {}, 1, {}, "DRIVEN OFF"}); return; }
+  if (!standing() && !armyStands()) { outcome = Outcome::Lost; objective = defeat = skirmish_->lost; progress.clear(); markers.clear(); emit({Fx::Message, {}, {}, 1, {}, "DRIVEN OFF"}); return; }
   for (auto& s : sites) s.hands = 0;
   for (auto& u : units) if (u.active && !u.down && u.team == Team::Heroes && !u.orders.empty() && u.orders.front().type == Order::Mend && u.orders.front().prop < int(sites.size()) && u.orders.front().prop >= 0) sites[size_t(u.orders.front().prop)].hands++;
 

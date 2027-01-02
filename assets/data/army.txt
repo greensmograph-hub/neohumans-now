@@ -1,0 +1,241 @@
+# Minions: what squads can be given, who works for a faction, and leading a campaign with an army.
+# Read together with campaign.txt and played by src/campaign/army.cpp. docs/CAMPAIGN.md has the rules.
+
+# ------------------------------------------------------------------ equipment
+# A squad can have one of each slot. In data and saves it is written behind the squad: watch_patrol+rifles.
+#   slot      weapons, vehicle, or rank (earned by winning, never bought; in the order of this file)
+#   for       who can have it: player, street (gangs), hidden (a mastermind's army), or a faction's id
+#   swap      "army_net 3": up to so many of the squad change into that unit. of: which of them can
+#   add       units that come along            needs   a project, for the player      from   a night, for everybody else
+#   strength  for the dice       cost   once       upkeep  more funds a night       grade   how hardened they are in a battle
+#   swift     they reach places two away
+[kit rifles]
+name = Rifles
+slot = weapons
+for = player
+text = Everybody in the squad who had a bat has a rifle now.
+swap = army_rifle 8
+of = watch_member
+needs = barracks
+cost = 8
+strength = 2.5
+[kit nets]
+name = Net Launchers
+slot = weapons
+for = player
+text = Three of them carry nets. A strong one who cannot move or fly is only somebody in a net.
+swap = army_net 3
+of = watch_member, army_rifle, police_officer, police_riot
+needs = barracks
+cost = 10
+strength = 2.5
+[kit rockets]
+name = Rocket Launchers
+slot = weapons
+for = player
+text = Three of them carry rockets, for tanks and for people who are built like tanks.
+swap = army_rocket 3
+of = watch_member, army_rifle, police_officer, police_riot
+needs = motor_pool
+cost = 15
+strength = 4
+[kit marksmen]
+name = Long Rifles
+slot = weapons
+for = player
+text = Two of them stay far back and do not miss much. It goes through most armor.
+swap = army_marksman 2
+of = watch_member, army_rifle, police_officer, police_riot
+needs = hangar
+cost = 18
+strength = 4.5
+[kit suits]
+name = Powered Suits
+slot = weapons
+for = player
+text = Two of them wear half a ton of armor and a rotary gun. Close enough to being changed.
+swap = army_suit 2
+of = watch_member, army_rifle, police_officer, police_riot
+needs = command_center
+cost = 30
+strength = 8
+upkeep = 1
+[kit truck]
+name = Gun Truck
+slot = vehicle
+for = player
+text = Fast, loud, and armed. The squad reaches places two away.
+add = army_truck
+needs = motor_pool
+cost = 18
+strength = 4.5
+upkeep = 1
+swift = true
+[kit tank]
+name = Tank
+slot = vehicle
+for = player
+text = Slow, heavy, and hard to argue with.
+add = army_tank
+needs = hangar
+cost = 36
+strength = 10
+upkeep = 2
+[kit gunship]
+name = Gunship
+slot = vehicle
+for = player
+text = Circles above the squad and shoots at whatever they shoot at. Places two away are no distance.
+add = army_gunship
+needs = hangar
+cost = 34
+strength = 9
+upkeep = 2
+swift = true
+
+[kit more_rockets]
+name = Rocket Launchers
+slot = weapons
+for = street, syndicate, hidden
+add = rocketeer
+from = 6
+cost = 12
+strength = 3
+[kit getaway]
+name = Gun Truck
+slot = vehicle
+for = street, syndicate
+add = gun_truck
+from = 8
+cost = 18
+strength = 4.5
+[kit site_tank]
+name = Tank
+slot = vehicle
+for = strake, hidden
+add = tank
+from = 12
+cost = 38
+strength = 10
+[kit chorus]
+name = Two Ushers
+slot = weapons
+for = choir
+add = choir_usher choir_usher
+from = 6
+cost = 14
+strength = 3.5
+[kit bearers]
+name = A Pallbearer
+slot = weapons
+for = wake
+add = wake_pallbearer
+from = 6
+cost = 9
+strength = 2.5
+[kit bear]
+name = A Bear
+slot = weapons
+for = thicket
+add = beast:bear
+from = 6
+cost = 10
+strength = 3
+
+[kit seasoned]
+name = Seasoned
+slot = rank
+for = player, street, hidden, syndicate, strake, choir, wake, thicket
+strength = 1
+grade = 2
+[kit veteran]
+name = Veteran
+slot = rank
+for = player, street, hidden, syndicate, strake, choir, wake, thicket
+strength = 2.5
+grade = 4
+[kit elite]
+name = Elite
+slot = rank
+for = player, street, hidden, syndicate, strake, choir, wake, thicket
+strength = 4.5
+grade = 6
+
+# ------------------------------------------------------------------ squads of your own that take some planning
+#   rides   it comes with a vehicle, so there is no room for another
+# Who comes when a street is rebuilt by hand, one for each crew there. Nobody can train them.
+[troop work_crew]
+name = Work Crew
+units = site_worker site_worker site_worker site_worker
+text = Hard hats, a truck full of beams, and opinions about all of it.
+strength = 2
+[troop field_agents]
+name = Field Agents
+faction = watch
+units = army_rifle army_rifle army_rifle field_medic army_rifle army_rifle
+text = Plain coats, good radios, no powers at all. They go in anyway.
+cost = 22
+strength = 8
+needs = barracks
+[troop armor_section]
+name = Armor Section
+faction = watch
+units = army_tank army_rifle army_rifle army_rocket
+text = One tank, and three people who keep others off it.
+cost = 48
+strength = 16
+needs = motor_pool
+rides = true
+[troop air_section]
+name = Air Section
+faction = watch
+units = army_gunship army_rifle army_rifle army_net
+text = One gunship and a landing party.
+cost = 48
+strength = 15
+needs = hangar
+rides = true
+
+# ------------------------------------------------------------------ projects
+[project barracks]
+school = Army
+level = 1
+name = Barracks
+text = Bunks, drill and a quartermaster. Field Agents, Rifles and Net Launchers, and every squad fights a little better.
+cost = 9
+effects = drill 1
+[project motor_pool]
+school = Army
+level = 2
+name = Motor Pool
+text = Somebody has to change the oil. Armor Sections, Gun Trucks and Rocket Launchers.
+cost = 17
+effects = thrift 5
+[project hangar]
+school = Army
+level = 3
+name = Hangar
+text = Under the baseball field. Nobody asks where the field went. Air Sections, Gunships, Tanks and Long Rifles.
+cost = 26
+effects = scout 1
+[project command_center]
+school = Army
+level = 4
+name = Command Center
+text = One room that sees everything and one voice on every radio. Powered Suits, and squads that fight much better.
+cost = 38
+effects = drill 2, strength 10
+
+# ------------------------------------------------------------------ another way to lead
+#   heroes  how many you bring    most  how many can ever join    squads  who is there on the first night
+#   crews   work crews at home    done  projects behind you already         effects  every night, as in campaign.txt
+[way army]
+name = An army
+text = No capes. Agents, soldiers, drivers and a plan. You can hire up to three heroes later on, or none at all.
+heroes = 0
+most = 3
+funds = 50
+crews = 2
+squads = field_agents, field_agents, field_agents, watch_patrol+rifles, watch_patrol+rifles, watch_patrol+nets
+done = barracks
+effects = funds 18, thrift 20, drill 3

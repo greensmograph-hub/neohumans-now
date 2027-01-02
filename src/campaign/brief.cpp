@@ -48,7 +48,7 @@ Briefing brief(const Campaign& c) {
     s.title = m->title; s.objective = "Stop " + who + " in " + d.name; s.won = m->good; s.lost = m->bad;
   }
   for (int h : b.heroes) s.heroes.push_back(c.s.heroes[size_t(h)].unit);
-  auto squads = [&](const std::vector<std::string>& from, std::vector<Skirmish::Squad>& to) { for (auto& id : from) { const Troop* t = c.rules.troop(id); to.push_back(t ? Skirmish::Squad{t->name, t->units} : Skirmish::Squad{}); } };
+  auto squads = [&](const std::vector<std::string>& from, std::vector<Skirmish::Squad>& to) { for (auto& id : from) { const Troop* t = c.rules.troop(id); to.push_back(t ? Skirmish::Squad{t->name, t->units, t->grade + (&from == &b.ours ? int(c.has("drill")) : 0)} : Skirmish::Squad{}); } };
   squads(b.ours, s.ours); squads(b.theirs, s.theirs);
   s.defending = b.defending(); s.fort = b.fort; s.grade = b.grade;
   if (t) { s.brute = t->unit; s.bruteName = t->name; s.bruteHealth = c.s.threats[size_t(b.threat)].health; }
@@ -77,7 +77,9 @@ Briefing briefRebuild(const Campaign& c, int at) {
   s.won = place + " is standing again"; s.lost = "They drove you off the building site.";
   for (int h : c.crewAt(at)) s.heroes.push_back(c.s.heroes[size_t(h)].unit);
   auto squads = [&](const std::vector<std::string>& from, size_t most, std::vector<Skirmish::Squad>& to) { for (auto& id : from) if (const Troop* t = c.rules.troop(id); t && to.size() < most) to.push_back({t->name, t->units}); };
-  squads(d.squads, 2, s.ours); squads(c.raid(at), 4, s.theirs);
+  squads(d.squads, 2, s.ours);
+  squads(std::vector<std::string>(size_t(d.crews), "work_crew"), 5, s.ours);
+  squads(c.raid(at), 4, s.theirs);
   s.raised = float(d.raised) / 100;
   s.grade = std::max(0, c.s.night / 5 - 1 + c.s.daring);
   if (at == c.home()) if (const Wing* w = c.rules.wing(c.house().wing); w && d.plan.empty()) { s.going = s.lots[0].shape + " " + w->id; s.goingName = w->name; }

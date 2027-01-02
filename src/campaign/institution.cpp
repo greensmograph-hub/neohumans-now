@@ -35,9 +35,10 @@ bool readInstitution(const DataBlock& b, CampaignRules& r, std::vector<std::stri
   auto path = [&](const char* key) { const std::string p = b.str(key); if (!p.empty() && pathFrom(p) == Path::None) errors.push_back(b.where + ": unknown path '" + p + "'"); return pathFrom(p); };
   const std::string name = b.str("name", b.id), text = b.str("text");
   if (b.type == "need") {
-    known({"name", "word", "ask", "short", "income", "unrest", "people", "doubt", "crisis"});
+    known({"name", "word", "ask", "short", "income", "unrest", "people", "doubt", "crisis", "crew", "squads"});
     Need n;
-    n.id = b.id; n.name = name; n.word = b.str("word", name); n.text = b.str("short"); n.crisis = b.str("crisis"); n.income = b.num("income"); n.unrest = b.integer("unrest"); n.people = b.integer("people"); n.doubt = b.integer("doubt");
+    n.id = b.id; n.name = name; n.word = b.str("word", name); n.text = b.str("short"); n.crisis = b.str("crisis"); n.income = b.num("income"); n.unrest = b.integer("unrest"); n.people = b.integer("people"); n.doubt = b.integer("doubt"); n.crew = b.str("crew"); n.squads = std::max(0, b.integer("squads"));
+    if (!n.crew.empty() && n.crew != "earn" && n.crew != "mend" && n.crew != "dig") errors.push_back(b.where + ": crew is earn, mend or dig");
     const std::string all = b.str("ask");
     for (size_t at = 0, c; at <= all.size(); at = c + 1) { c = std::min(all.find('|', at), all.size()); std::string one = all.substr(at, c - at); while (!one.empty() && one[0] == ' ') one.erase(0, 1); while (!one.empty() && one.back() == ' ') one.pop_back(); if (!one.empty()) n.ask.push_back(one); }
     if (n.ask.empty()) n.ask.push_back(n.name + "!");
@@ -308,7 +309,7 @@ const char* Campaign::whyNotRebuild(int at) const {
   if (threatAt(at) >= 0) return "Not with that standing in the street.";
   if (d.damage < 5 && !building(at) && freeLot(at) < 0) return "Nothing is broken here, and there is no empty lot.";
   if (holds(s.spent, "rebuild " + rules.districts[size_t(at)].id)) return "Done for tonight.";
-  if (crewAt(at).empty()) return "None of your heroes is here. Send some first, they can start tomorrow.";
+  if (crewAt(at).empty() && !d.crews && d.squads.empty()) return "Nobody is here to do it. Send heroes or a squad, or hire workers.";
   return nullptr;
 }
 std::vector<std::string> Campaign::raid(int at) const {
@@ -385,9 +386,10 @@ void Campaign::buildOn(Rng& r) {
   const Stand* x = standing();
   for (size_t i = 0; i < s.districts.size(); i++) {
     DistrictState& d = s.districts[i];
+    const int crews = crewWork(int(i), Job::Build);
     if (d.owner != kPlayer) {
       const bool another = d.owner > 0 && rules.factions[size_t(d.owner)].house;
-      if (d.damage) hurt(int(i), d.owner < 0 ? -2 : another ? -12 : -4);
+      if (d.damage) hurt(int(i), (d.owner < 0 ? -2 : another ? -12 : -4) - 4 * crews);
       if (another) { d.unrest = std::max(0, d.unrest - int(here(int(i), "calm"))); push(int(i), d.owner, int(here(int(i), "belief"))); if (building(int(i)) && d.damage < 60 && (d.raised += 2 * kCrew) >= 100) finishBuilding(int(i)); }
       continue;
     }
@@ -395,10 +397,10 @@ void Campaign::buildOn(Rng& r) {
     for (auto& h : s.heroes) if (h.at == int(i) && !h.away && h.task == Task::Rebuild) { hands++; skill += int(mendRate(h)); }
     if (holds(s.spent, "rebuild " + rules.districts[i].id)) hands = skill = 0;   // they have done their bit tonight
     const int was = d.damage;
-    if (d.damage) hurt(int(i), -skill - (d.believer == kPlayer && d.influence >= kBelieves ? 8 : 4));   // people build for themselves where they trust you
+    if (d.damage) hurt(int(i), -skill - (d.believer == kPlayer && d.influence >= kBelieves ? 8 : 4) - 4 * crews);   // people build for themselves where they trust you
     if (was && !d.damage) say(rules.districts[i].name + " is whole again.", 1, int(i));
     if (hands && was) push(int(i), kPlayer, 1);
-    if (building(int(i)) && d.damage < 60 && (d.raised += kCrew + skill * 3 / 2) >= 100) finishBuilding(int(i));
+    if (building(int(i)) && d.damage < 60 && (d.raised += kCrew + 5 * crews + skill * 3 / 2) >= 100) finishBuilding(int(i));
     if (hands && !d.damage && !building(int(i))) for (auto& h : s.heroes) if (h.at == int(i) && h.task == Task::Rebuild) h.task = Task::Guard;
     // What a work does where it stands.
     d.unrest = std::max(std::clamp(d.unrest - int(here(int(i), "calm")), 0, 100), d.damage / 8);

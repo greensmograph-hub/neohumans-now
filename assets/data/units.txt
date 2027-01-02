@@ -759,6 +759,18 @@ pattern = 2
 hair_style = short
 weapon = bat
 
+# Hired hands. They come along when a street is rebuilt, and hit back with what they are holding.
+[unit site_worker]
+like = watch_member
+name = Site Worker
+role = Work Crew
+skin = #c89878
+torso = #d86a28
+legs = #3a5078
+accent = #f0e060
+pattern = 2
+builder = 2.5
+
 [unit police_officer]
 rules = crew_officer
 name = Police Officer
@@ -1382,3 +1394,85 @@ sight = 200
 torso = #7a4a34
 accent = #c8b070
 legs = #4a3a34
+
+# ---- The player's own army: see assets/data/army.txt ----
+[unit army_rifle]
+like = police_officer
+rules = army_rifle
+name = Field Agent
+role = Rifle
+body = average_m
+torso = #2e3a44
+legs = #22282e
+mask = #22282e
+accent = #58b0e8
+pattern = 4
+
+[unit army_net]
+like = army_rifle
+rules = army_net
+name = Net Gunner
+role = Nets for the strong ones
+basic =
+torso = #3c4a3a
+accent = #b8e060
+weapon = launcher
+
+[unit army_rocket]
+like = army_rifle
+rules = army_rocket
+name = Rocket Gunner
+role = Rockets
+speed = 5.8
+sight = 30
+basic =
+torso = #4a3a2e
+accent = #e89040
+weapon = launcher
+
+[unit army_marksman]
+like = army_rifle
+rules = army_marksman
+name = Marksman
+role = Long rifle
+speed = 6
+sight = 48
+basic =
+torso = #3a4030
+accent = #d8d0a0
+
+[unit army_suit]
+rules = army_suit
+name = Powered Suit
+role = Armor and a rotary gun
+body = mecha
+height = 2.5
+density = 2
+speed = 6.2
+sight = 32
+swims = false
+torso = #34506a
+accent = #80d8ff
+legs = #262c32
+
+[unit army_truck]
+like = gun_truck
+rules = syndicate_truck
+name = Gun Truck
+crew = army_rifle, army_rifle
+torso = #34506a
+accent = #e8e0c8
+
+[unit army_tank]
+like = tank
+name = Tank
+crew = army_rifle, army_rifle
+torso = #40566a
+accent = #e8e0c8
+
+[unit army_gunship]
+like = helicopter
+name = Gunship
+crew = army_rifle
+torso = #34506a
+accent = #80d8ff

@@ -10,6 +10,7 @@
 #     income   a share of the income lost, in %     unrest   added       people   how many move out, in %
 #     doubt    the chance in % that somebody stops believing in the owner
 #   crisis   the news when half of somebody's districts, and at least 3, are short of it at once
+#   crew     the job of a work crew that supplies 1 of it: earn, mend or dig     squads   so many squads supply 1
 [need homes]
 name = Homes
 word = homes
@@ -42,6 +43,7 @@ ask = The gang on the corner pays by the hour. Nobody else does. | I can fix any
 short = The gangs are hiring. Unrest climbs.
 income = -15
 unrest = 10
+crew = earn
 crisis = Nobody went to work today, because there is none. They marched instead.
 [need safety]
 name = Safety
@@ -50,4 +52,6 @@ ask = We carry the shopping home in groups. | Somebody stole the door. Not throu
 short = Crime. Unrest climbs, and people stop trusting you.
 unrest = 12
 doubt = 25
+crew = dig
+squads = 3
 crisis = Every window on every main street, in one night. Somebody is keeping count.

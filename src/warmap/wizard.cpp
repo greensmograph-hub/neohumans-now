@@ -75,6 +75,12 @@ void WarMap::beginning(Rect r) {
       break;
     }
     case 3: {
+      const float lw = (w - 4 * float(c.ways.size())) / float(c.ways.size() + 1);
+      auto led = [&](size_t i, const std::string& id, const std::string& name) { if (ui_.button({x + float(i) * (lw + 4), y, lw, 17}, name, lead == id)) { lead = id; pageScroll_ = 0; } };
+      led(0, "", "Heroes");
+      for (size_t i = 0; i < c.ways.size(); i++) led(i + 1, c.ways[i].id, c.ways[i].name);
+      y += 23;
+      if (const Way* army = c.way(lead); army && !army->heroes) { ui_.paragraph({x, y, w, 0}, army->text, ink::Text); break; }
       std::vector<std::string> all;
       for (auto* from : {&team, &recruits}) for (auto& id : *from) if (client_.unitDefs().find(id) && std::find(all.begin(), all.end(), id) == all.end()) all.push_back(id);
       const size_t most = std::max(kStarters, std::min(team.size(), size_t(c.mostHeroes)));
@@ -109,8 +115,10 @@ void WarMap::beginning(Rect r) {
       y += 22;
       Side as = side_;
       as.tidy();
+      const Way* army = c.way(lead);
+      const std::string who = army && !army->heroes ? "led by " + std::to_string(army->squads.size()) + " squads and no heroes." : std::to_string(team.size()) + (team.size() == 1 ? " hero." : " heroes.");
       ui_.rect({x, y + 1, 7, 7}, as.color);
-      y += ui_.paragraph({x + 12, y, w - 12, 0}, as.name + ", at " + as.base + ". " + c.scale + ", " + about.name + ", " + std::to_string(team.size()) + (team.size() == 1 ? " hero." : " heroes."), ink::Text);
+      y += ui_.paragraph({x + 12, y, w - 12, 0}, as.name + ", at " + as.base + ". " + c.scale + ", " + about.name + ", " + who, ink::Text);
       break;
     }
   }

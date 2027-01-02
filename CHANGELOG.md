@@ -3,7 +3,7 @@
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
-## 0.9.3 (2027-01-02)
+## 0.9.5 (2027-01-02)
 
 Open-ended campaigns (from Claude):
 
@@ -18,13 +18,42 @@ Open-ended campaigns (from Claude):
 - **Flashpoints:** the comic asks you to take a side, and the other team remembers
 - **Neutrals for hire:** heroes with a price list, a shadow order that sells secrets and accidents, and salvagers. The
   villains can outbid you, and dirty work may come out
-- **Trade with anybody:** rented squads, bodyguards, joint patrols, secrets, sparks for funds. Feed some factions sparks
+- **Trade with anybody:** rented squads, squads to keep, bodyguards, joint patrols, secrets, sparks for funds. Feed some factions sparks
   and they fight for you. Miss a payment and it is off, and remembered
 - **Ask a friend to join you for good**, with everything they have
 - **Jobs for your heroes**, anywhere on the map: a vault full of hostages, a convoy, a satellite coming down. Play the
   fight yourself or leave it to them
 - Rivals earn more on Tense and Grim, since you can have friends now
+- Lead **an army** from the wizard too, on any size of map and in any story
 - Campaigns from 0.9.0 and later go on as Beat the Supervillain
+
+## 0.9.4 (2027-01-02)
+
+Armies, for you and for everybody else (from Claude):
+
+- **Lead an army instead of heroes:** choose "An army" when you start a campaign. You begin with six squads, a barracks
+  and no heroes at all, and you can win the whole campaign that way. Recruit up to three heroes later if you want them
+- **Squads on the map:** click a squad, then right-click a district to send it. You see the odds first, and where it can
+  get to. Squads can attack and defend with nobody from your hero team there. Four or more can catch a villain
+- **Squads in battle:** every squad has its own card. Drag a box, press its number or double-click a soldier to pick it.
+  Five are on the street at once and you call in the rest
+- **Gear and vehicles:** give a squad rifles, nets, rockets, marksmen or armored suits, and a truck, tank or gunship.
+  New projects open them up: barracks, motor pool, hangar and command center
+- **Veterans:** squads that win and survive get better, three ranks of it
+- **Workers** in every district: they earn money, mend damage and help you build, or dig in. They and your squads come
+  along when you go down and rebuild, so you can do that without a hero too
+- **Everybody does it:** rival factions hire workers, equip their squads and bring their own vehicles
+- The price: more than six squads cost extra to supply, and a district full of troops gets nervous
+
+## 0.9.3 (2027-01-02)
+
+A look of its own for every building (from Claude):
+
+- **Every building you can put up is now easy to tell apart**, in the street and on the map: a row of coloured houses, a
+  clinic with an ambulance and a helipad, a police station with a gold star on its tower, a hall that opens like a
+  flower of solar panels, an ivy-covered safehouse, a school round a courtyard, and a checkpoint with searchlights
+- **Headquarters wings show from outside:** a roof garden with a water tank, a ball court, a red cross, an observatory,
+  a glowing foundry, a jet on the hangar deck, a garden with a golden tree, and black spires for a tyrant
 
 ## 0.9.2 (2027-01-02)
 
@@ -37,6 +66,7 @@ Places that are not human (from Claude):
 - **In quick battles** pick who lives there under Battle, and whether they built the place or took it over. It works for
   the city, forest, desert, peaks and coast
 - The hive, machine and reef are ready for factions that come later
+- Heroes can rebuild in these places too, and a district keeps its damage and its buildings when it changes hands
 
 ## 0.9.1 (2027-01-02)
 
@@ -56,7 +86,6 @@ Your headquarters, and rebuilding the city (from Claude):
 - **Headquarters:** a page for your base, with eight wings. The building grows on the map and in the street
 - Rule by force and the police come for your heroes, people stop believing in you, and districts rise up
 - Projects have three new lines and a fourth for building better
-
 ## 0.9.0 (2027-01-02)
 
 A new story, told like a comic series (from Claude):

@@ -66,6 +66,7 @@ void addUnit(Defs& d, const DataBlock& b, std::vector<std::string>& errors) {
     if (*how == "wheels") u.drive = Drive::Wheels; else if (*how == "tracks") u.drive = Drive::Tracks; else if (*how == "legs") u.drive = Drive::Legs;
     else errors.push_back(b.where + ": drive is wheels, tracks or legs");
   }
+  u.builder = b.num("builder", u.builder);
   u.turnCircle = b.num("turn_circle", u.turnCircle); u.grip = b.num("grip", u.grip); u.crush = b.num("crush", u.crush); u.open = b.flag("open", u.open);
   if (const auto at = b.list("seat"); at.size() == 3) u.seat = {float(std::atof(at[0].c_str())), float(std::atof(at[1].c_str())), float(std::atof(at[2].c_str()))};
   if (const std::string* what = b.find("parked")) {

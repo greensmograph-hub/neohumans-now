@@ -78,7 +78,7 @@ building in the street and on the map grows with them.
 | `src/warmap/headquarters.cpp` | the page, the district's panel, the models on the map |
 
 - **A new work** is a `[work id]` block. A new `shape` is a function in `works.cpp` and a line in `makeWork()`. It gets a
-  lot of any size from 16 voxels up, and must look right from every side.
+  lot of any size from 16 voxels up, and must look right from every side. No two may look alike: `tests/rebuild_test.cpp` compares them all.
 - **Supply** is `gives` and `near` in a work, in units of need. A district wants 3 of one thing and 1 of three others, more
   as it fills up, and asks when it is short of 2 or more. Every need must have a work for everybody that gives 3.
 - **Any faction can be an institution**: `house = true` and `belief = future`, `kin` or `rule` in its block. It then

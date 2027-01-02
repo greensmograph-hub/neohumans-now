@@ -17,7 +17,8 @@ class WarMap {
   void open(const std::string& sheet = "");            // by name: projects, operations, rivals, team, news, new
   bool setScale(const std::string& id);                // what begin() starts; false when there is none by that name
   bool setPreset(const std::string& id);               // the same for what it is about
-  void begin(uint32_t seed, int rivals, int daring);   // with `team`
+  void begin(uint32_t seed, int rivals, int daring);   // with `team`, led the way `lead` says
+  std::string lead;                                    // a [way] of army.txt, or empty for heroes
   bool load(const std::vector<DataBlock>& data);       // false when it is damaged
   std::string title() const;                       // such as "The Long Coast, night 12"
   std::string text() const { return saveCampaign(c_.s, c_.rules); }
@@ -85,7 +86,7 @@ class WarMap {
   void happening(Rect r);
   void ending(Rect r);
   void show(size_t scale);                             // puts its map on the table, with no campaign on it
-  void start(const std::vector<std::string>& units, uint32_t seed, int rivals, int daring, float moreSparks, const std::string& preset, const Side& side);
+  void start(const std::vector<std::string>& units, uint32_t seed, int rivals, int daring, float moreSparks, const std::string& way, const std::string& preset, const Side& side);
   // wizard.cpp: a new campaign, one question a page
   int step_ = 0;
   Side side_;
@@ -104,6 +105,19 @@ class WarMap {
   void heading(Rows& rows, const std::string& s);
   void note(Rows& rows, const std::string& s, Color c = ink::Dim, float width = 0);
   void say(const std::string& s, bool bad = false) { message_ = s; messageBad_ = bad; messageAge_ = 0; }
+
+  // army.cpp: squads and workers
+  const std::vector<size_t>& picked();
+  void dropPicks();
+  void pick(int at, size_t squad);
+  void sendSquads(int to);
+  bool marchRow(Rows& rows, bool orders, float width);
+  void squadRows(Rows& rows, bool orders, float width);
+  void crewRows(Rows& rows, bool orders, float width);
+  void armyRows(Rows& rows);
+  std::vector<size_t> picks_;                          // squads picked, by number in
+  int pickFrom_ = -1;                                  // this district
+  int equip_ = -1;                                     // the squad whose equipment is being looked at
 
   // guide.cpp: that tutorial. It goes along with the player's own campaign.
   const std::vector<Lesson>& course();

@@ -3,9 +3,12 @@
 
 namespace neo {
 
+void autoArmy(Game& g);   // army.cpp
+
 bool autoplay(Game& g, float& next) {
   if (g.time < next) return false;
   next = g.time + .35f;
+  autoArmy(g);
   for (auto& u : g.units) {
     if (!u.active || u.team != Team::Heroes || u.down || u.minion) continue;
     if (u.def->hero && perksToPick(g.record.of(u.def->id))) { Command pick; pick.type = Command::PickPerk; pick.units = {u.id}; pick.order.power = 0; g.command(pick); }

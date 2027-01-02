@@ -23,6 +23,8 @@ struct Need {
   std::vector<std::string> ask;
   float income = 0;
   int unrest = 0, people = 0, doubt = 0;
+  std::string crew;                                // the job of a work crew that helps with it
+  int squads = 0;                                  // and so many squads do as well; 0 for never
 };
 struct Work {
   std::string id, name, text, shape;

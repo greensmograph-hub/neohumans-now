@@ -20,7 +20,11 @@ int Campaign::gets(int at, int need) const {
   int v = 0;
   auto add = [&](int from, bool next) { if (works(from)) for (auto& id : s.districts[size_t(from)].lots) if (const Work* w = rules.work(id)) v += next ? w->near[need] : w->gives[need]; };
   add(at, false);
-  if (d.owner >= 0) for (int n : rules.links[size_t(at)]) if (s.districts[size_t(n)].owner == d.owner) add(n, true);
+  // Workers and squads do some of it themselves.
+  const Need& n = rules.needs[size_t(need)];
+  if (!n.crew.empty()) v += crewWork(at, n.crew == "earn" ? Job::Earn : n.crew == "mend" ? Job::Build : Job::DigIn);
+  if (n.squads && d.owner >= 0) v += int(d.squads.size()) / n.squads;
+  if (d.owner >= 0) for (int next : rules.links[size_t(at)]) if (s.districts[size_t(next)].owner == d.owner) add(next, true);
   return v;
 }
 int Campaign::ask(int at) const {

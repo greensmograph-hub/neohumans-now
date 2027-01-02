@@ -7,6 +7,7 @@
 #           scandal   the chance in % that it gets out and costs you the trust of your people
 #   effects besides those in campaign.txt:
 #     lend N      so many of their squads come to your home, until the deal ends        lendhero 1   and one of their heroes
+#     sell N      so many of the squads they have change sides for good, best first
 #     clues N     towards whoever runs the gangs                                       strike N     so many squads gone from the
 #     sabotage N  walls down there, and so many nights without an attack                            place that hurts your enemies most
 # While a deal lasts, neither side attacks the other.
@@ -16,6 +17,10 @@ text = Two of their squads, at your door by morning.
 nights = 6
 effects = funds -16, lend 2
 nightly = funds -3
+[deal recruits]
+name = Buy them out
+text = Two of their best squads, with what they carry, work for you from now on. No end date, no refunds.
+effects = funds -30, sell 2
 [deal guard]
 name = Bodyguards
 text = They send a squad home with you and calm your streets while they are at it.

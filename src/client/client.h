@@ -272,6 +272,12 @@ class Client {
   void drawSpeech();
   void drawCardExtras(const Unit& t, float x, float y, float w);
   void drawMinionCard(float x, float y, float w, float h);
+  // army_hud.cpp: the squads of a campaign battle
+  int squadOf(UnitId id) const;
+  std::vector<UnitId> squadUnits(int q) const;
+  void pickSquad(int q, bool add);
+  void drawSquads(float bottom);
+  int squadKey_ = 1;         // the number key of the first
   float drawReport(float x, float y, size_t most);
   float reportWidth() const;
   void drawChapterNews();

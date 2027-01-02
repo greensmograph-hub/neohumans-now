@@ -20,6 +20,11 @@ bool Campaign::peace(int f) const {
   if (x.truce > 0 || dealWith(f)) return true;
   return outsider(f) && !x.hostile() && !(team(f) && house().path == "rule");
 }
+int Campaign::boughtFrom(int f) const {
+  int n = 0;
+  for (auto& p : s.districts) if (p.owner == kPlayer) for (auto& q : p.squads) n += rules.troop(q)->faction == rules.factions[size_t(f)].id;
+  return n;
+}
 int Campaign::sorePoint() const {
   int best = -1;
   float most = 0;
@@ -67,6 +72,12 @@ const char* Campaign::whyNoDeal(int f, const Deal& d) const {
   for (auto& [k, v] : d.effects) { if (k == "funds" && s.factions[kPlayer].funds < -v) return "Not enough funds."; if (k == "sparks" && s.factions[kPlayer].sparks < -v) return "Not enough sparks."; }
   for (auto& [k, v] : d.effects) {
     if ((k == "strike" || k == "sabotage") && sorePoint() < 0) return "There is nobody to do it to.";
+    if (k == "sell") {
+      int spare = 0;
+      for (auto& p : s.districts) if (p.owner == f) for (auto& q : p.squads) spare += !rules.troop(q)->champion;
+      if (spare <= int(v)) return "They need the squads they have.";
+      if (const int home = homeOf(kPlayer); home < 0 || s.districts[size_t(home)].squads.size() + size_t(v) > size_t(kMostSquads)) return "There is no room for them at home.";
+    }
     if (k == "lendhero") { bool any = false; for (auto& p : s.districts) if (p.owner == f) for (auto& q : p.squads) any = any || rules.troop(q)->champion; if (!any) return "None of their heroes is in town."; }
   }
   return nullptr;
@@ -74,8 +85,9 @@ const char* Campaign::whyNoDeal(int f, const Deal& d) const {
 bool Campaign::strike(int f, const std::string& id) {
   const Deal* d = rules.deal(id);
   if (!d || f <= kPlayer || !holds(rules.factions[size_t(f)].deals, id) || whyNoDeal(f, *d)) return false;
-  for (auto& e : d->effects) if (e.first == "lend" || e.first == "lendhero") special(e, f); else use({e}, -1);
-  if (d->nights > 0) s.deals.push_back({id, f, s.night + d->nights});
+  const int kept = boughtFrom(f);
+  for (auto& e : d->effects) if (e.first == "lend" || e.first == "lendhero" || e.first == "sell") special(e, f); else use({e}, -1);
+  if (d->nights > 0) s.deals.push_back({id, f, s.night + d->nights, kept});
   mind(f, 5);
   const Words w = wordsFor(-1, f, -1);
   if (!team(f) && !holds(s.beats, "hired " + rules.factions[size_t(f)].id)) { s.beats.push_back("hired " + rules.factions[size_t(f)].id); issue("hired", w, f); }
@@ -96,6 +108,7 @@ void Campaign::endDeal(size_t i, bool broken) {
   const std::string& id = rules.factions[size_t(x.faction)].id;
   int lent = 0;
   for (auto& [k, v] : d->effects) if (k == "lend" || k == "lendhero") lent += int(v);
+  lent = std::min(lent, std::max(0, boughtFrom(x.faction) - x.kept));   // some may have fallen, and some were bought for good
   std::vector<std::string> back;
   for (auto& p : s.districts) if (p.owner == kPlayer) for (size_t q = p.squads.size(); q-- > 0 && lent > 0;) if (rules.troop(p.squads[q])->faction == id) { back.push_back(p.squads[q]); p.squads.erase(p.squads.begin() + long(q)); lent--; }
   if (const int home = homeOf(x.faction); home >= 0) station(x.faction, home, back);
@@ -115,6 +128,14 @@ void Campaign::special(const Effect& e, int f) {
     use(k == "strike" ? std::vector<Effect>{{"rout", v}} : std::vector<Effect>{{"asleep", v}, {"fort", -9.f}, {"unrest", 30.f}}, at);
     s.districts[size_t(at)].fort = std::max(0, s.districts[size_t(at)].fort);
     say((k == "strike" ? "Something happened in the night in " : "Nothing starts, and nothing locks, in ") + rules.districts[size_t(at)].name + ". " + nameOf(s.districts[size_t(at)].owner) + " are looking for somebody to blame.", 1, at);
+  } else if (f > kPlayer && home >= 0 && k == "sell") {
+    // The best they can spare, and for good.
+    for (int i = 0; i < n; i++) {
+      int at = -1;
+      size_t best = 0;
+      for (size_t p = 0; p < s.districts.size(); p++) if (s.districts[p].owner == f) for (size_t q = 0; q < s.districts[p].squads.size(); q++) if (const Troop* t = rules.troop(s.districts[p].squads[q]); !t->champion && (at < 0 || t->strength > rules.troop(s.districts[size_t(at)].squads[best])->strength)) { at = int(p); best = q; }
+      if (at < 0 || !handOver(at, best, kPlayer)) break;
+    }
   } else if (f > kPlayer && home >= 0 && k == "lend") lend(f, n);
   else if (f > kPlayer && home >= 0 && k == "lendhero") {
     // One of a kind, so they leave the place where they are.

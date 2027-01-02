@@ -62,13 +62,18 @@ bool WarMap::setPreset(const std::string& id) {
   for (size_t i = 0; i < scales_[0].presets.size(); i++) if (scales_[0].presets[i].id == id) { preset_ = i; return true; }
   return false;
 }
-void WarMap::begin(uint32_t seed, int rivals, int daring) { start(team, seed, rivals, daring, 0, scales_[pick_].presets[preset_].id, side_); }
-void WarMap::start(const std::vector<std::string>& units, uint32_t seed, int rivals, int daring, float moreSparks, const std::string& preset, const Side& side) {
+void WarMap::begin(uint32_t seed, int rivals, int daring) {
+  auto who = team;
+  if (const Way* w = scales_[pick_].way(lead); w && who.size() > size_t(w->heroes)) who.resize(size_t(w->heroes));
+  start(who, seed, rivals, daring, 0, lead, scales_[pick_].presets[preset_].id, side_);
+}
+void WarMap::start(const std::vector<std::string>& units, uint32_t seed, int rivals, int daring, float moreSparks, const std::string& way, const std::string& preset, const Side& side) {
   std::vector<HeroState> four;
   for (auto& id : units) { HeroState h; h.unit = id; four.push_back(h); }
   show(pick_);
   for (auto& h : four) if (const UnitDef* d = unitOf(h)) h.name = d->name;
-  c_.begin(seed, rivals, daring, four, moreSparks, preset, side);
+  c_.begin(seed, rivals, daring, four, moreSparks, way, preset, side);
+  dropPicks(); equip_ = -1;
   std::vector<std::string> wrong;
   enlist(client_.unitDefs(), c_.rules, wrong);
   for (auto& w : wrong) std::fprintf(stderr, "%s\n", w.c_str());
@@ -96,11 +101,12 @@ bool WarMap::load(const std::vector<DataBlock>& data) {
   if (!enlist(client_.unitDefs(), c.rules, wrong)) return false;
   show(i);
   c_ = std::move(c);
-  district_ = c_.s.heroes.empty() ? 0 : c_.s.heroes[0].at;
+  dropPicks(); equip_ = -1;
+  district_ = c_.s.heroes.empty() ? std::max(0, c_.homeOf(kPlayer)) : c_.s.heroes[0].at;
   return true;
 }
 
-void WarMap::select(const std::string& id) { district_ = c_.rules.district(id); sideScroll_ = 0; }
+void WarMap::select(const std::string& id) { district_ = c_.rules.district(id); sideScroll_ = 0; equip_ = -1; }
 
 std::vector<int> WarMap::chosen() const {
   std::vector<int> out;
@@ -110,8 +116,9 @@ std::vector<int> WarMap::chosen() const {
 
 void WarMap::sendTo(int d) {
   if (d < 0 || c_.s.phase != Phase::Orders) return;
+  if (!picked().empty()) { sendSquads(d); return; }
   const auto who = chosen();
-  if (who.empty()) { say("Tick the heroes who should go, on the left.", true); return; }
+  if (who.empty()) { say(c_.s.heroes.empty() ? "Pick squads first: click them in the panel on the right." : "Tick the heroes who should go, on the left.", true); return; }
   int went = 0;
   for (int h : who) if (c_.s.heroes[size_t(h)].at == d) { c_.setTask(h, Task::Guard); went++; } else went += c_.setTask(h, Task::Move, d);
   const std::string& name = c_.rules.districts[size_t(d)].name;
@@ -132,6 +139,7 @@ void WarMap::conclude() {
 }
 
 void WarMap::endNight() {
+  dropPicks(); equip_ = -1;
   did("night");
   refresh();
   c_.endNight();
@@ -182,6 +190,7 @@ void WarMap::frame(float dt, int fbW, int fbH) {
     pan_.x -= moved.x * k; pan_.y -= moved.y * k / std::sin(cam_.pitch);
     if (stage.has(ui_.mouse().x, ui_.mouse().y)) over_ = districtAt(ui_.mouse());
     if (let && over_ >= 0) {
+      if (district_ != over_) equip_ = -1;
       district_ = over_; sideScroll_ = 0;
       did("look");
       if (!operation_.empty() && orders) {
@@ -234,7 +243,7 @@ void WarMap::topBar() {
   auto stat = [&](const std::string& s, Color c, const std::string& tip) { const float w = float(s.size()) * 6 + 8; if (ui_.hover({x, 2, w, 13})) ui_.tip(tip); ui_.text(x, 5, s, c); x += w; };
   const auto& me = c_.s.factions[kPlayer];
   stat("Night " + std::to_string(c_.s.night), ink::Gold, c_.rules.city + ", and nobody in charge.");
-  stat("Funds " + num(me.funds) + " " + signedNum(c_.income(kPlayer)), c_.income(kPlayer) < 0 ? ink::Bad : ink::Text, words("For squads, strongholds and truces. Your districts pay every night; each squad costs 1."));
+  stat("Funds " + num(me.funds) + " " + signedNum(c_.income(kPlayer)), c_.income(kPlayer) < 0 ? ink::Bad : ink::Text, words("For squads, strongholds and truces. Your districts pay every night; squads and their vehicles cost something every night, and more when you have many."));
   stat("Sparks " + num(me.sparks) + " " + signedNum(c_.sparksPerNight(kPlayer)), rgb(0x90e0ff), "What fell eleven years ago, a little at a time. For operations and new heroes.");
   stat(std::to_string(c_.landmarks(kPlayer)) + "/" + std::to_string(c_.rules.landmarksToWin) + " landmarks", c_.s.grip ? ink::Bad : ink::Text, (c_.s.grip ? "THE OTHER SIDE IS WINNING: take a landmark from them within " + std::to_string(std::max(1, c_.lastNights() - c_.s.grip + 1)) + (c_.lastNights() - c_.s.grip + 1 > 1 ? " nights. " : " night. ") : std::string()) + (c_.s.chains.empty() ? std::string() : "Hold " + std::to_string(c_.rules.landmarksToWin) + " to draw out whoever is behind the gangs. ") + (c_.rules.preset.takeover ? "If the other side ever holds " + std::to_string(c_.rules.takeover) + " for " + std::to_string(c_.lastNights()) + words(" nights, the city is lost. ") : "") + words("They are marked with a star, and count once the people there believe in their owner: influence ") + std::to_string(kBelieves) + ".");
 }
@@ -250,7 +259,7 @@ void WarMap::face(const std::string& unit, float x, float y, float size) {
 void WarMap::heroPanel(Rect r) {
   ui_.panel(r);
   const bool orders = c_.s.phase == Phase::Orders;
-  const float tasks = 94;
+  const float tasks = c_.s.heroes.empty() ? 46 : 94;
   Rows rows;
   for (size_t i = 0; i < c_.s.heroes.size(); i++) rows.push_back({26, [this, i, orders](Rect q) {
     HeroState& h = c_.s.heroes[i];
@@ -273,11 +282,13 @@ void WarMap::heroPanel(Rect r) {
     if (!c.hurts.empty()) ui_.rect({box.x + box.w - 6, box.y + 3, 3, 3}, ink::Bad);
     if (ui_.clicked(box) && orders && !h.away) { ticked_[i] = !ticked_[i]; if (ticked_[i]) district_ = h.at; }
   }});
+  armyRows(rows);
   ui_.column({r.x + 5, r.y + 5, r.w - 10, r.h - 10 - tasks}, teamScroll_, rows);
 
   const auto who = chosen();
   const float y = r.y + r.h - tasks, w = (r.w - 14) / 2;
   ui_.rect({r.x + 5, y - 2, r.w - 10, .5f}, ink::Edge);
+  if (c_.s.heroes.empty()) { ui_.paragraph({r.x + 5, y + 4, r.w - 10, 40}, "Pick squads on the right, then right-click the map.", ink::Dim); return; }
   auto all = [&](Task t) { return !who.empty() && std::all_of(who.begin(), who.end(), [&](int h) { return c_.s.heroes[size_t(h)].task == t; }); };
   auto task = [&](int n, const char* name, Task t, const std::string& tip) {
     const Rect b{r.x + 5 + float(n % 2) * (w + 4), y + 2 + float(n / 2) * 16, w, 14};
@@ -336,7 +347,8 @@ void WarMap::districtPanel(Rect r) {
   if (d.sparks > 0) line("Sparks", num(d.sparks), rgb(0x90e0ff), "A little of what fell eleven years ago, every night.");
   line(s.believer > 0 ? "Belief" : "Believes in", s.believer < 0 ? "nobody" : (s.believer == kPlayer ? "you" : c_.nameOf(s.believer)) + " " + std::to_string(s.influence), s.believer == kPlayer ? ink::Good : s.believer < 0 ? ink::Dim : colorOf(s.believer), words("Influence, 0 to 10. People fight harder for those they believe in. An undefended district goes over at 8."));
   line("Unrest", std::to_string(s.unrest) + "%", s.unrest > 50 ? ink::Bad : s.unrest > 25 ? ink::Gold : ink::Text, "That share of the income is lost. Guards, squads and influence bring it down; battles and broken buildings bring it up.");
-  cityWorks(rows, col, orders);
+  const bool troops = mine && c_.s.heroes.empty();   // led by squads: those first, the buildings below
+  if (!troops) cityWorks(rows, col, orders);
   if (s.fort) line("Stronghold", s.fort > 1 ? "II" : "I", ink::Text, "Whoever defends here fights better. It loses a level when it is taken.");
   if (s.found && !s.site.empty()) if (const Site* x = c_.rules.site(s.site)) { heading(rows, "Found: " + x->name); note(rows, x->text, ink::Dim, col); }
 
@@ -345,7 +357,8 @@ void WarMap::districtPanel(Rect r) {
   rows.push_back({4, nullptr});
   heading(rows, mine ? "Your squads (" + std::to_string(squads.size()) + " of " + std::to_string(kMostSquads) + ")" : seen ? "Who is there" : s.seen ? "Seen on night " + std::to_string(s.seen) : "Out of sight");
   if (squads.empty()) note(rows, mine ? "None. Anybody could walk in." : seen ? "Nobody is guarding it." : s.seen ? "Nobody, back then." : "You have to be closer to see.", mine ? ink::Bad : ink::Dim, col);
-  for (size_t i = 0; i < squads.size(); i++) if (const Troop* t = c_.rules.troop(squads[i])) rows.push_back({12, [this, t, i, mine, orders](Rect q) {
+  if (mine) squadRows(rows, orders, col);
+  else for (size_t i = 0; i < squads.size(); i++) if (const Troop* t = c_.rules.troop(squads[i])) rows.push_back({12, [this, t](Rect q) {
     ui_.rect({q.x, q.y + 1, 3, 7}, t->champion ? rgb(0xffe070) : ink::Edge);
     // Squads of a gang begin with its name, which stands above already.
     std::string name = t->name, gang = c_.nameOf(c_.rules.faction(t->faction));
@@ -354,7 +367,6 @@ void WarMap::districtPanel(Rect r) {
     ui_.textIn({q.x + 6, q.y, q.w - 30, 9}, name, t->champion ? rgb(0xffe070) : ink::Text);
     ui_.textIn({q.x + q.w - 36, q.y, 20, 9}, num(t->strength), ink::Dim, 1);
     if (ui_.hover({q.x, q.y, q.w - 14, 11})) ui_.tip((t->text.empty() ? t->name : t->text) + " Strength " + num(t->strength) + (t->champion ? ". One of a kind: once beaten, gone for good." : "."));
-    if (mine) { const Rect x{q.x + q.w - 12, q.y, 11, 10}; if (ui_.hover(x)) ui_.tip("Send this squad home."); if (ui_.button(x, "x", false, orders)) { c_.dismiss(district_, i); changed = true; } }
   }});
 
   if (c_.missionAt(district_)) { rows.push_back({5, nullptr}); job(rows, district_, col); }
@@ -363,7 +375,7 @@ void WarMap::districtPanel(Rect r) {
   const int threat = c_.threatAt(district_);
   const bool beast = threat >= 0;
   if (beast) { rows.push_back({5, nullptr}); rows.push_back({10, [this, threat](Rect q) { ui_.textIn({q.x, q.y, q.w, 9}, caps(c_.rules.threats[size_t(threat)].name) + " IS HERE", ink::Bad); }}); note(rows, num(c_.s.threats[size_t(threat)].health * 100) + "% left in it. It moves every night and wrecks wherever it stops.", ink::Dim, col); }
-  if (!mine || beast) {
+  if (!marchRow(rows, orders, col) && (!mine || beast) && !c_.s.heroes.empty()) {
     std::vector<int> who;
     for (int h : chosen()) { const auto can = c_.reach(h); if (std::find(can.begin(), can.end(), district_) != can.end() || c_.s.heroes[size_t(h)].at == district_) who.push_back(h); }
     rows.push_back({6, nullptr});
@@ -380,6 +392,8 @@ void WarMap::districtPanel(Rect r) {
     }
   }
   if (mine) {
+    crewRows(rows, orders, col);
+  if (troops) { rows.push_back({5, nullptr}); cityWorks(rows, col, orders); }
     heading(rows, "Call up");
     for (auto& t : c_.rules.troops) if (t.faction == c_.rules.factions[kPlayer].id) rows.push_back({15, [this, &t, orders](Rect q) {
       const char* no = c_.whyNot(t, district_);
@@ -623,14 +637,14 @@ void WarMap::rivals(Rows& rows) {
 
 void WarMap::recruiting(Rows& rows) {
   const size_t n = c_.s.heroes.size();
-  note(rows, n >= size_t(c_.lockers()) ? c_.rules.base + " has " + std::to_string(c_.lockers()) + " lockers, and they are all taken." : c_.rules.base + " has " + std::to_string(c_.lockers() - int(n)) + " empty lockers. A new hero costs " + num(c_.recruitCost()) + " sparks, more each time, and starts at home. Six at most fight in one place. Heroes you make yourself can join too.", ink::Dim, sheetW_);
+  note(rows, n >= size_t(c_.beds()) ? c_.rules.base + " has " + std::to_string(c_.beds()) + " lockers, and they are all taken." : c_.rules.base + " has " + std::to_string(c_.beds() - int(n)) + " empty lockers. A new hero costs " + num(c_.recruitCost()) + " sparks, more each time, and starts at home. Six at most fight in one place. Heroes you make yourself can join too.", ink::Dim, sheetW_);
   rows.push_back({4, nullptr});
   for (auto& id : recruits) {
     const UnitDef* d = client_.unitDefs().find(id);
     if (!d || std::any_of(c_.s.heroes.begin(), c_.s.heroes.end(), [&](auto& h) { return h.unit == id; })) continue;
     rows.push_back({26, [this, d, id](Rect q) {
       const Rect b{q.x, q.y + 1, q.w, 24};
-      const bool can = c_.s.factions[kPlayer].sparks >= c_.recruitCost() && c_.s.heroes.size() < size_t(c_.lockers());
+      const bool can = c_.s.factions[kPlayer].sparks >= c_.recruitCost() && c_.s.heroes.size() < size_t(c_.beds());
       ui_.rect(b, can && ui_.hover(b) ? ink::Hot : ink::Field); ui_.frame(b, ink::Edge);
       face(id, b.x + 2, b.y + 2, 20);
       ui_.text(b.x + 26, b.y + 3, d->name, can ? ink::Text : ink::Dim);
@@ -678,7 +692,7 @@ void WarMap::battle(Rect r, bool go) {
     const auto says = lead->says.find("taunt");
     ui_.paragraph({x + 36, y + 13, w - 36, 0}, says != lead->says.end() ? says->second : lead->title + ".", ink::Text);
     y += 38;
-  } else y += ui_.paragraph({x, y, w, 0}, beast ? (lead ? lead->title + ". " : "") + "As tall as the buildings. This is what everybody came for." : asked ? d.name + ". " + asked->text : b.defending() ? who + " picked tonight to take it from you. Your heroes are there." : d.text) + 6;
+  } else y += ui_.paragraph({x, y, w, 0}, beast ? (lead ? lead->title + ". " : "") + "As tall as the buildings. This is what everybody came for." : asked ? d.name + ". " + asked->text : b.defending() ? who + " picked tonight to take it from you. " + (b.heroes.empty() ? "Your squads are holding it alone." : "Your heroes are there.") : d.text) + 6;
   if (b.friends > 0) y += ui_.paragraph({x, y, w, 0}, words("Friends from next door are on their way to help."), ink::Good) + 4;
   const float half = (w - 10) / 2;
   auto column = [&](float cx, const std::string& name, Color c, const std::vector<std::string>& squads, bool ours) {
@@ -686,7 +700,7 @@ void WarMap::battle(Rect r, bool go) {
     ui_.rect({cx, cy, half, 11}, mix(c, rgb(0x10161a), .5f));
     ui_.textIn({cx + 4, cy, half - 8, 11}, name, ink::Text);
     cy += 15;
-    if (ours) { for (size_t i = 0; i < b.heroes.size(); i++) face(c_.s.heroes[size_t(b.heroes[i])].unit, cx + float(i) * 21, cy, 19); cy += 23; }
+    if (ours) { for (size_t i = 0; i < b.heroes.size(); i++) face(c_.s.heroes[size_t(b.heroes[i])].unit, cx + float(i) * 21, cy, 19); if (!b.heroes.empty()) cy += 23; }
     if (!ours && beast) { ui_.text(cx, cy, num(c_.s.threats[size_t(b.threat)].health * 100) + "% left in it", ink::Bad); cy += 11; }
     std::vector<std::pair<const Troop*, int>> sorted;
     for (auto& id : squads) if (const Troop* t = c_.rules.troop(id)) { auto it = std::find_if(sorted.begin(), sorted.end(), [&](auto& p) { return p.first == t; }); if (it == sorted.end()) sorted.push_back({t, 1}); else it->second++; }
@@ -746,9 +760,10 @@ void WarMap::ending(Rect r) {
       std::vector<std::string> all;
       for (auto& h : c_.s.heroes) all.push_back(h.unit);
       const int rivals = c_.s.rivals, daring = c_.s.daring;
+      const std::string way = c_.s.way;
       const uint32_t seed = 1 + hash2(int(c_.s.seed % 1000000u), c_.s.night, 7) % 1000000u;
       pick_ = scale_ + 1;
-      start(all, seed, rivals, daring, sparks, c_.rules.preset.id, c_.side());
+      start(all, seed, rivals, daring, sparks, way, c_.rules.preset.id, c_.side());
       return;
     }
   }

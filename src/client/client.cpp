@@ -65,7 +65,10 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   for (auto& g : groups_) g.clear();
   for (auto& u : game_->units) if (u.team == Team::Heroes && !u.minion) { selected_.push_back(u.id); groups_[selected_.size()] = {u.id}; }
   active_ = 0;
-  const Vec3 first = game_->units[0].pos;
+  squadKey_ = int(selected_.size()) + 1;
+  if (selected_.empty()) selected_ = minions();
+  const auto ours = std::find_if(game_->units.begin(), game_->units.end(), [](const Unit& u) { return u.active && u.team == Team::Heroes; });
+  const Vec3 first = ours == game_->units.end() ? game_->units[0].pos : ours->pos;
   focusOn({first.x, focusHeight(first.x, first.z), first.z + (game_->world.map.biome == Biome::City ? -6.f : 6.f)});
   if (pickedWork_.clear(); game_->rebuilding() && !game_->lots.empty()) { const Building& b = w.buildings[size_t(game_->lots[0])]; const float x = (float(b.lo.x + b.hi.x) * .25f * kVoxel + first.x * .5f), z = (float(b.lo.z + b.hi.z) * .25f * kVoxel + first.z * .5f); focusOn({x, focusHeight(x, z), z}); }
   accumulator_ = 0;
@@ -734,7 +737,8 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
   const float flash = u.hitFlash * .7f / std::sqrt(std::max(std::max(u.height, u.def->length * .3f) / 1.8f, 1.f));
 
   // Heroes keep a bright edge whatever goes on around them. So does the enemy under the mouse.
-  const Outline edge = bleedingHero ? Outline::Target : u.down ? Outline::None : u.team == Team::Heroes ? chosen ? Outline::Chosen : Outline::Friend : u.id == hover_ ? Outline::Target : Outline::None;
+  const bool crowd = u.minion && game_->squads.size() > 1 && u.id != hover_;   // a ring and a health bar are enough for a whole army
+  const Outline edge = bleedingHero ? Outline::Target : u.down || crowd ? Outline::None : u.team == Team::Heroes ? chosen ? Outline::Chosen : Outline::Friend : u.id == hover_ ? Outline::Target : Outline::None;
 
   const BeastKind* creature = creatureOf(*u.def);
   Color streak = rgb(0xffe0a0);
@@ -956,6 +960,7 @@ void Client::demoThink() {
   Vec3 mid;
   int n = 0;
   for (auto& u : g.units) if (u.active && u.team == Team::Heroes && !u.down && !u.minion) { mid += u.pos; n++; }
+  if (!n) for (auto& u : g.units) if (u.active && u.minion && !u.down) { mid += u.pos; n++; }   // or the squads
   if (!n) return;
   // Watch the hero nearest the action rather than an empty spot between them all.
   mid = mid * (1 / float(n));

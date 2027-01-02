@@ -33,7 +33,7 @@ text = It began as a loan shark with a watchmaker in his debt. Now it is a bank 
 trait = Earns more from a district than anybody else.
 greed = 1.15
 [faction strake]
-deals = squads guard
+deals = squads recruits guard
 name = Strake Industrial
 motto = Safety first. Ours.
 color = #f0c81c

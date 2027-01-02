@@ -83,6 +83,7 @@ void Game::command(const Command& c) {
   Vec3 fwd = normalize(Vec3{c.order.pos.x - mid.x, 0, c.order.pos.z - mid.z});
   Vec3 side{fwd.z, 0, -fwd.x};
   int k = 0;
+  if (c.type == Command::CallIn) { callIn(size_t(c.order.power), c.order.pos); return; }
   for (UnitId id : c.units) {
     if (c.type == Command::GetOut) {   // the machine, or one of those in it
       if (id < 0 || id >= int(units.size())) continue;
@@ -100,20 +101,21 @@ void Game::command(const Command& c) {
       case Command::PutDown: letGo(*u); break;
       case Command::Follow: if (!u->minion) break; u->orders.clear(); u->path.clear(); u->posted = u->held = u->placed = false; u->target = -1; if (unit(c.order.target)) u->leader = c.order.target; break;
       case Command::PickPerk: pickPerk(*u, c.order.power); break;
-      case Command::GetOut: case Command::Did: case Command::Choose: case Command::PackUp: break;   // above
+      case Command::GetOut: case Command::CallIn: case Command::Did: case Command::Choose: case Command::PackUp: break;   // above
       case Command::Give: {
         Order o = c.order;
         if (o.type == Order::Attack) did("attack", id); else if (o.type == Order::TravelTo) did("cross", id);
-        if (u->minion && o.type != Order::UsePower && o.type != Order::Attack) { u->posted = true; u->home = o.pos; }
         if (spread) {
           float gap = std::max(1.6f, u->radius() * 2.6f);
           if (u->team == Team::Heroes) {
             if (formation == Formation::StayClose) gap = std::max(1.2f, std::min(u->radius() * 1.9f, formationConfig.stayCloseMax * .35f));
             else if (formation == Formation::SpreadOut) gap = std::max(formationConfig.spreadOutMin, u->radius() * 3.f);
           }
-          int row = k / 4, col = k % 4;
-          o.pos += side * ((float(col) - float(std::min(n, 4) - 1) * .5f) * gap) - fwd * (float(row) * gap);
+          const int wide = n > 10 ? 8 : 4;   // squads go in a broad line
+          int row = k / wide, col = k % wide;
+          o.pos += side * ((float(col) - float(std::min(n, wide) - 1) * .5f) * gap) - fwd * (float(row) * gap);
         }
+        if (u->minion && o.type != Order::UsePower && o.type != Order::Attack) { u->posted = true; u->home = o.pos; }
         k++;
         // A power used now goes in front of what they were doing, which carries on afterwards.
         const bool aside = !c.queue && o.type == Order::UsePower;
