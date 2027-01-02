@@ -251,38 +251,54 @@ void Game::spawnBattleWave() {
   }
   if (nHeroes > 0) centre = sum * (1.f / float(nHeroes));
 
-  // Build themed enemy pools (light, heavy, boss) filtered to existing definitions.
-  std::vector<std::string> light, heavy, bosses;
+  // Build tiered enemy pools (light, heavy, miniBoss, boss, apex) based on wave & theme.
+  std::vector<std::string> light, heavy, miniBoss, midBoss, apexBoss;
   auto addIf = [&](std::vector<std::string>& out, std::initializer_list<const char*> ids) {
     for (const char* id : ids) if (defs.find(id)) out.emplace_back(id);
   };
   if (brCfg_.theme == 1) {  // Syndicate
     addIf(light, {"thug", "gunner", "grenadier", "rocketeer"});
-    addIf(heavy, {"enforcer", "hornet", "clockwork_man", "gun_truck"});
-    addIf(bosses, {"scrapjack", "foreclosure", "overtime", "iron_commuter"});
+    addIf(heavy, {"enforcer", "hornet", "clockwork_man"});
+    if (brWave_ >= 5) addIf(heavy, {"gun_truck"});
+    addIf(miniBoss, {"enforcer", "clockwork_man", "gun_truck"});
+    addIf(midBoss, {"foreclosure", "overtime", "iron_commuter"});
+    addIf(apexBoss, {"scrapjack", "foreclosure", "overtime"});
   } else if (brCfg_.theme == 2) {  // Vehicles & Mecha
-    addIf(light, {"clockwork_man", "hornet", "gun_truck"});
-    addIf(heavy, {"strider", "tank", "helicopter", "bullion_van"});
-    addIf(bosses, {"scrapjack", "iron_commuter", "nobody_home"});
+    addIf(light, {"clockwork_man", "hornet"});
+    if (brWave_ >= 3) addIf(light, {"gun_truck"});
+    addIf(heavy, {"strider", "bullion_van"});
+    if (brWave_ >= 5) addIf(heavy, {"tank", "helicopter"});
+    addIf(miniBoss, {"strider", "gun_truck"});
+    addIf(midBoss, {"iron_commuter", "nobody_home", "tank"});
+    addIf(apexBoss, {"scrapjack", "nobody_home"});
   } else if (brCfg_.theme == 3) {  // Bosses & Kaiju
-    addIf(light, {"enforcer", "clockwork_man", "strider"});
-    addIf(heavy, {"scrapjack", "foreclosure", "overtime", "iron_commuter", "nobody_home"});
-    addIf(bosses, {"old_brine", "scrapjack", "foreclosure", "overtime", "nobody_home"});
+    addIf(light, {"enforcer", "clockwork_man"});
+    addIf(heavy, {"strider", "clockwork_man", "hornet"});
+    addIf(miniBoss, {"foreclosure", "overtime", "iron_commuter"});
+    addIf(midBoss, {"scrapjack", "nobody_home", "foreclosure", "overtime"});
+    addIf(apexBoss, {"old_brine", "scrapjack", "nobody_home"});
   } else if (brCfg_.theme == 4) {  // Creatures
     for (const auto& [id, d] : defs.units) {
       if (id.rfind("beast:", 0) == 0 && !d.aquatic) {
-        if (d.boss || d.height >= 4.5f) bosses.push_back(id);
-        else if (d.height >= 2.6f) heavy.push_back(id);
+        if (d.boss || d.height >= 4.5f) apexBoss.push_back(id);
+        else if (d.height >= 2.6f) { heavy.push_back(id); miniBoss.push_back(id); midBoss.push_back(id); }
         else light.push_back(id);
       }
     }
     if (light.empty()) addIf(light, {"thug", "gunner", "hornet"});
     if (heavy.empty()) heavy = light;
-    if (bosses.empty()) addIf(bosses, {"old_brine", "scrapjack"});
-  } else {  // 0: Mixed
-    addIf(light, {"thug", "gunner", "rocketeer", "grenadier", "hornet"});
-    addIf(heavy, {"enforcer", "clockwork_man", "gun_truck", "strider", "tank", "helicopter"});
-    addIf(bosses, {"scrapjack", "foreclosure", "overtime", "iron_commuter", "nobody_home", "old_brine"});
+    if (miniBoss.empty()) miniBoss = heavy;
+    if (midBoss.empty()) midBoss = miniBoss;
+    if (apexBoss.empty()) addIf(apexBoss, {"scrapjack", "old_brine"});
+  } else {  // 0: Mixed (smooth progressive escalation)
+    addIf(light, {"thug", "gunner", "grenadier", "rocketeer"});
+    if (brWave_ >= 3) addIf(light, {"hornet"});
+    addIf(heavy, {"enforcer", "clockwork_man"});
+    if (brWave_ >= 4) addIf(heavy, {"gun_truck", "strider"});
+    if (brWave_ >= 7) addIf(heavy, {"tank", "helicopter"});
+    addIf(miniBoss, {"enforcer", "clockwork_man", "strider"});
+    addIf(midBoss, {"foreclosure", "overtime", "iron_commuter", "nobody_home"});
+    addIf(apexBoss, {"scrapjack", "old_brine"});
   }
 
   // Pick spawn direction on walkable ground 34..54m from the squad.
@@ -299,9 +315,11 @@ void Game::spawnBattleWave() {
     return openGround(p);
   };
 
-  const int totalCount = std::min(4 + brWave_ * 2, 22);
-  const int heavyCount = brWave_ >= 2 ? std::min(1 + (brWave_ - 1) / 2, totalCount / 2) : 0;
-  const bool bossWave = (brCfg_.theme == 3) || (brWave_ % 3 == 0);
+  // Scale wave size smoothly with both wave number and squad size (1..4+ heroes).
+  const float squadScale = std::clamp(0.30f + 0.175f * float(std::max(1, nHeroes)), 0.48f, 1.2f);
+  const int rawCount = std::min(3 + brWave_ * 2, 18);
+  const int totalCount = std::max(2, int(std::round(float(rawCount) * squadScale)));
+  const int heavyCount = brWave_ >= 3 ? std::min(1 + (brWave_ - 2) / 2, std::max(1, totalCount / 3)) : 0;
   const float baseAngle = rng.range(0.f, kTau);
 
   auto bring = [&](const std::string& id, Vec3 at) {
@@ -331,10 +349,22 @@ void Game::spawnBattleWave() {
       bring(id, {std::clamp(spot.x + jitter.x, 12.f, kWorldSize - 12.f), 0, std::clamp(spot.z + jitter.z, 12.f, kWorldSize - 12.f)});
     }
   }
-  if (bossWave && !bosses.empty()) {
-    const int numBosses = 1 + (brWave_ >= 6 ? 1 : 0);
+
+  // Tiered boss schedule: Wave 3 = mini-boss, Wave 6 = supervillain boss, Wave 9+ = Kaiju / apex threat!
+  // (In Bosses theme, bosses appear every wave starting with mid-tier, unlocking Kaiju at Wave 6.)
+  const std::vector<std::string>* bossPool = nullptr;
+  int numBosses = 0;
+  if (brCfg_.theme == 3) {
+    bossPool = brWave_ >= 6 ? &apexBoss : brWave_ >= 3 ? &midBoss : &miniBoss;
+    numBosses = (brWave_ >= 8 && nHeroes >= 3) ? 2 : 1;
+  } else if (brWave_ % 3 == 0) {
+    if (brWave_ >= 9) { bossPool = &apexBoss; numBosses = (brWave_ >= 12 && nHeroes >= 3) ? 2 : 1; }
+    else if (brWave_ >= 6) { bossPool = &midBoss; numBosses = 1; }
+    else { bossPool = &miniBoss; numBosses = 1; }
+  }
+  if (bossPool && !bossPool->empty()) {
     for (int b = 0; b < numBosses; b++) {
-      const std::string& id = bosses[size_t(rng.next() % bosses.size())];
+      const std::string& id = (*bossPool)[size_t(rng.next() % bossPool->size())];
       const Vec3 spot = pickSpot(baseAngle + float(b) * 1.6f, 46.f);
       bring(id, spot);
     }
