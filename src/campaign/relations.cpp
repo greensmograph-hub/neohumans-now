@@ -256,7 +256,7 @@ void Campaign::meet(Rng& r) {
     const Mission& m = *may[size_t(r.range(0, int(may.size()) - 1))];
     MissionState x{m.id, -1, s.night + m.nights - 1, {}};
     std::vector<int> where;
-    for (size_t i = 0; i < s.districts.size(); i++) if (!missionAt(int(i)) && threatAt(int(i)) < 0) where.push_back(int(i));
+    for (size_t i = 0; i < s.districts.size(); i++) if (!s.districts[i].gone && !missionAt(int(i)) && threatAt(int(i)) < 0) where.push_back(int(i));
     if (where.empty()) return;
     x.at = where[size_t(r.range(0, int(where.size()) - 1))];
     if (m.foes != "none") {

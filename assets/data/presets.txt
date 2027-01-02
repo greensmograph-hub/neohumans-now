@@ -4,6 +4,8 @@
 #     ladders      every villain's ladder is broken, and whatever comes after them is beaten
 #     unity        every other hero institution is your friend, has joined you, or is off the map
 #     none         it goes on for as long as you like
+#     escape       the planet is going: finish the ship and get enough people away on it before it does
+#   countdown, collapse, enough   for escape: nights there are, the night the first place goes, and the share (%) to get away
 #   chains         ladders of villains: 0 for none; leave it out for what the scale has
 #   finale         true or false: the last big thing; leave it out for what the scale has
 #   teams          hero institutions besides yours, and hirelings: neutrals; leave out for as many as fit
@@ -30,6 +32,40 @@ goal = none
 chains = 0
 finale = false
 takeover = false
+[preset exodus]
+name = Last Ship Out
+text = The planet is coming apart. Build a ship, get people aboard and leave in time.
+goal = escape
+chains = 0
+finale = false
+takeover = false
+countdown = 40
+collapse = 12
+enough = 40
+rivals = 2
+
+# The ship, in the order it is built. funds and sparks are for a city; a larger map asks more.
+[ark hull]
+name = Hull
+text = It will hold air. People can start coming aboard.
+funds = 10
+sparks = 10
+nights = 5
+landmarks = 0
+[ark air]
+name = Life Support
+text = Everybody aboard can keep breathing for as long as it takes.
+funds = 20
+sparks = 20
+nights = 6
+landmarks = 0
+[ark drive]
+name = Drive
+text = It goes up. That is all it has to do.
+funds = 30
+sparks = 30
+nights = 7
+landmarks = 1
 
 # Names for the player's side that the wizard suggests.
 [words side]

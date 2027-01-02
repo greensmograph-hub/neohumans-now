@@ -127,14 +127,22 @@ struct Deal { std::string id, name, text; int nights = 0, regard = -30, scandal 
 struct Mission { std::string id, title, text, foes, good, bad; float strength = 20; int nights = 2, from = 1; std::vector<Effect> win, lose; };
 // What a campaign is about: switches over what the scale says, from presets.txt.
 struct Preset {
-  enum Goal { Ladders, Unity, None } goal = Ladders;   // every ladder broken; every other hero institution a friend or gone; no end
+  enum Goal { Ladders, Unity, None, Escape } goal = Ladders;   // every ladder broken; every other hero institution a friend or gone; no end; off the planet in time
+  int countdown = 0, firstCollapse = 8, enough = 30;   // Escape: nights until the planet is gone, the night the first place goes, and the share of people (%) that has to get away
   std::string id, name, text;
   int chains = -1, finale = -1, teams = -1, hirelings = -1, nations = -1;   // -1: as the scale has it, or as many as fit
   bool takeover = true;                            // somebody can win by holding landmarks
   float friction = 1;                              // how fast hero institutions fall out, or make up
   int rivals = 1;                                  // the least there have to be
 };
+// A piece of the ship that takes everybody away: presets.txt, played by escape.cpp.
+struct ArkPart {
+  std::string id, name, text;
+  float funds = 30, sparks = 10;
+  int nights = 3, landmarks = 1;                   // nights to build, and landmarks that have to be held to start
+};
 struct CampaignRules {
+  std::vector<ArkPart> ark;                        // in the order they are built
   std::string id, scale = "City", name = "Campaign", text;   // scale: what the button says
   std::string blurb;                               // what this scale means, in a line
   std::string city = "the city";                   // its name
@@ -262,6 +270,9 @@ struct DistrictState {
   int mark = 0, marker = -1;                       // how far it has changed, up to kDeepest, and for whom
   int waited = 0;                                  // nights its people have asked in vain
   int raised = 0;                                  // how far that is, 0 to 100
+  // escape.cpp: places that are about to go, or are gone for good, and who still waits there to get away
+  bool cracking = false, gone = false;
+  float souls = 0;
 };
 // Squads on their way without a hero, until the night begins.
 struct March { int from = -1, to = -1; std::vector<std::string> squads; };
@@ -364,6 +375,8 @@ struct CampaignState {
   std::vector<ChainState> chains;                  // the same
   std::vector<ComicIssue> issues;                  // of the comic, so far
   int read = 0;                                    // how many of them have been looked at
+  int ark = 0, arkLeft = -1;                       // parts of the ship that are done, and nights left on the one being built (-1: none)
+  float aboard = 0, perished = 0;                  // people on board, and those who were not in time
   std::vector<DealState> deals;                    // that are still running
   std::vector<MissionState> missions;              // on offer
   int flashed = 0;                                 // the night of the last flashpoint
@@ -524,6 +537,18 @@ class Campaign {
   const People* people(int faction) const;
   bool coast(int district) const;
   std::vector<int> doors(int district, int faction) const;   // where it can attack from there
+  // ---- off the planet before it goes (escape.cpp) ----
+  bool escaping() const { return rules.preset.goal == Preset::Escape; }
+  int nightsLeft() const { return std::max(0, rules.preset.countdown - s.night + 1); }
+  float souls() const;                             // everybody there ever was: aboard, waiting and lost
+  int shareAboard() const;                         // in percent
+  float arkFunds() const;                          // what the next part takes
+  float arkSparks() const;
+  const char* whyNoArk() const;                    // nullptr when the next part can be started
+  bool buildArk();
+  const char* whyNoLaunch() const;
+  bool launch();
+  void sever();                                    // takes the links of places that are gone out of the rules
   std::string condition(int f) const;              // how its people are doing, in a line or two; empty for humans
   float nature(int faction, int district) const;             // what that does to its strength; district may be -1
   float yield(int district) const;                           // and to the income
@@ -573,6 +598,7 @@ class Campaign {
   void take(int district, int faction, std::vector<std::string> squads);
   void push(int district, int faction, int times);
   void sendHome(HeroState& h, int nights);
+  void doom(Rng& r);                               // the night's boarding, building and collapse
   void dawn();                                     // income, influence, projects, what happens next
   void use(const std::vector<Effect>& e, int at);
   void judge();                                    // has anybody won?

@@ -395,3 +395,36 @@ face = hero
 text = {city}. {Us} has been open for a year, and the beds are finally all made. Nobody has told you what happens next.
 more = There are gangs, and heroes, and people who are not sure yet. All of them have heard of you.
 more = The siren on the roof works. What you do with it is up to you.
+
+[issue opening_doom]
+title = THE LAST YEAR
+title = CRACKS
+face = hero
+text = The ground under {city} moved last night, and did not move back. {Us} has read the numbers twice.
+more = There is no stopping it. There may be time to build something that leaves.
+more = Somebody has to decide who gets a seat. Somebody has to keep the road to it open.
+
+[issue ark_part]
+title = RIVETS
+title = ONE PIECE AT A TIME
+face = hero
+text = It stands over {base} now, and you can see it from most of {city}. People walk past it slowly.
+more = Not everybody is glad. Some of them have noticed how many seats it has.
+
+[issue first_gone]
+title = IT IS REAL
+face = hero
+text = There was a place there yesterday. Now there is light coming out of the hole.
+more = Nobody argues about the numbers any more.
+
+[issue escaped]
+title = UP
+title = THE LONG WAY HOME
+face = hero
+text = The whole ship shakes, then stops shaking. Somebody presses a face to the glass and does not move for an hour.
+more = Behind them is a ball of fire, and ahead is something nobody has a name for. {Us} starts making lists.
+
+[issue too_late]
+title = NO MORE NIGHTS
+face = hero
+text = The siren on {base} goes off once. There is nobody left who needs to hear it.

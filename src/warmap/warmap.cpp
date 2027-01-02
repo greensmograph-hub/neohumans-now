@@ -243,10 +243,15 @@ void WarMap::topBar() {
   float x = 6;
   auto stat = [&](const std::string& s, Color c, const std::string& tip) { const float w = float(s.size()) * 6 + 8; if (ui_.hover({x, 2, w, 13})) ui_.tip(tip); ui_.text(x, 5, s, c); x += w; };
   const auto& me = c_.s.factions[kPlayer];
-  stat("Night " + std::to_string(c_.s.night), ink::Gold, c_.rules.city + ", and nobody in charge.");
+  stat("Night " + std::to_string(c_.s.night) + (c_.escaping() ? "/" + std::to_string(c_.rules.preset.countdown) : ""), c_.escaping() && c_.nightsLeft() <= 8 ? ink::Bad : ink::Gold, c_.escaping() ? "Nights gone, and nights there are. When they are up, the planet is gone." : c_.rules.city + ", and nobody in charge.");
   stat("Funds " + num(me.funds) + " " + signedNum(c_.income(kPlayer)), c_.income(kPlayer) < 0 ? ink::Bad : ink::Text, words("For squads, strongholds and truces. Your districts pay every night; squads and their vehicles cost something every night, and more when you have many."));
   stat("Sparks " + num(me.sparks) + " " + signedNum(c_.sparksPerNight(kPlayer)), rgb(0x90e0ff), "What fell eleven years ago, a little at a time. For operations and new heroes.");
-  stat(std::to_string(c_.landmarks(kPlayer)) + "/" + std::to_string(c_.rules.landmarksToWin) + " landmarks", c_.s.grip ? ink::Bad : ink::Text, (c_.s.grip ? "THE OTHER SIDE IS WINNING: take a landmark from them within " + std::to_string(std::max(1, c_.lastNights() - c_.s.grip + 1)) + (c_.lastNights() - c_.s.grip + 1 > 1 ? " nights. " : " night. ") : std::string()) + (c_.s.chains.empty() ? std::string() : "Hold " + std::to_string(c_.rules.landmarksToWin) + " to draw out whoever is behind the gangs. ") + (c_.rules.preset.takeover ? "If the other side ever holds " + std::to_string(c_.rules.takeover) + " for " + std::to_string(c_.lastNights()) + words(" nights, the city is lost. ") : "") + words("They are marked with a star, and count once the people there believe in their owner: influence ") + std::to_string(kBelieves) + ".");
+  if (c_.escaping()) {
+    stat("Ship " + std::to_string(c_.s.ark) + "/" + std::to_string(c_.rules.ark.size()), c_.s.arkLeft >= 0 ? ink::Gold : ink::Text, "The parts of the ship that are done. Build them under Operations.");
+    stat(std::to_string(c_.shareAboard()) + "%", c_.shareAboard() >= c_.rules.preset.enough ? ink::Good : ink::Text, "Aboard. At least " + std::to_string(c_.rules.preset.enough) + "% have to be to start again. They come once the first part is done, through anywhere not held against you.");
+  } else {
+    stat(std::to_string(c_.landmarks(kPlayer)) + "/" + std::to_string(c_.rules.landmarksToWin) + " landmarks", c_.s.grip ? ink::Bad : ink::Text, (c_.s.grip ? "THE OTHER SIDE IS WINNING: take a landmark from them within " + std::to_string(std::max(1, c_.lastNights() - c_.s.grip + 1)) + (c_.lastNights() - c_.s.grip + 1 > 1 ? " nights. " : " night. ") : std::string()) + (c_.s.chains.empty() ? std::string() : "Hold " + std::to_string(c_.rules.landmarksToWin) + " to draw out whoever is behind the gangs. ") + (c_.rules.preset.takeover ? "If the other side ever holds " + std::to_string(c_.rules.takeover) + " for " + std::to_string(c_.lastNights()) + words(" nights, the city is lost. ") : "") + words("They are marked with a star, and count once the people there believe in their owner: influence ") + std::to_string(kBelieves) + ".");
+  }
 }
 
 void WarMap::face(const std::string& unit, float x, float y, float size) {
@@ -339,6 +344,9 @@ void WarMap::districtPanel(Rect r) {
     note(rows, "Takes orders from " + (x.stage == ChainState::Hidden || x.stage == ChainState::Gap || !v ? "somebody" : v->name) + ".", ink::Bad, col);
   }
   note(rows, d.text, ink::Dim, col);
+  if (s.gone) { note(rows, "There is nothing here any more.", ink::Bad, col); ui_.column({r.x + 8, r.y + 8, r.w - 14, r.h - 16}, sideScroll_, rows); return; }
+  if (s.cracking) note(rows, "IT IS COMING APART. Gone tomorrow night. Get your people off it.", ink::Bad, col);
+  if (c_.escaping() && s.souls >= 1) note(rows, num(std::ceil(s.souls)) + " thousand still waiting here.", rgb(0x90e0ff), col);
   if (!d.landmark.empty()) { rows.push_back({5, nullptr}); rows.push_back({10, [this, &d](Rect q) { ui_.text(q.x, q.y, "* " + d.landmark, rgb(0xffe070)); if (ui_.hover(q)) ui_.tip(d.landmarkText); }});
     if (mine && !c_.counts(district_)) note(rows, "Does not count yet. Its people have to believe in you first: influence " + std::to_string(kBelieves) + ". Rally here to hurry it up.", ink::Gold, col);
   }
@@ -458,6 +466,7 @@ void WarMap::labels() {
   for (size_t n = 0; n < all * 2; n++) {   // the chosen one last, over its neighbours
     const size_t i = n % all;
     if ((int(i) == over_ || int(i) == district_) != (n >= all)) continue;
+    if (c_.started() && c_.s.districts[i].gone) continue;
     const District& d = c_.rules.districts[i];
     const Vec2 p = onScreen(spot(int(i)) + Vec3{0, 0, 5.6f});
     const bool hot = int(i) == over_ || int(i) == district_;
@@ -472,12 +481,13 @@ void WarMap::labels() {
     if (!d.landmark.empty()) { ui_.text(x, box.y + 1, "*", rgb(0xffe070), size); x += 7 * size; }
     ui_.text(x, box.y + 1, d.name, known ? owner < 0 ? ink::Text : mix(colorOf(owner), rgb(0xffffff), .55f) : ink::Dim, size);
     const MissionState* asks = c_.missionAt(int(i));
-    if (const int a = known && owner == kPlayer ? c_.ask(int(i)) : -1; a >= 0 || asks) {
+    const bool going = c_.s.districts[i].cracking;
+    if (const int a = known && owner == kPlayer ? c_.ask(int(i)) : -1; a >= 0 || asks || going) {
       const bool late = asks ? asks->until <= c_.s.night : c_.s.districts[i].waited > kPatience;
-      const std::string t = asks ? "! needs heroes" : "wants " + c_.rules.needs[size_t(a)].word;
+      const std::string t = going ? "! GOING TONIGHT" : asks ? "! needs heroes" : "wants " + c_.rules.needs[size_t(a)].word;
       const float tw = float(t.size()) * 6 * k;
       const Rect under{std::clamp(p.x - tw / 2 - 2, stage.x, stage.x + stage.w - tw - 4), box.y + box.h, tw + 4, 8 * k + 2};
-      if (stage.has(under.x + 1, under.y + under.h)) { ui_.rect(under, rgb(0x0c1114, 170)); ui_.text(under.x + 2, under.y + 1, t, late ? ink::Bad : ink::Gold, k); }
+      if (stage.has(under.x + 1, under.y + under.h)) { ui_.rect(under, rgb(0x0c1114, 170)); ui_.text(under.x + 2, under.y + 1, t, going || late ? ink::Bad : ink::Gold, k); }
     }
   }
 }
@@ -550,6 +560,23 @@ void WarMap::job(Rows& rows, int at, float width) {
 }
 
 void WarMap::operations(Rows& rows) {
+  if (c_.escaping()) {
+    heading(rows, "The ship");
+    for (int i = 0; i < int(c_.rules.ark.size()); i++) {
+      const ArkPart& p = c_.rules.ark[size_t(i)];
+      const std::string state = i < c_.s.ark ? "done" : i == c_.s.ark && c_.s.arkLeft >= 0 ? many(c_.s.arkLeft, "night") + " to go" : "";
+      note(rows, p.name + (state.empty() ? "" : ": " + state) + ". " + p.text, i < c_.s.ark ? ink::Good : i == c_.s.ark ? ink::Text : ink::Dim, sheetW_);
+    }
+    rows.push_back({17, [this](Rect q) {
+      const Rect b{q.x, q.y + 1, q.w, 14};
+      const bool ready = c_.s.ark >= int(c_.rules.ark.size());
+      const char* no = ready ? c_.whyNoLaunch() : c_.whyNoArk();
+      const std::string label = ready ? "LAUNCH, with " + std::to_string(c_.shareAboard()) + "% aboard" : c_.s.arkLeft >= 0 ? "Building" : "Build the " + c_.rules.ark[size_t(c_.s.ark)].name + " (" + num(c_.arkFunds()) + " funds, " + num(c_.arkSparks()) + " sparks)";
+      if (ui_.hover(b)) ui_.tip(no ? no : ready ? words("Leaving now is the end of the campaign. Waiting gets more people away.") : words("Nothing gets built without your own hands and money."));
+      if (ui_.button(b, label, ready, !no) && (ready ? c_.launch() : c_.buildArk())) { client_.audio().playUi("ui_power"); changed = true; }
+    }});
+    rows.push_back({6, nullptr});
+  }
   if (!c_.s.missions.empty()) {
     heading(rows, "They are asking for you");
     for (auto& m : c_.s.missions) { job(rows, m.at, sheetW_); rows.push_back({5, nullptr}); }
@@ -757,7 +784,7 @@ void WarMap::ending(Rect r) {
   ui_.panel(r);
   const float x = r.x + 10, w = r.w - 20;
   const bool won = c_.s.phase == Phase::Won;
-  ui_.textIn({x, r.y + 10, w, 10}, won ? words(c_.house().path == "rule" ? "THE CITY IS YOURS" : c_.rules.preset.goal == Preset::Unity ? "ONE TEAM" : "THE CITY IS SAFE") : words("THE CITY IS LOST"), won ? ink::Gold : ink::Bad, 0);
+  ui_.textIn({x, r.y + 10, w, 10}, won ? words(c_.escaping() ? "THEY GOT AWAY" : c_.house().path == "rule" ? "THE CITY IS YOURS" : c_.rules.preset.goal == Preset::Unity ? "ONE TEAM" : "THE CITY IS SAFE") : words(c_.escaping() ? "THE LAST NIGHT" : "THE CITY IS LOST"), won ? ink::Gold : ink::Bad, 0);
   ui_.paragraph({x, r.y + 28, w, 0}, c_.s.ending, ink::Text);
   ui_.textIn({x, r.y + 62, w, 9}, many(c_.s.night - 1, "night") + ", " + many(c_.s.won, "battle") + " won and " + std::to_string(c_.s.lost) + " lost.", ink::Dim);
   for (int f = 0, y = 0; f < int(c_.rules.factions.size()); f++) if (c_.districtsOf(f)) { ui_.rect({x, r.y + 78 + float(y) * 11, 7, 7}, colorOf(f)); ui_.text(x + 11, r.y + 78 + float(y++) * 11, c_.nameOf(f) + ": " + many(c_.districtsOf(f), words("district")), ink::Text); }

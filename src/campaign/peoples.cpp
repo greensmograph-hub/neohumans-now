@@ -30,7 +30,7 @@ bool Campaign::coast(int at) const { const District& d = rules.districts[size_t(
 // Where a faction can attack from there: next door, and for those who swim every other shore as well.
 std::vector<int> Campaign::doors(int at, int f) const {
   std::vector<int> out = rules.links[size_t(at)];
-  if (const People* p = people(f); p && p->swims && coast(at)) for (size_t i = 0; i < s.districts.size(); i++) if (int(i) != at && coast(int(i)) && !holds(out, int(i))) out.push_back(int(i));
+  if (const People* p = people(f); p && p->swims && coast(at)) for (size_t i = 0; i < s.districts.size(); i++) if (int(i) != at && coast(int(i)) && !s.districts[i].gone && !holds(out, int(i))) out.push_back(int(i));
   return out;
 }
 float Campaign::nature(int f, int at) const {

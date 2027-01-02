@@ -84,6 +84,11 @@ std::string WarMap::aim() const {
     return "Beat " + c_.rules.villain(id)->name + (x.lair >= 0 ? " in " + c_.rules.districts[size_t(x.lair)].name : "") + ". It takes heroes.";
   }
   for (size_t i = 0; i < c_.s.chains.size(); i++) if (c_.s.chains[i].stage == ChainState::Gap) return "Hold " + std::to_string(c_.cover(int(i))) + " landmarks to draw out whoever is behind it all. You have " + std::to_string(c_.landmarks(kPlayer)) + ".";
+  if (c_.escaping()) {
+    const std::string left = std::to_string(c_.nightsLeft()) + (c_.nightsLeft() == 1 ? " night" : " nights");
+    if (c_.s.ark >= int(c_.rules.ark.size())) return c_.whyNoLaunch() ? "The ship is ready. Get people aboard: " + std::to_string(c_.shareAboard()) + "% of " + std::to_string(c_.rules.preset.enough) + "% needed, " + left + " left." : "Launch when you like, under Operations. " + std::to_string(c_.shareAboard()) + "% are aboard, " + left + " left.";
+    return (c_.s.arkLeft >= 0 ? "The " + c_.rules.ark[size_t(c_.s.ark)].name + " is being built. " : "Build the " + c_.rules.ark[size_t(c_.s.ark)].name + ", under Operations. ") + left + " left. Keep " + c_.rules.base + " and the road to it.";
+  }
   if (c_.s.chains.empty()) {
     for (auto& m : c_.s.missions) if (m.until <= c_.s.night) return "They need heroes in " + c_.rules.districts[size_t(m.at)].name + ", tonight or never.";
     int teams = 0, friends = 0;
