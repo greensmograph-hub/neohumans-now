@@ -88,7 +88,8 @@ Look Looks::make(Renderer& r, const std::string& body, const DataBlock& k, bool 
   const bool covered = m == 2 || m == 3 || m == 6 || m == 7 || m == 10 || m == 11;
   // Hats and helmets sit right on the scalp, so only the painted hair stays under them.
   const std::string hat = k.str("headgear");
-  const bool hatted = hat == "cap" || hat == "wide hat" || hat == "top hat" || hat == "hood" || hat == "winged helm" || hat == "half helm" || hat == "bubble helm";
+  const bool hatted = hat == "balaclava" || hat == "biker helmet" || hat == "welding mask" || hat == "watch cap" ||
+                      hat == "cap" || hat == "wide hat" || hat == "top hat" || hat == "hood" || hat == "winged helm" || hat == "half helm" || hat == "bubble helm";
   if ((!covered && !hatted) || k.flag("hair_out") || hair == "fire") parts_.add(r, "hair_style", hair, fine, f, hair == "fire" ? k.color("hair", rgb(0xff7020)) : c.hair, c.accent, l.extras);
   parts_.add(r, "headgear", k.str("headgear"), fine, f, k.color("headgear_color", c.mask), c.accent, l.extras);
   parts_.add(r, "ears", k.str("ears"), fine, f, k.color("ears_color", covered ? c.mask : k.str("ears") == "elf" ? c.skin : c.hair), c.accent, l.extras);
