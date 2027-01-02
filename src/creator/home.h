@@ -1,4 +1,4 @@
-// Traditional Splash Screen main menu + dedicated Campaign and Quick Battle sub-menus,
+// Traditional Splash Screen main menu + dedicated Campaign, Battle Room, and Registry sub-menus,
 // backed by a live 3D showcase of the player's active squad.
 #pragma once
 #include <string>
@@ -35,7 +35,7 @@ class Home {
   int campaignNight = 0;
 
  private:
-  enum class View { Splash, Campaign, QuickBattle, Registry };
+  enum class View { Splash, Campaign, BattleRoom, Registry };
 
   struct ShowcaseSlot {
     std::string key;
@@ -49,8 +49,9 @@ class Home {
   void drawSplash(float W, float H);
   void drawSubHeader(float W, const char* title);
   void campaignRows(Rows& rows);
-  void quickBattleRows(Rows& rows);
+  void battleRoomRows(Rows& rows);
   void customSandboxRows(Rows& rows);
+  void matchupRows(Rows& rows);
   void registryRows(Rows& rows);
   void learnRows(Rows& rows);
   void say(const std::string& s, bool bad = false) { message_ = s; messageBad_ = bad; messageAge_ = 0; }
@@ -68,6 +69,8 @@ class Home {
   float leftScroll_ = 0, rightScroll_ = 0;
   bool startOver_ = false;
   bool travelTeam_ = false;
+  bool showMatchup_ = true;
+  int sandboxTab_ = 1;  // 0: Matchup dataviz, 1: Spawns editor
   uint32_t dice_ = 1;
   std::string message_;
   bool messageBad_ = false;

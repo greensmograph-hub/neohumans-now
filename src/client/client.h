@@ -182,6 +182,8 @@ class Client {
   std::unique_ptr<Skirmish> skirmish;
   bool wantMap = false;
   bool customBattle = false; // test mode: generate the chosen map with customSpawns instead of story stages
+  BattleMode battleMode = BattleMode::Skirmish;
+  int battleTheme = 0;       // 0: Mixed, 1: Syndicate, 2: Mecha, 3: Bosses, 4: Creatures
   uint32_t customSeed = 7;   // seed used when customBattle is active
   std::vector<SpawnEntry> customSpawns;
   int customSpawnCount(const std::string& id) const {

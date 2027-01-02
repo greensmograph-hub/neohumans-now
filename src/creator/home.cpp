@@ -3,14 +3,182 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <map>
 #include <random>
+#include <set>
 #include "client/animation.h"
 
 namespace neo {
 namespace {
 constexpr float kStageY = 400;
 constexpr float kTop = 20, kBottom = 20;
-constexpr float kSplashW = 196, kMenuW = 244, kSandboxW = 216;
+constexpr float kSplashW = 196, kMenuW = 244, kSandboxW = 228;
+
+using NhDb = nh::combat::Database;
+using NhElem = nh::combat::Element;
+using NhStat = nh::combat::Stat;
+using NhFlag = nh::combat::Flag;
+using NhOp = nh::combat::Op;
+using NhDefId = nh::combat::DefId;
+
+struct SideProfile {
+  int count = 0;
+  float totalValue = 0;
+  float totalHp = 0;
+  float armorSum = 0;
+  float offenseSum = 0;
+  float mobilitySum = 0;
+  float maxRange = 0;
+  float willSum = 0;
+  int ranged = 0, flyers = 0, healers = 0, cleansers = 0, antiArmour = 0, control = 0;
+  int dealsElem[int(NhElem::Count)]{};
+  float resistSum[int(NhElem::Count)]{};
+  std::map<std::string, int> inflicts;
+  std::set<NhDefId> statusIds, fieldIds;
+  int flagCounts[4]{};  // 0: Machine/Construct, 1: Mindless, 2: Fearless, 3: Undead
+
+  void scanEffect(const NhDb& db, const nh::combat::Effect& e) {
+    if (e.op == NhOp::Damage || e.op == NhOp::Drain) {
+      if (int(e.element) < int(NhElem::Count)) dealsElem[int(e.element)]++;
+      if (e.armour == nh::combat::Armour::Ignore || e.armour == nh::combat::Armour::Half || e.pen > 0) antiArmour++;
+    } else if (e.op == NhOp::ApplyStatus && e.ref != nh::combat::kNone && e.ref < db.statuses.size()) {
+      const auto& st = db.statuses[e.ref];
+      if (!st.boon && !st.name.empty()) {
+        inflicts[st.name]++;
+        statusIds.insert(e.ref);
+        control++;
+      }
+    } else if (e.op == NhOp::MakeField && e.ref != nh::combat::kNone && e.ref < db.fields.size()) {
+      fieldIds.insert(e.ref);
+      for (const auto& fe : db.fields[e.ref].effects) scanEffect(db, fe);
+    } else if (e.op == NhOp::Heal || e.op == NhOp::Repair || e.op == NhOp::Revive) {
+      healers++;
+    } else if (e.op == NhOp::Cleanse) {
+      cleansers++;
+    } else if (e.op == NhOp::Knock || e.op == NhOp::Launch || e.op == NhOp::Pull || e.op == NhOp::Throw) {
+      inflicts["Knockback"]++;
+      control++;
+    } else if (e.op == NhOp::Fear || e.op == NhOp::Frighten) {
+      inflicts["Fear"]++;
+      control++;
+    }
+  }
+
+  void addFlags(nh::combat::Flags f) {
+    if (f & (nh::combat::bit(NhFlag::Machine) | nh::combat::bit(NhFlag::Construct) | nh::combat::bit(NhFlag::Vehicle))) flagCounts[0]++;
+    if (f & nh::combat::bit(NhFlag::Mindless)) flagCounts[1]++;
+    if (f & nh::combat::bit(NhFlag::Fearless)) flagCounts[2]++;
+    if (f & nh::combat::bit(NhFlag::Undead)) flagCounts[3]++;
+  }
+
+  void addUnitDef(const NhDb& db, const nh::combat::UnitDef& u, int copies = 1) {
+    for (int c = 0; c < copies; c++) {
+      count++;
+      totalValue += float(std::max(1, u.value));
+      const float hpBase = float(std::max(10, u.stats[NhStat::Hp]));
+      const float hpMult = 1.f + float(u.stats[NhStat::HpPct]) * 0.01f;
+      totalHp += std::max(10.f, hpBase * hpMult);
+      armorSum += float(u.stats[NhStat::Armor] + u.stats[NhStat::Hide] + u.stats[NhStat::Invuln] * 2 + u.stats[NhStat::Ward] + u.stats[NhStat::Soak]);
+      const float atk = float(u.stats[NhStat::Might] + u.stats[NhStat::Fight] + u.stats[NhStat::Aim] + u.stats[NhStat::PowerDamage] * 2 + u.stats[NhStat::GunDamage] * 2) * 0.25f + float(u.punch);
+      offenseSum += std::max(5.f, atk);
+      const bool flies = (u.baked & (nh::combat::bit(NhFlag::Flyer) | nh::combat::bit(NhFlag::Hover))) != 0;
+      if (flies) flyers++;
+      const float spd = std::max(float(u.stats[NhStat::Speed]), flies ? float(u.stats[NhStat::FlySpeed]) : 0.f);
+      mobilitySum += std::max(4.f, spd);
+      if (u.ranged || u.bestRange > 4.f) { ranged++; maxRange = std::max(maxRange, u.bestRange > 0 ? u.bestRange : 18.f); }
+      if (u.antiArmour) antiArmour++;
+      willSum += float(u.stats[NhStat::Will] + u.stats[NhStat::Resolve] + u.stats[NhStat::StatusResist] / 5);
+      for (int e = 0; e < int(NhElem::Count); e++) resistSum[e] += float(u.stats[nh::combat::resistStat(NhElem(e))]);
+      addFlags(u.baked);
+      if (c == 0) {
+        for (NhDefId wid : u.weapons) {
+          if (wid >= db.weapons.size()) continue;
+          const auto& w = db.weapons[wid];
+          if (w.damage > 0) dealsElem[int(w.element)]++;
+          if (w.range > 0) maxRange = std::max(maxRange, w.range);
+          if (w.knock > 0) { inflicts["Knockback"]++; control++; }
+          if (w.suppress > 0) { inflicts["Suppressed"]++; control++; }
+          for (const auto& ef : w.effects) scanEffect(db, ef);
+        }
+        for (NhDefId pid : u.powers) {
+          if (pid >= db.powers.size()) continue;
+          const auto& p = db.powers[pid];
+          if (p.range.base > 0) { ranged++; maxRange = std::max(maxRange, p.range.base); }
+          for (const auto& ef : p.effects) scanEffect(db, ef);
+        }
+      }
+    }
+  }
+
+  void addHero(const NhDb& db, const Hero& h) {
+    // Build a temporary baked UnitDef from the Hero's live Build so Studio edits reflect immediately.
+    nh::combat::UnitDef u;
+    u.id = h.build.id;
+    u.name = h.build.name;
+    u.base.set(NhStat::Hp, 100);
+    u.base.set(NhStat::Might, 10);
+    u.base.set(NhStat::Fight, 10);
+    u.base.set(NhStat::Evade, 10);
+    u.base.set(NhStat::Aim, 10);
+    u.base.set(NhStat::Will, 10);
+    u.base.set(NhStat::Resolve, 10);
+    u.base.set(NhStat::Speed, 10);
+    u.base.set(NhStat::Size, h.build.size);
+    for (int i = 0; i < nh::combat::kStatCount; i++) u.base.add(NhStat(i), h.build.stats[i]);
+    for (int i = 0; i < int(nh::combat::Source::Count); i++) u.base.add(nh::combat::sourceStat(nh::combat::Source(i)), h.build.sources[i]);
+    u.traits = h.build.traits;
+    u.gear = h.build.gear;
+    const auto ledger = nh::combat::audit(db, h.build);
+    u.value = std::max(10, ledger.spent > 0 ? ledger.spent : h.build.budget);
+    db.bake(u);
+    addUnitDef(db, u, 1);
+    // Also scan tweaked powers (with custom element swaps, knockback, and rider statuses!).
+    bool hasRangedPow = false;
+    for (const auto& pick : h.build.powers) {
+      if (pick.power == nh::combat::kNone || pick.power >= db.powers.size()) continue;
+      const auto p = nh::combat::tweaked(db, pick);
+      if (p.range.base > 4.f) { hasRangedPow = true; maxRange = std::max(maxRange, p.range.base); }
+      for (const auto& ef : p.effects) scanEffect(db, ef);
+    }
+    if (hasRangedPow && !u.ranged) ranged++;
+  }
+
+  float avgArmor() const { return count > 0 ? armorSum / float(count) : 0.f; }
+  float avgOffense() const { return count > 0 ? offenseSum / float(count) : 0.f; }
+  float avgMobility() const { return count > 0 ? mobilitySum / float(count) : 0.f; }
+  float avgWill() const { return count > 0 ? willSum / float(count) : 0.f; }
+  float avgResist(NhElem e) const { return count > 0 ? resistSum[int(e)] / float(count) : 0.f; }
+};
+
+std::string elemLabel(NhElem e) {
+  std::string s = nh::combat::name(e);
+  if (!s.empty() && s[0] >= 'a' && s[0] <= 'z') s[0] = char(s[0] - 'a' + 'A');
+  return s;
+}
+
+std::vector<SpawnEntry> expectedEnemies(Client& client) {
+  if (client.battleMode == BattleMode::Sandbox) return client.customSpawns;
+  if (client.battleMode == BattleMode::Skirmish) {
+    if (client.harbour) return {{"gunboat", 2}, {"brass_pike", 1}, {"mother_eel", 1}, {"gunner", 3}};
+    if (client.map.biome != Biome::City) return {{"thug", 4}, {"gunner", 3}, {"enforcer", 2}, {"rocketeer", 1}, {"strider", 1}};
+    return {{"thug", 6}, {"gunner", 5}, {"enforcer", 3}, {"rocketeer", 2}, {"grenadier", 1}, {"hornet", 1}, {"gun_truck", 1}, {"scrapjack", 1}};
+  }
+  // Action, Iron Man, Race: representative force for the selected Enemy Force theme.
+  if (client.battleTheme == 1) return {{"thug", 4}, {"gunner", 3}, {"grenadier", 1}, {"enforcer", 2}, {"clockwork_man", 1}, {"scrapjack", 1}};
+  if (client.battleTheme == 2) return {{"clockwork_man", 3}, {"hornet", 2}, {"gun_truck", 1}, {"strider", 2}, {"tank", 1}, {"scrapjack", 1}};
+  if (client.battleTheme == 3) return {{"enforcer", 2}, {"scrapjack", 1}, {"foreclosure", 1}, {"overtime", 1}, {"old_brine", 1}};
+  if (client.battleTheme == 4) {
+    std::vector<SpawnEntry> out;
+    for (const auto& [id, d] : client.unitDefs().units) {
+      if (id.rfind("beast:", 0) == 0 && !d.aquatic) {
+        out.push_back({id, d.boss ? 1 : 2});
+        if (out.size() >= 6) break;
+      }
+    }
+    if (!out.empty()) return out;
+  }
+  return {{"thug", 4}, {"gunner", 3}, {"rocketeer", 1}, {"enforcer", 2}, {"clockwork_man", 1}, {"strider", 1}, {"scrapjack", 1}};
+}
 }  // namespace
 
 Home::Home(Renderer& r, Client& client, Creator& creator) : r_(r), client_(client), creator_(creator), ui_(r) {
@@ -54,7 +222,8 @@ void Home::drawStage(float dt, int fbW, int fbH) {
   cam_.pixelsPerMetre = freeH / (span * H) * zoom_;
   // Shift the 3D squad cleanly into the open space to the right of the active menu panel.
   const float leftUsed = view_ == View::Splash ? (kSplashW + 18.f) : (kMenuW + 8.f);
-  const float rightUsed = (view_ == View::QuickBattle && client_.customBattle) ? (kSandboxW + 8.f) : 0.f;
+  const bool rightOpen = view_ == View::BattleRoom && (client_.battleMode == BattleMode::Sandbox || showMatchup_);
+  const float rightUsed = rightOpen ? (kSandboxW + 8.f) : 0.f;
   const float aside = (rightUsed - leftUsed) * .5f * s / px / cam_.pixelsPerMetre;
   cam_.focus = Vec3{aside, kStageY + H * .48f, 0};
   r_.setFlash({});
@@ -192,8 +361,8 @@ void Home::drawSplash(float W, float H) {
     view_ = View::Campaign;
     leftScroll_ = 0;
   }
-  if (mainBtn("Quick Battle", false, "Jump into a Staged battle or Custom Sandbox with any biome, habitat, and enemies.")) {
-    view_ = View::QuickBattle;
+  if (mainBtn("Battle Room", false, "Rumble Room: Skirmish, Action waves, Iron Man survival, Race time trials, and Sandbox.")) {
+    view_ = View::BattleRoom;
     leftScroll_ = rightScroll_ = 0;
   }
   if (mainBtn("Registry", false, "Heroes, creatures, vehicles and robots.")) {
@@ -319,7 +488,7 @@ void Home::registryRows(Rows& rows) {
   }});
 }
 
-void Home::quickBattleRows(Rows& rows) {
+void Home::battleRoomRows(Rows& rows) {
   auto heading = [&](const std::string& s) {
     rows.push_back({16, [this, s](Rect r) {
       ui_.text(r.x, r.y + 5, s, ink::Gold);
@@ -328,12 +497,71 @@ void Home::quickBattleRows(Rows& rows) {
     }});
   };
 
+  heading("Battle Mode");
+  struct ModeOpt { BattleMode mode; const char* name; const char* desc; };
+  static constexpr ModeOpt modes[] = {
+      {BattleMode::Skirmish, "Skirmish", "Staged scenario on the selected map (bank job, bay fleet, or wilds ambush)."},
+      {BattleMode::Action,   "Action",   "Escalating enemy waves. Full HP & Energy restore after every cleared wave."},
+      {BattleMode::IronMan,  "Iron Man", "Hardcore escalating waves. NO HP or Energy recovery between waves."},
+      {BattleMode::Race,     "Race",     "Time trial: capture 5 guarded checkpoints across the map for Gold/Silver/Bronze."},
+      {BattleMode::Sandbox,  "Sandbox",  "Custom battle & free roam: pick exact enemy spawns & map seed on the right."},
+  };
+  // Row 1: Skirmish, Action, Iron Man
+  rows.push_back({17, [this](Rect r) {
+    const float w = (r.w - 8) / 3;
+    for (int i = 0; i < 3; i++) {
+      const Rect b{r.x + float(i) * (w + 4), r.y + 1, w, 14};
+      if (ui_.hover(b)) ui_.tip(modes[i].desc);
+      if (ui_.button(b, modes[i].name, client_.battleMode == modes[i].mode)) {
+        client_.battleMode = modes[i].mode;
+        client_.customBattle = (client_.battleMode == BattleMode::Sandbox);
+      }
+    }
+  }});
+  // Row 2: Race, Sandbox
+  rows.push_back({17, [this](Rect r) {
+    const float w = (r.w - 4) / 2;
+    for (int i = 3; i < 5; i++) {
+      const Rect b{r.x + float(i - 3) * (w + 4), r.y + 1, w, 14};
+      if (ui_.hover(b)) ui_.tip(modes[i].desc);
+      if (ui_.button(b, modes[i].name, client_.battleMode == modes[i].mode)) {
+        client_.battleMode = modes[i].mode;
+        client_.customBattle = (client_.battleMode == BattleMode::Sandbox);
+      }
+    }
+  }});
+  // Brief 1-line rules hint for the active mode.
+  const char* activeDesc = modes[0].desc;
+  for (const auto& m : modes) if (m.mode == client_.battleMode) activeDesc = m.desc;
+  rows.push_back({24, [this, activeDesc](Rect r) {
+    ui_.paragraph(r, activeDesc, ink::Dim);
+  }});
+
+  if (client_.battleMode == BattleMode::Action || client_.battleMode == BattleMode::IronMan || client_.battleMode == BattleMode::Race) {
+    heading("Enemy Force");
+    static constexpr const char* themes[] = {"Mixed", "Syndicate", "Mecha", "Bosses", "Creatures"};
+    rows.push_back({17, [this](Rect r) {
+      const float w = (r.w - 8) / 3;
+      for (int i = 0; i < 3; i++) {
+        const Rect b{r.x + float(i) * (w + 4), r.y + 1, w, 14};
+        if (ui_.button(b, themes[i], client_.battleTheme == i)) client_.battleTheme = i;
+      }
+    }});
+    rows.push_back({17, [this](Rect r) {
+      const float w = (r.w - 4) / 2;
+      for (int i = 3; i < 5; i++) {
+        const Rect b{r.x + float(i - 3) * (w + 4), r.y + 1, w, 14};
+        if (ui_.button(b, themes[i], client_.battleTheme == i)) client_.battleTheme = i;
+      }
+    }});
+  }
+
   heading("Map & Environment");
   struct Place { const char* name; bool bay; Biome biome; const char* tip; };
   static constexpr Place places[] = {
-      {"City", false, Biome::City, "A bank job downtown."}, {"Bay", true, Biome::City, "Gunboats, a submarine, and what they woke up."},
-      {"Forest", false, Biome::Forest, "A camp in the woods."}, {"Desert", false, Biome::Desert, "A camp among the dunes."},
-      {"Peaks", false, Biome::Mountains, "A camp high in the snow."}, {"Coast", false, Biome::Coast, "A camp by the sea."}};
+      {"City", false, Biome::City, "Downtown city blocks."}, {"Bay", true, Biome::City, "Harbour, gunboats, and bay waters."},
+      {"Forest", false, Biome::Forest, "Wooded hills and clearings."}, {"Desert", false, Biome::Desert, "Open dunes and mesas."},
+      {"Peaks", false, Biome::Mountains, "High mountain snow."}, {"Coast", false, Biome::Coast, "Rocky shore by the sea."}};
   for (size_t i = 0; i < std::size(places); i += 3) rows.push_back({17, [this, i](Rect r) {
     const float w = (r.w - 8) / 3;
     for (size_t k = i; k < i + 3; k++) {
@@ -348,7 +576,7 @@ void Home::quickBattleRows(Rows& rows) {
     if (ui_.button({r.x, r.y + 1, r.w, 14}, "City street along the edge", wild && client_.map.cityEdge, wild)) client_.map.cityEdge = !client_.map.cityEdge;
   }});
 
-  heading("Match Setup");
+  heading("Setting & Team");
   auto pairRow = [&](const char* label, const char* tip, auto draw) {
     rows.push_back({17, [this, label, tip, draw](Rect r) {
       if (tip && ui_.hover({r.x, r.y, 44, r.h})) ui_.tip(tip);
@@ -365,12 +593,6 @@ void Home::quickBattleRows(Rows& rows) {
     if (ui_.button(a, other ? now->second.name : std::string("Human"), other && can, can)) { const auto next = other ? std::next(now) : all.begin(); client_.map.habitat = next == all.end() ? "" : next->first; }
     if (ui_.hover(b)) ui_.tip("Built by them, or a human place they have taken over.");
     if (ui_.button(b, client_.map.home ? "Built" : "Taken over", false, other && can)) client_.map.home = !client_.map.home;
-  });
-  pairRow("Fight", "Default staged mission, or Custom Test sandbox.", [this](Rect a, Rect b) {
-    if (ui_.hover(a)) ui_.tip("The default staged mission (bank job, bay fleet, or wilds ambush).");
-    if (ui_.hover(b)) ui_.tip("Sandbox test mode: opens the enemy spawn & seed panel on the right.");
-    if (ui_.button(a, "Staged", !client_.customBattle)) client_.customBattle = false;
-    if (ui_.button(b, "Custom Test", client_.customBattle)) client_.customBattle = true;
   });
   pairRow("Team", "Your own heroes, or six ready-made movers.", [this](Rect a, Rect b) {
     if (ui_.hover(a)) ui_.tip("Fight with the heroes ticked in your Hero Studio roster.");
@@ -394,11 +616,226 @@ void Home::quickBattleRows(Rows& rows) {
   rows.push_back({17, [this](Rect r) {
     const float w = (r.w - 4) / 2;
     const Rect a{r.x, r.y + 1, w, 14}, b{r.x + w + 4, r.y + 1, w, 14};
-    if (ui_.hover(a)) ui_.tip("Organize your quick battle team and inspect careers.");
+    if (ui_.hover(a)) ui_.tip("Organize your Battle Room squad and inspect careers.");
     if (ui_.button(a, "Organize Team")) wantTeam = true;
     if (ui_.hover(b)) ui_.tip("Pick or edit heroes in Hero Studio.");
     if (ui_.button(b, "Edit Squad")) wantHeroes = true;
   }});
+  if (client_.battleMode != BattleMode::Sandbox) {
+    rows.push_back({17, [this](Rect r) {
+      const Rect b{r.x, r.y + 1, r.w, 14};
+      if (ui_.hover(b)) ui_.tip("Show or hide the live Team Comparison dataviz panel on the right.");
+      if (ui_.button(b, showMatchup_ ? "Hide Matchup Analysis" : "Show Matchup Analysis", showMatchup_)) showMatchup_ = !showMatchup_;
+    }});
+  }
+}
+
+void Home::matchupRows(Rows& rows) {
+  const NhDb& db = client_.combatData();
+  SideProfile ours, theirs;
+
+  // Analyze Your Squad (either Movement Six or your active Hero Studio squad).
+  if (travelTeam_) {
+    for (const auto& id : movers()) {
+      if (const UnitDef* d = client_.unitDefs().find(id)) {
+        const NhDefId cid = db.units.find(d->rules);
+        if (cid != nh::combat::kNone) ours.addUnitDef(db, db.units[cid], 1);
+      }
+    }
+  } else {
+    for (const Hero* h : activeHeroes()) ours.addHero(db, *h);
+  }
+
+  // Analyze Enemy Force.
+  const auto foes = expectedEnemies(client_);
+  for (const auto& e : foes) {
+    if (e.count <= 0) continue;
+    if (const UnitDef* d = client_.unitDefs().find(e.unit)) {
+      const NhDefId cid = db.units.find(d->rules);
+      if (cid != nh::combat::kNone) theirs.addUnitDef(db, db.units[cid], e.count);
+    }
+  }
+
+  auto heading = [&](const std::string& s) {
+    rows.push_back({15, [this, s](Rect r) {
+      ui_.text(r.x, r.y + 4, s, ink::Gold);
+      const float tw = float(s.size()) * 6 + 4;
+      if (r.w > tw) ui_.rect({r.x + tw, r.y + 8, r.w - tw, .5f}, ink::Edge);
+    }});
+  };
+
+  const Color cUs = rgb(0x58c4f0), cFoe = rgb(0xe86c54);
+
+  // 1. Power Balance Tug-of-War Bar.
+  heading("Power Balance");
+  const float sumVal = ours.totalValue + theirs.totalValue;
+  const float ourShare = theirs.count == 0 ? 1.f : (sumVal > 0 ? ours.totalValue / sumVal : .5f);
+  const std::string verdict = theirs.count == 0 ? "FREE ROAM"
+      : ourShare >= .60f ? "FAVORED"
+      : ourShare <= .40f ? "OUTGUNNED"
+      : "EVEN MATCH";
+  const Color vCol = theirs.count == 0 ? ink::Dim : ourShare >= .60f ? ink::Good : ourShare <= .40f ? ink::Bad : ink::Gold;
+
+  rows.push_back({13, [this, oursCount = ours.count, foeCount = theirs.count, verdict, vCol, cUs, cFoe](Rect r) {
+    ui_.textIn({r.x, r.y + 2, 72, 10}, "YOU (" + std::to_string(oursCount) + ")", cUs);
+    ui_.textIn({r.x + 68, r.y + 2, r.w - 136, 10}, verdict, vCol, 0);
+    ui_.textIn({r.x + r.w - 72, r.y + 2, 72, 10}, "FOES (" + std::to_string(foeCount) + ")", cFoe, 1);
+  }});
+  rows.push_back({12, [this, ourShare, oursVal = int(ours.totalValue), foeVal = int(theirs.totalValue), cUs, cFoe](Rect r) {
+    const Rect bar{r.x, r.y + 2, r.w, 7};
+    if (ui_.hover(bar)) ui_.tip("Total Battle Worth — Your Squad: " + std::to_string(oursVal) + " pts vs Enemy Force: " + std::to_string(foeVal) + " pts.");
+    ui_.rect(bar, rgb(0x1a2228));
+    const float split = bar.w * std::clamp(ourShare, 0.04f, 0.96f);
+    ui_.rect({bar.x, bar.y, split, bar.h}, cUs);
+    if (foeVal > 0) ui_.rect({bar.x + split, bar.y, bar.w - split, bar.h}, cFoe);
+    ui_.rect({bar.x + bar.w * .5f - .5f, bar.y - 1, 1.f, bar.h + 2}, ink::Text);
+  }});
+
+  // 2. Head-to-Head Mirrored Stat Bars.
+  heading("Head-to-Head");
+  auto statBar = [&](const char* lbl, float a, float b, const char* tip) {
+    rows.push_back({14, [this, lbl, a, b, tip, cUs, cFoe](Rect r) {
+      if (ui_.hover(r)) {
+        char buf[128];
+        std::snprintf(buf, sizeof buf, "%s — Your Squad: %.0f  vs  Enemy Force: %.0f", tip, a, b);
+        ui_.tip(buf);
+      }
+      const float lw = 52.f;
+      ui_.textIn({r.x, r.y + 3, lw, 9}, lbl, ink::Dim);
+      const Rect area{r.x + lw + 2, r.y + 3, r.w - lw - 4, 7};
+      const float mid = area.x + area.w * .5f;
+      const float half = area.w * .5f - 1.f;
+      const float peak = std::max({1.f, a, b});
+      ui_.rect(area, rgb(0x1a2228));
+      const float wa = std::min(half, half * (a / peak));
+      const float wb = std::min(half, half * (b / peak));
+      if (wa > .5f) ui_.rect({mid - wa, area.y + 1, wa, area.h - 2}, a >= b ? ink::Good : cUs);
+      if (wb > .5f) ui_.rect({mid, area.y + 1, wb, area.h - 2}, b > a ? cFoe : rgb(0xb87848));
+      ui_.rect({mid - .5f, area.y, 1.f, area.h}, ink::Edge);
+    }});
+  };
+  statBar("Total HP", ours.totalHp, theirs.totalHp, "Combined health pool");
+  statBar("Armour", ours.avgArmor(), theirs.avgArmor(), "Average armour, hide, invulnerability & wards");
+  statBar("Offense", ours.avgOffense(), theirs.avgOffense(), "Average attack power & weapon/power punch");
+  statBar("Mobility", ours.avgMobility(), theirs.avgMobility(), "Average movement/flight speed");
+  statBar("Range", ours.maxRange, theirs.maxRange, "Longest ranged attack reach (metres)");
+  statBar("Will/Res", ours.avgWill(), theirs.avgWill(), "Average Willpower, Resolve & Status Resistance");
+
+  // 3. Elemental Advantages & Weaknesses.
+  heading("Elements & Matchup");
+  if (theirs.count == 0) {
+    rows.push_back({14, [this](Rect r) { ui_.textIn(r, "Add enemies in Spawns to compare.", ink::Dim); }});
+  } else {
+    std::vector<std::pair<std::string, std::string>> exploits, resisted, threats;
+    for (int i = 0; i < int(NhElem::Count); i++) {
+      const NhElem e = NhElem(i);
+      const float ourRes = ours.avgResist(e), foeRes = theirs.avgResist(e);
+      if (ours.dealsElem[i] > 0) {
+        if (foeRes <= -5.f) {
+          exploits.push_back({"+ " + elemLabel(e) + " (foe " + std::to_string(int(std::round(foeRes))) + ")",
+                              "Your team deals " + elemLabel(e) + " damage and enemies are vulnerable (avg resist " + std::to_string(int(std::round(foeRes))) + ")."});
+        } else if (foeRes >= 18.f) {
+          resisted.push_back({"! " + elemLabel(e) + " (foe +" + std::to_string(int(std::round(foeRes))) + ")",
+                              "Enemies heavily resist " + elemLabel(e) + " (avg resist +" + std::to_string(int(std::round(foeRes))) + "). Consider swapping elements!"});
+        }
+      }
+      if (theirs.dealsElem[i] > 0 && ourRes <= 0.f) {
+        threats.push_back({"! Incoming " + elemLabel(e) + (ourRes < 0 ? " (you " + std::to_string(int(std::round(ourRes))) + ")" : " (unshielded)"),
+                           "Enemies deal " + elemLabel(e) + " damage and your squad averages " + std::to_string(int(std::round(ourRes))) + " resistance."});
+      }
+    }
+    auto showList = [&](const std::vector<std::pair<std::string, std::string>>& items, Color col, int limit) {
+      for (int i = 0; i < int(items.size()) && i < limit; i++) {
+        const auto txt = items[size_t(i)].first;
+        const auto tip = items[size_t(i)].second;
+        rows.push_back({12, [this, txt, tip, col](Rect r) {
+          if (ui_.hover(r)) ui_.tip(tip);
+          ui_.textIn({r.x + 2, r.y + 1, r.w - 4, 10}, txt, col);
+        }});
+      }
+    };
+    showList(exploits, ink::Good, 3);
+    showList(resisted, ink::Gold, 3);
+    showList(threats, ink::Bad, 3);
+    if (exploits.empty() && resisted.empty() && threats.empty()) {
+      rows.push_back({12, [this](Rect r) { ui_.textIn(r, "Neutral elemental matchup.", ink::Dim); }});
+    }
+  }
+
+  // 4. Conditions & Immunities.
+  heading("Conditions & Control");
+  auto joinTop = [](const std::map<std::string, int>& m, int maxN) {
+    std::string out;
+    int n = 0;
+    for (const auto& [k, v] : m) {
+      if (n >= maxN) break;
+      if (!out.empty()) out += ", ";
+      out += k;
+      n++;
+    }
+    return out.empty() ? std::string("None") : out;
+  };
+  const std::string ourConds = joinTop(ours.inflicts, 5);
+  const std::string foeConds = joinTop(theirs.inflicts, 5);
+  rows.push_back({13, [this, ourConds, cUs](Rect r) {
+    if (ui_.hover(r)) ui_.tip("Conditions & crowd control your squad inflicts: " + ourConds);
+    ui_.textIn({r.x, r.y + 1, 36, 10}, "Yours:", cUs);
+    ui_.textIn({r.x + 38, r.y + 1, r.w - 38, 10}, ourConds, ink::Text);
+  }});
+  rows.push_back({13, [this, foeConds, cFoe](Rect r) {
+    if (ui_.hover(r)) ui_.tip("Conditions & crowd control enemies inflict: " + foeConds);
+    ui_.textIn({r.x, r.y + 1, 36, 10}, "Foes:", cFoe);
+    ui_.textIn({r.x + 38, r.y + 1, r.w - 38, 10}, foeConds, ink::Text);
+  }});
+  if (theirs.count > 0) {
+    std::string imm;
+    if (theirs.flagCounts[0] * 2 >= theirs.count) imm += "Machines/Vehicles ";
+    if (theirs.flagCounts[1] * 2 >= theirs.count) imm += "Mindless ";
+    if (theirs.flagCounts[2] * 2 >= theirs.count) imm += "Fearless ";
+    if (!imm.empty()) {
+      rows.push_back({13, [this, imm](Rect r) {
+        if (ui_.hover(r)) ui_.tip("Many enemies carry these traits — mind, poison, bleed, or fear powers may be ignored!");
+        ui_.textIn({r.x + 2, r.y + 1, r.w - 4, 10}, "Foe traits: " + imm, ink::Gold);
+      }});
+    }
+  }
+
+  // 5. Elemental Chemistry Combos & Tactical Notes.
+  heading("Combos & Gaps");
+  int combos = 0;
+  for (size_t i = 0; i < db.reactions.size() && combos < 3; i++) {
+    const auto& rx = db.reactions[NhDefId(i)];
+    if (ours.dealsElem[int(rx.element)] <= 0) continue;
+    const bool hasPrimer = (rx.status != nh::combat::kNone && ours.statusIds.count(rx.status) > 0)
+        || (rx.field != nh::combat::kNone && ours.fieldIds.count(rx.field) > 0);
+    if (!hasPrimer) continue;
+    std::string primerName = rx.status != nh::combat::kNone && rx.status < db.statuses.size() ? db.statuses[rx.status].name
+        : rx.field != nh::combat::kNone && rx.field < db.fields.size() ? db.fields[rx.field].name : rx.id;
+    const std::string line = "COMBO: " + primerName + " + " + elemLabel(rx.element);
+    const std::string tip = rx.text.empty() ? "Elemental reaction triggered by combining these powers!" : rx.text;
+    rows.push_back({13, [this, line, tip](Rect r) {
+      if (ui_.hover(r)) ui_.tip(tip);
+      ui_.textIn({r.x + 2, r.y + 1, r.w - 4, 10}, line, ink::Good);
+    }});
+    combos++;
+  }
+
+  std::vector<std::pair<std::string, Color>> notes;
+  if (ours.ranged == 0) notes.push_back({"- No ranged attacks (flyers hard to hit)", ink::Gold});
+  if (ours.antiArmour == 0 && theirs.avgArmor() >= 12.f) notes.push_back({"- Low armour pierce vs heavy foes", ink::Bad});
+  if (ours.healers == 0 && client_.battleMode == BattleMode::IronMan) notes.push_back({"- No healing for Iron Man waves!", ink::Bad});
+  if (ours.flyers == 0 && client_.battleMode == BattleMode::Race) notes.push_back({"- No flyers (try Movement Six for Race)", ink::Gold});
+  if (ours.healers > 0 || ours.cleansers > 0) {
+    notes.push_back({std::string("+ Support: ") + (ours.healers > 0 ? "Heal " : "") + (ours.cleansers > 0 ? "Cleanse" : ""), ink::Good});
+  }
+  if (combos == 0 && notes.empty()) {
+    notes.push_back({"Balanced squad — ready to deploy.", ink::Dim});
+  }
+  for (size_t i = 0; i < notes.size() && i < 4; i++) {
+    const auto txt = notes[i].first;
+    const Color col = notes[i].second;
+    rows.push_back({12, [this, txt, col](Rect r) { ui_.textIn({r.x + 2, r.y + 1, r.w - 4, 10}, txt, col); }});
+  }
 }
 
 void Home::customSandboxRows(Rows& rows) {
@@ -500,31 +937,49 @@ void Home::frame(float dt, int fbW, int fbH) {
     ui_.column({left.x + 6, left.y + 5, left.w - 10, left.h - 10}, leftScroll_, rows);
     dragZone = {left.x + left.w, kTop, W - left.x - left.w, left.h};
   } else {
-    drawSubHeader(W, "QUICK BATTLE");
+    drawSubHeader(W, "BATTLE ROOM");
     const Rect left{4, kTop, kMenuW, H - kTop - kBottom - 2};
     ui_.panel(left);
     const float ctaH = 26;
     Rows rows;
-    quickBattleRows(rows);
+    battleRoomRows(rows);
     ui_.column({left.x + 6, left.y + 5, left.w - 10, left.h - ctaH - 12}, leftScroll_, rows);
     const Rect go{left.x + 6, left.y + left.h - ctaH - 4, left.w - 12, ctaH};
-    if (ui_.hover(go)) ui_.tip(client_.customBattle ? "Launch your custom sandbox battle with the map and spawns on the right." : "Launch a quick battle with the selected map and squad.");
-    if (ui_.button(go, client_.customBattle ? "START CUSTOM BATTLE" : "START BATTLE", true)) {
+    const char* cta = client_.battleMode == BattleMode::Action ? "START ACTION"
+        : client_.battleMode == BattleMode::IronMan ? "START IRON MAN"
+        : client_.battleMode == BattleMode::Race ? "START RACE"
+        : client_.battleMode == BattleMode::Sandbox ? "START SANDBOX"
+        : "START SKIRMISH";
+    if (ui_.hover(go)) ui_.tip("Enter the Battle Room with the selected mode, map, and squad.");
+    if (ui_.button(go, cta, true)) {
       std::string err;
       creator_.setTravelTeam(travelTeam_);
       if (creator_.enlistTeam(err)) {
         client_.story.on = false;
+        client_.customBattle = (client_.battleMode == BattleMode::Sandbox);
         wantBattle = true;
       } else {
         say(err, true);
       }
     }
-    if (client_.customBattle) {
+    const bool isSandbox = client_.battleMode == BattleMode::Sandbox;
+    if (isSandbox || showMatchup_) {
       const Rect right{W - kSandboxW - 4, kTop, kSandboxW, H - kTop - kBottom - 2};
       ui_.panel(right);
+      float topOff = 5.f;
+      if (isSandbox) {
+        const float tw = (right.w - 16.f) * .5f;
+        const Rect t0{right.x + 6, right.y + 5, tw, 14}, t1{right.x + 10 + tw, right.y + 5, tw, 14};
+        if (ui_.hover(t0)) ui_.tip("Compare Your Squad vs your Custom Sandbox spawns.");
+        if (ui_.hover(t1)) ui_.tip("Pick exact enemy spawns and map seed.");
+        if (ui_.button(t0, "Matchup", sandboxTab_ == 0)) { sandboxTab_ = 0; rightScroll_ = 0; }
+        if (ui_.button(t1, "Spawns", sandboxTab_ == 1)) { sandboxTab_ = 1; rightScroll_ = 0; }
+        topOff = 23.f;
+      }
       Rows srows;
-      customSandboxRows(srows);
-      ui_.column({right.x + 6, right.y + 5, right.w - 10, right.h - 10}, rightScroll_, srows);
+      if (isSandbox && sandboxTab_ == 1) customSandboxRows(srows);
+      else matchupRows(srows);
+      ui_.column({right.x + 6, right.y + topOff, right.w - 10, right.h - topOff - 5}, rightScroll_, srows);
       dragZone = {left.x + left.w, kTop, right.x - left.x - left.w, left.h};
     } else {
       dragZone = {left.x + left.w, kTop, W - left.x - left.w, left.h};

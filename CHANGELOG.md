@@ -5,17 +5,25 @@ Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes a
 
 ## 0.9.13 (not handed out yet)
 
-- Reorganized the main menu into a clean, traditional **Splash Screen** (`Campaign`, `Quick Battle`, `Registry`,
+- Added a live **Team Comparison & Matchup Dataviz** in the **Battle Room** right-hand panel (and as a `Matchup` /
+  `Spawns` tab in Sandbox): shows a **Power Balance** tug-of-war bar, 6 mirrored **Head-to-Head** stat bars (Total HP,
+  Armour, Offense, Mobility, Range, Will/Res), **Elemental Advantages & Threats**, **Conditions & Immunities**,
+  live **Elemental Chemistry Combos** (`reactions`), and actionable squad gap notes (from Antigravity)
+- Overhauled **Quick Battle** into the Rumble Room-style **Battle Room** with 5 playable modes (**Skirmish**,
+  **Action** escalating wave survival with full HP & Energy restore between waves, **Iron Man** hardcore wave survival
+  with no recovery between waves, **Race** 5-checkpoint time trial with Gold/Silver/Bronze medals, and **Sandbox**
+  custom spawns/free roam) plus selectable **Enemy Force** themes (`Mixed`, `Syndicate`, `Mecha`, `Bosses`,
+  `Creatures`) (from Antigravity)
+- Reorganized the main menu into a clean, traditional **Splash Screen** (`Campaign`, `Battle Room`, `Registry`,
   `Options`, `Quit`) with your 3D squad framed openly on the right, separated **Campaign** (`Continue Campaign`,
   `New Campaign` launching straight into the setup wizard, `Load Save`, `Organize Team`, and `Back`, removing the old
-  Story mission buttons), **Quick Battle** (with an on-demand Custom Sandbox panel), and **Registry** (parent menu for
-  Hero Studio and Creature Lair) into their own sub-menus with `< Back` / `Esc` navigation, scoped **Organize Team** to
-  Campaign and Quick Battle, and removed redundant `Heroes` / `Team` / `Creatures` buttons from the top-right bars
-  (from Antigravity)
+  Story mission buttons), **Battle Room**, and **Registry** (parent menu for Hero Studio and Creature Lair) into their
+  own sub-menus with `< Back` / `Esc` navigation, scoped **Organize Team** to Campaign and Battle Room, and removed
+  redundant `Heroes` / `Team` / `Creatures` buttons from the top-right bars (from Antigravity)
 - **The Garage:** build your own vehicles and robots, under Registry on the main menu. Seven frames (wheels, bike,
   tracks, skimmer, copter, jet and walker), piloted or robot, with weapons, gadgets, extras and paint. Weight, health,
-  armor and speed follow from what you build. Drive it or fight it straight from the page, or add it to a Quick Battle
-  (from Claude)
+  armor and speed follow from what you build. Drive it or fight it straight from the page, or add it to a Battle Room
+  sandbox (from Claude)
 - Eleven designs come with it, and one button makes up a new one (from Claude)
 - In campaign battles each enemy faction's trucks and tanks are its own design, and you can give your army's truck,
   tank and gunship the shape of one of yours. Only the looks change, so battles play as before (from Claude)
