@@ -285,11 +285,61 @@ void Client::drawHud() {
 
   // Team cards.
   std::vector<const Unit*> team;
-  bool helpers = false;
-  for (auto& o : g.units) if (o.here() && o.team == Team::Heroes && !o.machine()) { if (o.minion) helpers = true; else team.push_back(&o); }
+  bool helpers = false, anyRide = false;
+  for (auto& o : g.units) if (o.here() && o.team == Team::Heroes && !o.machine()) { if (o.minion) helpers = true; else { team.push_back(&o); if (g.machineOf(o)) anyRide = true; } }
   const float cw = 86 * u, ch = 42 * u, gap = 4 * u, total = float(team.size() + helpers) * (cw + gap) - gap;
   float x = (W - total) / 2;
   const float y = H - ch - 6 * u;
+
+  // Global team formation presets + Rescue toggle bar, centered above the team cards.
+  if (!team.empty() && g.outcome == Outcome::Playing) {
+    struct FormBtn { const char* name; const char* tip; Formation f; bool rescue; };
+    static constexpr FormBtn kBtns[] = {
+        {"Free", "Free movement: default team behavior", Formation::Free, false},
+        {"Stay Close", "Stay close: idle allies regroup into a tight formation", Formation::StayClose, false},
+        {"Spread Out", "Spread out: keep wide spacing to avoid splash damage", Formation::SpreadOut, false},
+        {"Grounded", "Grounded: flying heroes stay on the ground", Formation::Grounded, false},
+        {"+ Rescue", "Auto-rescue: idle allies revive downed teammates and civilians", Formation::Free, true},
+    };
+    const float bh = 13 * u, bgap = 3 * u, sep = 6 * u, pad = 10 * u;
+    const float ks = std::max(1.f, std::round(u * .75f));
+    float widths[5], sumW = sep;
+    for (int i = 0; i < 5; i++) {
+      widths[i] = Renderer::textWidth(kBtns[i].name, ks) + pad;
+      sumW += widths[i] + (i < 4 ? bgap : 0);
+    }
+    float bx = (W - sumW) / 2;
+    const float by = y - (anyRide ? 28.f : 16.f) * u;
+    const char* tip = nullptr;
+    for (int i = 0; i < 5; i++) {
+      if (i == 4) bx += sep;
+      const float bw = widths[i];
+      const bool on = kBtns[i].rescue ? g.autoRescue : (g.formation == kBtns[i].f);
+      panel(bx, by, bw, bh, on && !kBtns[i].rescue);
+      if (on) {
+        const Color hi = kBtns[i].rescue ? kGood : kAmber;
+        r_->rect(bx, by, bw, 1.5f * u, hi);
+        r_->rect(bx, by + bh - 1.5f * u, bw, 1.5f * u, hi);
+      }
+      const Color tc = on ? (kBtns[i].rescue ? kGood : kAmber) : kInk;
+      label(bx + (bw - Renderer::textWidth(kBtns[i].name, ks)) / 2, by + 3.5f * u, kBtns[i].name, tc, .75f);
+      if (mx_ >= bx && mx_ < bx + bw && my_ >= by && my_ < by + bh) tip = kBtns[i].tip;
+      const bool isRescue = kBtns[i].rescue;
+      const Formation f = kBtns[i].f;
+      buttons_.push_back({bx, by, bw, bh, [this, isRescue, f](bool) {
+        if (isRescue) game_->autoRescue = !game_->autoRescue;
+        else game_->formation = f;
+        audio_.playUi("ui_select");
+      }});
+      bx += bw + bgap;
+    }
+    if (tip) {
+      const float tw = Renderer::textWidth(tip, ks) + 12 * u;
+      const float tx = (W - tw) / 2, ty = by - 15 * u;
+      panel(tx, ty, tw, 13 * u);
+      label(tx + 6 * u, ty + 3.5f * u, tip, kInk, .75f);
+    }
+  }
   int n = 0;
   for (const Unit* t : team) {
     n++;

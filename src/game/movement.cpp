@@ -37,8 +37,9 @@ bool Game::steerTo(Unit& u, Vec3 goal, float closeEnough) {
   const float d = distXZ(u.pos, goal);
   if (u.move == Move::Travel) { u.trip.wanted = true; u.trip.goal = goal; u.trip.closeEnough = closeEnough; return false; }
   if (startTrip(u, goal, closeEnough, false)) return false;
-  if (u.move == Move::Air || u.def->flies) {
-    if ((u.move == Move::Ground || u.move == Move::Water) && d > closeEnough + 3) { setMove(u, Move::Air); u.vel.y = 9; emit({Fx::Dashed, u.pos, {}, 1, rgb(0xd8d0c0), {}, u.id}); }
+  const bool allowFly = u.def->flies && !(u.team == Team::Heroes && formation == Formation::Grounded);
+  if (u.move == Move::Air || allowFly) {
+    if (allowFly && (u.move == Move::Ground || u.move == Move::Water) && d > closeEnough + 3) { setMove(u, Move::Air); u.vel.y = 9; emit({Fx::Dashed, u.pos, {}, 1, rgb(0xd8d0c0), {}, u.id}); }
     if (u.move == Move::Air) { u.pathGoal = goal; return d < closeEnough + 1.5f; }
   }
   if (u.drives()) return driveTo(u, goal, closeEnough);
@@ -236,7 +237,7 @@ void Game::moveAir(Unit& u, Vec3 goal, bool hover, float speedScale) {
     Vec3 p = u.pos + Vec3{u.vel.x, 0, u.vel.z} * (a * 1.1f);
     clearance = std::max(clearance, std::max(world.groundHeight(p.x, p.z), world.voxels.topBelow(p.x, u.pos.y + 60, p.z)) - 0.f);
   }
-  const bool landing = u.orders.empty() && u.crouched;
+  const bool landing = (u.orders.empty() && u.crouched) || (u.team == Team::Heroes && formation == Formation::Grounded);
   const float cruise = landing ? 0 : d.cruise * (1 + .05f * std::sin(time * 1.9f + float(u.id)));
   const float ground = std::max(world.floorHeight(u.pos.x, u.pos.y, u.pos.z), world.waterSurface(u.pos.x, u.pos.z));
   float targetY = landing ? ground : std::max(ground + cruise, clearance + 1.5f);

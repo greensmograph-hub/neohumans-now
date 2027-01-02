@@ -108,6 +108,112 @@ void Game::fireOnTheMove(Unit& u) {
   tryPower(u, *p, t->chest(), t->id);
 }
 
+bool Game::runAutoRescue(Unit& u) {
+  if (!autoRescue || u.team != Team::Heroes || u.down || u.held || u.machine() || u.crouched) return false;
+  constexpr float kRescueRange = 36.f;
+  const bool isMedic = u.def->id == "field_medic";
+  // Check if this hero has a ready heal/revive power.
+  const PowerDef* healPow = nullptr;
+  for (int i = 0; i < kPowerSlots; i++) {
+    const PowerDef* p = slotPower(u, i);
+    if (p && (p->fallen || p->shape == PowerShape::Ward) && rules->canUse(u.combat, *p)) { healPow = p; break; }
+  }
+  const Unit* best = nullptr;
+  float bestScore = 1e9f;
+  for (const auto& o : units) {
+    if (!o.active || !o.down || o.id == u.id) continue;
+    const bool downedHero = o.team == Team::Heroes && o.vitals.bleedOut > 0;
+    const bool fallenCivilian = (o.citizen.role == Civic::Walker || o.citizen.role == Civic::Officer) && o.move == Move::Ground;
+    if (!downedHero && !fallenCivilian) continue;
+    const float d = distXZ(u.pos, o.pos);
+    if (d > kRescueRange) continue;
+    // If another living ally is already right beside this person tending them, let them handle it
+    // unless this is a bleeding hero and we are a field medic or have a heal power.
+    bool covered = false;
+    if (!(downedHero && (isMedic || healPow))) {
+      for (const auto& ally : units) {
+        if (!ally.active || ally.down || ally.team != Team::Heroes || ally.id == u.id || ally.id == o.id || ally.machine()) continue;
+        if (distXZ(ally.pos, o.pos) < 3.2f && distXZ(ally.pos, o.pos) < d - .4f) { covered = true; break; }
+      }
+    }
+    if (covered) continue;
+    // Strongly prioritize downed heroes over civilians, and closer targets over farther ones.
+    const float score = d + (downedHero ? 0.f : 40.f);
+    if (score < bestScore) { bestScore = score; best = &o; }
+  }
+  if (!best) return false;
+  const float d = distXZ(u.pos, best->pos);
+  if (best->team == Team::Heroes && healPow && d <= reach(u, *healPow, best)) {
+    if (tryPower(u, *healPow, best->chest(), best->id)) return true;
+  }
+  if (d <= 2.f) {
+    // Stand still beside them so field revive / civilian rescue ticks to completion.
+    if (u.move == Move::Air) { u.pathGoal = best->pos; u.crouched = true; }
+    else moveGround(u, {});
+    faceTowards(u, best->pos, 1.5f);
+    return true;
+  }
+  fireOnTheMove(u);
+  steerTo(u, best->pos, 1.4f);
+  return true;
+}
+
+bool Game::runFormation(Unit& u) {
+  if (u.team != Team::Heroes || u.down || u.held || u.crouched || u.minion) return false;
+  if (formation == Formation::StayClose) {
+    // Compute team anchor: prefer centroid of actively fighting heroes, otherwise centroid of all living heroes.
+    Vec3 fightMid{}, allMid{};
+    int fightN = 0, allN = 0;
+    for (const auto& o : units) {
+      if (!o.active || o.down || o.team != Team::Heroes || o.minion) continue;
+      allMid += o.pos;
+      allN++;
+      if (o.target >= 0 || (!o.orders.empty() && (o.orders.front().type == Order::Attack || o.orders.front().type == Order::AttackMove))) {
+        fightMid += o.pos;
+        fightN++;
+      }
+    }
+    if (allN < 2) return false;
+    const Vec3 anchor = fightN > 0 ? fightMid * (1.f / float(fightN)) : allMid * (1.f / float(allN));
+    const float maxRadius = 7.5f + u.radius();
+    const float d = distXZ(u.pos, anchor);
+    if (d > maxRadius) {
+      fireOnTheMove(u);
+      steerTo(u, anchor, 3.6f);
+      return true;
+    }
+    return false;
+  }
+  if (formation == Formation::SpreadOut) {
+    // Push apart from any living ally closer than kSpreadMin so splash damage cannot clump-wipe the team.
+    constexpr float kSpreadMin = 8.5f;
+    Vec3 push{};
+    float nearest = 1e9f;
+    for (const auto& o : units) {
+      if (!o.active || o.down || o.team != Team::Heroes || o.id == u.id) continue;
+      const Vec3 diff{u.pos.x - o.pos.x, 0, u.pos.z - o.pos.z};
+      const float d = length(diff);
+      if (d < kSpreadMin) {
+        nearest = std::min(nearest, d);
+        Vec3 dir = d > .05f ? diff * (1.f / d) : yawDir(float(u.id) * 2.39996f);
+        push += dir * ((kSpreadMin - d) / kSpreadMin);
+      }
+    }
+    if (nearest < kSpreadMin - .4f && length(push) > .01f) {
+      const Vec3 dir = normalize(push);
+      const float step = std::clamp(kSpreadMin - nearest + 1.f, 1.5f, 4.5f);
+      Vec3 dest = u.pos + dir * step;
+      dest.x = std::clamp(dest.x, 4.f, kWorldSize - 4.f);
+      dest.z = std::clamp(dest.z, 4.f, kWorldSize - 4.f);
+      fireOnTheMove(u);
+      steerTo(u, dest, .6f);
+      return true;
+    }
+    return false;
+  }
+  return false;
+}
+
 void Game::runOrders(Unit& u) {
   if (u.clinging >= 0 && (u.orders.empty() || u.orders.front().type != Order::Board)) launch(u, yawDir(u.yaw + kPi / 2) * 4.f + Vec3{0, 3, 0});   // told to do something else: lets go
   if (u.move == Move::Thrown || u.move == Move::Leap || u.move == Move::Dash || u.dazed > 0 || vitals(u).stunned) { if (u.move == Move::Air) u.pathGoal = u.pos; return; }
@@ -122,9 +228,17 @@ void Game::runOrders(Unit& u) {
       moveWater(u, normalize(Vec3{shore.x - u.pos.x, 0, shore.z - u.pos.z}) * u.def->swimSpeed);
       return;
     }
+    if (runAutoRescue(u)) return;
+    if (formation == Formation::StayClose && runFormation(u)) return;
+    // In Spread Out, ranged units step apart mid-fight (while firing on the move) so splash doesn't clump-wipe them.
+    if (formation == Formation::SpreadOut && u.target >= 0) {
+      const PowerDef* p = basicPower(u);
+      if (p && p->shape != PowerShape::Strike && p->range >= 6.f && runFormation(u)) return;
+    }
     // Idle fighters defend themselves, without wandering off.
     if (u.target >= 0 && engage(u, u.target)) return;
     u.target = -1;
+    if (formation == Formation::SpreadOut && runFormation(u)) return;
     moveGround(u, {});
     return;
   }
