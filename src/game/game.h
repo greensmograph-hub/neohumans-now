@@ -315,8 +315,9 @@ class Game {
   void startMission(const std::vector<std::string>& heroes = {});  // unit ids; empty for the usual four
   void startHarbour(const std::vector<std::string>& heroes = {});   // harbour.cpp: a fight on and under the water
   void startWilds(const std::vector<std::string>& heroes = {});   // wilds.cpp: a camp and a monster in open country
-  // story.cpp: the chapters of assets/data/story.txt. stage is the chapter.
-  void startStory(const std::vector<std::string>& heroes = {}, int chapter = 0, float playedAlready = 0);
+  // story.cpp: the chapters of Defs::story. stage is the chapter.
+  void startStory(const std::vector<std::string>& heroes = {}, int chapter = 0, float playedAlready = 0, uint32_t clean = 0);
+  uint32_t storyClean = 0;              // a bit for each chapter won without a hero falling; the next ones ask for it
   bool inStory() const { return story_; }
   // training.cpp: one part of the tutorial in assets/data/lessons.txt, with the usual four.
   void startTraining(const std::string& part);
@@ -588,7 +589,8 @@ class Game {
   void countFoe(UnitId id);
   void restHeroes();
   void lose(const std::string& why);
-  bool story_ = false;
+  bool story_ = false, fell_ = false;
+  StoryChapter now_;                    // the one being played, without what does not happen this time
   std::vector<UnitId> chapterFoes_;
   size_t waveAt_ = 0, lineAt_ = 0;
   float breach_ = 0, waveTime_ = 0, doneFor_ = -1;

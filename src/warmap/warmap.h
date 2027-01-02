@@ -32,16 +32,26 @@ class WarMap {
   Briefing briefing;                                   // of the battle wanted
 
  private:
-  enum class Sheet { None, Projects, Operations, Rivals, Team, News, New };
+  enum class Sheet { None, Projects, Operations, Rivals, Team, News, New, Comic };
   // model.cpp: the city on the table
   void build();                                        // the board of the scale being shown
   void landmark(Volume& v, const District& d, int half, Rng& r);
   void drawMap(float dt, int fbW, int fbH);
   void drawHeroes(float dt);
   void drawThreats(float dt);
+  void drawVillains(float dt);
   Vec3 spot(int district) const;                       // the middle of it, in the scene
   Vec2 onScreen(Vec3 p) const;                         // in interface units
   int districtAt(Vec2 mouse) const;                    // -1 for the sea
+  // comic.cpp: the story
+  void morning();                                      // opens what is new after a night
+  void page(int issue);
+  void turnPage();
+  void comic(Rect r);
+  void ladder(Rows& rows);                             // who answers to whom, as far as anybody knows
+  std::string aim() const;                             // what to do next, in a line
+  int issue_ = 0;
+  float issueAge_ = 0;
   // warmap.cpp
   void topBar();
   void heroPanel(Rect r);
@@ -118,7 +128,7 @@ class WarMap {
   ModelId flag_ = -1, pawn_ = -1, tower_ = -1;
   struct Walker { Vec3 at; bool fresh = true; float yaw = 0, stride = 0; Pose pose; BeastMotion beast; };
   std::vector<Walker> walkers_;
-  std::vector<Walker> beasts_;                         // one for each threat
+  std::vector<Walker> beasts_, villains_;              // one for each threat, and for each ladder
 };
 
 }  // namespace neo

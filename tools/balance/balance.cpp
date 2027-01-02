@@ -22,7 +22,7 @@ int main(int argc, char** argv) {
   if (!bay && !story && !biomeFromName(where, map.biome)) { std::fprintf(stderr, "no such map: %s\n", where.c_str()); return 2; }
   const std::string root = NEO_SOURCE_DIR;
   std::vector<std::string> errors;
-  const Defs defs = loadDefs(root + "/assets/data", errors);
+  Defs defs = loadDefs(root + "/assets/data", errors);
   const auto powers = loadData(root + "/assets/data/powers.txt", errors);
   nh::combat::Database rules;
   rules.addFolder(root + "/combat/data");
@@ -51,6 +51,7 @@ int main(int argc, char** argv) {
   std::map<std::string, int> fell;
   std::vector<float> ticks;
   for (int s = first; s < first + count; s++) {
+    if (story && !castStory(defs, uint32_t(s), errors)) { for (auto& e : errors) std::printf("%s\n", e.c_str()); return 1; }
     Game g(defs, makeRules(rules, powers, uint32_t(s), errors), uint32_t(s), map);
     g.record = record;
     if (story) g.startStory({}, from); else if (bay) g.startHarbour(); else if (map.biome != Biome::City) g.startWilds(); else g.startMission();

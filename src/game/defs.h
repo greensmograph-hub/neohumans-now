@@ -63,7 +63,10 @@ struct Defs {
   std::map<std::string, UnitDef> units;
   std::map<std::string, TravelStyle> styles;
   TeamRules team;                    // team.txt
-  std::vector<StoryChapter> story;   // story.txt, in order
+  std::vector<DataBlock> book;       // saga.txt: what stories are made from
+  std::vector<StoryChapter> story;   // the story mission as castStory() last made it up, in order
+  std::string storyName;
+  uint32_t storySeed = 0;
   std::vector<Lesson> lessons;       // lessons.txt, in order
   CityRules city;                    // city.txt
   Habitats habitats;                 // habitats.txt, for World::generate()
@@ -72,5 +75,10 @@ struct Defs {
 // travel.txt first: units name the styles in it.
 Defs loadDefs(const std::vector<DataBlock>& data, std::vector<std::string>& errors);
 Defs loadDefs(const std::string& folder, std::vector<std::string>& errors);
+// Makes up the story mission: who the villains are, what they want, and every chapter. The same seed is the
+// same story, so a save only has to remember that. loadDefs() begins with one.
+bool castStory(Defs& defs, uint32_t seed, std::vector<std::string>& errors);
+// One more unit, from a [unit] block: those the story writer makes up come in this way.
+void addUnit(Defs& d, const DataBlock& b, std::vector<std::string>& errors);
 
 }  // namespace neo

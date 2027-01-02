@@ -145,6 +145,7 @@ class HabitatBuilder {
     if (city && !ours) {
       coat();
       for (auto& p : w.props) take(p.pos.x, p.pos.z, 1.2f);
+      for (auto& b : w.buildings) for (int z = b.lo.z; z <= b.hi.z; z += 4) for (int x = b.lo.x; x <= b.hi.x; x += 4) take(float(x) * kVoxel, float(z) * kVoxel, 0);   // not indoors
       for (float x : Layout::streetX) for (int z = 0; z < 220; z++) take(x, float(z), 3.6f);
       for (float z : Layout::streetZ) for (int x = 0; x < kCells; x++) take(float(x), z, 3.6f);
       grow(0, Layout::cityZ1, 4.2f, h.growth * .55f);

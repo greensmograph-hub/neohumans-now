@@ -138,6 +138,8 @@ void Looks::buildProps(Renderer& r) {
     const bool city=i<int(PropType::JungleTree);
     Volume v=city ? streetProp(PropType(i)) : habitatProp(PropType(i));
     if (i==int(PropType::JungleTree)) plug(v,LeafDark);
+    if (i==int(PropType::Yew)) plug(v,LeafBlack);
+    if (i==int(PropType::CoralTree)) plug(v,CoralRed);
     props_[i]=r.addModel(v,propVoxel(PropType(i)),{v.nx*.5f,0,v.nz*.5f});
   }
   auto wheels = [](Volume& v, int z0, int z1) { for (int z : {z0, z1}) for (int x : {0, v.nx - 2}) { v.box(x, 0, z, x + 1, 4, z + 4, Tire); for (int c : {z, z + 4}) for (int y : {0, 4}) v.box(x, y, c, x + 1, y, c, Air); v.set(x ? x + 1 : x, 2, z + 2, Chrome); } };

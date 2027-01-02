@@ -25,7 +25,7 @@ struct SaveSlot {
   int chapter = -1;            // 0-based story chapter, or -1 for free play
   std::string chapterTitle;
   float seconds = 0;
-  uint32_t seed = 7;
+  uint32_t seed = 7, clean = 0;
   float reputation = 0;
   int savedCivilians = 0;
   int heroesCount = 0;

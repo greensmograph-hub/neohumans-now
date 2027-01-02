@@ -1,7 +1,15 @@
 // Turns a battle on the map into one on the ground, and what came of it back again.
 #include "campaign/brief.h"
+#include <algorithm>
 
 namespace neo {
+
+std::string builtBy(const Campaign& c, int district) {
+  const District& d = c.rules.districts[size_t(district)];
+  if (!d.habitat.empty()) return d.habitat;
+  for (auto& f : c.rules.factions) if (f.home == d.id && !f.habitat.empty() && std::find(c.rules.cast.begin(), c.rules.cast.end(), f.id) != c.rules.cast.end()) return f.habitat;
+  return "";
+}
 
 Briefing brief(const Campaign& c) {
   const Battle& b = c.s.battle;
@@ -24,6 +32,9 @@ Briefing brief(const Campaign& c) {
   out.seed = 1 + (c.s.seed * 31u + uint32_t(b.at) * 977u) % 100000u;
   s.place = b.at * 5 + int(c.s.seed % 7);
   biomeFromName(d.map, out.map.biome);
+  // Who built it shows for good; who merely holds it shows on top of what was there.
+  const std::string built = builtBy(c, b.at), held = c.s.districts[size_t(b.at)].owner > 0 ? c.rules.factions[size_t(c.s.districts[size_t(b.at)].owner)].habitat : "";
+  out.map.home = !built.empty(); out.map.habitat = out.map.home ? built : held;
   return out;
 }
 

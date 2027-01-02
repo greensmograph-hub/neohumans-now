@@ -3,6 +3,39 @@
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
+## 0.9.1 (not handed out yet)
+
+Places that are not human (from Claude):
+
+- **Five new environments**, each with its own ground, five buildings, plants, lamps, water and light: a beast clan's
+  **jungle**, an alien **hive**, a **machine** city, a sea people's **reef** and a **graveyard**
+- **In the campaign** the Thicket lives in the jungle, and the Choir and the Long Wake among the graves. A district one
+  of them takes over stays a human street with their growth over it, and looks human again when you take it back
+- **In quick battles** pick who lives there under Battle, and whether they built the place or took it over. It works for
+  the city, forest, desert, peaks and coast
+- The hive, machine and reef are ready for factions that come later
+
+## 0.9.0 (2027-01-02)
+
+A new story, told like a comic series (from Claude):
+
+- **Your side is the Beacon Institute**, a hero institution in an old fire station. The campaign is no longer about
+  giant monsters
+- **A ladder of villains.** Street gangs hold the districts, a mid-tier neohuman lieutenant runs them in secret, and a
+  supervillain gives the lieutenant orders. Beat gangs and win people over to find out who works for whom
+- **New every time.** Gangs, lieutenants, masterminds, their powers, looks and plots, and who secretly serves them are
+  made up for each campaign
+- **It follows what you do.** Each turn of the story is a comic issue: lieutenants may change sides, gangs break away,
+  rivals get recruited or crushed, and villains who beat you remember it. Press Rivals to read the issues again
+- **City and Region** have one ladder. **World** has two, in two realms, and then what both masterminds were afraid of:
+  a conqueror from the stars or a giant from the deep
+- **Villains you leave alone come to you**, with a day's warning, and only heroes can finish them
+- You no longer lose at once when the gangs hold too many landmarks: you get two to six nights to take one back
+- **The story mission** works the same way: eight issues, different villains each time, and a big last fight. It replaces
+  The Clockwork Night
+- Campaigns from before this version cannot go on. Their save is kept as `campaign unread.txt`. A story mission under way
+  goes on at the same chapter, in a new story
+
 ## 0.8.0 (2027-01-02)
 
 Learn to play (from Claude):
