@@ -5,6 +5,8 @@ What changed in the code, by branch. The plain-language list with version number
 ## [Unreleased] — `merge/integration`
 
 ### Added
+- **Held Weapon Hand Grip Hotfix (`src/client/parts.h`, `src/client/parts.cpp`)**:
+  - Added `Fit::handAt` computed in `Parts::fit()` as the neutral-space centroid of `HandR` vertices (`v.bone0 == HandR && v.weight0 >= 128`) so `InHand` weapons sit centered inside the palm/fingers across all body shapes instead of floating beside the wrist at `{0, -0.06 * f.hand, 0}`.
 - **Mid-Air Ragdoll Juggling & Hero Card Jump (`src/game/powers.cpp`, `src/game/orders.cpp`, `src/game/physics.cpp`, `src/client/hud.cpp`)**:
   - Hitting an airborne `Move::Thrown` enemy in `Game::hitUnit()` now applies an upward juggle impulse (`3–9.5 m/s` scaled by `knockScale` and force), with expanded melee vertical reach (`1.6x` hero height in `Game::engage()`) and projectile hit radius (`1.35x` in `Game::tickProjectiles()`) against mid-air targets.
   - Double-clicking a HUD hero card now immediately solos that hero (`selected_ = {id}`) and jumps `wantFocus_` to their position on the map.
