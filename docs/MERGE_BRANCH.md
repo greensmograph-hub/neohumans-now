@@ -26,8 +26,8 @@ last one goes up with every build handed to Ashante within a step. Its heading t
 | `claude/project-thread-l1fnui` | 5b4b10c | Version 0.2.0: speed fixes, picture levels, hero outlines, speed test, balance tool; 0.2.1: game speed setting | Nothing |
 | `claude/project-thread-nzv3c8` | 3a4fec3 | The story mission: chapters in `assets/data/story.txt`, saving, markers, radio | Nothing |
 | `claude/project-thread-t6jkzr` | 40c11fe | Version 0.4.0: levels, perks, injuries, personalities, friendships and minions, in `assets/data/team.txt` and `src/game/team.cpp` | Nothing |
-| `claude/project-thread-iqk4gh` | Its pull request | Version 0.5.0: vehicles and mecha to drive, hijack and throw (`src/game/machines.cpp`, `src/client/machines.cpp`), androids, cyborgs, battlesuits and mecha heroes, two new villains and a story chapter | Nothing |
-| `claude/project-thread-lrrnto` | Its pull request | Version 0.6.0: people, traffic, police, rescues, the damage bill and reputation (`src/game/city.cpp`, `src/client/city_hud.cpp`, `assets/data/city.txt`) | Nothing |
+| `claude/project-thread-iqk4gh` | 6582a34 | Version 0.5.0: vehicles and mecha to drive, hijack and throw (`src/game/machines.cpp`, `src/client/machines.cpp`), androids, cyborgs, battlesuits and mecha heroes, two new villains and a story chapter | Nothing |
+| `claude/project-thread-lrrnto` | 5d2898c | Version 0.6.0: people, traffic, police, rescues, the damage bill and reputation (`src/game/city.cpp`, `src/client/city_hud.cpp`, `assets/data/city.txt`) | Nothing |
 | `codex/work` | 33b8740 | 16 street props, costume parts, capes, fabrics and badges, faction design notes, split shader text | The Creature Lab and Quick Battle menus and their launchers: the game already has a creature creator and a menu |
 | `codex/vehicle-polish` | 6157912 | Visual refinements to the cruiser, motorcycle, Long Bonnet, gun truck, bullion van, tank and helicopter in `src/client/machines.cpp` | Nothing |
 | `codex/streetwear` | 896d65a | Streetwear outfits, masks, helmets, hand props, canvas pack, palettes and smoother meshes across all hero accessories, hair and tails | Nothing |

@@ -427,6 +427,15 @@ light = 4, 2
 shake = 0.15
 [effect travel_thrust_end]
 layers = step_dust*2, muzzle_smoke*2
+[effect travel_hover_start]
+layers = motes, hoops_out*0.5, hit_glow
+light = 3, 1.2
+[effect travel_burrow_start]
+layers = dust_wave*0.6, rocks*0.6, step_dust*3
+palette = stone
+[effect travel_roll_start]
+layers = step_dust*3, speed_lines
+ring = 1.2, 0.25
 
 # ---------------------------------------------------------------- statuses
 [effect status_suppressed]

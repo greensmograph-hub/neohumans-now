@@ -268,13 +268,13 @@ void Client::drawHud() {
     by += 21 * u;
   }
 
-  // The radio, over the team cards.
+  // The radio, over the team cards and the formation bar.
   if (story && !g.radio.empty() && g.outcome == Outcome::Playing) {
     if (g.radio != heard_) { heard_ = g.radio; audio_.playUi("ui_select"); }
     if (g.radioAge < 5 + float(g.radio.size()) * .05f) {
       std::string line = g.radio;
       if (const size_t at = line.find("{board}"); at != std::string::npos) line.replace(at, 7, keyOf(Action::Board));
-      const float w = Renderer::textWidth(line, u) + 20 * u, x = (W - w) / 2, y = H - 82 * u;
+      const float w = Renderer::textWidth(line, u) + 20 * u, x = (W - w) / 2, y = H - 96 * u;
       panel(x, y, w, 18 * u);
       r_->rect(x, y, 2 * u, 18 * u, kAmber);
       label(x + 10 * u, y + 5 * u, line, kInk);

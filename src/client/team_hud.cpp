@@ -142,7 +142,7 @@ void Client::drawCardExtras(const Unit& t, float x, float y, float w) {
   const bool over = mx_ >= x && mx_ < x + w && my_ >= by && my_ < by + 12 * u;
   r_->rect(x, by, w, 12 * u, over ? rgb(0xc89220) : mix(rgb(0x6a4c10), rgb(0xa87818), glow));
   r_->rect(x, by, w, u, kAmber);
-  const std::string txt = "LEVEL UP! Click/" + keyOf(Action::LevelUp);
+  const std::string txt = "LEVEL UP! Click";   // the width of a card
   const float ks = std::max(1.f, std::round(u * .75f));
   label(x + (w - Renderer::textWidth(txt, ks)) / 2, by + 3 * u, txt, rgb(0xffffff), .75f);
   const UnitId id = t.id;

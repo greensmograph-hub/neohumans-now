@@ -2,20 +2,28 @@
 
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 
-## 0.6.2 (not handed out yet)
+## 0.6.5 (not handed out yet)
 
 - Added a multi-slot **Save Game Manager** (`Saves` button in the Hero Creator, `Manage saves` under Story, and `Options
   → Saves` via `F10` even mid-battle): create named saves, load or jump straight into a saved story chapter (`Play`),
   overwrite (with confirmation), rename, duplicate, and delete saves stored in your user `saves/` folder, with automatic
   story checkpoint autosaves (from Antigravity)
-- Made the level-up banner (`LEVEL UP! Click/<key>` with hover highlight) and perk-choice popup (`Click a perk below to
+- Made the level-up banner (`LEVEL UP! Click` with hover highlight) and perk-choice popup (`Click a perk below to
   level up`) explicitly tell players they can click to level up, and ensured the formation bar lifts cleanly above any
   card banners (from Antigravity)
+- Set how close **Stay Close** keeps the team (3 to 20 m) and how far apart **Spread Out** keeps them (3 to 24 m) under
+  Options, General (from Antigravity)
+- Radio messages in the story no longer hide behind the formation bar (from Claude)
+
+## 0.6.4 (2027-01-02)
+
 - Added a global team formation & rescue bar above the hero cards in battle: **Free** (default movement), **Stay Close**
   (stragglers automatically regroup into a tight formation around the team/fight), **Spread Out** (keeps wide anti-splash
   spacing on moves and mid-fight), **Grounded** (keeps flying heroes on the ground), and an independent **+ Rescue**
-  toggle (idle allies automatically move to and revive downed teammates and nearby fallen civilians); **Stay Close max
-  radius** (`3–20 m`) and **Spread Out min radius** (`3–24 m`) can be tuned live in `Options → General` (from Antigravity)
+  toggle (idle allies automatically move to and revive downed teammates and nearby fallen civilians) (from Antigravity)
+
+## 0.6.3 (2027-01-02)
+
 - Choose a visual and audio element theme for a hero's powers on the Powers page (`Power theme`: Fire, Ice, Lightning,
   Toxic, Void, Ki, Psychic, Cosmic, Sonic, Tech) so bolts, beams, explosions, waves, slashes, and sound effects match
   your hero's aesthetic (from Antigravity)
@@ -24,8 +32,11 @@ The newest version comes first. The game and the Windows download take their num
 - Added three new traversal styles: **Hover** (commanding upright Magneto / M. Bison style levitation with pulsing
   energy rings), **Burrow** (dives underground with a churning earth mound and bursts out at the target), and **Spin
   roll** (curls into a high-speed rolling hedgehog ball that bowls through enemies) (from Antigravity)
+- Somebody burrowing who reaches a river now comes up and wades across, instead of digging at the bank for ever
+  (from Claude)
+- A hero in a spin roll now stays curled up inside the glowing ball (from Claude)
 
-## 0.6.1 (2027-01-02)
+## 0.6.2 (2027-01-02)
 
 - Dress heroes for the street with eight new outfits, three muted palettes, eight masks and hats, a canvas pack and nine
   props you can put in either hand, from a taped bat to a flashlight (from Codex)
@@ -34,11 +45,17 @@ The newest version comes first. The game and the Windows download take their num
 - Added a live Difficulty tab in Options (F10) with four presets (Easy, Standard, Heroic, Brutal) and eight global
   tuners (hero damage, hero toughness, enemy damage, enemy toughness, knockback force, destruction force, downed timer,
   and XP gain) that apply immediately mid-battle and save automatically (from Antigravity)
-- Downed heroes now show a 30-second countdown timer (over their body and on their hero card) with a pulsing red body
-  filter, expanding ground beacon ring, minimap cross, and a heroic red-and-gold medkit badge before being knocked out
+- Downed heroes are easier to spot: a pulsing red glow, a ring spreading on the ground, a red and gold medkit badge and
+  a cross on the minimap (from Antigravity)
+- Enlarged downed civilian medkit icons and minimap crosses for clearer visibility during fights (from Antigravity)
+- The Speed test always runs at Standard difficulty, so its results stay comparable, and then puts your own settings
+  back (from Claude)
+
+## 0.6.1 (2027-01-02)
+
+- Downed heroes now show a 30-second countdown timer (over their body and on their hero card) before being knocked out
   for good: healing/repair powers revive them immediately, or any nearby ally (2× faster with a field medic) can stand
   beside them for 2.5 seconds to bring them back up (from Antigravity)
-- Enlarged downed civilian medkit icons and minimap crosses for clearer visibility during fights (from Antigravity)
 - The seven new vehicles have rounder wheels, sloping windscreens, shaped armor and more detailed cockpits and engines
   (from Codex)
 
