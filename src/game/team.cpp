@@ -309,7 +309,7 @@ void Game::shareExperience(const Unit& fallen) {
     for (auto& id : record.of(u.def->id).perks) if (const Perk* p = defs.team.perk(id)) faster = std::max(faster, p->xp);
   }
   if (team.empty()) return;
-  const float worth = float(std::clamp(rules->worth(fallen.combat), fallen.def->boss ? kBossWorth : 1, kBossWorth)) * faster;
+  const float worth = float(std::clamp(rules->worth(fallen.combat), fallen.def->boss ? kBossWorth : 1, kBossWorth)) * faster * difficulty.xpScale;
   Unit* by = const_cast<Unit*>(driver(unit(fallen.lastHitBy)));   // running somebody over is the driver's doing
   if (by && (by->minion || !by->def->hero || by->team != Team::Heroes)) by = nullptr;
   if (by) record.careers[by->def->id].takedowns++;

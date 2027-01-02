@@ -112,22 +112,37 @@ void Client::drawUnitTags() {
     const Vitals vit = game_->vitals(u);
     if (u.down) {
       if (u.team == Team::Heroes && vit.bleedOut > 0) {
-        const Vec2 p = r_->project(u.pos + Vec3{0, .95f * u.scale.ratio, 0});
-        const float w = 28.f * u1, h = 2.5f * u1;
-        const float x = std::round(p.x - w / 2), y = std::round(p.y - h);
+        const Vec2 p = r_->project(u.pos + Vec3{0, 1.15f * u.scale.ratio, 0});
+        const bool saving = u.reviveProgress > 0;
         const bool urgent = vit.bleedOut < 8.f;
-        const float pulse = .55f + .45f * std::sin(time_ * (urgent ? 12.f : 5.f));
+        const float pulse = .5f + .5f * std::sin(time_ * (urgent ? 12.f : 5.5f));
+        const float bob = std::sin(time_ * 5.f + float(u.id)) * 1.8f * u1;
+
+        // Special heroic medkit badge (pulsing red + gold trim, or green while reviving) above the countdown bar.
+        const float s = 15.f * u1;
+        const float bx = std::round(p.x - s / 2), by = std::round(p.y - 24.f * u1 + bob);
+        const Color rim = saving ? kGood : mix(rgb(0xff3028), kAmber, pulse);
+        const Color fill = saving ? rgb(0x208844) : mix(rgb(0x9c1814), rgb(0xe42a22), pulse);
+        r_->rect(bx - 1.5f * u1, by - 1.5f * u1, s + 3.f * u1, s + 3.f * u1, rgb(0x100c0c, 235));
+        r_->rect(bx - .75f * u1, by - .75f * u1, s + 1.5f * u1, s + 1.5f * u1, rim);
+        r_->rect(bx, by, s, s, fill);
+        r_->rect(bx + 5.75f * u1, by + 2.5f * u1, 3.5f * u1, 10.f * u1, rgb(0xf8f6f0));
+        r_->rect(bx + 2.5f * u1, by + 5.75f * u1, 10.f * u1, 3.5f * u1, rgb(0xf8f6f0));
+
+        // Countdown label + bar right below the medkit badge.
+        const float w = 32.f * u1, h = 3.f * u1;
+        const float x = std::round(p.x - w / 2), y = std::round(by + s + 10.5f * u1);
         const float frac = clamp01(vit.bleedOut / std::max(vit.bleedOutMax, 1.f));
-        r_->rect(x - u1 * .5f, y - u1 * .5f, w + u1, h + u1, rgb(0x080c0e, 220));
+        r_->rect(x - u1 * .5f, y - u1 * .5f, w + u1, h + u1, rgb(0x080c0e, 230));
         r_->rect(x, y, w * frac, h, mix(kBad, kWarn, frac));
-        if (u.reviveProgress > 0) {
-          r_->rect(x, y + h + u1 * .5f, w * clamp01(u.reviveProgress / 2.5f), u1 * 1.4f, kGood);
+        if (saving) {
+          r_->rect(x, y + h + u1 * .5f, w * clamp01(u.reviveProgress / 2.5f), u1 * 1.8f, kGood);
         }
         char buf[32];
-        if (u.reviveProgress > 0) std::snprintf(buf, sizeof buf, "REVIVING %ds", int(std::ceil(vit.bleedOut)));
+        if (saving) std::snprintf(buf, sizeof buf, "REVIVING %ds", int(std::ceil(vit.bleedOut)));
         else std::snprintf(buf, sizeof buf, "DOWN %ds", int(std::ceil(vit.bleedOut)));
-        const float k = std::max(1.f, std::round(u1 * .85f));
-        r_->text(std::round(p.x - Renderer::textWidth(buf, k) / 2), y - 9 * k, k, buf, u.reviveProgress > 0 ? kGood : mix(kBad, rgb(0xffe090), pulse));
+        const float k = std::max(1.f, std::round(u1 * .9f));
+        r_->text(std::round(p.x - Renderer::textWidth(buf, k) / 2), y - 9.5f * k, k, buf, saving ? kGood : mix(rgb(0xff6858), rgb(0xffe898), pulse));
       }
       continue;
     }

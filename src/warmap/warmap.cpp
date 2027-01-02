@@ -273,7 +273,7 @@ void WarMap::districtPanel(Rect r) {
   if (!d.landmark.empty()) { rows.push_back({5, nullptr}); rows.push_back({10, [this, &d](Rect q) { ui_.text(q.x, q.y, "* " + d.landmark, rgb(0xffe070)); if (ui_.hover(q)) ui_.tip(d.landmarkText); }}); }
   rows.push_back({4, nullptr});
   auto line = [&](const std::string& a, const std::string& b, Color c, const std::string& tip) { rows.push_back({10, [this, a, b, c, tip](Rect q) { ui_.text(q.x, q.y, a, ink::Dim); ui_.textIn({q.x + 54, q.y - 1, q.w - 54, 9}, b, c, 1); if (ui_.hover(q)) ui_.tip(tip); }}); };
-  line("Income", num(c_.incomeOf(district_)) + " of " + num(d.income), ink::Text, "What it pays its owner each night. Unrest takes a share of it, and influence adds to it or takes away.");
+  line("Income", num(c_.incomeOf(district_)) + " (usually " + num(d.income) + ")", ink::Text, "What it pays its owner each night. Unrest takes a share of it, and influence adds to it or takes away.");
   if (d.sparks > 0) line("Sparks", num(d.sparks), rgb(0x90e0ff), "Light from the bay, every night.");
   line("Believes in", s.believer < 0 ? "nobody" : (s.believer == kPlayer ? "you" : c_.nameOf(s.believer)) + " " + std::to_string(s.influence), s.believer == kPlayer ? ink::Good : s.believer < 0 ? ink::Dim : colorOf(s.believer), "Influence, 0 to 10. People fight harder for those they believe in. An undefended district goes over at 8.");
   line("Unrest", std::to_string(s.unrest) + "%", s.unrest > 50 ? ink::Bad : s.unrest > 25 ? ink::Gold : ink::Text, "That share of the income is lost. Guards, squads and influence bring it down; battles and broken buildings bring it up.");

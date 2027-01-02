@@ -10,6 +10,9 @@ Forest, Desert, Peaks or Coast. Tick up to four heroes, or make your own, or
 choose Movement six for heroes who swing, leap, slide and fly across the map.
 Then press INTO BATTLE. Press F2 in a battle to come back to the menu.
 
+Take the city, at the top of the Heroes page, starts the campaign: pick your
+heroes on the left, right-click a district to send them, then END NIGHT.
+
 Creatures, at the top right, is where you make animals and monsters. You can
 fight them or play as them.
 

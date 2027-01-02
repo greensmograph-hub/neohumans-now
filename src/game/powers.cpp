@@ -7,6 +7,12 @@ void Game::hitUnit(Unit* src, Unit& t, const PowerDef& p, Vec3 from, float stren
   const bool friendly = src && !hostile(src->team, t.team);
   const bool ambush = src && !friendly && t.alert == Alert::Calm && t.team != Team::Heroes && !t.def->boss;
   if (!friendly) if (const Cover c = coverFor(p.shape == PowerShape::Beam && src ? src->chest() : from, t); c && (c.object || p.shape != PowerShape::Strike)) { wearCover(c, std::max(p.force, 5.f) * strength, src ? src->id : -1); return; }
+  if (!friendly) {
+    if (src && src->team == Team::Heroes) strength *= difficulty.heroDamage;
+    else if (src && hostile(Team::Heroes, src->team)) strength *= difficulty.enemyDamage;
+    if (t.team == Team::Heroes) strength /= std::max(difficulty.heroToughness, .25f);
+    else if (hostile(Team::Heroes, t.team)) strength /= std::max(difficulty.enemyToughness, .25f);
+  }
   if (src) t.lastHitBy = src->id;
   if (ambush) shout(t.chest() + Vec3{0, 1.6f, 0}, "AMBUSH!", rgb(0xfff070), 1);
   if (with && !with->power) rules->lumpHits(src ? src->combat : -1, t.combat, with->lump, from, std::max(length(with->vel), 20.f), with->holder < 0, strength, ambush);
@@ -234,9 +240,10 @@ void Game::applyCombatEvents() {
         case CombatEvent::Cue: emit({Fx::Cue, t->chest(), {}, t->scale.ratio, {}, e.text, t->id}); if (e.text == "event_reload" && t->team == Team::Heroes) emit({Fx::Note, over, {}, 1, rgb(0xffe080), "Reloading", t->id}); break;
         case CombatEvent::Message: emit({Fx::Note, over, {}, 1, rgb(0xffe080), e.text, t->id}); break;
         case CombatEvent::Knockback: {
-          const float v = length(e.vec);
-          if (v < 2.5f || t->down) { if (!t->down) t->vel += e.vec * .5f; break; }
-          launch(*t, e.vec + Vec3{0, std::min(v * .15f, 3.f), 0});
+          const Vec3 kv = e.vec * difficulty.knockback;
+          const float v = length(kv);
+          if (v < 2.5f || t->down) { if (!t->down) t->vel += kv * .5f; break; }
+          launch(*t, kv + Vec3{0, std::min(v * .15f, 3.f), 0});
           emit({Fx::Launch, t->chest(), t->vel, v, {}, {}, t->id});
           break;
         }

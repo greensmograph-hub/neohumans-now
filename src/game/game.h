@@ -253,6 +253,19 @@ struct SpawnEntry {
   int count = 1;
 };
 
+// Global live-adjustable gameplay tuners (configured in Options -> Difficulty).
+struct DifficultyConfig {
+  float heroDamage = 1.0f;       // 0.25..3.0  damage dealt by heroes & allies
+  float heroToughness = 1.0f;    // 0.50..3.0  divides damage taken by heroes & allies
+  float enemyDamage = 1.0f;      // 0.25..3.0  damage dealt by enemies
+  float enemyToughness = 1.0f;   // 0.50..3.0  divides damage taken by enemies
+  float knockback = 1.0f;        // 0.25..2.5  global launch & knockback force scale
+  float destruction = 1.0f;      // 0.25..2.5  building & prop destruction force scale
+  float bleedOutScale = 1.0f;    // 0.35..3.0  scales downed hero bleed-out timer (1.0 = 30s)
+  float xpScale = 1.0f;          // 0.50..3.0  hero XP progression speed
+  void reset() { *this = DifficultyConfig{}; }
+};
+
 class Game {
  public:
   Game(const Defs& defs, std::unique_ptr<CombatRules> rules, uint32_t seed, MapSpec map = {});
@@ -283,6 +296,7 @@ class Game {
   Rng rng;
   float time = 0;
   int tickCount = 0;
+  DifficultyConfig difficulty;
 
   // mission.cpp
   void startMission(const std::vector<std::string>& heroes = {});  // unit ids; empty for the usual four

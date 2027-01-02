@@ -19,6 +19,92 @@ void Volume::ellipsoid(Vec3 c, Vec3 r, uint8_t m, uint32_t seed, float rough) {
       }
 }
 
+// Make a connected surface with one vertex per exposed grid corner. Keep
+// material boundaries on the faces, so relaxing the mesh never opens a seam.
+void meshRounded(const Volume& v, std::vector<VoxelVertex>& out) {
+  struct Corner {
+    Vec3 start, pos, sum, normal;
+    int count = 0;
+  };
+  struct Face { int id[4]; uint8_t dir, material; };
+  std::vector<Face> faces;
+  std::vector<Corner> corners;
+  std::vector<int> grid(size_t(v.nx+1) * (v.ny+1) * (v.nz+1), -1);
+  auto corner = [&](const int p[3]) {
+    int& id = grid[size_t(p[0] + (v.nx+1) * (p[2] + (v.nz+1)*p[1]))];
+    if (id < 0) {
+      id = int(corners.size());
+      Vec3 a{float(p[0]), float(p[1]), float(p[2])};
+      corners.push_back({a, a, {}, {}});
+    }
+    return id;
+  };
+  for (int d = 0; d < 6; ++d) {
+    const int axis = d/2, u = (axis+1)%3, w = (axis+2)%3;
+    for (int y = 0; y < v.ny; ++y) for (int z = 0; z < v.nz; ++z) for (int x = 0; x < v.nx; ++x) {
+      const uint8_t m = v.get(x,y,z);
+      if (!m) continue;
+      int p[] = {x,y,z};
+      p[axis] += d%2 ? -1 : 1;
+      if (v.get(p[0],p[1],p[2])) continue;
+      if (d%2) ++p[axis];
+      Face f{{}, uint8_t(d), m};
+      f.id[0] = corner(p);
+      ++p[u]; f.id[1] = corner(p);
+      ++p[w]; f.id[2] = corner(p);
+      --p[u]; f.id[3] = corner(p);
+      if (d%2) std::swap(f.id[1], f.id[3]);
+      faces.push_back(f);
+    }
+  }
+
+  // Pull toward adjacent corners, retaining some of the original position
+  // so thin straps and edges survive. Smooth normals across paint changes.
+  for (int pass = 0; pass < 5; ++pass) {
+    for (auto& c : corners) { c.sum = {}; c.count = 0; }
+    for (const auto& f : faces) for (int i = 0; i < 4; ++i) {
+      auto& a = corners[f.id[i]];
+      auto& b = corners[f.id[(i+1)%4]];
+      a.sum += b.pos; b.sum += a.pos;
+      ++a.count; ++b.count;
+    }
+    for (auto& c : corners)
+      c.pos = c.pos*.25f + c.sum*(.68f/float(c.count)) + c.start*.07f;
+  }
+  for (const auto& f : faces) {
+    const auto& i = f.id;
+    Vec3 n = cross(corners[i[2]].pos - corners[i[0]].pos, corners[i[3]].pos - corners[i[1]].pos);
+    for (int k : i) corners[k].normal += n;
+  }
+  for (auto& c : corners) { c.normal = normalize(c.normal); c.sum = {}; }
+  for (const auto& f : faces) for (int i = 0; i < 4; ++i) {
+    auto& a = corners[f.id[i]];
+    auto& b = corners[f.id[(i+1)%4]];
+    a.sum += b.normal; b.sum += a.normal;
+  }
+  for (auto& c : corners) c.normal = normalize(c.normal + c.sum*(1.5f/float(c.count)));
+
+  // Use the three spare bytes in the existing vertex layout. The low
+  // three bits extend each position, the high five hold a signed normal.
+  out.clear();
+  out.reserve(faces.size()*4);
+  for (const auto& f : faces) for (int k : f.id) {
+    const auto& c = corners[k];
+    VoxelVertex q{};
+    q.normalAo = uint8_t(0x80 | (3 << 3) | f.dir);
+    q.mat = f.material;
+    auto pack = [](float pos, float n, uint8_t& whole, uint8_t& extra) {
+      const int eighths = int(pos*8+.5f);
+      whole = uint8_t(eighths >> 3);
+      extra = uint8_t((int(n*15+15.5f) << 3) | (eighths & 7));
+    };
+    pack(c.pos.x, c.normal.x, q.x, q.pad[0]);
+    pack(c.pos.y, c.normal.y, q.y, q.pad[1]);
+    pack(c.pos.z, c.normal.z, q.z, q.pad[2]);
+    out.push_back(q);
+  }
+}
+
 void meshVolume(const Volume& vol, std::vector<VoxelVertex>& out) {
   Volume p(vol.nx + 2, vol.ny + 2, vol.nz + 2);
   for (int y = 0; y < vol.ny; y++)

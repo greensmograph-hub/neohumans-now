@@ -180,6 +180,28 @@ TEST(broken_hero_files_do_no_harm) {
   }
 }
 
+TEST(streetwear_mix_and_match) {
+  Rulebook r = world().book();
+  Hero h = newHero(r);
+  const std::string torso = h.look.str("torso");
+  const auto& right = Parts::names("weapon");
+  const auto& left = Parts::names("offhand");
+  std::set<std::string> props, hats;
+  for (auto& o : r.catalog.outfits) {
+    if (o.str("collection") != "streetwear") continue;
+    wearOutfit(h, o);
+    CHECK(h.look.str("torso") == torso);
+    hats.insert(h.look.str("headgear"));
+    for (auto slot : {"weapon", "offhand"}) {
+      auto prop = h.look.str(slot);
+      if (prop == "none") continue;
+      CHECK(std::count(right.begin(), right.end(), prop) == 1);
+      CHECK(std::count(left.begin(), left.end(), prop) == 1);
+      props.insert(prop);
+    }
+  }
+  CHECK(hats.size() >= 8 && props.size() >= 9);
+}
 TEST(changing_outfit_keeps_the_person) {
   Rulebook r = world().book();
   Hero h = newHero(r);
