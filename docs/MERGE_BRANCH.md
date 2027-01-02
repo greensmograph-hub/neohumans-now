@@ -21,6 +21,7 @@ last one goes up with every build handed to Ashante within a step. Its heading t
 | `claude/project-thread-kctzdl` (pull request 12) | 9a8a84e | The Creature Lab's nine monsters, chest faces, the Quick page and one-page dice, rebuilt in our creature creator | Nothing |
 | `claude/project-thread-l1fnui` | 5b4b10c | Version 0.2.0: speed fixes, picture levels, hero outlines, speed test, balance tool; 0.2.1: game speed setting | Nothing |
 | `claude/project-thread-nzv3c8` | 3a4fec3 | The story mission: chapters in `assets/data/story.txt`, saving, markers, radio | Nothing |
+| `claude/project-thread-t6jkzr` | Its pull request | Version 0.4.0: levels, perks, injuries, personalities, friendships and minions, in `assets/data/team.txt` and `src/game/team.cpp` | Nothing |
 | `codex/work` | 33b8740 | 16 street props, costume parts, capes, fabrics and badges, faction design notes, split shader text | The Creature Lab and Quick Battle menus and their launchers: the game already has a creature creator and a menu |
 | `antigravity/work` | 3d4cf70 | The sound engine with its tests, 87 recorded sound clips (57 events), upgraded UAL1/UAL2 procedural humanoid animations, weapon-aware melee combos & shield stances, custom test map & enemy spawn picker, normal/heavy mecha footstep routing, Options menu with mouse & keybinding config (incl. Enter/Shift/Caps/Ctrl/Alt & `=` select-all), squad/solo+jump hero card clicks, ranged fire-on-the-move, queued attack target chaining, and mid-air ragdoll juggling | Nothing. Its changelog is now `docs/CHANGELOG_TECHNICAL.md` |
 

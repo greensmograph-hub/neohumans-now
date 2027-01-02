@@ -25,6 +25,7 @@ shape=1.68 0.5 0.5 0.35 0.5 0.5
 x.form=human
 x.body=heroic_f
 x.travel=run
+x.personality=joker
 x.look.mask_style=half mask
 x.look.pattern=harness
 x.look.belt=pouches

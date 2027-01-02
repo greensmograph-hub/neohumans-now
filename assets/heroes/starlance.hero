@@ -26,6 +26,7 @@ shape=1.78 0.5 0.5 0.35 0.5 0.5
 x.form=human
 x.body=heroic_f
 x.travel=fly
+x.personality=steady
 x.look.mask_style=domino
 x.look.pattern=side panels
 x.look.cut=crew neck

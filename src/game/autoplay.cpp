@@ -7,7 +7,8 @@ bool autoplay(Game& g, float& next) {
   if (g.time < next) return false;
   next = g.time + .35f;
   for (auto& u : g.units) {
-    if (u.team != Team::Heroes || u.down) continue;
+    if (!u.active || u.team != Team::Heroes || u.down || u.minion) continue;
+    if (u.def->hero && perksToPick(g.record.of(u.def->id))) { Command pick; pick.type = Command::PickPerk; pick.units = {u.id}; pick.order.power = 0; g.command(pick); }
     const Unit* best = nullptr;
     float bd = 1e9f;
     for (auto& o : g.units) if (o.active && !o.down && hostile(u.team, o.team)) { const float d = distXZ(o.pos, u.pos); if (d < bd) { bd = d; best = &o; } }

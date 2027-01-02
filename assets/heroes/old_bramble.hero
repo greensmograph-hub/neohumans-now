@@ -27,6 +27,7 @@ shape=1.9 0.5 0.5 0.35 0.5 0.5
 x.form=human
 x.body=slab
 x.travel=run
+x.personality=loner
 x.look.mask_style=none
 x.look.marks=patches
 x.look.cut=bare chest

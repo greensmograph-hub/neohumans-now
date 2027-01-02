@@ -84,6 +84,8 @@ struct StatusDef : Kit {
     int maxStacks = 1;
     bool boon = false;
     bool injury = false;
+    bool lasting = false;        // part of who they are: a fall or a strip does not take it away, and nobody is told
+    bool quiet = false;          // comes and goes without an event
     bool breaksOnHurt = false;   // sleep, hiding
     bool breaksOnAct = false;    // hiding
     std::vector<DefId> cancels;  // statuses removed when this lands

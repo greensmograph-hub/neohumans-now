@@ -41,6 +41,9 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   powers.insert(powers.end(), beastLooks_.begin(), beastLooks_.end());
   game_ = std::make_unique<Game>(defs_, makeRules(combatData_, powers, seed, errors), seed, harbour || story.on ? MapSpec{} : map);
   tour_ = false;
+  perkFor_ = -1; picked_.clear(); settledSeen_ = 0; picksSeen_ = 0; reportAge_ = 99;
+  counts_ = !plain;
+  if (counts_) { game_->record = record; game_->record.careers.erase("hero:"); }
   if (story.on) game_->startStory(heroes_, story.chapter, story.time);
   else if (customBattle) game_->startCustom(heroes_, customSpawns, harbour);
   else if (harbour) game_->startHarbour(heroes_);
@@ -51,7 +54,7 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   r_->syncVoxels(w.voxels, 1 << 30);
   selected_.clear();
   for (auto& g : groups_) g.clear();
-  for (auto& u : game_->units) if (u.team == Team::Heroes) { selected_.push_back(u.id); groups_[selected_.size()] = {u.id}; }
+  for (auto& u : game_->units) if (u.team == Team::Heroes && !u.minion) { selected_.push_back(u.id); groups_[selected_.size()] = {u.id}; }
   active_ = 0;
   const Vec3 first = game_->units[0].pos;
   focusOn({first.x, focusHeight(first.x, first.z), first.z + (game_->world.map.biome == Biome::City ? -6.f : 6.f)});
@@ -182,6 +185,7 @@ void Client::frame(float dt, int fbW, int fbH) {
   audio_.setListener(cam_.focus, cam_.right, zoom_);
   if (!paused) step(dt);
   takeFx();
+  watchTeam(paused ? 0 : dt);
   updateAmbient(dt);
   const double t1 = timeSeconds();
   drawWorld(paused ? 1.f : clamp01(accumulator_ / kTick), paused ? 0 : dt * speed_);   // effects and poses keep the battle's pace
@@ -344,6 +348,11 @@ void Client::takeFx() {
         fx_.play(f.text, f.pos, f.size, {0, 1, 0}, f.color);
         if (f.text.find("blink") != std::string::npos || f.text.find("tele") != std::string::npos) audio_.play("teleport", f.pos, 0.9f, 1.f, spatialFor(f.pos));
         else if (audio_.hasSound(f.text)) audio_.play(f.text, f.pos, std::clamp(f.size, 0.5f, 1.3f), 1.f, spatialFor(f.pos));
+        break;
+      case Fx::LevelUp:
+        fx_.ring(f.pos + Vec3{0, .15f, 0}, 2.5f * f.size, f.color, .7f);
+        fx_.play("heal", f.pos, f.size, {0, 1, 0}, f.color);
+        audio_.play("heal", f.pos, 1.f, 1.1f, spatialFor(f.pos));
         break;
       case Fx::Footfall: {
         fx_.play("footfall", f.pos, f.size * .5f);
@@ -761,7 +770,10 @@ void Client::drawWorld(float alpha, float dt) {
 }
 
 void Client::tour(uint32_t seed, const std::vector<std::string>& heroes, int follow) {
+  const bool was = plain;
+  plain = true;
   newBattle(seed, heroes);
+  plain = was;
   for (auto& u : game_->units) if (u.team != Team::Heroes && u.team != Team::Civilians) u.active = false;
   game_->objective.clear();   // nothing to win
   banner_.clear();
@@ -788,7 +800,7 @@ void Client::demoThink() {
   if (!autoplay(g, demoNext_)) return;
   Vec3 mid;
   int n = 0;
-  for (auto& u : g.units) if (u.team == Team::Heroes && !u.down) { mid += u.pos; n++; }
+  for (auto& u : g.units) if (u.active && u.team == Team::Heroes && !u.down && !u.minion) { mid += u.pos; n++; }
   if (!n) return;
   // Watch the hero nearest the action rather than an empty spot between them all.
   mid = mid * (1 / float(n));

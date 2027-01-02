@@ -1,0 +1,336 @@
+# The team between battles: perks, injuries, personalities, what people say, and the crews that follow
+# them. What each does in a fight is a status in battle.def, named by `rule`. game/team.cpp plays it.
+
+# ---------------------------------------------------------------- perks: one to pick at every level from the second
+#   rule   a status      needs  the first level it can be offered
+#   crew   more minions  heal   injuries pass this many battles sooner      xp  experience times this
+[perk tough]
+name = Hard to Kill
+text = 18% more health, and fewer injuries.
+rule = perk_tough
+[perk thick_skin]
+name = Thick Skin
+text = Blows hurt less and rarely knock you down.
+rule = perk_thick_skin
+[perk heavy_hands]
+name = Heavy Hands
+text = Stronger: hits harder, lifts and throws more.
+rule = perk_heavy_hands
+[perk dead_eye]
+name = Dead Eye
+text = Shoots straighter and harder.
+rule = perk_dead_eye
+[perk focus]
+name = Deep Focus
+text = Powers do 20% more damage.
+rule = perk_focus
+[perk quick]
+name = Quick Hands
+text = Attacks and powers come 15% faster.
+rule = perk_quick
+[perk nimble]
+name = Nimble
+text = Harder to hit, and quicker on foot.
+rule = perk_nimble
+[perk tireless]
+name = Tireless
+text = Energy comes back faster.
+rule = perk_tireless
+[perk mentor]
+name = Mentor
+text = The whole team learns 15% faster.
+xp = 1.15
+[perk quick_healer]
+name = Quick Healer
+text = Injuries pass one battle sooner.
+heal = 1
+[perk leader]
+name = Born Leader
+text = Two more minions follow the team.
+crew = 2
+[perk second_wind]
+name = Second Wind
+text = Badly hurt, gets health and energy back at once.
+rule = perk_second_wind
+needs = 3
+[perk finisher]
+name = Finisher
+text = Every takedown gives back health and energy.
+rule = perk_finisher
+needs = 3
+[perk iron_will]
+name = Iron Nerve
+text = Shrugs off fear, mind control and nasty effects.
+rule = perk_iron_will
+needs = 3
+[perk avenger]
+name = Avenger
+text = Fights like mad when a friend goes down.
+rule = perk_avenger
+needs = 4
+
+# ---------------------------------------------------------------- injuries that last
+#   battles  how many won battles until it is healed      becomes  what is left after treatment
+#   common   anyone who is knocked out may wake up with it
+[wound limp]
+text = Slower on foot.
+battles = 2
+common = yes
+[wound broken_leg]
+text = Very slow on foot.
+becomes = limp
+battles = 3
+[wound weak_arm]
+text = Weaker blows.
+battles = 2
+common = yes
+[wound ruined_arm]
+becomes = weak_arm
+battles = 3
+[wound concussion]
+text = Worse aim, slower powers.
+battles = 2
+common = yes
+[wound lost_eye]
+text = Much worse aim.
+becomes = concussion
+battles = 3
+[wound cracked_ribs]
+text = Everything is more tiring.
+battles = 2
+common = yes
+[wound deep_wound]
+text = 15% less health.
+battles = 2
+[wound shaken]
+text = Loses nerve sooner.
+battles = 1
+[wound torn_wing]
+text = Slower in the air.
+battles = 2
+[wound drive_damage]
+text = Slower.
+battles = 2
+common = yes
+[wound sensors_out]
+text = Much worse aim.
+battles = 1
+
+# ---------------------------------------------------------------- personalities
+#   eager    with no orders, picks fights this far away (13 is usual)
+#   guard    with no orders, goes to help a friend under attack this far away
+#   retreat  with no orders, backs off below this share of health
+#   alone    a status while no other hero is near       xp  experience times this
+# Lines: start kill hurt down (a friend fell) boss level win idle. Several are written with |.
+[personality steady]
+name = Steady
+text = Hard to frighten or knock down.
+rule = temper_steady
+guard = 16
+start = One street at a time. | Everybody know their job? Good. | Let's get these people home.
+kill = Next. | That one's done. | Stay down.
+hurt = I'm fine. Keep going. | Still standing.
+down = Cover them! | Don't stop. We get them out after.
+boss = Big one. We've done big ones. | Nobody does this alone.
+level = Learned something today.
+win = Good work, all of you.
+idle = Quiet. I don't trust quiet.
+[personality hothead]
+name = Hothead
+text = Hits hard, dodges badly, and looks for fights alone. Furious when hurt.
+rule = temper_hothead
+eager = 24
+start = Finally! | Enough talking. | Race you to the first one.
+kill = Who's next? | Too slow! | Is that all?
+hurt = Now I'm angry! | Oh, you'll regret that!
+down = You are ALL going to pay for that!
+boss = Mine! | The bigger the better!
+level = Did you see that? I'm just getting started!
+win = Already over?
+idle = Are we going or what?
+[personality protector]
+name = Protector
+text = Runs to help friends in trouble. Stronger when one goes down.
+rule = temper_protector
+guard = 32
+start = Stay behind me. | Nobody gets hurt today.
+kill = You should have stayed home. | Leave them alone.
+hurt = Better me than them. | That all you've got?
+down = No! Stay with me! | Get away from them!
+boss = Everybody back. This one's for me.
+level = I can carry more now.
+win = Everyone in one piece? Count off.
+idle = All accounted for.
+[personality showoff]
+name = Show-off
+text = Every takedown gives back a little energy.
+rule = temper_showoff
+eager = 16
+start = Smile, people. We're on camera. | Try to keep up.
+kill = Did somebody film that? | And the crowd goes wild! | Too easy.
+hurt = Not the face! | They'll cut that from the footage.
+down = Hey! That's MY team!
+boss = Now that's a headline.
+level = Just when you thought I couldn't get better.
+win = Thank you, thank you. We're here all week.
+idle = I am wasted on an empty street.
+[personality careful]
+name = Careful
+text = Hard to hit, and steps back when badly hurt and left without orders.
+rule = temper_careful
+retreat = .3
+guard = 14
+start = Watch the rooftops. | I counted them. Twice.
+kill = As expected. | One fewer variable.
+hurt = This was not the plan. | I need a moment!
+down = I told them. I told them!
+boss = Hit it, move, hit it again. Do not stand there.
+level = Noted for next time.
+win = Within the margin.
+idle = Somebody should be watching the river.
+[personality loner]
+name = Loner
+text = Better in every way with no other hero close by.
+rule = temper_loner
+alone = on_their_own
+start = I'll take the far side. | Don't wait up.
+kill = Hm. | One.
+hurt = Tch. | I've had worse.
+down = Get up. ... Please.
+boss = I've been waiting for that one.
+level = Don't make a fuss.
+win = I was never here.
+idle = Good. Silence.
+[personality joker]
+name = Joker
+text = Lucky. Every dodge gives back a little energy.
+rule = temper_joker
+start = Does this come with hazard pay? | I left the oven on for this.
+kill = Don't get up. Really. | That'll buff out. | Mind the gap.
+hurt = Ow. Ow. Also ow. | I felt that in my dental plan!
+down = Okay. Not funny any more.
+boss = We're going to need a bigger everything.
+level = I'd like to thank my dentist.
+win = Same time tomorrow?
+idle = I spy, with my little eye...
+[personality rookie]
+name = Rookie
+text = Learns 25% faster. Everything else is still to come.
+rule = temper_rookie
+xp = 1.25
+guard = 18
+start = Okay. Okay okay okay. | I've read the whole manual!
+kill = I got one! Did you see? | It worked!
+hurt = The manual didn't say THAT. | Ow! I'm okay!
+down = What do I do? What do I DO?
+boss = That's... that's very tall.
+level = I think I'm getting the hang of this!
+win = We did it! We actually did it!
+idle = Is it always this quiet?
+
+# Lines of their own for particular heroes. What is left out comes from the personality.
+[voice skylance]
+start = Sun's up. So am I. | Smile, people. We're on camera.
+kill = Lights out. | Did somebody film that?
+boss = Oh, that will look fantastic falling over.
+[voice big_monday]
+start = Morning. | Right. Where do you want them?
+kill = Have a seat. | Mondays, eh?
+boss = Somebody hold my coat.
+down = Hey. Hey! You don't touch them!
+win = Who's hungry?
+[voice quickstep]
+start = I've already been round the block. Twice. | Can we go? Can we go now?
+kill = Blink and you missed it. | Four seconds. I'm getting old.
+idle = I have been standing here for a WEEK.
+[voice madame_static]
+start = Mind your hair, darlings. | I can feel the whole grid from here.
+kill = Shocking. | Grounded.
+boss = So much metal. How thoughtful.
+[voice low_tide]
+start = Tide's with us.
+boss = I know that one. She bites.
+win = Back to the deep, then.
+[voice hero:starter_haymarket]
+kill = Sorry! | Sorry about that, son.
+start = Thirty years on the docks. This is nothing.
+[voice hero:starter_magpie]
+start = Pick a card. Any card.
+kill = And for my next trick... | Is this your card?
+[voice hero:starter_old_bramble]
+start = The valley sends its regards.
+kill = Compost.
+[voice hero:starter_thunderjaw]
+start = Rrrm. | Hrrrrn.
+kill = RAAH! | Hff.
+hurt = RRRRR!
+down = Aroooo!
+boss = GRRRRRRR!
+level = Hrm hrm!
+win = Prrrrrr.
+idle = Snff.
+[voice hero:starter_vesper_nine]
+start = ...
+kill = Goodnight. | ...
+win = The night thanks you.
+[voice hero:starter_undertow]
+start = You people and your oil.
+
+# Short talks at the start of a battle, when both are in it. bond: how close they must be.
+[talk lance_monday]
+line = skylance | You could take the bus, you know.
+line = big_monday | Bus can't keep up.
+[talk quick_static]
+line = quickstep | Race you, Static.
+line = madame_static | I am lightning, dear.
+line = quickstep | ...Best of three?
+[talk monday_quick]
+line = big_monday | You eat today, kid?
+line = quickstep | Nine times.
+[talk static_lance]
+line = madame_static | Left side is clear. I checked.
+line = skylance | You always check.
+line = madame_static | You always forget.
+[talk lance_quick_close]
+bond = 2
+line = quickstep | Lance? If this goes wrong...
+line = skylance | It won't. I've got you.
+[talk monday_static_close]
+bond = 2
+line = madame_static | Stay close tonight, Monday.
+line = big_monday | Wasn't going anywhere.
+[talk haymarket_ironwright]
+line = hero:starter_haymarket | Nice suit. They make it in my size?
+line = hero:starter_ironwright | They don't make anything in your size, Walt.
+[talk magpie_vesper]
+line = hero:starter_magpie | So what's your real name?
+line = hero:starter_vesper_nine | ...
+line = hero:starter_magpie | Great talk.
+[talk doubletime_quickstep]
+line = hero:starter_doubletime | On your left.
+line = quickstep | Oh, it is ON.
+
+# ---------------------------------------------------------------- crews: minions that follow the team
+#   units  who comes (with more places, the list goes round again)      won  battles to win first
+[crew none]
+name = Nobody
+text = Just the heroes.
+[crew watch]
+name = Street Watch
+text = Six locals with bats and a lot of nerve.
+units = watch_member, watch_member, watch_member, watch_member, watch_member, watch_member
+[crew police]
+name = City Police
+text = Four officers with rifles behind two riot shields.
+units = police_riot, police_officer, police_officer, police_riot, police_officer, police_officer
+won = 2
+[crew medics]
+name = Rescue Unit
+text = Three medics who patch up whoever stands near them, and two riot shields.
+units = field_medic, police_riot, field_medic, police_riot, field_medic
+won = 5
+[crew loaders]
+name = Dock Loaders
+text = Three freight robots. Slow, strong and hard to scrap.
+units = loader, loader, loader
+won = 9

@@ -24,6 +24,7 @@ shape=1.62 0.5 0.5 0.35 0.5 0.5
 x.form=human
 x.body=average_f
 x.travel=fly
+x.personality=careful
 x.look.mask_style=goggles
 x.look.pattern=hoops
 x.look.leg_pattern=side panels

@@ -2,7 +2,7 @@
 
 namespace neo {
 
-Game::Game(const Defs& d, std::unique_ptr<CombatRules> r, uint32_t seed, MapSpec map) : defs(d), rules(std::move(r)), rng(seed) {
+Game::Game(const Defs& d, std::unique_ptr<CombatRules> r, uint32_t seed, MapSpec map) : defs(d), rules(std::move(r)), rng(seed), chatter_(seed ^ 0x5eedu) {
   world.generate(seed, map);
   units.reserve(kMaxUnits);  // references to units stay valid while others spawn
 }
@@ -26,6 +26,8 @@ UnitId Game::spawn(const std::string& defId, Team team, Vec3 pos, float yaw, Com
   u.combat = combat >= 0 ? combat : rules->add({d->rules, int(team), pos});
   u.vitals = rules->vitals(u.combat);
   units.push_back(std::move(u));
+  if (team == Team::Heroes) applyCareer(units.back());
+  else if (team != Team::Civilians) harden(units.back());
   return units.back().id;
 }
 
@@ -72,15 +74,18 @@ void Game::command(const Command& c) {
   int k = 0;
   for (UnitId id : c.units) {
     Unit* u = unit(id);
-    if (!u || u->down) continue;
+    if (!u || (u->down && c.type != Command::PickPerk)) continue;
     switch (c.type) {
-      case Command::Stop: u->orders.clear(); u->path.clear(); u->pending = nullptr; u->held = false; u->target = -1; break;
+      case Command::Stop: u->orders.clear(); u->path.clear(); u->pending = nullptr; u->held = false; u->target = -1; if (u->minion) { u->posted = true; u->home = u->pos; } break;
       case Command::Hold: u->orders.clear(); u->path.clear(); u->held = true; break;
       case Command::Crouch: if (u->move == Move::Water) { u->diving = u->crouched = c.on && u->def->dive > 0; break; } u->crouched = c.on && u->scale.usesPaths; break;
       case Command::Land: if (u->move == Move::Air) { u->orders.clear(); u->pathGoal = u->pos; u->held = false; u->crouched = true; } break;
       case Command::PutDown: letGo(*u); break;
+      case Command::Follow: if (!u->minion) break; u->orders.clear(); u->path.clear(); u->posted = u->held = u->placed = false; u->target = -1; if (unit(c.order.target)) u->leader = c.order.target; break;
+      case Command::PickPerk: pickPerk(*u, c.order.power); break;
       case Command::Give: {
         Order o = c.order;
+        if (u->minion && o.type != Order::UsePower && o.type != Order::Attack) { u->posted = true; u->home = o.pos; }
         if (spread) { float gap = std::max(1.6f, u->radius() * 2.6f); int row = k / 4, col = k % 4; o.pos += side * ((float(col) - float(std::min(n, 4) - 1) * .5f) * gap) - fwd * (float(row) * gap); }
         k++;
         // A power used now goes in front of what they were doing, which carries on afterwards.
@@ -140,7 +145,10 @@ void Game::tick() {
   for (auto& p : world.updateStructures()) startFall(std::move(p));
   tickFalling();
   applyCombatEvents();
+  const Outcome before = outcome;
   tickMission();
+  if (before == Outcome::Playing && outcome != before) settle(outcome == Outcome::Won);
+  tickTeam();
 }
 
 uint64_t Game::checksum() const {

@@ -24,6 +24,7 @@ shape=1.88 0.5 0.5 0.35 0.5 0.5
 x.form=human
 x.body=heroic_m
 x.travel=run
+x.personality=loner
 x.look.mask_style=none
 x.look.cut=bare chest
 x.look.belt=buckle

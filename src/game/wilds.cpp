@@ -30,6 +30,7 @@ void Game::startWilds(const std::vector<std::string>& heroes) {
   squad(along(.45f), {"thug", "gunner", "thug"}, {along(.45f), along(.62f)});
   squad(along(.72f), {"gunner", "thug", "rocketeer", "thug"}, {along(.72f), along(.55f)});
 
+  muster();
   objective = "Clear the Syndicate's camp at the end of the trail";
   static const char* const titles[] = {"", "INTO THE WOODS", "HEAT HAZE", "THIN AIR", "HIGH TIDE"};
   emit({Fx::Message, {}, {}, 1, {}, titles[int(world.map.biome)]});
@@ -37,7 +38,7 @@ void Game::startWilds(const std::vector<std::string>& heroes) {
 
 void Game::tickWilds() {
   int heroes = 0, villains = 0, monsters = 0;
-  for (auto& u : units) if (u.active && !u.down) { heroes += u.team == Team::Heroes; villains += u.team == Team::Villains; monsters += u.team == Team::Monsters; }
+  for (auto& u : units) if (u.active && !u.down) { heroes += u.team == Team::Heroes && !u.minion; villains += u.team == Team::Villains; monsters += u.team == Team::Monsters; }
   if (!heroes) { outcome = Outcome::Lost; emit({Fx::Message, {}, {}, 1, {}, "LOST IN THE WILD"}); return; }
   const Vec3 lair = world.findSpawn("lair")->pos;
   const bool machine = world.map.biome == Biome::Desert;   // nothing that size hides in an oasis

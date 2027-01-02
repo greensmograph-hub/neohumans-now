@@ -5,6 +5,7 @@
 #include <vector>
 #include "core/datafile.h"
 #include "game/story.h"
+#include "game/team.h"
 #include "game/travel.h"
 
 namespace neo {
@@ -37,6 +38,7 @@ struct UnitDef {
   // Entries in powers.txt. Left out, the weapons and powers of the rules unit are used.
   std::string basic;                        // the attack used when not told otherwise
   std::vector<std::string> powers;          // up to four, on Q W E R
+  std::string personality;                  // in team.txt; for heroes
   int count = 1;
   DataBlock look;                           // costume keys, read by the client
 };
@@ -44,6 +46,7 @@ struct UnitDef {
 struct Defs {
   std::map<std::string, UnitDef> units;
   std::map<std::string, TravelStyle> styles;
+  TeamRules team;                    // team.txt
   std::vector<StoryChapter> story;   // story.txt, in order
   const UnitDef* find(const std::string& id) const { auto i = units.find(id); return i == units.end() ? nullptr : &i->second; }
 };

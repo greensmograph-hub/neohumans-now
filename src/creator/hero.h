@@ -12,7 +12,7 @@ namespace neo {
 
 struct Hero {
   nh::combat::Build build;
-  std::string form = "human", body = "heroic_m", travel = "run";
+  std::string form = "human", body = "heroic_m", travel = "run", personality = "steady";   // personality: in team.txt
   DataBlock look;              // costume keys, and "shape." keys for the body
 };
 

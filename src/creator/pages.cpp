@@ -111,6 +111,7 @@ void Creator::flagRow(Rows& rows, const std::string& label, const std::string& k
 void Creator::pageRows(Rows& rows) {
   switch (page_) {
     case Heroes: heroesPage(rows); break;
+    case TeamPage: teamPage(rows); break;
     case Origin: originPage(rows); break;
     case Body: bodyPage(rows); break;
     case Face: facePage(rows); break;
@@ -250,6 +251,15 @@ void Creator::originPage(Rows& rows) {
     const float w = (r.w - 4) / 2;
     if (ui_.button({r.x, r.y + 1, w, 13}, "Hero", !hero_.build.villain)) hero_.build.villain = false;
     if (ui_.button({r.x + w + 4, r.y + 1, w, 13}, "Villain", hero_.build.villain)) hero_.build.villain = true;
+  }});
+  rows.push_back({16, [this](Rect r) {
+    const auto& v = client_.unitDefs().team.personalities;
+    if (v.empty()) return;
+    const auto at = std::find_if(v.begin(), v.end(), [&](auto& p) { return p.id == hero_.personality; });
+    const int now = at == v.end() ? 0 : int(at - v.begin()), n = int(v.size());
+    const Rect b{r.x, r.y + 1, r.w, 14};
+    if (ui_.hover(b)) ui_.tip(v[size_t(now)].text);
+    if (const int hit = ui_.chooser(b, "Character", v[size_t(now)].name)) hero_.personality = v[size_t((now + (hit < 0 ? -1 : 1) + n) % n)].id;
   }});
   heading(rows, "Power level");
   const auto& levels = client_.looks().catalog().levels;
@@ -650,6 +660,7 @@ void Creator::sidePanel(Rect r) {
   else if (!listKey_.empty()) listDetail(r);
   else if (page_ == Heroes && client_.customBattle) customDetail(r);
   else if (page_ == Heroes) rosterDetail(r);
+  else if (page_ == TeamPage) careerDetail(r);
   else if (page_ == Powers) powerDetail(r);
   else summary(r);
 }
@@ -719,7 +730,7 @@ void Creator::rosterDetail(Rect r) {
     const bool sure = erase_ == e->id;
     if (ui_.button({r.x, at + 16, r.w, 13}, sure ? "Click again to delete" : "Delete", sure)) {
       if (!sure) erase_ = e->id;
-      else if (roster_.remove(erase_)) { erase_.clear(); edit(roster_.entries().empty() ? newHero(book()) : roster_.entries()[0].hero); say("Deleted."); }
+      else if (roster_.remove(erase_)) { client_.record.careers.erase("hero:" + erase_); std::erase_if(client_.record.together, [&](auto& t) { return ("+" + t.first + "+").find("+hero:" + erase_ + "+") != std::string::npos; }); client_.recordChanged = true; erase_.clear(); edit(roster_.entries().empty() ? newHero(book()) : roster_.entries()[0].hero); say("Deleted."); }
       else { erase_.clear(); say("Could not delete the file.", true); }
     }
   }

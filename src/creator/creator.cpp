@@ -7,7 +7,7 @@
 
 namespace neo {
 namespace {
-const char* const kPageNames[] = {"Heroes", "Origin", "Body", "Face", "Costume", "Parts", "Colors", "Emblem", "Powers", "Traits", "Gear", "Stats"};
+const char* const kPageNames[] = {"Heroes", "Team", "Origin", "Body", "Face", "Costume", "Parts", "Colors", "Emblem", "Powers", "Traits", "Gear", "Stats"};
 const char* const kPoses[] = {"Stand", "Ready", "Run", "Fly", "Punch", "Blast", "Cast", "Leap"};
 constexpr float kStageY = 400;       // far above any city, and out of its camera's reach
 constexpr float kLeft = 200, kRight = 176, kTop = 20, kBottom = 36, kPoseRows = 28;
@@ -93,7 +93,11 @@ bool Creator::enlistTeam(std::string& error) {
 
 // ---- the stage ----
 void Creator::drawStage(float dt, int fbW, int fbH) {
-  const float tall = std::max(heroHeight(hero_), .02f);
+  // The Team page shows whoever is picked there, who may be one of the game's own.
+  const Hero* own = page_ == TeamPage ? ownHero(mate_) : &hero_;
+  const UnitDef* mate = own ? nullptr : client_.unitDefs().find(mate_);
+  if (!own) own = &hero_;
+  const float tall = std::max(mate ? mate->height : heroHeight(*own), .02f);
   shownHeight_ *= std::pow(tall / shownHeight_, 1 - std::exp(-dt * 9));
   if (fresh_) shownHeight_ = tall;
   const float H = shownHeight_;
@@ -132,10 +136,11 @@ void Creator::drawStage(float dt, int fbW, int fbH) {
   const Pose want = targetPose(u, time_);
   if (fresh_) poseNow_ = want; else blendPose(poseNow_, want, dt, u.scale.ratio);
 
-  std::string key = rigOf(book(), hero_);
-  for (auto& kv : hero_.look.values) key += "\n" + kv.first + "=" + kv.second;
-  for (auto i : hero_.build.gear) key += "\n" + std::to_string(i);
-  if (key != shown_) { look_ = client_.looks().closeUp(r_, rigOf(book(), hero_), wornLook(book(), hero_)); shown_ = key; }
+  const std::string rig = mate ? mate->body : rigOf(book(), *own);
+  std::string key = rig;
+  for (auto& kv : mate ? mate->look.values : own->look.values) key += "\n" + kv.first + "=" + kv.second;
+  if (!mate) for (auto i : own->build.gear) key += "\n" + std::to_string(i);
+  if (key != shown_) { look_ = client_.looks().closeUp(r_, rig, mate ? mate->look : wornLook(book(), *own)); shown_ = key; }
   const Rig& g = *look_.rig;
   Mat4 bones[kBones];
   poseToMatrices(poseNow_, g.joints, g.body >= 0 ? g.align : nullptr, rootTransform(u, 1, g.baseHeight), bones);
@@ -219,8 +224,10 @@ void Creator::frame(float dt, int fbW, int fbH) {
     if (ui_.button({x, 2, w, 13}, kPageNames[i], page_ == i)) { page_ = Page(i); colorKey_.clear(); listKey_.clear(); sideScroll_ = 0; }
     x += w + 2;
   }
-  if (ui_.button({W - 64, 2, 60, 13}, "Creatures")) wantLair = true;
-  if (ui_.button({W - 138, 2, 70, 13}, "Speed test")) wantSpeedTest = true;
+  if (ui_.button({W - 65, 2, 61, 13}, "Creatures")) wantLair = true;
+  const Rect test{W - 104, 2, 37, 13};
+  if (ui_.hover(test)) ui_.tip("Speed test: how well the game runs on this computer.");
+  if (ui_.button(test, "Speed")) wantSpeedTest = true;
 
   const Rect left{4, kTop, kLeft - 4, H - kTop - kBottom - 2}, right{W - kRight, kTop, kRight - 4, H - kTop - kBottom - 2};
   ui_.panel(left);
@@ -239,7 +246,8 @@ void Creator::frame(float dt, int fbW, int fbH) {
   const float under = top + (across == 8 ? 15.f : 29.f);
   if (page_ != Face && page_ != EmblemPage && ui_.button({px, under, 60, 12}, "Company", company_)) company_ = !company_;
   char size[32];
-  const float tall = heroHeight(hero_);
+  const UnitDef* theirs = page_ == TeamPage && !ownHero(mate_) ? client_.unitDefs().find(mate_) : nullptr;
+  const float tall = theirs ? theirs->height : heroHeight(page_ == TeamPage && ownHero(mate_) ? *ownHero(mate_) : hero_);
   if (tall < 1) std::snprintf(size, sizeof size, "%.0f cm", double(tall * 100)); else std::snprintf(size, sizeof size, "%.2f m", double(tall));
   ui_.textIn({right.x - 64, under, 60, 12}, size, ink::Text, 1);
 

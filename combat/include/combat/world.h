@@ -305,6 +305,7 @@ public:
     // --- direct effects, for scripts and missions
     bool applyStatus(UnitId target, DefId status, float seconds, float level = 0, UnitId source = 0);
     void removeStatus(UnitId target, DefId status);
+    void restore(UnitId);          // works out their statistics afresh and heals them whole
     void runEffects(const std::vector<Effect>&, UnitId source, UnitId target, Vec3 pos, float level);
     void beginScene(DefId scene, UnitId source, int team, float level, float seconds);
 

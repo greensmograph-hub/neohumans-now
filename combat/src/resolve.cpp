@@ -65,7 +65,7 @@ bool World::addStatus(Unit& t, DefId s, float seconds, float level, UnitId src, 
         emit(EventType::CastFail, t.id, t.castTarget, 0, t.pos, t.casting);
         t.casting = kNone;
     }
-    emit(d.injury ? EventType::Injury : EventType::StatusOn, src, t.id, seconds, t.pos, s);
+    if (!d.quiet) emit(d.injury ? EventType::Injury : EventType::StatusOn, src, t.id, seconds, t.pos, s);
     return true;
 }
 void World::removeStatusAt(Unit& u, int32_t prev, int32_t at, bool expired) {
@@ -108,6 +108,13 @@ void World::clearStatuses(Unit& u) {
 bool World::applyStatus(UnitId t, DefId s, float seconds, float level, UnitId src) {
     Unit* u = find(t);
     return u && u->life == Life::Active && addStatus(*u, s, seconds, level, src, false);
+}
+
+void World::restore(UnitId id) {
+    Unit* u = find(id);
+    if (!u || u->life != Life::Active) return;
+    refresh(*u);
+    u->hp = float(st(*u)[Stat::Hp]);
 }
 
 // ---------------------------------------------------------------- scores
@@ -328,7 +335,7 @@ void World::fall(Unit& t, Unit* killer) {
     // Keep scars, drop everything else.
     for (int32_t prev = -1, i = t.firstStatus; i >= 0;) {
         int32_t nx = statuses_[i].next;
-        if (!db_.statuses[statuses_[i].def].injury) removeStatusAt(t, prev, i, false);
+        if (const StatusDef& s = db_.statuses[statuses_[i].def]; !s.injury && !s.lasting) removeStatusAt(t, prev, i, false);
         else prev = i;
         i = nx;
     }
@@ -600,7 +607,7 @@ void World::applyTo(const Effect& e, Unit* src, Unit& t, Vec3 pos, float level, 
             int32_t nx = statuses_[i].next;
             const StatusDef& d = db_.statuses[statuses_[i].def];
             bool hit = e.op == Op::Strip ? d.boon : !d.boon && (e.tags ? (d.tags & e.tags) != 0 : !d.injury);
-            if (hit && statuses_[i].def != sSpent_) removeStatusAt(t, prev, i, false);
+            if (hit && !d.lasting && statuses_[i].def != sSpent_) removeStatusAt(t, prev, i, false);
             else prev = i;
             i = nx;
         }

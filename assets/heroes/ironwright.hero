@@ -28,6 +28,7 @@ shape=1.72 0.5 0.5 0.35 0.5 0.5
 x.form=human
 x.body=average_f
 x.travel=thrust
+x.personality=steady
 x.look.mask_style=helmet
 x.look.pattern=plates
 x.look.leg_pattern=plates

@@ -27,7 +27,7 @@ class Creator {
   bool enlistTeam(std::string& error);         // fills battleTeam from the picked heroes
 
  private:
-  enum Page { Heroes, Origin, Body, Face, CostumePage, PartsPage, Colors, EmblemPage, Powers, Traits, GearPage, Stats, kPages };
+  enum Page { Heroes, TeamPage, Origin, Body, Face, CostumePage, PartsPage, Colors, EmblemPage, Powers, Traits, GearPage, Stats, kPages };
   Rulebook book() const { return {client_.combatData(), client_.looks().catalog()}; }
 
   void drawStage(float dt, int fbW, int fbH);
@@ -35,6 +35,12 @@ class Creator {
   void sidePanel(Rect r);
   void bottomBar(Rect r);
   void heroesPage(Rows& rows);
+  void teamPage(Rows& rows);      // team_page.cpp, as the next four
+  void careerDetail(Rect r);
+  std::vector<std::string> nextTeam() const;
+  const Hero* ownHero(const std::string& unit) const;
+  std::string nameOf(const std::string& unit) const;
+  std::string mate_;              // the unit whose story is on the right
   void originPage(Rows& rows);
   void bodyPage(Rows& rows);
   void facePage(Rows& rows);

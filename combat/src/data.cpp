@@ -481,6 +481,8 @@ bool Database::link() {
         if (l.key == "seconds") d.seconds = l.value == "forever" ? -1 : k.num(l);
         else if (l.key == "stacks") d.maxStacks = int(k.num(l));
         else if (l.key == "boon") d.boon = k.yes(l);
+        else if (l.key == "lasting") d.lasting = d.quiet = k.yes(l);
+        else if (l.key == "quiet") d.quiet = k.yes(l);
         else if (l.key == "breaks_on_hurt") d.breaksOnHurt = k.yes(l);
         else if (l.key == "breaks_on_act") d.breaksOnAct = k.yes(l);
         else if (l.key == "cancels") k.refs(l, statuses, "status", d.cancels);
