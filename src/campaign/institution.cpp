@@ -94,7 +94,7 @@ float Campaign::here(int at, const std::string& what) const {
   const Work* w = d.owner >= 0 && works(at) ? rules.work(d.work) : nullptr;
   return w ? sum(w->here, what) : 0;
 }
-float Campaign::wear(int at) const { return (1 - float(s.districts[size_t(at)].damage) / 250) * (1 + here(at, "income") / 100); }
+float Campaign::wear(int at) const { return (1 - float(s.districts[size_t(at)].damage) / 400) * (1 + here(at, "income") / 100); }
 int Campaign::walls(int at) const { return std::min(kMostFort, s.districts[size_t(at)].fort + int(here(at, "guard"))); }
 float Campaign::envy(int at) const {
   const int f = s.districts[size_t(at)].owner;
@@ -233,7 +233,7 @@ void Campaign::wreck(const Battle& b, const Result& x) {
       all += k.lost;
     }
     d.damage = std::clamp(std::max(all / 4, d.damage * 3 / 4), 0, 100);   // four buildings flattened is as bad as it gets
-  } else hurt(b.at, b.threat >= 0 ? 30 : 6 + 2 * int(std::min<size_t>(6, b.theirs.size())));
+  } else hurt(b.at, b.threat >= 0 ? 25 : 4 + int(std::min<size_t>(6, b.theirs.size())));
   // Those who are beaten where there is a place to put them.
   if (!x.won || b.threat >= 0) return;
   for (size_t i = 0; i < s.districts.size(); i++) if (const Work* w = s.districts[i].owner == kPlayer && works(int(i)) ? rules.work(s.districts[i].work) : nullptr; w && !w->captives.empty()) {
@@ -339,13 +339,13 @@ void Campaign::buildOn(Rng& r) {
     for (auto& h : s.heroes) if (h.at == int(i) && !h.away && h.task == Task::Rebuild) { hands++; skill += int(mendRate(h)); }
     if (holds(s.spent, "rebuild " + rules.districts[i].id)) hands = skill = 0;   // they have done their bit tonight
     const int was = d.damage;
-    if (d.damage) hurt(int(i), -skill - (d.believer == kPlayer && d.influence >= kBelieves ? 5 : 2));   // people build for themselves where they trust you
+    if (d.damage) hurt(int(i), -skill - (d.believer == kPlayer && d.influence >= kBelieves ? 8 : 4));   // people build for themselves where they trust you
     if (was && !d.damage) say(rules.districts[i].name + " is whole again.", 1, int(i));
     if (hands && was) push(int(i), kPlayer, 1);
     if (building(int(i)) && d.damage < 60 && (d.raised += kCrew + skill * 3 / 2) >= 100) finishBuilding(int(i));
     if (hands && !d.damage && !building(int(i))) for (auto& h : s.heroes) if (h.at == int(i) && h.task == Task::Rebuild) h.task = Task::Guard;
     // What a work does where it stands.
-    d.unrest = std::max(std::clamp(d.unrest - int(here(int(i), "calm")), 0, 100), d.damage / 5);
+    d.unrest = std::max(std::clamp(d.unrest - int(here(int(i), "calm")), 0, 100), d.damage / 8);
     push(int(i), kPlayer, int(here(int(i), "belief")));
     if (d.damage >= 50 && r.chance(.3f)) push(int(i), kPlayer, -1);   // nobody came
     const Work* w = rules.work(d.work);

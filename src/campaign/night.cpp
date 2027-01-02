@@ -513,7 +513,7 @@ bool Campaign::clash(const Attack& a) {
     std::vector<int> here;
     if (d.owner == kPlayer) for (size_t i = 0; i < s.heroes.size(); i++) if (s.heroes[i].at == a.to && fromHere(int(i)) && int(here.size()) < kHeroesPerBattle) here.push_back(int(i));
     if (d.squads.empty() && here.empty()) {
-      if (d.owner >= 0 || visible(a.to)) say(nameOf(a.faction) + " took " + place + (d.owner == kPlayer ? ". It was not guarded." : d.owner > 0 ? " from " + nameOf(d.owner) + "." : "."), d.owner == kPlayer ? -1 : 0, a.to);
+      if (d.owner >= 0 || visible(a.to)) say((a.faction < 0 ? "The resistance" : nameOf(a.faction)) + " took " + place + (d.owner == kPlayer ? ". It was not guarded." : d.owner > 0 ? " from " + nameOf(d.owner) + "." : "."), d.owner == kPlayer ? -1 : 0, a.to);
       take(a.to, a.faction, a.squads);
       return false;
     }
@@ -641,7 +641,7 @@ void Campaign::apply(const Battle& b, const Result& x) {
   const std::string place = rules.districts[size_t(b.at)].name;
   const int them = b.defending() ? b.attacker : b.defender;
   const bool beast = b.threat >= 0;
-  const std::string other = !beast && them < 0 ? "the locals" : who(b);
+  const std::string other = !beast && them < 0 ? (b.attacker == kNobody ? "the resistance" : "the locals") : who(b);
   auto downs = [&](int won, int lost) { for (size_t i = 0; i < b.heroes.size(); i++) { HeroState& h = s.heroes[size_t(b.heroes[i])]; const bool down = i < x.heroDown.size() && x.heroDown[i]; if (x.won ? down : true) { const int at = h.at; sendHome(h, x.won ? won : down ? lost : lost - 1); if (x.won) h.at = at; } } };
   const auto ours = left(b.ours, x.oursLeft, kPlayer, r);
   wreck(b, x);
@@ -781,7 +781,11 @@ void Campaign::judge() {
 void planNight(Campaign& c, Path way) {
   CampaignState& s = c.s;
   if (s.phase != Phase::Orders) return;
-  if (!s.happening.empty()) c.answer(s.night % 2);
+  if (!s.happening.empty()) {
+    size_t pick = size_t(s.night % 2);
+    for (auto& h : c.rules.happenings) if (h.id == s.happening && way != Path::None) for (size_t i = 0; i < h.choices.size(); i++) for (auto& [k, n] : h.choices[i].effects) if (k == pathId(way) && n > 0) pick = i;
+    c.answer(pick);
+  }
   // The strongest group takes the best place it can expect to win; the rest stand where it is thin.
   std::vector<int> up;
   for (size_t i = 0; i < s.heroes.size(); i++) if (!s.heroes[i].away) up.push_back(int(i));
@@ -804,6 +808,7 @@ void planNight(Campaign& c, Path way) {
     if (best >= 0 && c.setTask(go[i], Task::Move, best)) { s.heroes[size_t(go[i])].bring = s.districts[size_t(s.heroes[size_t(go[i])].at)].squads.size() > 2; continue; } c.setTask(go[i], i % 2 ? Task::Rally : Task::Guard);
   }
   for (size_t i = team; i < up.size(); i++) if (!c.setTask(up[i], Task::Search)) c.setTask(up[i], Task::Rally);
+  if (s.night % 3 == 0) planBuilding(c, way);   // every third night the money goes into bricks first
   // Squads for whoever has the fewest.
   for (int n = 0; n < 6; n++) {
     int thin = -1;

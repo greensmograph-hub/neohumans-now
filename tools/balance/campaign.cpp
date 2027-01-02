@@ -2,6 +2,7 @@
 //   campaigns map FIRST COUNT          whole campaigns, every battle settled by dice: who wins, and when
 //   campaigns battles FIRST COUNT      a handful of nights each, every battle of the heroes fought for real
 //   campaigns threat FIRST COUNT       four heroes alone against each threat in turn
+// WAY=future, kin or rule: builds that way, instead of for everybody.
 // SCALE=region or SCALE=world in the environment: that campaign instead of the city.
 //   campaigns troop ID [COUNT]         four heroes against two of one squad, to see that squad at work
 #include <algorithm>
@@ -31,6 +32,7 @@ int main(int argc, char** argv) {
   // SCALE=region in the environment plays that one instead of the city.
   const auto scales = readCampaigns(root + "/assets/data", errors);
   const char* wanted = std::getenv("SCALE");
+  const std::string way = std::getenv("WAY") ? std::getenv("WAY") : "";
   const auto found = std::find_if(scales.begin(), scales.end(), [&](auto& r) { return r.id == (wanted ? wanted : "city"); });
   if (found == scales.end()) { std::fprintf(stderr, "no such scale\n"); return 2; }
   const CampaignRules& rules = *found;
@@ -96,7 +98,7 @@ int main(int argc, char** argv) {
   const bool real = what == "battles";
   for (int daring = 0; daring < 3; daring++) {
     if (real && std::getenv("DARING") && std::atoi(std::getenv("DARING")) != daring) continue;
-    int won = 0, lost = 0, kaiju = 0, battles = 0, battlesWon = 0, falls = 0; double nights = 0, length = 0;
+    int won = 0, lost = 0, kaiju = 0, battles = 0, battlesWon = 0, falls = 0, works = 0, wings = 0; std::map<std::string, int> names; double nights = 0, length = 0;
     std::map<std::string, int> winners;
     for (int s = first; s < first + n; s++) {
       record = {{}, {}, "watch"};
@@ -104,7 +106,7 @@ int main(int argc, char** argv) {
       c.begin(uint32_t(s), 3 + daring, daring, team());
       while (c.s.night < 60 && (c.s.phase == Phase::Orders || c.s.phase == Phase::Battle)) {
         if (real) levels(c); else for (auto& h : c.s.heroes) h.level = 1 + std::min(8, c.s.night / 3);
-        planNight(c);
+        planNight(c, pathFrom(way));
         c.endNight();
         while (c.s.phase == Phase::Battle) {
           battles++;
@@ -119,11 +121,15 @@ int main(int argc, char** argv) {
           c.finish(debrief(r));
         }
       }
+      for (auto& d : c.s.districts) works += d.owner == kPlayer && !d.work.empty();
+      wings += int(c.house().wings.size()); names[c.house().stand.empty() ? "no name" : c.house().stand]++;
       won += c.s.phase == Phase::Won; lost += c.s.phase == Phase::Lost; nights += c.s.night; for (auto& t : c.s.threats) kaiju += t.stage == ThreatState::Gone;
       if (c.s.phase == Phase::Lost) for (size_t f = 1; f < c.s.factions.size(); f++) if (c.landmarks(int(f)) >= rules.landmarksToWin) winners[rules.factions[f].name]++;
     }
     std::printf("daring %d: won %d, lost %d of %d; %.1f nights, %.1f battles, threats beaten %d", daring, won, lost, n, nights / n, double(battles) / n, kaiju);
     if (real) std::printf("; battles won %d of %d, %.0f s each, %.1f falls", battlesWon, battles, length / std::max(1, battles), double(falls) / std::max(1, battles));
+    std::printf("; %.1f works, %.1f wings", double(works) / n, double(wings) / n);
+    for (auto& [who, k] : names) std::printf(", %s %d", who.c_str(), k);
     for (auto& [who, k] : winners) std::printf("; %s won %d", who.c_str(), k);
     std::puts("");
   }

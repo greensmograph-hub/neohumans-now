@@ -30,10 +30,10 @@ path = kin
 name = Our Own First
 word = Kin
 text = You look after the neohumans, and the rest of society looks after itself. Your heroes have never been stronger.
-cost = Ordinary districts without one of your havens grow restless and stop believing in you. Squads cost 20% more.
-effects = heroes 4, recover 1, welcome 40, thrift -20
-neglect = 5
-doubt = 22
+cost = Ordinary districts without one of your havens grow restless and stop believing in you. Squads cost 10% more.
+effects = heroes 6, recover 1, welcome 40, sparks 1, thrift -10
+neglect = 3
+doubt = 12
 [stand rule]
 path = rule
 name = Order, Whatever It Costs
@@ -94,13 +94,13 @@ name = New Homes
 text = Brick, balconies, and somebody's washing out by the weekend.
 shape = homes
 cost = 18
-here = calm 4, belief 1
+here = income 25, calm 4, belief 1
 [work aid_clinic]
 name = Aid Clinic
 text = Open all night, and nobody asks who hit you.
 shape = clinic
 cost = 26
-here = calm 2, belief 1
+here = income 15, calm 4, belief 1
 effects = recover 1
 [work sun_hall]
 name = Sunlight Hall
