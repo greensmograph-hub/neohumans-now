@@ -29,6 +29,25 @@ TEST(every_work_can_be_drawn) {
     if (v.ny < 12 || n < size * size) { std::printf("  %s at %d: %d high, %d voxels\n", w.id.c_str(), size, v.ny, n); CHECK(false); }
   }
 }
+TEST(no_two_buildings_look_alike) {
+  // Seen from above and from the front, at least a fifth of what shows is different, also where two wings stand on the same old fire station.
+  std::vector<std::pair<std::string, Volume>> all;
+  auto add = [&](const std::string& shape) { for (int size : {16, 24, 60}) CHECK(makeWork(shape, size, size, 0, 3).ny > 12); all.push_back({shape, makeWork(shape, 40, 40, 0, 3)}); };
+  for (auto& w : maps()[0].works) add(w.shape);
+  for (auto& w : maps()[0].wings) add("hq " + w.id);
+  auto seen = [](const Volume& v) {
+    std::vector<int> out;
+    for (int z = 0; z < 40; z++) for (int x = 0; x < 40; x++) { int y = v.ny - 1; while (y > 0 && !v.v[v.idx(x, y, z)]) y--; out.push_back(y / 3 * 256 + v.v[v.idx(x, y, z)]); }
+    for (int y = 0; y < 60; y++) for (int x = 0; x < 40; x++) { int m = 0; for (int z = 39; z >= 0 && !m && y < v.ny; z--) m = v.v[v.idx(x, y, z)]; out.push_back(m); }
+    return out;
+  };
+  for (size_t a = 0; a < all.size(); a++) for (size_t b = a + 1; b < all.size(); b++) {
+    const auto p = seen(all[a].second), q = seen(all[b].second);
+    size_t other = 0;
+    for (size_t i = 0; i < p.size(); i++) other += p[i] != q[i];
+    if (other * 5 < p.size()) { std::printf("  %s and %s: only %d%%\n", all[a].first.c_str(), all[b].first.c_str(), int(other * 100 / p.size())); CHECK(false); }
+  }
+}
 TEST(a_broken_district_is_rebuilt_by_hand) {
   for (const char* where : {"downtown", "the_mile"}) {
     Campaign c = begun();
