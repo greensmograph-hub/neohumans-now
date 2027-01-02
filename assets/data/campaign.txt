@@ -32,8 +32,8 @@ motto = Everything has a price. We print it.
 color = #d08a30
 home = counting_house
 text = It began as a loan shark with a watchmaker in his debt. Now it is a bank with an army, and the army needs winding.
-trait = Earns a quarter more from every district.
-greed = 1.25
+trait = Earns more from a district than anybody else.
+greed = 1.15
 [faction strake]
 name = Strake Industrial
 motto = Safety first. Ours.

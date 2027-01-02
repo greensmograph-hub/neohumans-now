@@ -65,7 +65,7 @@ CampaignRules readCampaign(const std::vector<DataBlock>& data, std::vector<std::
 
 // ---- how one campaign stands ----
 constexpr int kPlayer = 0, kNobody = -1, kTheKaiju = -2;
-constexpr int kMostSquads = 8, kMostInfluence = 10, kMostFort = 2, kMostHeroes = 8, kHeroesPerBattle = 6;
+constexpr int kMostSquads = 8, kMostInfluence = 10, kMostFort = 2, kMostHeroes = 8, kHeroesPerBattle = 6, kBelieves = 3;
 
 struct DistrictState {
   int owner = kNobody;
@@ -186,7 +186,8 @@ class Campaign {
 
   // ---- looking ----
   bool visible(int district) const;
-  int landmarks(int faction) const;
+  bool counts(int district) const;                 // a landmark counts for its owner once the people there believe in them
+  int landmarks(int faction) const;                // those that count
   int districtsOf(int faction) const;
   float incomeOf(int district) const;
   float income(int faction) const;                 // after upkeep

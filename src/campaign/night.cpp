@@ -15,7 +15,8 @@ std::string plural(int n, const std::string& one) { return std::to_string(n) + "
 }  // namespace
 
 // ------------------------------------------------------------------ looking
-int Campaign::landmarks(int f) const { int n = 0; for (size_t i = 0; i < s.districts.size(); i++) n += s.districts[i].owner == f && !rules.districts[i].landmark.empty(); return n; }
+bool Campaign::counts(int at) const { const DistrictState& d = s.districts[size_t(at)]; return !rules.districts[size_t(at)].landmark.empty() && d.owner >= 0 && d.believer == d.owner && d.influence >= kBelieves; }
+int Campaign::landmarks(int f) const { int n = 0; for (size_t i = 0; i < s.districts.size(); i++) n += s.districts[i].owner == f && counts(int(i)); return n; }
 int Campaign::districtsOf(int f) const { int n = 0; for (auto& d : s.districts) n += d.owner == f; return n; }
 
 float Campaign::has(const std::string& what) const {
@@ -140,7 +141,7 @@ void Campaign::begin(uint32_t seed, int rivals, int daring, const std::vector<He
   s.heroes = team;
   if (s.heroes.size() > size_t(kMostHeroes)) s.heroes.resize(size_t(kMostHeroes));
   for (auto& h : s.heroes) { h.at = homeOf(kPlayer); h.task = Task::Guard; h.to = -1; h.away = 0; }
-  s.kaiju.night = 7 - s.daring + r.range(0, 2);
+  s.kaiju.night = 6 - s.daring + r.range(0, 1);
   say(rules.text);
   look();
 }
@@ -670,6 +671,16 @@ void Campaign::dawn() {
     if (f != kPlayer) continue;
     // Nobody works for nothing: with no money left and more going out than in, a squad goes home.
     if (x.funds <= 0 && income(f) < 0) for (auto& d : s.districts) if (d.owner == f && !d.squads.empty()) { say(rules.troop(d.squads.back())->name + " went home. There was nothing to pay them with.", -1); d.squads.pop_back(); break; }
+  }
+  // A landmark raises its own guard, so nobody holds one with a single squad for long. Yours do it once they
+  // believe in you, with your simplest squad.
+  for (size_t i = 0; i < s.districts.size(); i++) {
+    DistrictState& d = s.districts[i];
+    if (d.owner < 0 || rules.districts[i].landmark.empty() || (d.owner == kPlayer && (d.believer != kPlayer || d.influence < kBelieves))) continue;
+    if (d.squads.size() >= size_t(d.owner == kPlayer ? 2 : std::min(3, 1 + s.night / 4 + (s.daring > 1)))) continue;
+    std::vector<const Troop*> may;
+    for (auto& t : rules.troops) if (t.faction == rules.factions[size_t(d.owner)].id && !t.champion && t.needs.empty() && t.from <= s.night) may.push_back(&t);
+    if (!may.empty()) d.squads.push_back(may[d.owner == kPlayer ? 0 : size_t(r.range(0, int(may.size()) - 1))]->id);
   }
   const int word = int(has("influence"));
   for (size_t i = 0; i < s.districts.size(); i++) {

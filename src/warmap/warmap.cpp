@@ -191,7 +191,7 @@ void WarMap::topBar() {
   stat("Night " + std::to_string(c_.s.night), ink::Gold, c_.rules.city + ", and nobody in charge.");
   stat("Funds " + num(me.funds) + " " + signedNum(c_.income(kPlayer)), c_.income(kPlayer) < 0 ? ink::Bad : ink::Text, "For squads, strongholds and truces. Your districts pay every night; each squad costs 1.");
   stat("Sparks " + num(me.sparks) + " " + signedNum(c_.sparksPerNight(kPlayer)), rgb(0x90e0ff), "Light from the bay. For operations and new heroes.");
-  stat(std::to_string(c_.landmarks(kPlayer)) + "/" + std::to_string(c_.rules.landmarksToWin) + " landmarks", ink::Text, "Whoever holds " + std::to_string(c_.rules.landmarksToWin) + " landmarks at dawn has the city. They are marked with a star.");
+  stat(std::to_string(c_.landmarks(kPlayer)) + "/" + std::to_string(c_.rules.landmarksToWin) + " landmarks", ink::Text, "Whoever holds " + std::to_string(c_.rules.landmarksToWin) + " landmarks at dawn has the city. They are marked with a star, and count once the people there believe in their owner: influence " + std::to_string(kBelieves) + ".");
 }
 
 void WarMap::face(const std::string& unit, float x, float y, float size) {
@@ -270,7 +270,9 @@ void WarMap::districtPanel(Rect r) {
   rows.push_back({12, [this, &d](Rect q) { ui_.textIn({q.x, q.y, q.w, 10}, caps(d.name), ink::Gold); }});
   rows.push_back({11, [this, owner](Rect q) { ui_.rect({q.x, q.y, 7, 7}, colorOf(owner)); ui_.text(q.x + 11, q.y, owner < 0 ? "Nobody's" : c_.nameOf(owner), owner == kPlayer ? ink::Good : ink::Text); }});
   note(rows, d.text, ink::Dim, col);
-  if (!d.landmark.empty()) { rows.push_back({5, nullptr}); rows.push_back({10, [this, &d](Rect q) { ui_.text(q.x, q.y, "* " + d.landmark, rgb(0xffe070)); if (ui_.hover(q)) ui_.tip(d.landmarkText); }}); }
+  if (!d.landmark.empty()) { rows.push_back({5, nullptr}); rows.push_back({10, [this, &d](Rect q) { ui_.text(q.x, q.y, "* " + d.landmark, rgb(0xffe070)); if (ui_.hover(q)) ui_.tip(d.landmarkText); }});
+    if (mine && !c_.counts(district_)) note(rows, "Does not count yet. Its people have to believe in you first: influence " + std::to_string(kBelieves) + ". Rally here to hurry it up.", ink::Gold, col);
+  }
   rows.push_back({4, nullptr});
   auto line = [&](const std::string& a, const std::string& b, Color c, const std::string& tip) { rows.push_back({10, [this, a, b, c, tip](Rect q) { ui_.text(q.x, q.y, a, ink::Dim); ui_.textIn({q.x + 54, q.y - 1, q.w - 54, 9}, b, c, 1); if (ui_.hover(q)) ui_.tip(tip); }}); };
   line("Income", num(c_.incomeOf(district_)) + " (usually " + num(d.income) + ")", ink::Text, "What it pays its owner each night. Unrest takes a share of it, and influence adds to it or takes away.");
@@ -516,7 +518,7 @@ void WarMap::beginning(Rect r) {
   ui_.textIn({x, r.y + 8, w, 10}, c_.rules.name, ink::Gold, 0);
   float y = r.y + 24;
   y += ui_.paragraph({x, y, w, 0}, c_.rules.text) + 6;
-  y += ui_.paragraph({x, y, w, 0}, "Every night you send heroes across the city, call up squads and pick what to work on. Then everybody moves. Where your heroes meet somebody, you fight it out yourself. Hold " + std::to_string(c_.rules.landmarksToWin) + " landmarks at dawn and the city is yours. So can anybody else.", ink::Text) + 8;
+  y += ui_.paragraph({x, y, w, 0}, "Every night you send heroes across the city, call up squads and pick what to work on. Then everybody moves. Where your heroes meet somebody, you fight it out yourself. Hold " + std::to_string(c_.rules.landmarksToWin) + " landmarks, with their people behind you, and the city is yours. So can anybody else.", ink::Text) + 8;
   const int most = int(c_.rules.factions.size()) - 1;
   if (const int hit = ui_.stepper({x, y, w, 14}, "Rivals", std::to_string(rivals_), rivals_ > 2, rivals_ < most)) rivals_ += hit;
   y += 18;

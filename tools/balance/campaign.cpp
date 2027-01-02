@@ -1,6 +1,7 @@
 // Plays campaigns with no window and says how they went.
 //   campaigns map FIRST COUNT          whole campaigns, every battle settled by dice: who wins, and when
 //   campaigns battles FIRST COUNT      a handful of nights each, every battle of the heroes fought for real
+//   campaigns kaiju FIRST COUNT        four heroes alone against Old Brine
 //   campaigns troop ID [COUNT]         four heroes against two of one squad, to see that squad at work
 #include <chrono>
 #include <cstdio>
@@ -49,7 +50,7 @@ int main(int argc, char** argv) {
     record = g.record;
     length = g.time;
     SkirmishResult r = g.skirmishResult();
-    if (g.outcome == Outcome::Playing) { std::printf("   STUCK: %s, %s\n", b.fight.title.c_str(), g.progress.c_str()); for (auto& u : g.units) if (u.active && !u.down && hostile(Team::Heroes, u.team)) std::printf("      %s at %.0f %.0f\n", u.def->id.c_str(), double(u.pos.x), double(u.pos.z)); }
+    if (g.outcome == Outcome::Playing) { std::printf("   STUCK: %s, %s\n", b.fight.title.c_str(), g.progress.c_str()); for (auto& u : g.units) if (u.active && !u.down && hostile(Team::Heroes, u.team)) std::printf("      %s at %.0f %.0f%s%s, target %d\n", u.def->id.c_str(), double(u.pos.x), double(u.pos.z), u.marching ? " marching" : "", u.vitals.fleeing ? " fled" : "", u.target); for (auto& u : g.units) if (u.active && !u.minion && u.team == Team::Heroes) std::printf("      hero %s at %.0f %.0f%s, order %d, health %.0f%%\n", u.def->id.c_str(), double(u.pos.x), double(u.pos.z), u.down ? " down" : "", u.orders.empty() ? -1 : int(u.orders.front().type), double(100 * u.vitals.health / u.vitals.maxHealth)); }
     return r;
   };
   auto count = [](const std::vector<bool>& v) { int n = 0; for (bool b : v) n += b; return n; };
@@ -67,6 +68,18 @@ int main(int argc, char** argv) {
       float len = 0;
       const auto r = fight(b, len);
       std::printf("%s: %s in %.0f s, %d heroes down\n", t->id.c_str(), r.won ? "won" : "lost", double(len), count(r.heroDown));
+    }
+    return 0;
+  }
+  if (what == "kaiju") {   // the usual four alone against what is left of Old Brine
+    for (int s = argc > 2 ? std::atoi(argv[2]) : 1, n = s + (argc > 3 ? std::atoi(argv[3]) : 6); s < n; s++) {
+      Briefing b;
+      b.seed = uint32_t(s); b.fight.title = "kaiju"; b.fight.objective = "x"; b.fight.heroes = usual; b.fight.place = s; b.fight.kaiju = s % 2 ? 1.f : .5f; b.fight.defending = s % 3 == 0;
+      record = {{}, {}, "none"};
+      for (auto& u : usual) record.careers[u].xp = 900;
+      float len = 0;
+      const auto r = fight(b, len);
+      std::printf("seed %d: %s in %.0f s, %d heroes down, %.0f%% left\n", s, r.won ? "won" : "lost", double(len), count(r.heroDown), double(r.kaiju) * 100);
     }
     return 0;
   }

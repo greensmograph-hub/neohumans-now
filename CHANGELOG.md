@@ -14,7 +14,7 @@ The campaign, The Long Night (from Claude):
 - Twelve projects that last, seven operations for when it matters, truces, and choices that come up at night
 - Fights your heroes are in are played in the real battle, with your squads beside them. Or leave them to the dice
 - Something is asleep under the bay
-- Three moods, Calm, Tense and Grim, and one to five rivals. It saves by itself
+- Three moods, Calm, Tense and Grim, and two to five rivals. It saves by itself
 - Levels, perks, injuries and friendships are shared with all your other battles
 - New squads to meet and to lead, from sleepwalkers to loader crews
 

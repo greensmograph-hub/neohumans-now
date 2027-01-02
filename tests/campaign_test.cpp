@@ -14,7 +14,7 @@ static std::vector<HeroState> four() {
 }
 static Campaign started(uint32_t seed = 3, int rivals = 4, int daring = 1) { Campaign c(city()); c.begin(seed, rivals, daring, four()); return c; }
 static bool over(const Campaign& c) { return c.s.phase == Phase::Won || c.s.phase == Phase::Lost; }
-static void night(Campaign& c) { planNight(c); c.endNight(); while (c.s.phase == Phase::Battle) c.settle(); }
+static void night(Campaign& c) { for (auto& h : c.s.heroes) h.level = 1 + std::min(8, c.s.night / 3); planNight(c); c.endNight(); while (c.s.phase == Phase::Battle) c.settle(); }
 static std::string now(const Campaign& c) { return saveCampaign(c.s, c.rules); }
 static bool reload(Campaign& c, const std::string& text) { std::vector<std::string> e; return loadCampaign(c.rules, parseData(text, "save", e), c.s); }
 
@@ -35,12 +35,13 @@ TEST(campaign_data_fits_together) {
 TEST(campaigns_repeat_and_reach_an_end) {
   for (int daring = 0; daring < 3; daring++) for (uint32_t seed = 1; seed <= 15; seed++) {
     Campaign a = started(seed, 3 + daring, daring), b = started(seed, 3 + daring, daring);
-    while (a.s.night < 90 && !over(a)) {
+    while (a.s.night < 300 && !over(a)) {
       night(a); night(b);
       for (auto& d : a.s.districts) CHECK(d.squads.size() <= size_t(kMostSquads) && d.unrest >= 0 && d.unrest <= 100 && d.influence >= 0 && d.influence <= kMostInfluence && d.fort <= kMostFort);
       for (auto& h : a.s.heroes) CHECK(h.at >= 0 && h.at < int(a.s.districts.size()) && h.away >= 0);
       for (auto& f : a.s.factions) CHECK(f.funds >= 0 && f.sparks >= 0);
     }
+    if (!over(a)) std::printf("  seed %u, mood %d: still going on night %d\n", seed, daring, a.s.night);
     CHECK(over(a) && !a.s.ending.empty());
     CHECK(now(a) == now(b));
   }
@@ -114,7 +115,9 @@ TEST(money_projects_and_truces) {
 }
 TEST(seven_landmarks_win_and_no_district_loses) {
   Campaign c = started();
-  for (size_t i = 0, n = 0; i < c.s.districts.size(); i++) if (!city().districts[i].landmark.empty() && n++ < 9) { c.s.districts[i].owner = kPlayer; c.s.districts[i].squads.assign(8, "dock_crew"); }
+  for (size_t i = 0, n = 0; i < c.s.districts.size(); i++) if (!city().districts[i].landmark.empty() && n++ < 9) { c.s.districts[i].owner = c.s.districts[i].believer = kPlayer; c.s.districts[i].influence = 1; c.s.districts[i].squads.assign(8, "dock_crew"); }
+  CHECK(c.landmarks(kPlayer) == 0);   // they have to believe in you first
+  for (auto& d : c.s.districts) if (d.owner == kPlayer) d.influence = 6;
   c.endNight(); while (c.s.phase == Phase::Battle) c.settle();
   CHECK(c.s.phase == Phase::Won);
   Campaign d = started();

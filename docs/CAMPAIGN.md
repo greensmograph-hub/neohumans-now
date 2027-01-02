@@ -1,7 +1,9 @@
 # The campaign: The Long Night
 
 Press **Take the city** on the Heroes page. Saltgate has 19 districts, and up to six factions want it. Hold seven
-landmarks (marked with a star) and it is yours. If a rival holds seven first, or you have no district left, you lose.
+landmarks (marked with a star) and it is yours. A landmark counts once the people there
+believe in its owner: influence 3. Landmarks also raise a few guards of their own. If a rival gets to seven first, or
+you have no district left, you lose.
 
 ## For players
 
@@ -36,7 +38,7 @@ has room for eight. Levels, perks, injuries and friendships are the same ones as
 
 | Faction | What to expect |
 |---|---|
-| Clockwork Syndicate | Earns a quarter more from every district |
+| Clockwork Syndicate | Earns more from a district than anybody else |
 | Strake Industrial | Fewer squads, each stronger than it looks |
 | The Choir | Wins people over twice as fast |
 | The Long Wake | A third of its lost squads get up again |
@@ -71,6 +73,7 @@ See it without playing: `neohumans --campaign 9 --sheet rivals --district downto
 the map. `build/tools/balance/campaigns map 1 40` plays whole campaigns by dice, `battles 1 3` plays them with real
 battles, and `troop riot_line` sends the usual four against one squad.
 
-Measured on 2027-01-02, by a simple player that lets the dice decide, 120 campaigns each: Calm won 120, in 12 nights on
-average; Tense won 101, in 22; Grim won 59, in 29. In real battles the self-playing team lost almost none, so a good
-player will find all three easier than that.
+Measured on 2027-01-02, 120 campaigns each, by a simple player that lets the dice decide: Calm won 120, in 14 nights on
+average; Tense won 115, in 27; Grim won 70 and lost 28, in 42, and the rest were undecided after 60 nights. When the
+battles are really fought, the self-playing team wins nearly all of them except those against the kaiju, and a good run
+on Tense takes about 10 nights. `campaigns kaiju 1 6` tries that fight alone.

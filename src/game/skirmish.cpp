@@ -126,6 +126,7 @@ void Game::tickSkirmish() {
   }
   if (tickCount % 5) return;
   // Nobody who came for a fight stands about: once there, they look for one.
+  for (auto& u : units) if (u.marching && hostile(Team::Heroes, u.team) && (distXZ(u.pos, u.march) < 5 + u.radius() || u.stuck > 3)) u.marching = false;
   if (tickCount % 60 == 0) for (auto& u : units) if (u.active && !u.down && hostile(Team::Heroes, u.team) && u.alert == Alert::Fighting && !u.marching && !unit(u.target) && u.citizen.role == Civic::None) u.target = nearestEnemy(u, 500, false);
   const Unit* brute = brute_ >= 0 ? unit(brute_) : nullptr;
   if (brute && brute->down) brute = nullptr;
