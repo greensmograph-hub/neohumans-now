@@ -22,10 +22,11 @@ class Creator {
   void turn(float yaw) { yaw_ = yaw; }
 
   // Set when the player has pressed the battle button; the units are ready in the client by then.
-  bool wantBattle = false, wantReturn = false, wantFullscreen = false, wantLair = false, wantSpeedTest = false, wantOptions = false, wantCampaign = false, wantSaves = false;   // wantLair: off to the creatures. wantCampaign: to the map
+  bool wantHome = false, wantBattle = false, wantReturn = false, wantFullscreen = false, wantLair = false, wantSpeedTest = false, wantOptions = false, wantCampaign = false, wantSaves = false;   // wantLair: off to the creatures. wantCampaign: to the map
   std::string wantLesson;                      // a part of the tutorial: basics, powers or campaign
   std::vector<std::string> battleTeam;         // unit ids
   bool enlistTeam(std::string& error);         // fills battleTeam from the picked heroes
+  void setTravelTeam(bool on) { travelTeam_ = on; }
   std::vector<std::string> enlistAll();        // makes every hero there is ready, and says who they are: the player's first
   int campaignNight = 0;                       // of the campaign that can be gone on with; 0 for none
 
