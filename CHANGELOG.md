@@ -2,7 +2,7 @@
 
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 
-## 0.4.1 (not handed out yet)
+## 0.4.1 (2027-01-02)
 
 - Launched/ragdolling enemies can now be juggled in mid-air: hitting an airborne thrown enemy pops them back up with
   more generous melee vertical reach and projectile hitboxes (from Antigravity)
@@ -14,6 +14,8 @@ The newest version comes first. The game and the Windows download take their num
   targets instantaneously, deduplicates back-to-back clicks, and highlights queued targets with red rings (from
   Antigravity)
 - Added a rebindable Select entire team hotkey (default `=` key, configurable in Options → Controls) (from Antigravity)
+- Juggled enemies and heroes always come down: each hit in the air lifts less than the last. Before this, a few stayed
+  up for half a minute (from Claude)
 
 ## 0.4.0 (2027-01-02)
 
