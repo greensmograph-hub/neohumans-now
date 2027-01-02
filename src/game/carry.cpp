@@ -561,7 +561,7 @@ void Game::land(Object& o) {
 // friends close behind share it. Parked vans, rocks and so on do the same for anyone beside them
 // who is low enough, which for most things means crouching.
 Cover Game::coverFor(Vec3 from, const Unit& t) const {
-  const Vec3 to = t.pos + Vec3{0, t.height * (t.crouched ? .5f : .92f), 0}, d = to - from;
+  const Vec3 to = t.pos + Vec3{0, t.height * (t.crouched || t.low ? .5f : .92f), 0}, d = to - from;
   const float l = length(Vec3{d.x, 0, d.z});
   Cover best;
   if (l < .3f) return best;
@@ -583,12 +583,12 @@ Cover Game::coverFor(Vec3 from, const Unit& t) const {
   }
   for (size_t i = 0; i < world.props.size(); i++) {
     const Prop& p = world.props[i];
-    const float dx = p.pos.x - t.pos.x, dz = p.pos.z - t.pos.z, near = 2.4f + t.radius();
+    const float dx = p.pos.x - t.pos.x, dz = p.pos.z - t.pos.z, near = std::max(2.4f, propDef(p.type).box.z * p.scale * .5f + .6f) + t.radius();
     if (dx * dx + dz * dz > near * near || !p.alive || !propDef(p.type).blocks || p.lean != 0) continue;
     const float before = -(dx * dir.x + dz * dir.z);   // metres in front of them, towards the shot
     if (before < .2f || before > l) continue;
     const PropDef& q = propDef(p.type);
-    if (p.pos.y + q.box.y * p.scale < t.pos.y + t.height * (t.crouched ? .45f : .85f)) continue;   // a car hides nobody twice its height
+    if (p.pos.y + q.box.y * p.scale < t.pos.y + t.height * (t.crouched || t.low ? .45f : .85f)) continue;   // a car hides nobody twice its height
     const bool car = q.box.z > q.box.x * 1.5f;
     const Vec3 f = yawDir(p.yaw);
     const float wide = car ? std::fabs(dot(f, side)) * q.box.z * .5f + std::fabs(dot(f, dir)) * q.box.x * .5f : q.radius;

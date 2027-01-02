@@ -177,7 +177,7 @@ void Game::tick() {
     } else if (u.reviveProgress > 0) {
       u.reviveProgress = 0;
     }
-    if (!u.down) { perceive(u); think(u); }
+    if (!u.down) { perceive(u); u.low = false; think(u); }
     if (u.pending && !u.down && (u.pendingIn -= kTick) <= 0) releasePower(u);
     moveUnit(u);
     disturb(u);

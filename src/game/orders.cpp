@@ -71,6 +71,7 @@ bool Game::engage(Unit& u, UnitId id) {
     if (distXZ(u.pos, t->pos) > r) { setMove(u, Move::Dash); return true; }
   }
   if (d < p->minRange && !u.held) { steerTo(u, u.pos - normalize(Vec3{flat.x, 0, flat.z}) * 6.f, .5f); return true; }   // too close to lob at
+  if (((d <= r && sight) || u.coverProp != kNoCover) && takeCover(u, *t, r)) { fireOnTheMove(u); return true; }
   if (d <= r && sight) {
     if (u.move == Move::Air && u.machine() && !u.held) u.pathGoal = t->pos + yawDir(dirYaw(flat * -1.f) + .5f) * std::min(r * .6f, 18.f);   // an aircraft circles what it shoots at
     else if (u.move == Move::Air) u.pathGoal = u.pos; else if (u.def->aquatic && !u.held) circleWater(u, t->pos, r); else moveGround(u, {});

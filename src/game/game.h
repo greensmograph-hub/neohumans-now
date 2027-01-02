@@ -55,6 +55,8 @@ enum class Move : uint8_t { Ground, Air, Water, Thrown, Leap, Dash, Travel };   
 enum class Act : uint8_t { None, Strike, Shoot, Beam, Cast, Slam, Hurl, GetUp, Lift, Swing };
 enum class Alert : uint8_t { Calm, Curious, Fighting };
 
+constexpr int kNoCover = -1, kSpread = -2;
+
 struct Unit {
   UnitId id = -1;
   const UnitDef* def = nullptr;
@@ -123,6 +125,11 @@ struct Unit {
   UnitId wall = -1;
   int patrolStep = 0;
   std::vector<Vec3> patrol;
+  // Behind something (cover.cpp). low: keeping down there, this tick.
+  bool low = false;
+  int coverProp = kNoCover;     // the prop it is behind, or kSpread for elbow room
+  Vec3 coverAt;
+  float coverIn = 0;
   bool marching = false;        // heading for `march`, fighting only what gets in the way
   Vec3 march;
 
@@ -373,6 +380,7 @@ class Game {
   // Anything can be somebody else's: a person, a creature, or a machine with those in it. On the player's
   // side it fights as a minion and takes orders.
   void changeSides(UnitId id, Team to);
+  Cover coverFor(Vec3 from, const Unit& target) const;   // what stops a shot from there, if anything does
   bool inSkirmish() const { return skirmish_ != nullptr; }
   SkirmishResult skirmishResult() const;
   // rebuild.cpp: damage that stays, and putting it right
@@ -533,7 +541,9 @@ class Game {
   void flyObject(Object& o);
   void land(Object& o);
   void wear(Object& o, float amount, UnitId by);
-  Cover coverFor(Vec3 from, const Unit& target) const;
+  bool findCover(Unit& u, const Unit& from, float range) const;   // cover.cpp
+  bool findRoom(Unit& u, const Unit& from, float range) const;
+  bool takeCover(Unit& u, const Unit& t, float range);
   void wearCover(const Cover& c, float force, UnitId by);
   bool useSurroundings(Unit& u, Unit& target);   // enemies reach for cars and walls too
 

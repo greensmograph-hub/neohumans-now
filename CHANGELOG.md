@@ -3,8 +3,12 @@
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
-## 0.9.5 (not handed out yet)
+## 0.9.5 (2027-01-02)
 
+- **Soldiers take cover by themselves:** when somebody shoots at them they run behind the nearest car, tree, rock or
+  dumpster, keep low and shoot from there. Where there is nothing to hide behind they spread out instead of standing in
+  a heap. Every faction's shooters do it, and cars wear out under fire. Against a neohuman it is no use, and nobody
+  tries (from Claude)
 - GUI reorganization (Phase 1): added an in-battle **`Esc` Pause Menu** (`Resume`, `Save / Load`, `Options`, `Controls &
   Help`, `Return to Campaign Map / Main Menu`), clickable **`Menu` / `Options` / `Help`** buttons above the minimap,
   fixed the Formation bar overlapping campaign Squad cards (and enabled formations in army-only battles), renamed `Save`
