@@ -4,6 +4,10 @@ The newest version comes first. The game and the Windows download take their num
 
 ## 0.6.2 (not handed out yet)
 
+- Added a multi-slot **Save Game Manager** (`Saves` button in the Hero Creator, `Manage saves` under Story, and `Options
+  → Saves` via `F10` even mid-battle): create named saves, load or jump straight into a saved story chapter (`Play`),
+  overwrite (with confirmation), rename, duplicate, and delete saves stored in your user `saves/` folder, with automatic
+  story checkpoint autosaves (from Antigravity)
 - Made the level-up banner (`LEVEL UP! Click/<key>` with hover highlight) and perk-choice popup (`Click a perk below to
   level up`) explicitly tell players they can click to level up, and ensured the formation bar lifts cleanly above any
   card banners (from Antigravity)
