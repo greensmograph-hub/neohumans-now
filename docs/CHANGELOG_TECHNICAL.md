@@ -5,6 +5,9 @@ What changed in the code, by branch. The plain-language list with version number
 ## [Unreleased] — `merge/integration`
 
 ### Added
+- **Multi-Slot Save Game Manager (`src/creator/saves.h`, `src/creator/saves.cpp`, `src/creator/options.*`, `src/creator/creator.*`, `src/creator/pages.cpp`, `src/app/main.cpp`)**:
+  - Built `SaveManager` storing self-contained `.sav` files in `userDataDir()/saves/` using the engine's `DataBlock` format (`[save meta]` + `saveTeam()`), capturing story chapter/time/seed, full `TeamRecord` (careers, XP, levels, perks, injuries, bonds, reputation, rescues, crew), active squad roster, and formation/rescue toggles.
+  - Added a 5th **`Saves`** tab in `Options` (`Save New`, `Load`, `Play`, `Overwrite` with confirmation, inline `Rename`, `Copy`, `Delete` with confirmation) plus **`Saves`** / **`Manage saves`** shortcuts in the Hero Creator and automatic `autosave.sav` updates on story checkpoints.
 - **Global Team Formation Presets, Radius Sliders & Auto-Rescue Toggle (`src/game/game.h`, `src/game/game.cpp`, `src/game/movement.cpp`, `src/game/travel.cpp`, `src/game/orders.cpp`, `src/client/client.*`, `src/client/hud.cpp`, `src/creator/options.cpp`, `src/app/main.cpp`)**:
   - Added `Formation` (`Free`, `StayClose`, `SpreadOut`, `Grounded`), `FormationConfig` (`stayCloseMax` 3–20 m, `spreadOutMin` 3–24 m, persisted in `[settings formation]` and editable live in `Options → General`), and `bool autoRescue` on `Game`, exposed as a compact toggle bar (`Free`, `Stay Close`, `Spread Out`, `Grounded`, `+ Rescue`) with hover tooltips centered above the battle hero cards in `Client::drawHud()`.
   - `StayClose`: idle heroes farther than `7.5 m` from the active combat/team centroid automatically regroup into a tight formation (and group move orders tighten spacing).

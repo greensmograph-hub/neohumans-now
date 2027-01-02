@@ -281,7 +281,8 @@ int main(int argc, char** argv) {
   if (!beastId.empty() && !lair.show(beastId)) { showError("There is no creature called " + beastId); return 1; }
   lair.open(page);
   lair.pose(pose);
-  Options options(*renderer, client);
+  SaveManager saves(userDataDir() / "saves");
+  Options options(*renderer, client, saves, creator.roster());
   Screen optionsReturn = Screen::HeroCreator;
   // Players meet their heroes first; demos and scripted runs go straight to the fight.
   Screen screen = creating || (!battle && !demo && !scripted && team.empty() && tour < 0) ? Screen::HeroCreator : Screen::Battle;
@@ -334,14 +335,19 @@ int main(int argc, char** argv) {
       case Screen::Battle:
         client.input(in, dt, fw, fh, std::max(1.f, std::round(float(fh) / 540)));
         client.frame(dt, fw, fh);
-        if (!scripted && client.checkpoint()) saveStory(client.saved);
+        if (!scripted && client.checkpoint()) {
+          saveStory(client.saved);
+          std::string ignoredErr;
+          saves.save("autosave", "Autosave", client, creator.roster().team, ignoredErr, true);
+        }
         if (std::exchange(client.wantHeroes, false)) { screen = Screen::HeroCreator; creator.open("heroes"); }
         if (std::exchange(client.wantOptions, false)) { optionsReturn = Screen::Battle; options.open(); screen = Screen::Options; }
         break;
       case Screen::HeroCreator:
         creator.input(in);
         creator.frame(dt, fw, fh);
-        if (std::exchange(creator.wantOptions, false)) { optionsReturn = Screen::HeroCreator; options.open(); screen = Screen::Options; break; }
+        if (std::exchange(creator.wantOptions, false)) { optionsReturn = Screen::HeroCreator; options.open(false); screen = Screen::Options; break; }
+        if (std::exchange(creator.wantSaves, false)) { optionsReturn = Screen::HeroCreator; options.open(true); screen = Screen::Options; break; }
         if (std::exchange(creator.wantSpeedTest, false)) { client.story.on = false; screen = Screen::SpeedTest; win->setVsync(false); speed.start(benchScale); last = timeSeconds(); break; }
         if (std::exchange(creator.wantLair, false)) { screen = Screen::Lair; lair.open("creatures"); }
         if (std::exchange(creator.wantBattle, false)) { screen = Screen::Battle; startBattle(creator.battleTeam); last = timeSeconds(); }
@@ -378,7 +384,26 @@ int main(int argc, char** argv) {
       case Screen::Options:
         options.input(in);
         options.frame(dt, fw, fh);
-        if (std::exchange(options.wantClose, false)) { screen = optionsReturn; last = timeSeconds(); }
+        if (std::exchange(options.wantSyncLegacy, false) && !scripted) {
+          saveStory(client.saved);
+          writeText(careerFile(), saveTeam(client.record));
+        }
+        if (std::exchange(options.wantStartStory, false)) {
+          options.wantClose = false;
+          if (!creator.enlistTeam(error)) creator.battleTeam.clear();
+          client.story = client.saved;
+          client.story.on = true;
+          screen = Screen::Battle;
+          startBattle(creator.battleTeam);
+          client.game().formation = options.loaded.formation;
+          client.game().autoRescue = options.loaded.autoRescue;
+          last = timeSeconds();
+          break;
+        }
+        if (std::exchange(options.wantClose, false)) {
+          screen = optionsReturn; last = timeSeconds();
+          if (screen == Screen::Battle && !client.hasBattle()) menu();   // a save was loaded, which ends the battle
+        }
         break;
     }
     if (std::exchange(client.recordChanged, false) && !scripted) writeText(careerFile(), saveTeam(client.record));

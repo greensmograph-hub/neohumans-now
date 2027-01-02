@@ -274,7 +274,7 @@ void Creator::bottomBar(Rect r) {
   ui_.rect(r, ink::Back);
   const bool over = ledger_.spent > ledger_.budget;
   // Points.
-  const Rect bar{r.x + 6, r.y + 5, 190, 11};
+  const Rect bar{r.x + 6, r.y + 5, 160, 11};
   ui_.rect(bar, ink::Field);
   ui_.rect({bar.x, bar.y, bar.w * clamp01(float(ledger_.spent) / float(std::max(ledger_.budget, 1))), bar.h}, over ? rgb(0x8c3424) : rgb(0x6a5420));
   ui_.frame(bar, ink::Edge);
@@ -298,7 +298,8 @@ void Creator::bottomBar(Rect r) {
     picked_ = -1; fresh_ = true;
   }
   if (press("Save", 36, now_ != saved_, true, "Ctrl+S")) save();
-  if (press("Options", 52, false, true, "Display, audio, mouse and keybinding settings (F10)")) wantOptions = true;
+  if (press("Saves", 42, false, true, "Save, load, rename, copy, or delete campaign & team saves")) wantSaves = true;
+  if (press("Options", 52, false, true, "Display, audio, mouse, difficulty, and save settings (F10)")) wantOptions = true;
   const Rect go{r.x + r.w - 88, r.y + 4, 82, 27};
   // Down here because the tabs fill the top row.
   ui_.textIn({go.x - 48, r.y + 20, 42, 11}, "v" NEO_VERSION, ink::Dim, 1);
