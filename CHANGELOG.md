@@ -2,6 +2,11 @@
 
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 
+## 0.3.2 (not handed out yet)
+
+- Enter, Shift, Caps Lock, Ctrl, and Alt can now be bound in the Options → Controls menu (Enter still retries/advances
+  after a battle ends) (from Antigravity)
+
 ## 0.3.1 (2027-01-01)
 
 - Added an Options menu (Options button in the menu bar or F10 in battle) with General settings (quality, fullscreen,

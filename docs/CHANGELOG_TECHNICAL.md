@@ -7,7 +7,8 @@ What changed in the code, by branch. The plain-language list with version number
 ### Added
 - **Hero Card Squad Selection (`src/client/hud.cpp`, `src/client/client.h`)**:
   - Single-clicking a HUD hero card adds that hero to `selected_` (if not already present) and makes it the active hero (`active_`); double-clicking a hero card deselects all other units so only that hero is selected (double-clicking when already solo focuses the camera on them).
-- **Options Menu, Mouse Config & Rebindable Controls (`src/creator/options.*`, `src/client/client.h`, `src/client/controls.cpp`, `src/app/main.cpp`)**:
+- **Options Menu, Mouse Config & Rebindable Controls (`src/creator/options.*`, `src/client/client.h`, `src/client/controls.cpp`, `src/platform/*`, `src/app/main.cpp`)**:
+  - Added `Key::CapsLock` across Win32 (`VK_CAPITAL`), Linux (`XK_Caps_Lock`), and macOS (`NSEventModifierFlagCapsLock`), and enabled `Enter`, `Shift`, `CapsLock`, `Ctrl`, `Alt`, and `Cmd` in `Options` keybinding (while keeping `Enter` for post-battle retry/continue).
   - Added `ControlConfig` and 29 rebindable `Action` slots with `keyName()` / `keyFromName()`, mouse button swap, screen-edge scroll toggle, scroll/pan/zoom speed multipliers, and pan/zoom invert toggles.
   - Built 3-tab `Options` screen (`General`, `Mouse & Camera`, `Controls`) accessible via the `Options` button in the Hero Creator or `F10` in battle/menu, with conflict-swapping key rebinding and per-tab `Reset defaults`.
   - Extended `settings.txt` persistence to save/load `[settings picture]` (volume, muted, perf, quality, speed), `[settings mouse]`, and `[settings keys]`.
