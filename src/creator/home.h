@@ -1,6 +1,5 @@
-// Main menu / Play landing screen: live 3D showcase of the active squad flanked by
-// Campaign / Story / Tutorials on the left and Quick / Custom Battle setup on the right,
-// with a unified top navigation bar to Hero Studio, Team, Creature Lair, Saves, and Options.
+// Traditional Splash Screen main menu + dedicated Campaign and Quick Battle sub-menus,
+// backed by a live 3D showcase of the player's active squad.
 #pragma once
 #include <string>
 #include <vector>
@@ -34,6 +33,8 @@ class Home {
   int campaignNight = 0;
 
  private:
+  enum class View { Splash, Campaign, QuickBattle };
+
   struct ShowcaseSlot {
     std::string key;
     Look look;
@@ -43,8 +44,11 @@ class Home {
   };
 
   void drawStage(float dt, int fbW, int fbH);
-  void leftRows(Rows& rows);
-  void rightRows(Rows& rows);
+  void drawSplash(float W, float H);
+  void drawSubHeader(float W, const char* title);
+  void campaignRows(Rows& rows);
+  void quickBattleRows(Rows& rows);
+  void customSandboxRows(Rows& rows);
   void learnRows(Rows& rows);
   void startStory(bool goOn);
   void say(const std::string& s, bool bad = false) { message_ = s; messageBad_ = bad; messageAge_ = 0; }
@@ -56,6 +60,7 @@ class Home {
   Ui ui_;
   Camera cam_;
   ShowcaseSlot slots_[4];
+  View view_ = View::Splash;
   float time_ = 0;
   float yaw_ = .18f, zoom_ = 1.f;
   float leftScroll_ = 0, rightScroll_ = 0;
