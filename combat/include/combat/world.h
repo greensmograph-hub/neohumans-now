@@ -297,6 +297,8 @@ public:
     const std::vector<DefId>& powersOf(UnitId) const;
     float cooldownLeft(UnitId, DefId power) const;  // seconds
     float bleedOutLeft(UnitId) const;               // seconds until a downed unit is out for good; 0 if not downed
+    void setBleedOutScale(float s) { bleedOutScale_ = s > 0.1f ? s : 0.1f; }
+    float bleedOutScale() const { return bleedOutScale_; }
     float powerLevel(UnitId, DefId power) const;    // < 0: source too weak
     float powerCost(UnitId, DefId power) const;     // exertion it would add
     Forecast forecastAttack(UnitId attacker, UnitId target) const;
@@ -482,6 +484,7 @@ private:
     bool wants(const PowerDef& p, const Unit* u, uint8_t team, const Unit& t) const;
     bool choosePower(Unit& u);
     float scorePower(Unit& u, const PowerDef& p, UnitId& target, Vec3& pos);
+    float bleedOutScale_ = 1.0f;
 };
 
 }  // namespace nh::combat

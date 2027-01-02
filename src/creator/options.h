@@ -17,11 +17,12 @@ class Options {
   bool wantFullscreen = false;
 
  private:
-  enum Tab { General, Mouse, Controls, kTabs };
+  enum Tab { General, Mouse, Controls, Difficulty, kTabs };
 
   void generalRows(Rows& rows);
   void mouseRows(Rows& rows);
   void controlRows(Rows& rows);
+  void difficultyRows(Rows& rows);
   void heading(Rows& rows, const std::string& s);
   void flagRow(Rows& rows, const std::string& label, bool& v, const char* tip = nullptr);
   void sliderRow(Rows& rows, const std::string& label, float& v, float lo, float hi, float rest, const char* tip = nullptr);

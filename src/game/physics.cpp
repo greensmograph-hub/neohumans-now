@@ -31,8 +31,9 @@ void Game::damageProp(size_t i, float amount, UnitId by) {
 void Game::explode(Vec3 c, float radius, float force, const BlastOptions& o) {
   Unit* src = unit(o.source);
   BlastResult r;
-  if (force > 0) {
-    r = world.blast(c, radius, force);
+  const float breakForce = force * difficulty.destruction;
+  if (breakForce > 0) {
+    r = world.blast(c, radius, breakForce);
     Fx f{Fx::WallBreak, c, {}, radius}; f.unit = o.source;
     f.voxels = std::move(r.sample); f.count = r.removed;
     if (r.removed) emit(std::move(f));
@@ -54,7 +55,7 @@ void Game::explode(Vec3 c, float radius, float force, const BlastOptions& o) {
       if (src) u.lastHitBy = src->id;
       rules->worldDamage(u.combat, src ? src->combat : -1, o.damage * k);
       u.hitFlash = 1;
-      const float v = (7 + force * .11f) * k * u.scale.knockScale;
+      const float v = (7 + force * .11f) * k * u.scale.knockScale * difficulty.knockback;
       if (v > 4) launch(u, dir * v);
     }
   }
