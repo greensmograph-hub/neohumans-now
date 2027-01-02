@@ -228,7 +228,7 @@ int main(int argc, char** argv) {
   const bool scripted = frames > 0;
   auto startBattle = [&](const std::vector<std::string>& heroes) {
     const double t0 = timeSeconds();
-    client.newBattle(client.story.on ? client.story.seed : client.customBattle ? client.customSeed : seed, heroes);
+    client.newBattle(client.story.on ? client.story.seed : (client.customBattle || client.battleMode == BattleMode::Sandbox) ? client.customSeed : seed, heroes);
     for (auto& [id, n] : foes) client.unleash(id, n);
     std::printf("Map ready in %.2f s\n", timeSeconds() - t0);
   };
@@ -300,6 +300,7 @@ int main(int argc, char** argv) {
   if (scripted) client.trained = {"basics", "powers", "campaign"};
   else if (std::filesystem::exists(trainedFile())) for (auto& b : loadData(trainedFile().string(), unread)) if (b.type == "tutorial") for (auto& p : b.list("done")) client.trained.insert(p);
   client.customBattle = custom;
+  if (custom) client.battleMode = BattleMode::Sandbox;
   client.customSeed = seed;
   for (auto& s : spawns) client.setCustomSpawn(s.unit, client.customSpawnCount(s.unit) + s.count);
   Creator creator(*renderer, client, heroDir, assets + "/heroes");

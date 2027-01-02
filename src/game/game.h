@@ -290,6 +290,22 @@ struct SpawnEntry {
   int count = 1;
 };
 
+// Rumble Room / Battle Room game modes.
+enum class BattleMode : uint8_t {
+  Skirmish,  // Staged scenario on the selected map (bank job, bay fleet, or wilds camp)
+  Action,    // Escalating wave survival with full hero HP & Energy restore between waves
+  IronMan,   // Hardcore wave survival with NO healing or energy recovery between waves
+  Race,      // Time trial: capture 5 guarded checkpoints across the map against the clock
+  Sandbox    // Custom battle & free roam with hand-picked enemy spawns and map seed
+};
+
+struct BattleRoomConfig {
+  BattleMode mode = BattleMode::Skirmish;
+  int theme = 0;       // 0: Mixed, 1: Syndicate, 2: Mecha, 3: Bosses, 4: Creatures
+  bool harbour = false;
+  std::vector<SpawnEntry> customSpawns;
+};
+
 // Global live-adjustable gameplay tuners (configured in Options -> Difficulty).
 struct DifficultyConfig {
   float heroDamage = 1.0f;       // 0.25..3.0  damage dealt by heroes & allies
@@ -371,6 +387,9 @@ class Game {
   int standing() const;                 // heroes on their feet, minions not counted
   const Personality* temperOf(const Unit& u) const;
   void startCustom(const std::vector<std::string>& heroes, const std::vector<SpawnEntry>& enemies, bool harbour = false);
+  void startBattleRoom(const std::vector<std::string>& heroes, const BattleRoomConfig& cfg);
+  bool inBattleRoom() const { return battleRoom_; }
+  BattleMode battleRoomMode() const { return brCfg_.mode; }
   // skirmish.cpp: a battle of the campaign, with both sides given; and who is left of them
   void startSkirmish(const Skirmish& s);
   // army.cpp: the player's squads in it. waiting: not here yet, and can be called in once nextCall is 0
@@ -655,6 +674,9 @@ class Game {
   int again_ = 0;
   UnitId patient_ = -1;
   void tickCustom();
+  void tickBattleRoom();
+  void spawnBattleWave();
+  void placeRaceCheckpoints();
   void tickSkirmish();
   void placeArmy(Vec3 start, float yaw);
   Vec3 openGround(Vec3 at);
@@ -687,6 +709,12 @@ class Game {
   Vec3 scene0_, entry_;                 // the place they fight over, and where the other side comes from
   UnitId brute_ = -1;
   bool harbour_ = false, wilds_ = false, custom_ = false, customHadEnemies_ = false;
+  bool battleRoom_ = false;
+  BattleRoomConfig brCfg_{};
+  int brWave_ = 0, brKills_ = 0, brWaveTotal_ = 0, brRaceAt_ = 0;
+  float brBetween_ = 0, brElapsed_ = 0;
+  Vec3 brOrigin_{};
+  std::vector<Vec3> brCheckpoints_;
 
   std::map<std::string, UnitDef> summoned_;   // creatures the rules call up that units.txt does not describe
   std::vector<Fx> fx_;
