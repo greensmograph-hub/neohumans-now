@@ -49,7 +49,7 @@ request or ask Ashante to pass it on.
 | Environments for each kind of faction | Claude | `claude/project-thread-uisb2f` | Built: 0.9.2. All of them are in use since 0.9.8 |
 | Rival hero institutions and neutral wildcards | Claude, with the story | `claude/project-thread-1nzh6z` | Built: 0.9.7 |
 | Nations that are not human | Claude, with the story | `claude/project-thread-1nzh6z` | Built: 0.9.8, the first four |
-| Presets: choosing what a campaign is about | Claude, with the story | `claude/project-thread-1nzh6z` | Built: 0.9.7, with three. More to come |
+| Presets: choosing what a campaign is about | Claude, with the story | `claude/project-thread-1nzh6z` | Built: 0.9.7 with three, and the escape in 0.9.9. More to come |
 | The lab: making neohumans and creatures | nobody yet | | Waits for the headquarters |
 | Balance, speed and polish | nobody yet | | Last, before beta at 0.10.0 |
 
@@ -74,6 +74,7 @@ change there is likely to clash.
 | Preset | What it is about |
 |---|---|
 | Beat the Supervillain | The villain ladder, with the big blow-off at the end |
+| Last Ship Out | The escape: built in 0.9.9 |
 | Sandbox | No set ending. The factions make the story, for as long as you like |
 | Invasion | Aliens or a wave of kaiju arrive, and the world unites or falls |
 | Hero War | Rival institutions split over their beliefs |

@@ -8,6 +8,7 @@ optional belief), who starts, and how hard it is. Every page has an answer alrea
 | Beat the Supervillain | a ladder of villains: gangs, lieutenant, mastermind | every mastermind, and the last big thing, is beaten |
 | Hero War | three other hero institutions with beliefs of their own | all of them are your friends, have joined you, or are off the map |
 | Sandbox | gangs, heroes and neutrals, and no ladder | it does not. You can still lose every place you have |
+| Last Ship Out | the planet is coming apart, and there is a ship to build | enough people get away on it before the last night |
 
 The rules are the same at every size. What changes is the map, how hard the rivals are, and what wakes up.
 
@@ -24,6 +25,17 @@ nights. A landmark counts once the people there believe in its owner: influence 
 their own. This page says "district" for one place on the map, whatever its size.
 
 Win a city or a region and you can take the same team on to the next scale, with up to 20 of its sparks.
+
+## Last Ship Out
+
+There are 40 nights. From night 12 places start to go, farthest from your home first, and half of the map will be gone
+by the end. A place that is going is ringed in red and marked a night ahead. It takes everything on it: get your squads
+and heroes off, or lose the ones that have nowhere to run to.
+
+Your home is the shipyard. Build the ship under **Operations**, one part at a time: Hull, Life Support, Drive. The Drive
+needs a landmark held. Once the Hull is done people start boarding, from every place that can be walked to your home
+through places nobody holds against you. Yours send them faster, and faster the more they believe in you. With all
+three parts done and 40% of everybody aboard you can launch whenever you like. On the last night it leaves by itself.
 
 ## For players
 
@@ -119,6 +131,8 @@ The campaign saves by itself after every order and every battle.
   where it stands among the others, and winning leads on to the next. `grade`, `ahead`, `guards` and `riches` make rivals
   harder; `heroes`, `funds` and `sparks` help the player. `place`, `places`, `area` and `city` are what its text says
   for "district", "districts" and "the city". `look` (city, region or world) picks how the ground is built.
+- **An escape** is `goal = escape` with `countdown`, `collapse` and `enough`; the ship is the `[ark ID]` blocks in
+  presets.txt, and the rules are in `src/campaign/escape.cpp`.
 - **A new kind of campaign is a `[preset]` block**, and the wizard offers it by itself. Its first lines explain the
   switches. Nothing in C++ may ask which preset it is, only what its switches say. A new kind of goal is a value in
   `Preset::Goal` and a case in `Campaign::judge`.

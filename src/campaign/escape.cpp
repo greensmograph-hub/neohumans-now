@@ -7,7 +7,7 @@
 namespace neo {
 namespace {
 // The larger the map, the larger the ship.
-float size(const CampaignRules& r) { return 1 + .35f * float(r.order - 1); }
+float size(const CampaignRules& r) { return 1 + .2f * float(r.order - 1); }
 }  // namespace
 
 float Campaign::souls() const {

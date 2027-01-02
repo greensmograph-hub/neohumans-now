@@ -242,6 +242,7 @@ void WarMap::drawMap(float dt, int fbW, int fbH) {
     const int owner = on ? (known ? s0.districts[i].owner : s0.districts[i].rememberedOwner) : kNobody;
     ModelInstance m;
     m.model = board().tiles[i];
+    if (on && s0.districts[i].gone) continue;
     m.xform = makeTransform(kTable + Vec3{c_.rules.districts[i].x, 0, c_.rules.districts[i].y}, Quat{});
     m.tintA = colorOf(owner); m.tintB = m.tintA;
     m.flash = int(i) == over_ ? .10f : int(i) == district_ ? .06f : 0;
@@ -289,6 +290,12 @@ void WarMap::drawMap(float dt, int fbW, int fbH) {
       std::vector<int> can = c_.reach(who[0]);
       for (size_t k = 1; k < who.size(); k++) { const auto r = c_.reach(who[k]); can.erase(std::remove_if(can.begin(), can.end(), [&](int d) { return std::find(r.begin(), r.end(), d) == r.end(); }), can.end()); }
       for (int d : can) ring(spot(d), 5.6f, .45f, withAlpha(s0.districts[size_t(d)].owner == kPlayer ? rgb(0x80c0ff) : rgb(0xffd060), .55f + .2f * std::sin(time_ * 3)));
+    }
+    // The end of the world: holes where places were, and a red ring round whatever goes next.
+    for (size_t i = 0; i < s0.districts.size(); i++) {
+      const float size = std::sqrt(c_.rules.districts[i].size / 12.5f), beat = .5f + .5f * std::sin(time_ * 4 + float(i));
+      if (s0.districts[i].gone) for (int k = 0; k < 3; k++) ring(spot(int(i)) + Vec3{0, -1.2f, 0}, (2.f + 1.8f * float(k) + beat) * size, .7f, withAlpha(rgb(0xff7830), .5f - .13f * float(k)));
+      if (s0.districts[i].cracking) for (float wide : {5.f, 7.5f}) ring(spot(int(i)), wide * size + beat, .6f, withAlpha(rgb(0xff4020), .45f + .4f * beat));
     }
     if (district_ >= 0) ring(spot(district_), 6.4f, .5f, rgb(0xffffff, 230));
     std::vector<std::pair<int, int>> going;

@@ -34,14 +34,14 @@ finale = false
 takeover = false
 [preset exodus]
 name = Last Ship Out
-text = The planet is coming apart, one district at a time. Build a ship, get people to it, and leave before it all goes.
+text = The planet is coming apart. Build a ship, get people aboard and leave in time.
 goal = escape
 chains = 0
 finale = false
 takeover = false
 countdown = 40
 collapse = 12
-enough = 30
+enough = 40
 rivals = 2
 
 # The ship, in the order it is built. funds and sparks are for a city; a larger map asks more.
@@ -50,21 +50,21 @@ name = Hull
 text = It will hold air. People can start coming aboard.
 funds = 10
 sparks = 10
-nights = 3
+nights = 5
 landmarks = 0
 [ark air]
 name = Life Support
 text = Everybody aboard can keep breathing for as long as it takes.
 funds = 20
 sparks = 20
-nights = 3
+nights = 6
 landmarks = 0
 [ark drive]
 name = Drive
 text = It goes up. That is all it has to do.
 funds = 30
 sparks = 30
-nights = 4
+nights = 7
 landmarks = 1
 
 # Names for the player's side that the wizard suggests.

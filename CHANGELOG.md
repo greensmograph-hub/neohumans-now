@@ -3,6 +3,16 @@
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
+## 0.9.9 (2027-01-02)
+
+A new story in the campaign wizard: **Last Ship Out** (from Claude).
+
+- The planet is coming apart. From night 12 districts are gone for good, one after another, and you see the holes on
+  the map. Each is ringed in red a night before it goes
+- Build a ship at your home, part by part, and keep the roads to it open so people can get aboard
+- Launch when you like once it is finished and 40% are aboard. On night 40 it leaves, or nobody does
+- Works at all three sizes of map
+
 ## 0.9.8 (2027-01-02)
 
 Factions that are not human (from Claude):
