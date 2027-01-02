@@ -491,7 +491,7 @@ void Client::takeFx() {
         audio_.play("wind", f.pos, std::clamp(0.35f + f.size * 0.06f, 0.3f, 0.9f), 1.15f, spatialFor(f.pos));
         break;
       case Fx::Shout: if (popups_.size() < 24) { Popup p{f.pos, f.text, f.color, f.size}; p.comic = true; p.life = .85f; p.tilt = (hash2f(int(f.pos.x * 9), int(time_ * 60)) - .3f) * .9f; popups_.push_back(p); } break;
-      case Fx::Damage: if (f.size >= 3 && popups_.size() < 40) { Popup p{f.pos, std::to_string(int(f.size + .5f)), f.color, f.size > 30 ? 1.5f : 1.f}; p.life = .6f; p.drift = {(hash2f(int(f.size * 17), int(time_ * 90)) - .5f) * 40, -46}; popups_.push_back(p); } break;
+      case Fx::Damage: if (const Unit* hit = game_->unit(f.unit); f.size >= 3 && !(hit && hit->team == Team::Civilians && f.size > 900) && popups_.size() < 40) { Popup p{f.pos, std::to_string(int(f.size + .5f)), f.color, f.size > 30 ? 1.5f : 1.f}; p.life = .6f; p.drift = {(hash2f(int(f.size * 17), int(time_ * 90)) - .5f) * 40, -46}; popups_.push_back(p); } break;
       case Fx::Miss: case Fx::Status: case Fx::Note: {
         // Small words over heads: always for the team and bosses, otherwise only the important ones.
         const Unit* who = game_->unit(f.unit);

@@ -217,6 +217,7 @@ enum class Phase : uint8_t { Orders, Battle, Won, Lost };
 struct CampaignState {
   uint32_t seed = 1;
   int night = 1, rivals = 4, daring = 1;           // daring: 0 calm, 1 tense, 2 grim
+  int grip = 0;                                    // mornings in a row that the other side has had enough landmarks to win
   Phase phase = Phase::Orders;
   uint64_t dice = 1;
   std::vector<DistrictState> districts;
@@ -302,8 +303,10 @@ class Campaign {
   float heroStrength(const HeroState& h) const { return h.away ? 0 : 9.f + 2.2f * float(h.level) + has("heroes"); }
   float odds(const Battle& b) const;               // 0 to 1, for the player, if the dice decide
   Battle preview(int to, const std::vector<int>& heroes) const;   // what an attack would look like, from what is known
+  int lastNights() const { return 6 - 2 * s.daring; }   // that grip has to last before all is lost
   std::string nameOf(int faction) const { return faction < 0 ? "Locals" : rules.factions[size_t(faction)].name; }
 
+  int homeOf(int faction) const;                   // its home, or the best it has left; -1 for nothing
  private:
   Rng roll() { return Rng(s.dice = s.dice * 6364136223846793005ull + 1442695040888963407ull); }
   void say(const std::string& t, int tone = 0, int at = -1) { s.news.push_back({rules.words(t), tone, at}); }
@@ -317,7 +320,6 @@ class Campaign {
   bool meetThreat(const Attack& a);
   // A wounded giant hits as hard as before, so it only loses part of its strength.
   float threatStrength(int threat) const { return rules.threats[size_t(threat)].strength * (.35f + .65f * s.threats[size_t(threat)].health); }
-  int homeOf(int faction) const;                   // its home, or the best it has left; -1 for nothing
   void apply(const Battle& b, const Result& r);
   int gradeOf(const Battle& b) const;
   Result dice(const Battle& b, Rng& r);

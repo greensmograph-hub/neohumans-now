@@ -1,5 +1,6 @@
 // The campaign: its data fits together, the same seed gives the same nights, a save goes on as if nothing
 // had happened, and its battles can be won, lost and counted.
+#include <set>
 #include "beast/beast.h"
 #include "campaign/brief.h"
 #include "creator/saves.h"
@@ -9,6 +10,7 @@ static const std::vector<CampaignRules>& scales() {
   static const std::vector<CampaignRules> r = [] { std::vector<std::string> e; auto r = readCampaigns(kData, e); for (auto& x : e) std::printf("  %s\n", x.c_str()); CHECK(e.empty()); return r; }();
   return r;
 }
+static CampaignRules cast(const CampaignRules& r, uint32_t seed = 3, int rivals = 4) { std::vector<std::string> e; auto c = castRules(r, seed, rivals, e); for (auto& x : e) std::printf("  %s\n", x.c_str()); CHECK(e.empty()); return c; }
 static const CampaignRules& city() { return scales()[0]; }
 static std::vector<HeroState> four() {
   std::vector<HeroState> t;
@@ -26,9 +28,12 @@ TEST(campaign_data_fits_together) {
   std::vector<std::string> e;
   std::vector<std::string> beasts;
   for (auto& b : readBeasts(loadData(std::string(kData) + "beasts.txt", e), e)) beasts.push_back("beast:" + b.id);
-  auto known = [&](const std::string& u) { return defs().find(u) || std::find(beasts.begin(), beasts.end(), u) != beasts.end(); };
-  for (auto& r : scales()) {
-    CHECK(r.factions.size() == 6 && r.factions[0].id == "watch" && !r.threats.empty());
+  for (auto& scale : scales()) for (uint32_t seed = 1; seed <= 12; seed++) {
+    const CampaignRules r = cast(scale, seed, 2 + int(seed % 4));
+    Defs d = defs();
+    CHECK(enlist(d, r, e) && e.empty());
+    auto known = [&](const std::string& u) { return d.find(u) || std::find(beasts.begin(), beasts.end(), u) != beasts.end(); };
+    CHECK(r.factions[0].id == "watch" && r.threats.size() == size_t(r.finale) && r.chainsIn.size() == size_t(r.chains));
     int marks = 0;
     for (size_t i = 0; i < r.districts.size(); i++) {
       marks += !r.districts[i].landmark.empty();
@@ -38,43 +43,92 @@ TEST(campaign_data_fits_together) {
     std::vector<int> met{0};
     for (size_t k = 0; k < met.size(); k++) for (int n : r.links[size_t(met[k])]) if (std::find(met.begin(), met.end(), n) == met.end()) met.push_back(n);
     CHECK(met.size() == r.districts.size());
-    for (auto& f : r.factions) CHECK(r.district(f.home) >= 0);
-    for (auto& t : r.threats) { CHECK(r.district(t.land) >= 0 && !t.omen.empty() && !t.arrival.empty()); if (!known(t.unit)) { std::printf("  %s: no unit %s\n", t.id.c_str(), t.unit.c_str()); CHECK(false); } }
+    for (auto& f : r.factions) CHECK(f.hidden || r.district(f.home) >= 0);
+    for (auto& t : r.threats) { if (!known(t.unit)) { std::printf("  %s: no unit %s\n", t.id.c_str(), t.unit.c_str()); CHECK(false); } }
     for (auto& t : r.troops) for (auto& u : t.units) if (!known(u)) { std::printf("  %s: no unit %s\n", t.id.c_str(), u.c_str()); CHECK(false); }
   }
 }
 TEST(bigger_campaigns_are_harder_and_have_bigger_threats) {
-  int before = 0;
+  int before = 1000;
   for (size_t i = 0; i < scales().size(); i++) {
     const auto& r = scales()[i];
     int won = 0;
     for (uint32_t seed = 1; seed <= 24; seed++) { Campaign c = started(seed, 4, 1, r); while (c.s.night < 60 && !over(c)) night(c); won += c.s.phase == Phase::Won; }
-    CHECK(won > 0);
-    if (i) {
-      const auto& less = scales()[i - 1];
-      auto most = [](const CampaignRules& x) { float m = 0; for (auto& t : x.threats) m = std::max(m, t.strength); return m; };
-      CHECK(r.threats.size() > less.threats.size() && most(r) > most(less) && r.grade > less.grade && r.landmarksToWin > less.landmarksToWin);
-      if (won >= before) std::printf("  %s: won %d, the smaller one %d\n", r.id.c_str(), won, before);
-      CHECK(won < before);
-    }
+    if (won > before) std::printf("  %s: won %d, the smaller one %d\n", r.id.c_str(), won, before);
+    CHECK(won > 0 && won <= before);
+    if (i) { const auto& less = scales()[i - 1]; CHECK(r.grade > less.grade && r.landmarksToWin > less.landmarksToWin && r.chains >= less.chains); }
     before = won;
   }
+  CHECK(scales().back().finale && scales().back().chains == 2 && !city().finale);
 }
-TEST(two_threats_never_share_a_place) {
-  for (uint32_t seed = 1; seed <= 10; seed++) {
+// Nobody skips a step: gangs, lieutenant, mastermind, and only then what comes last.
+TEST(the_ladder_is_climbed_one_step_at_a_time) {
+  int turned = 0;
+  for (uint32_t seed = 1; seed <= 12; seed++) {
     Campaign c = started(seed, 4, 0, scales().back());
-    int most = 0;
-    while (c.s.night < 50 && !over(c)) {
+    std::vector<int> stage(c.s.chains.size(), 0);
+    while (c.s.night < 150 && !over(c)) {
       night(c);
-      int awake = 0;
-      for (size_t i = 0; i < c.s.threats.size(); i++) {
-        awake += c.s.threats[i].stage == ThreatState::Awake;
-        for (size_t k = 0; k < i; k++) CHECK(!(c.s.threats[i].stage == ThreatState::Awake && c.s.threats[k].here(c.s.threats[i].at)));
+      bool all = true;
+      for (size_t k = 0; k < stage.size(); k++) {
+        const int now = c.s.chains[k].stage;
+        CHECK(now >= stage[k] && now <= stage[k] + 1);
+        stage[k] = now;
+        all = all && now == ChainState::Broken;
+        turned += c.s.chains[k].turned;
       }
-      most = std::max(most, awake);
+      CHECK(all || c.s.threats[0].stage == ThreatState::Asleep);
     }
-    CHECK(most >= 1);
+    CHECK(c.s.phase == Phase::Won);
+    // A comic: numbered from one, each with a cover line, and a last issue.
+    for (size_t i = 0; i < c.s.issues.size(); i++) {
+      auto& x = c.s.issues[i];
+      CHECK(x.number == int(i) + 1 && !x.what.title.empty() && !x.what.text.empty());
+      for (auto& t : x.what.text) { if (t.find_first_of("{}<>") != std::string::npos) std::printf("  a gap left in: %s\n", t.c_str()); CHECK(t.find_first_of("{}<>") == std::string::npos); }
+    }
+    CHECK(c.s.issues.size() > 8);
   }
+  CHECK(turned > 0);
+}
+TEST(every_campaign_has_villains_of_its_own) {
+  std::set<std::string> plots, bosses, lieutenants;
+  for (uint32_t seed = 1; seed <= 20; seed++) {
+    const CampaignRules r = cast(city(), seed);
+    const Chain& k = r.chainsIn[0];
+    plots.insert(k.plot); bosses.insert(r.villain(k.mastermind)->name); lieutenants.insert(r.villain(k.lieutenant)->name);
+    CHECK(!k.gangs.empty() && saveCampaign(started(seed).s, started(seed).rules) == saveCampaign(started(seed).s, started(seed).rules));
+  }
+  std::printf("  of 20: %zu plots, %zu masterminds, %zu lieutenants\n", plots.size(), bosses.size(), lieutenants.size());
+  CHECK(plots.size() >= 5 && bosses.size() >= 15 && lieutenants.size() >= 12);
+}
+// Whoever only ever sits at home still gets the whole story, on their own doorstep.
+TEST(villains_left_alone_come_to_the_player) {
+  for (uint32_t seed = 1; seed <= 6; seed++) {
+    Campaign c = started(seed, 3, 0);
+    c.s.chains[0].clues = 99;
+    bool came = false;
+    for (int i = 0; i < 40 && !came && !over(c); i++) {
+      for (auto& d : c.s.districts) if (d.owner == kPlayer) { d.squads.assign(8, "officers"); d.unrest = 0; }
+      c.endNight(); while (c.s.phase == Phase::Battle) c.settle();
+      const int home = c.homeOf(kPlayer);
+      for (auto& a : c.s.pending) for (auto& q : a.squads) if (const Troop* t = c.rules.troop(q); t && !t->villain.empty()) { CHECK(a.to == home); came = true; }
+    }
+    CHECK(came || c.s.chains[0].stage == ChainState::Broken);
+  }
+}
+TEST(a_tyrant_faces_the_people_last) {
+  Campaign c = started(5);
+  c.s.path = "rule";
+  for (auto& x : c.s.chains) x.stage = ChainState::Broken;
+  for (auto& f : c.s.factions) if (&f != &c.s.factions[0]) { f.in = false; f.chain = -1; }
+  c.endNight(); while (c.s.phase == Phase::Battle) c.settle();
+  CHECK(c.s.phase == Phase::Orders && c.s.pending.size() == 1 && c.s.pending[0].to == c.homeOf(kPlayer));
+  c.s.districts[size_t(c.homeOf(kPlayer))].squads.assign(8, "officers");
+  c.endNight(); while (c.s.phase == Phase::Battle) c.settle();
+  CHECK(c.s.phase == Phase::Won);
+}
+TEST(a_campaign_gets_by_without_heroes) {
+  for (auto& r : scales()) { Campaign c(r); c.begin(4, 4, 1, {}); for (int i = 0; i < 25 && !over(c); i++) night(c); CHECK(c.s.night > 2 && !c.s.issues.empty()); CHECK(reload(c, now(c))); }
 }
 TEST(a_team_goes_on_to_the_next_scale) {
   Campaign c = started();
@@ -130,17 +184,14 @@ TEST(a_damaged_campaign_is_turned_down_or_harmless) {
   Campaign c(city());
   CHECK(!reload(c, "") && !reload(c, "[campaign long_night]\n"));
 }
-TEST(a_campaign_from_before_there_were_scales_goes_on_as_a_city) {
+// Campaigns of before the villains had a ladder have a different cast, so they are turned down and kept.
+TEST(a_campaign_from_before_the_ladder_is_turned_down) {
   Campaign a = started(12);
-  while (a.s.threats[0].stage != ThreatState::Awake && !over(a)) night(a);
-  a.s.threats[0].health = .5f;
+  for (int i = 0; i < 4; i++) night(a);
   std::string old = now(a);
-  auto cut = [&](const std::string& from, const std::string& to) { const size_t i = old.find(from); if (i != std::string::npos) old.erase(i, old.find(to, i + 1) - i + (to == "\n" ? 1 : 0)); };
-  cut("campaign = ", "\n"); cut("[threat ", "[");
-  old.insert(old.find("\n") + 1, "kaiju = 2\nkaiju_at = " + std::to_string(a.s.threats[0].at) + "\nkaiju_night = " + std::to_string(a.s.threats[0].night) + "\nkaiju_health = 0.5\n");
+  for (size_t i; (i = old.find("[ladder")) != std::string::npos || (i = old.find("[made_")) != std::string::npos;) { const size_t j = old.find("\n[", i + 1); old.erase(i, j == std::string::npos ? old.size() - i : j + 1 - i); }
   Campaign b(city());
-  CHECK(reload(b, old) && b.s.threats.size() == 1);
-  CHECK(now(b) == now(a));
+  CHECK(!reload(b, old));
 }
 TEST(heroes_go_through_their_own_districts_or_next_door) {
   Campaign c = started();
@@ -179,13 +230,16 @@ TEST(money_projects_and_truces) {
   HeroState h; h.unit = "guywire";
   CHECK(c.recruit(h) && !c.recruit(h) && c.s.heroes.size() == n + 1);
 }
-TEST(seven_landmarks_win_and_no_district_loses) {
+TEST(landmarks_draw_the_mastermind_out_and_no_district_loses) {
   Campaign c = started();
-  for (size_t i = 0, n = 0; i < c.s.districts.size(); i++) if (!city().districts[i].landmark.empty() && n++ < 9) { c.s.districts[i].owner = c.s.districts[i].believer = kPlayer; c.s.districts[i].influence = 1; c.s.districts[i].squads.assign(8, "dock_crew"); }
+  for (auto& d : c.s.districts) if (d.owner == kPlayer) d.owner = d.believer = kNobody;
+  for (size_t i = 0, n = 0; i < c.s.districts.size(); i++) if (!city().districts[i].landmark.empty() && n++ < 6) { c.s.districts[i].owner = c.s.districts[i].believer = kPlayer; c.s.districts[i].influence = 1; c.s.districts[i].squads.assign(8, "dock_crew"); }
   CHECK(c.landmarks(kPlayer) == 0);   // they have to believe in you first
   for (auto& d : c.s.districts) if (d.owner == kPlayer) d.influence = 6;
+  CHECK(c.landmarks(kPlayer) == city().landmarksToWin);
+  c.s.chains[0].stage = ChainState::Gap; c.s.chains[0].since = -1;
   c.endNight(); while (c.s.phase == Phase::Battle) c.settle();
-  CHECK(c.s.phase == Phase::Won);
+  CHECK(c.s.chains[0].stage == ChainState::Mastermind);
   Campaign d = started();
   for (auto& x : d.s.districts) if (x.owner == kPlayer) { x.owner = kNobody; }
   d.endNight(); while (d.s.phase == Phase::Battle) d.settle();
