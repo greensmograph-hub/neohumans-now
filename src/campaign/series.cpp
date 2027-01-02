@@ -25,6 +25,11 @@ int Campaign::lairOf(const std::string& villain) const {
 }
 float Campaign::hope() const {
   float v = 0;
+  if (s.path == "rule") {   // nobody believes in a tyrant; what they hold is what they hear of
+    int all = 0;
+    for (auto& d : rules.districts) all += !d.landmark.empty();
+    return all ? float(landmarks(kPlayer)) / float(all) : 0;
+  }
   for (auto& d : s.districts) if (d.believer == kPlayer) v += float(d.influence);
   return s.districts.empty() ? 0 : v / float(s.districts.size()) / float(kMostInfluence);
 }
@@ -191,7 +196,7 @@ void Campaign::beaten(const std::string& villain, int at) {
       Words w = wordsFor(int(c), -1, at);
       w["rest"] = last ? "something much further away" : "somebody on the other side of " + rules.city;
       if (!last) for (size_t o = 0; o < s.chains.size(); o++) if (s.chains[o].stage != ChainState::Broken) w["rest"] = s.chains[o].stage == ChainState::Mastermind ? rules.villain(rules.chainsIn[o].mastermind)->name : "somebody nobody has named yet";
-      if (!last || rules.finale) issue("bossfalls", w, -1, k.mastermind); else issue("victory", w, -1, k.mastermind);
+      if (!last || rules.finale || s.path == "rule") issue("bossfalls", w, -1, k.mastermind); else issue("victory", w, -1, k.mastermind);
     }
   }
 }
@@ -204,8 +209,42 @@ void Campaign::escaped(const std::string& villain, int at, const std::vector<int
   }
 }
 
+// The player's way of leading has got a name, or lost it.
+void Campaign::crossroads() {
+  std::string last;
+  for (auto& b : s.beats) if (b.rfind("path ", 0) == 0) last = b.substr(5);
+  if (last == s.path) return;
+  s.beats.erase(std::remove_if(s.beats.begin(), s.beats.end(), [](auto& b) { return b.rfind("path ", 0) == 0; }), s.beats.end());
+  s.beats.push_back("path " + s.path);
+  int chain = -1;
+  for (size_t c = 0; c < s.chains.size(); c++) if (s.chains[c].stage != ChainState::Broken) { chain = int(c); break; }
+  // A mastermind who has not shown their face yet keeps the name to themselves.
+  Words w = wordsFor(chain, -1, homeOf(kPlayer));
+  if (chain < 0) w["boss"] = "Nobody";
+  else if (s.chains[size_t(chain)].stage != ChainState::Mastermind) w["boss"] = "Somebody who still has no name";
+  if (s.path.empty()) { issue(last == "rule" ? "redemption" : "doubt", w, -1); return; }
+  issue("path", w, -1);
+  if (s.path != "rule") return;
+  for (size_t f = 1; f < s.factions.size(); f++) if (FactionState& x = s.factions[f]; x.in && x.truce > 0) { x.truce = 0; say(nameOf(int(f)) + " ended the truce. They know what you are now.", -1); }
+}
+// A tyrant who has beaten everybody else still has to face the people. True once that is behind them.
+bool Campaign::uprising() {
+  if (s.path != "rule") return true;
+  for (auto& b : s.beats) if (b.rfind("uprising ", 0) == 0) return s.night > std::atoi(b.c_str() + 9);
+  const int home = homeOf(kPlayer);
+  const Troop* who = rules.troop("resistance");
+  if (!who) for (auto& t : rules.troops) if (t.faction.empty() && !t.champion && (!who || t.strength > who->strength)) who = &t;
+  if (home < 0 || !who) return true;
+  s.beats.push_back("uprising " + std::to_string(s.night));
+  s.pending.push_back({kNobody, -1, home, std::vector<std::string>(size_t(std::min(kMostSquads, 6 + s.daring)), who->id), {}});
+  issue("uprising", wordsFor(-1, -1, home), -1);
+  say("They are coming for you tonight, all of them, to " + rules.districts[size_t(home)].name + ".", -1, home);
+  return false;
+}
+
 // ------------------------------------------------------------------ at dawn
 void Campaign::unfold(Rng& r) {
+  crossroads();
   for (size_t c = 0; c < s.chains.size(); c++) {
     const Chain& k = rules.chainsIn[c];
     ChainState& x = s.chains[c];

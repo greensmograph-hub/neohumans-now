@@ -1,5 +1,6 @@
 #include <cstdlib>
 #include "game/defs.h"
+#include "saga/saga.h"
 #include "world/world.h"
 
 namespace neo {
@@ -26,8 +27,11 @@ static TravelStyle readStyle(const DataBlock& b, std::vector<std::string>& error
 Defs loadDefs(const std::string& folder, std::vector<std::string>& errors) {
   auto data = loadData(folder + "/travel.txt", errors);
   for (auto& b : loadData(folder + "/units.txt", errors)) data.push_back(b);
-  for (const char* more : {"/story.txt", "/lessons.txt", "/team.txt", "/city.txt"}) for (auto& b : loadData(folder + more, errors)) data.push_back(b);
-  return loadDefs(data, errors);
+  for (const char* more : {"/lessons.txt", "/team.txt", "/city.txt"}) for (auto& b : loadData(folder + more, errors)) data.push_back(b);
+  Defs d = loadDefs(data, errors);
+  d.book = loadData(folder + "/saga.txt", errors);
+  castStory(d, 7, errors);
+  return d;
 }
 
 void addUnit(Defs& d, const DataBlock& b, std::vector<std::string>& errors) {
@@ -90,7 +94,6 @@ Defs loadDefs(const std::vector<DataBlock>& data, std::vector<std::string>& erro
   for (auto& b : data) {
     if (b.type == "unit") { addUnit(d, b, errors); continue; }
     if (b.type == "style") { d.styles[b.id] = readStyle(b, errors); continue; }
-    if (b.type == "chapter") { d.story.push_back(readChapter(b, errors)); continue; }
     if (b.type == "lesson") { d.lessons.push_back(readLesson(b, errors)); continue; }
     if (d.team.read(b, errors) || d.city.read(b, errors)) continue;
     errors.push_back(b.where + ": unknown block type '" + b.type + "'");
@@ -98,12 +101,6 @@ Defs loadDefs(const std::vector<DataBlock>& data, std::vector<std::string>& erro
   for (auto& [id, u] : d.units) {
     if (int(u.crew.size()) > u.seats) errors.push_back("unit " + id + ": more crew than seats");
     for (auto& c : u.crew) if (const UnitDef* who = d.find(c); !who || who->seats > 0) errors.push_back("unit " + id + ": crew '" + c + "' is not somebody who can drive");
-  }
-  for (auto& c : d.story) {
-    std::vector<std::string> who = c.march.empty() ? std::vector<std::string>{} : std::vector<std::string>{c.march};
-    for (auto& g : c.groups) who.insert(who.end(), g.who.begin(), g.who.end());
-    for (auto& w : c.waves) who.insert(who.end(), w.who.begin(), w.who.end());
-    for (auto& id : who) if (!d.find(id)) errors.push_back("story chapter " + c.id + ": there is no unit '" + id + "'");
   }
   for (auto& l : d.lessons) {
     for (auto* list : {&l.groups, &l.parked}) for (auto& g : *list) for (auto& id : g.who) if (!d.find(id)) errors.push_back("lesson " + l.id + ": there is no unit '" + id + "'");
@@ -117,6 +114,26 @@ Defs loadDefs(const std::vector<DataBlock>& data, std::vector<std::string>& erro
     for (auto& t : d.team.talks) for (auto& l : t.lines) if (l.first.rfind("hero:", 0) != 0 && !d.find(l.first)) errors.push_back("talk " + t.id + ": there is no unit '" + l.first + "'");
   }
   return d;
+}
+
+bool castStory(Defs& d, uint32_t seed, std::vector<std::string>& errors) {
+  if (d.storySeed == seed && !d.story.empty()) return true;
+  const size_t before = errors.size();
+  std::vector<StoryChapter> made;
+  std::string name;
+  for (auto& b : castMission(d.book, seed)) {
+    if (b.type == "unit") { if (!d.find(b.id)) addUnit(d, b, errors); }
+    else if (b.type == "series") name = b.str("name");
+    else made.push_back(readChapter(b, errors));
+  }
+  for (auto& c : made) {
+    std::vector<std::string> who = c.march.empty() ? std::vector<std::string>{} : std::vector<std::string>{c.march};
+    for (auto* list : {&c.groups, &c.parked}) for (auto& g : *list) who.insert(who.end(), g.who.begin(), g.who.end());
+    for (auto& w : c.waves) who.insert(who.end(), w.who.begin(), w.who.end());
+    for (auto& id : who) if (!d.find(id)) errors.push_back("scene " + c.id + ": there is no unit '" + id + "'");
+  }
+  d.story = std::move(made); d.storyName = name; d.storySeed = seed;
+  return errors.size() == before;
 }
 
 }  // namespace neo

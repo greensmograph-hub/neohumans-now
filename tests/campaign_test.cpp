@@ -19,7 +19,7 @@ static Campaign started(uint32_t seed = 3, int rivals = 4, int daring = 1, const
 static bool over(const Campaign& c) { return c.s.phase == Phase::Won || c.s.phase == Phase::Lost; }
 static void night(Campaign& c) { for (auto& h : c.s.heroes) h.level = 1 + std::min(8, c.s.night / 3); planNight(c); c.endNight(); while (c.s.phase == Phase::Battle) c.settle(); }
 static std::string now(const Campaign& c) { return saveCampaign(c.s, c.rules); }
-static bool reload(Campaign& c, const std::string& text) { std::vector<std::string> e; return loadCampaign(c.rules, parseData(text, "save", e), c.s); }
+static bool reload(Campaign& c, const std::string& text) { std::vector<std::string> e; return loadCampaign(c.rules, parseData(text, "save", e), c); }
 
 TEST(campaign_data_fits_together) {
   CHECK(scales().size() == 3 && city().id == "city" && city().districts.size() == 19);
@@ -258,7 +258,7 @@ TEST(a_save_slot_takes_the_campaign_along) {
   client.record.careers["skylance"].xp = 321;
   saves.campaign.text = [&] { return now(c); };
   saves.campaign.title = [] { return std::string("The Long Coast, night 5"); };
-  saves.campaign.restore = [&](const std::vector<DataBlock>& d) { return loadCampaign(c.rules, d, c.s); };
+  saves.campaign.restore = [&](const std::vector<DataBlock>& d) { return loadCampaign(c.rules, d, c); };
   std::string id, copy, error;
   CHECK(saves.saveNew("Before the storm", client, {"skylance"}, id, error));
   const std::string then = now(c);

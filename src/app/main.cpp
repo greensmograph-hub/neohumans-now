@@ -83,7 +83,7 @@ static void writeText(const std::filesystem::path& p, const std::string& text) {
 static std::filesystem::path storyFile() { return userDataDir() / "story.txt"; }
 static void saveStory(const Client::StoryRun& s) {
   if (s.chapter < 0) { std::error_code e; std::filesystem::remove(storyFile(), e); return; }
-  writeText(storyFile(), "[save story]\nchapter = " + std::to_string(s.chapter + 1) + "\nseconds = " + std::to_string(int(s.time)) + "\nseed = " + std::to_string(s.seed) + "\n");
+  writeText(storyFile(), "[save story]\nchapter = " + std::to_string(s.chapter + 1) + "\nseconds = " + std::to_string(int(s.time)) + "\nseed = " + std::to_string(s.seed) + "\nclean = " + std::to_string(s.clean) + "\n");
 }
 // Levels, injuries and friendships (game/team.h). Apart from the story, which starts over while these stay.
 static std::filesystem::path careerFile() { return userDataDir() / "career.txt"; }
@@ -280,7 +280,8 @@ int main(int argc, char** argv) {
   std::vector<std::string> unread;   // a damaged save is no save
   if (std::filesystem::exists(storyFile())) for (auto& b : loadData(storyFile().string(), unread)) if (b.type == "save") {
     const int n = b.integer("chapter", 0) - 1;
-    if (n >= 0 && n < int(client.unitDefs().story.size())) client.saved = {false, n, std::max(0.f, b.num("seconds")), uint32_t(std::max(1, b.integer("seed", 7)))};
+    if (n >= 0 && n < int(client.unitDefs().story.size())) client.saved = {false, n, std::max(0.f, b.num("seconds")), uint32_t(std::max(1, b.integer("seed", 7))), uint32_t(b.integer("clean"))};
+    if (client.saved.chapter >= 0) client.castStory(client.saved.seed);
   }
   if (!scripted && std::filesystem::exists(careerFile())) client.record = loadTeam(client.unitDefs().team, loadData(careerFile().string(), unread));
   if (!career.empty()) client.record = loadTeam(client.unitDefs().team, loadData(career, unread));

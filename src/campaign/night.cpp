@@ -259,6 +259,7 @@ const char* Campaign::whyNoTruce(int f) const {
   if (x.truce > 0) return "You have one already.";
   if (x.grudge > 0) return "They have not forgotten the last time.";
   if (x.known && x.chain >= 0) return "They take their orders from somebody else.";
+  if (s.path == "rule") return "Nobody shakes hands with a tyrant.";
   if (landmarks(f) >= rules.takeover - 2) return "They think they are winning.";
   if (s.factions[kPlayer].funds < truceCost(f)) return "Not enough funds.";
   return nullptr;
@@ -795,8 +796,11 @@ void Campaign::judge() {
     return;
   }
   if (std::all_of(s.chains.begin(), s.chains.end(), [](auto& c) { return c.stage == ChainState::Broken; }) && std::all_of(s.threats.begin(), s.threats.end(), [](auto& t) { return t.stage == ThreatState::Gone; })) {
+    if (!uprising()) return;
     s.phase = Phase::Won;
-    s.ending = rules.city + " is safe, and knows who to thank. The siren stays on the roof.";
+    const bool tyrant = s.path == "rule";
+    s.ending = tyrant ? rules.city + " is quiet, and it is yours. Nobody is left to tell you that those are two different things." : rules.city + " is safe, and knows who to thank. The siren stays on the roof.";
+    if (tyrant) { issue("reign", wordsFor(-1, -1, homeOf(kPlayer)), -1); return; }
     if (rules.finale) { Words w = wordsFor(-1, -1, -1); w["ending"] = "All over the world people come out of their houses and look up. For once there is nothing there, and it is beautiful."; issue("victory", w, -1, "finale"); }
     return;
   }

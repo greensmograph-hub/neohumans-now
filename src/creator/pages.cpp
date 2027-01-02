@@ -1,4 +1,5 @@
 // The pages of the hero creator, one function each. A page only lists rows; creator.cpp draws them.
+#include <random>
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -165,18 +166,18 @@ void Creator::heroesPage(Rows& rows) {
     remember();
     if (ui_.button(b, campaignNight ? "Continue: night " + std::to_string(campaignNight) : "New campaign", true)) { travelTeam_ = false; if (enlistTeam(error)) wantCampaign = true; else say(error, true); }
   }});
-  heading(rows, "Story: The Clockwork Night");
   const auto& chapters = client_.unitDefs().story;
   const int at = client_.saved.chapter;
+  heading(rows, at >= 0 ? "Story: " + client_.unitDefs().storyName : "Story");
   if (at >= 0 && at < int(chapters.size())) rows.push_back({18, [this, at](Rect r) {
     const Rect b{r.x, r.y + 1, r.w, 15};
-    if (ui_.hover(b)) ui_.tip("Goes on from the start of this chapter, with the heroes ticked below.");
-    if (ui_.button(b, "Continue: " + std::to_string(at + 1) + ". " + client_.unitDefs().story[size_t(at)].title)) startStory(true);
+    if (ui_.hover(b)) ui_.tip("Goes on from the start of this issue, with the heroes ticked below.");
+    if (ui_.button(b, "Continue: #" + std::to_string(at + 1) + " " + client_.unitDefs().story[size_t(at)].title)) startStory(true);
   }});
   rows.push_back({18, [this, at](Rect r) {
     const float w = (r.w - 4) / 2;
     const Rect b{r.x, r.y + 1, w, 15}, s{r.x + w + 4, r.y + 1, w, 15};
-    if (ui_.hover(b)) ui_.tip("From a street shakedown to a war machine to a kaiju. Saves at every chapter. Plays the heroes ticked below.");
+    if (ui_.hover(b)) ui_.tip("A comic in eight issues: a street gang, whoever runs it, and whoever runs them. New villains and a new plot every time. Saves at every issue.");
     if (ui_.button(b, startOver_ ? "Sure? Replace" : "New story")) { if (at > 0 && !startOver_) startOver_ = true; else startStory(false); }
     if (ui_.hover(s)) ui_.tip("Manage multiple save slots: save, load, copy, rename, or delete.");
     if (ui_.button(s, "Manage saves")) wantSaves = true;
@@ -781,8 +782,8 @@ void Creator::startStory(bool goOn) {
   travelTeam_ = false;
   if (!enlistTeam(error)) { say(error, true); return; }
   startOver_ = false;
-  client_.story = {true, 0, 0, 7};
-  if (goOn) client_.story = {true, client_.saved.chapter, client_.saved.time, client_.saved.seed};
+  client_.story = {true, 0, 0, Client::nextStory(std::random_device{}())};   // other villains every time
+  if (goOn) client_.story = {true, client_.saved.chapter, client_.saved.time, client_.saved.seed, client_.saved.clean};
   else client_.saved.chapter = -1;
   wantBattle = true;
 }

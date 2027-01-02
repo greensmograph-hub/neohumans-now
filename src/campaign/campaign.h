@@ -329,6 +329,8 @@ class Campaign {
   void use(const std::vector<Effect>& e, int at);
   void judge();                                    // has anybody won?
   // series.cpp: the story.
+  void crossroads();
+  bool uprising();
   void unfold(Rng& r);                             // what the villains do next, at dawn
   void clue(int faction, float n);
   void reveal(int faction, const char* beat);

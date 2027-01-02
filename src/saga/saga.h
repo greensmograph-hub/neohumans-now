@@ -48,7 +48,7 @@ struct Casting {
 // [unit], [faction], [troop], [villain], [chain], [threat] and [cast], for the campaign to read after its own.
 std::vector<DataBlock> castCampaign(const std::vector<DataBlock>& book, const Casting& c);
 
-// The story mission: [unit]s, then [chapter]s in order, from the [scene]s of the book.
+// The story mission: [unit]s, its name in a [series], then [chapter]s in order, from the [scene]s of the book.
 std::vector<DataBlock> castMission(const std::vector<DataBlock>& book, uint32_t seed);
 
 std::string saveBlock(const DataBlock& b, const std::string& prefix);   // as text; prefix goes before the type

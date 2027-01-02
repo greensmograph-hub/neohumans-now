@@ -299,14 +299,13 @@ std::vector<DataBlock> castMission(const std::vector<DataBlock>& book, uint32_t 
   // Every part of the series in turn, and one of the scenes written for it.
   std::vector<std::string> parts;
   for (auto& b : book) if (b.type == "scene") if (const std::string p = b.str("part"); std::find(parts.begin(), parts.end(), p) == parts.end()) parts.push_back(p);
-  int n = 0;
+  m.add("series", "story").values.push_back({"name", capital(words["plot"])});
   for (auto& part : parts) {
     std::vector<const DataBlock*> may;
     for (auto& b : book) if (b.type == "scene" && b.str("part") == part) may.push_back(&b);
     const DataBlock& from = *may[size_t(w.rng.range(0, int(may.size()) - 1))];
     DataBlock c{"chapter", from.id, from.where, {}};
-    for (auto& [k, v] : from.values) if (k != "part") c.values.push_back({k, w.fill(w.fill(k == "title" || k == "objective" || k == "fail" ? w.choice(v) : v, words), words)});
-    c.values.push_back({"issue", std::to_string(++n)});
+    for (auto& [k, v] : from.values) c.values.push_back({k, w.fill(w.fill(k == "title" || k == "objective" || k == "fail" ? w.choice(v) : v, words), words)});
     m.out.push_back(c);
   }
   return m.out;

@@ -635,3 +635,443 @@ title = THE WRONG KIND OF QUIET
 face = villain
 text = The siren on the Institute's roof goes off once, and then does not.
 more = {villain} has {city}. Somewhere, under a floor, somebody is writing down names for the next issue.
+
+# ------------------------------------------------------------------ how the player leads
+#   future: technology for everyone    kin: neohumans first    rule: a tyrant    nothing: a hero like any other
+#   [issue BEAT_future], BEAT_kin and BEAT_rule are used instead of [issue BEAT] on that path, where there is one.
+[issue path_future]
+title = THE WORLD OF TOMORROW, TODAY
+title = PATENT PENDING
+face = hero
+text = The buses in {city} float now. Nobody voted on it, exactly, but nobody has asked for the old ones back.
+more = Children queue outside the Institute with broken radios and very good questions.
+more = {boss} has noticed too. Anything you can build, somebody can steal.
+[issue path_kin]
+title = A HOUSE OF OUR OWN
+title = OUR KIND OF PEOPLE
+face = hero
+text = The Institute looks after its own now. The beds are full, the lights are warm, and the front door has a second lock.
+more = Across the street somebody is painting over the sign that used to say thank you.
+more = {boss} could not have asked for more. Frightened people are cheap.
+[issue path_rule]
+title = FOR THEIR OWN GOOD
+title = THE QUIET STREETS OF {CITY}
+face = hero
+text = There has been no crime in {city} for three days. There has been no music either.
+more = A curfew bell hangs on the Institute's roof, where the siren used to be. {hero} hung it there.
+more = {boss} sends a card. It says: "Finally, somebody to talk to."
+more = Somewhere, in a cellar, people who used to wave at you are learning how to march.
+[issue redemption]
+title = THE BELL COMES DOWN
+title = SAY IT OUT LOUD
+face = hero
+text = {hero} takes the bell off the roof alone, at night, and carries it down eleven flights.
+more = In the morning there are forty people outside the Institute. Nobody claps. Nobody leaves, either.
+more = It is a start.
+[issue doubt]
+title = WHAT ARE WE, EXACTLY
+face = hero
+text = They had a name for what you were building. This week nobody is quite sure of it.
+more = {hero} says that is allowed.
+[issue pattern_rule]
+title = SOMEBODY ELSE'S HANDWRITING
+face = gang
+text = The informers bring it in before breakfast: receipts, maps, a bus ticket. They are very eager, your informers.
+more = {Gang} answer to somebody, and it is not you. That cannot be allowed.
+[issue lieutenant_rule]
+title = A RIVAL EMPLOYER
+title = NOT IN YOUR CITY
+face = lt
+text = {arrival}
+more = {lt}: {title}. {about}
+more = "You run a tight ship," says {lt}, on every screen in {district}. "I know some people who would pay for that."
+more = The gangs have picked their tyrant. It was not you.
+[issue nemesis_rule]
+title = THE EMPEROR HAS A BLACK EYE
+face = villain
+text = {villain} walked away from {district}, and {hero} did not. All over {city} people turned up the radio to be sure they had heard it right.
+more = Somebody laughed. Nobody could find out who.
+[issue mastermind_rule]
+title = TWO CROWNS, ONE CITY
+title = PROFESSIONAL COURTESY
+title = {BOSS} REGRETS
+face = boss
+text = {arrival}
+more = {boss}: {title}. {about}
+more = "I came to conquer a free city," says {boss}. "You have saved me the trouble. Do hand over the keys."
+more = It ends in {district}. One of you will have all of it, and nobody is cheering for either.
+[issue bossfalls_rule]
+title = THERE CAN BE ONE
+title = LONG LIVE THE OTHER ONE
+face = boss
+text = {fall}
+more = "You will see," says {boss}, quite kindly, on the way to your prison. "It is so quiet at the top."
+more = In the cellars of {city} they have been waiting for exactly this: for there to be only one of you.
+[issue uprising]
+title = THE PEOPLE VERSUS {CITY}
+title = THE CELLAR DOORS OPEN
+title = WHO YOU USED TO BE
+face = hero
+text = It starts with one person banging a saucepan. By midnight it is everybody.
+more = They have saucepans, stolen rifles and the old siren. Somebody has painted your first emblem on a bed sheet, the one from before.
+more = {hero} looks out of the window for a long time. "We taught them that," somebody says. "To stand up."
+more = Double-size issue. They are coming to {district}.
+[issue blowoff_rule]
+title = A SMALLER CROWN
+title = THE THRONE AND THE SKY
+face = villain
+text = {arrival}
+more = "Which of you is in charge here?" it asks. For the first time in weeks, {hero} wishes it were somebody else.
+more = Double-size issue. Tyrant or not, it is your world it wants.
+[issue reign]
+title = THE END OF HISTORY
+title = ALL QUIET
+face = hero
+text = By morning the streets are swept. There is nobody left to fight, and nobody who would say so.
+more = {hero} sits in the good chair, under the bell, and listens. It is so quiet at the top.
+more = Three floors down, behind a boiler, a child draws a hero on the wall. It has your old colors.
+[issue victory_future]
+title = THE DAY AFTER TOMORROW
+face = hero
+text = {fall}
+more = {ending}
+more = By noon the towers hum again, and the first one that was ever built for the neighbors has a queue round the block. {hero} signs a broken radio.
+[issue victory_kin]
+title = THE DOOR STAYS OPEN
+title = A HOUSE WITH THE LIGHTS ON
+face = hero
+text = {fall}
+more = {ending}
+more = In the Institute kitchen there are no empty chairs. Outside, across the street, somebody is taking down a fence. {hero} brings them coffee.
+[issue defeat_rule]
+title = THUS ALWAYS
+title = SO ENDS THE REIGN
+face = villain
+text = The bell on the Institute's roof rings once, and somebody cuts the rope.
+more = They keep the chair, in a museum, behind glass. Children are told what it was for.
+
+# ------------------------------------------------------------------ the story mission
+#   A series of short issues, each one a chapter in the streets. For every [scene] with a new part, in this
+#   order, one of the scenes with that part is picked.
+#   goal      clear: beat the enemies    destroy: wreck the targets near `at`
+#             hold: keep them out of the circle round `at` until `seconds` are up
+#             stop: bring down `march` before it reaches `at`
+#   group     x, z | units               patrol  x, z | x, z | units
+#   parked    x, z | machines nobody is in yet, for the taking
+#   wave      seconds | x, z | units     say     seconds | words      (a wave comes early when nobody is left)
+#   help      seconds | x, z | units     people who fight for the player
+#   After any of these, _clean or _rough: only when nobody fell in the chapter before, or when somebody did.
+#   _clean:lieutenant asks about that part instead of the chapter before.
+#   Places are metres from the north-west corner of the city. Streets run at x 20, 72, 124, 176, 228
+#   and z 16, 64, 112, 160. The river is south of z 170.
+#   People: {a_bruiser} {a_shooter} {a_special} {a_heavy} {a_captain} of the first gang {gang}, {b_...} of the
+#   second, {other}; {line} and {elite} of the mastermind's {army}; {lt_unit} and {boss_unit}.
+
+# ---- 1: a street gang that is too well organized
+[scene shakedown]
+part = streets
+title = WHAT THE STREETLIGHTS SAW | A BAD NIGHT FOR GOOD PEOPLE | THIS CORNER IS TAKEN
+objective = Break up {gang}
+goal = clear
+left = 1
+start = 72, 148
+civilians = 72, 118 | 7
+parked = 66, 140 | long_bonnet
+civilians = 124, 158 | 7
+civilians = 40, 64 | 6
+group = 72, 110 | {a_bruiser} {a_bruiser} {a_shooter} {a_bruiser} {a_heavy} {a_shooter} {a_bruiser}
+group = 124, 160 | {a_bruiser} {a_heavy} {a_shooter} {a_bruiser} {a_shooter} {a_bruiser} {a_special} {a_bruiser}
+group = 44, 64 | {a_shooter} {a_bruiser} {a_bruiser} {a_heavy} {a_special} {a_bruiser} {a_shooter}
+patrol = 72, 88 | 72, 68 | {a_bruiser} {a_shooter} {a_bruiser}
+wave = 20 | 20, 112 | {a_bruiser} {a_bruiser} {a_shooter} {a_heavy} {a_bruiser}
+wave = 35 | 176, 160 | {a_bruiser} {a_shooter} {a_bruiser} {a_special} {a_bruiser}
+wave = 50 | 72, 16 | {a_heavy} {a_bruiser} {a_shooter} {a_bruiser} {a_special}
+wave = 65 | 176, 112 | {a_captain} {a_shooter} {a_shooter} {a_bruiser} {a_bruiser}
+wave = 80 | 20, 160 | {a_heavy} {a_special} {a_bruiser} {a_bruiser} {a_shooter} {a_bruiser}
+say = 0 | Dispatch: {Gang} are shaking down the whole south side. Break them up.
+say = 12 | Dispatch: Right-click twice to cross town fast. The markers show where they are.
+say = 24 | Dispatch: They are calling friends. Since when do they have friends?
+say = 65 | Dispatch: That is {captain}, with new guns and a new car. Somebody is paying for this.
+[scene turf]
+part = streets
+title = NINE BLOCKS BY MIDNIGHT | EVERYBODY WANTS THE KEYS
+objective = Take the streets back from {gang}
+goal = clear
+left = 1
+start = 176, 148
+civilians = 176, 116 | 7
+civilians = 124, 64 | 6
+civilians = 222, 112 | 6
+parked = 170, 140 | motorcycle long_bonnet
+group = 176, 108 | {a_bruiser} {a_heavy} {a_bruiser} {a_shooter} {a_bruiser} {a_shooter} {a_bruiser}
+group = 124, 66 | {a_shooter} {a_bruiser} {a_special} {a_bruiser} {a_heavy} {a_shooter} {a_bruiser}
+group = 226, 110 | {a_bruiser} {a_shooter} {a_bruiser} {a_bruiser} {a_special} {a_bruiser}
+patrol = 128, 112 | 170, 112 | {a_shooter} {a_bruiser} {a_shooter}
+wave = 20 | 72, 112 | {a_bruiser} {a_bruiser} {a_heavy} {a_shooter} {a_bruiser}
+wave = 38 | 228, 160 | {a_bruiser} {a_special} {a_bruiser} {a_shooter} {a_bruiser}
+wave = 54 | 176, 16 | {a_captain} {a_heavy} {a_shooter} {a_bruiser} {a_bruiser}
+wave = 72 | 72, 160 | {a_shooter} {a_special} {a_bruiser} {a_heavy} {a_bruiser} {a_bruiser}
+say = 0 | Dispatch: {Gang} took nine blocks tonight. Street gangs don't take blocks. They take wallets.
+say = 12 | Dispatch: Right-click twice to cross town fast. The markers show where they are.
+say = 54 | Dispatch: {captain} in person. Ask who is on the phone. They always look at the phone.
+
+# ---- 2: who talks to them
+[scene jammers]
+part = wires
+title = DEAD AIR | THE SAME HANDWRITING
+objective = Wreck the jamming gear in the freight yard
+goal = destroy
+start = 72, 64
+at = 204, 52
+radius = 24
+left = 2
+targets = relay generator power_cell
+group = 196, 58 | {b_shooter} {b_bruiser} {b_heavy} {b_shooter}
+group = 214, 58 | {b_bruiser} {b_special} {b_bruiser} {b_special}
+patrol = 176, 24 | 176, 60 | {b_shooter} {b_bruiser} {b_shooter}
+patrol = 130, 64 | 170, 64 | {a_bruiser} {a_bruiser} {a_special}
+wave = 25 | 228, 40 | {b_heavy} {b_bruiser} {b_shooter} {b_bruiser} {b_special}
+wave = 45 | 176, 16 | {a_heavy} {a_shooter} {a_bruiser} {a_bruiser}
+wave = 60 | 228, 64 | {b_captain} {b_heavy} {b_special} {b_shooter}
+wave_clean = 75 | 176, 64 | {a_heavy} {a_bruiser} {a_bruiser} {a_shooter}
+wave_rough = 75 | 176, 64 | hornet hornet {a_heavy} {a_bruiser} {a_bruiser} {a_shooter}
+say = 0 | Dispatch: Our radios are going. The jammer is in the freight yard, northeast.
+say_clean = 9 | Dispatch: Word got round about last night. Half of them are already looking for the exit.
+say_rough = 9 | Dispatch: They are laughing about last night over there. Let's do something about that.
+say = 26 | Dispatch: That is {other} next to {gang}. Those two hate each other. Who made them share a van?
+say = 60 | Dispatch: {second} runs {other}. Somebody runs {second}.
+
+# ---- 3: what they want
+[scene bank]
+part = job
+title = THE BANK JOB | FOLLOW THE MONEY
+objective = Stop the crew cracking the bank
+goal = clear
+left = 1
+start = 176, 64
+at = 150, 112
+civilians = 124, 112 | 6
+civilians = 176, 118 | 6
+group = 142, 110 | {a_special} {a_bruiser} {a_special} {a_bruiser} {a_bruiser} {a_shooter} {a_bruiser}
+group = 158, 110 | {b_shooter} {b_bruiser} {b_shooter} {b_heavy} {b_bruiser} {b_bruiser} {b_shooter}
+group = 150, 103 | {line} {elite} {line} {line}
+patrol = 176, 104 | 176, 72 | {a_shooter} {a_shooter} {a_bruiser} {a_special}
+wave = 25 | 124, 112 | {b_bruiser} {b_bruiser} {b_shooter} {b_heavy}
+wave = 45 | 176, 112 | {a_bruiser} {a_shooter} {a_special} {a_heavy}
+parked = 170, 72 | police_cruiser motorcycle
+wave = 65 | 124, 64 | gun_truck {b_special} {b_shooter} {b_bruiser}
+wave = 80 | 176, 160 | {a_heavy} {a_special} {a_heavy} {a_bruiser}
+wave = 95 | 124, 112 | {line} {line} {elite} {line} {line}
+say = 0 | Dispatch: That jammer was cover. They are in the bank right now, both gangs at once.
+say = 25 | Dispatch: More crews coming in from both ends of the street!
+say = 50 | Dispatch: They walked past the cash. They are after one deposit box. It says {plot} on it.
+say = 95 | Dispatch: Those are not gangsters. Gangsters don't march.
+[scene laboratory]
+part = job
+title = NIGHT SHIFT | SOMETHING BORROWED
+objective = Stop the raid on the laboratory trucks
+goal = clear
+left = 1
+start = 124, 64
+at = 150, 112
+civilians = 150, 120 | 6
+civilians = 124, 118 | 6
+parked = 130, 72 | police_cruiser sunday
+group = 124, 110 | {b_bruiser} {b_special} {b_bruiser} {b_shooter} {b_bruiser} {b_heavy}
+group = 152, 110 | {line} {line} {elite} {line} {a_heavy} {a_shooter}
+group = 176, 110 | {a_bruiser} {a_shooter} {a_heavy} {a_bruiser} {a_special} {a_bruiser}
+patrol = 124, 72 | 124, 100 | {b_shooter} {b_bruiser} {b_shooter}
+wave = 25 | 176, 160 | {a_bruiser} {a_bruiser} {a_shooter} {a_heavy}
+wave = 45 | 72, 112 | {b_bruiser} {b_shooter} {b_special} {b_heavy}
+wave = 65 | 228, 112 | gun_truck {a_special} {a_shooter} {a_bruiser}
+wave = 85 | 124, 16 | {line} {elite} {line} {line} {line}
+say = 0 | Dispatch: Three trucks from the university laboratory, and both gangs are all over them.
+say = 20 | Dispatch: The professor on the line is crying. It is called {plot}, and it was never supposed to leave the building.
+say = 85 | Dispatch: Uniforms. Since when does a street gang have uniforms?
+
+# ---- 4: the gangs, all together, at your door
+[scene plaza]
+part = stand
+title = HOLD THE LINE | NOT ONE STEP
+objective = Hold the plaza until help arrives
+goal = hold
+fail = They took the plaza, and {plot} with it.
+start = 150, 108
+at = 150, 108
+radius = 15
+seconds = 165
+breach = 20
+civilians = 150, 118 | 5
+wave = 5 | 104, 112 | {a_bruiser} {a_bruiser} {a_bruiser} {a_shooter} {a_bruiser} {a_bruiser} {a_bruiser} {a_bruiser} {a_shooter}
+wave = 22 | 196, 112 | {b_shooter} {b_bruiser} {b_heavy} {b_bruiser} {b_bruiser} {b_shooter} {b_bruiser} {b_heavy} {b_bruiser}
+wave = 40 | 124, 72 | {a_bruiser} {a_bruiser} {a_special} {a_shooter} {a_bruiser} {a_bruiser} {a_special} {a_shooter}
+wave = 40 | 176, 80 | {b_heavy} {b_bruiser} {b_bruiser} {b_heavy} {b_bruiser}
+wave = 62 | 104, 112 | {a_heavy} {a_shooter} {a_special} {a_bruiser} {a_heavy} {a_shooter} {a_special}
+wave = 62 | 196, 112 | {b_bruiser} {b_special} {b_bruiser} {b_shooter} {b_bruiser} {b_special} {b_bruiser}
+parked = 158, 118 | sunday
+wave = 85 | 124, 150 | {a_captain} {a_shooter} {a_bruiser} {a_bruiser} {a_shooter} {a_bruiser}
+wave = 85 | 176, 144 | gun_truck {b_captain} {b_shooter} {b_bruiser} {b_bruiser} {b_special}
+wave = 105 | 104, 112 | {a_heavy} {a_special} {a_shooter} {a_heavy} {a_special}
+wave = 105 | 196, 112 | {b_heavy} {b_bruiser} {b_bruiser} {b_shooter} {b_heavy} {b_bruiser} {b_bruiser}
+wave = 128 | 124, 72 | {line} {elite} {line} {line} {line}
+wave = 145 | 104, 112 | {line} {line} {elite} {line} {line}
+help_clean = 70 | 150, 128 | police_officer police_officer police_officer police_officer
+say = 0 | Dispatch: Armored cars are two minutes out. {Gang} and {other} are one minute out. Nobody gets into that plaza.
+say_clean = 66 | Dispatch: The officers from last night want to return the favor. They are coming up behind you.
+say = 86 | Dispatch: Halfway. {captain} and {second}, side by side. Watch both ends of the street.
+say = 135 | Dispatch: Last push. Everything they have left.
+
+# ---- 5: somebody who knows a name
+[scene paymaster]
+part = chase
+title = THE PAYMASTER | RUN, RABBIT
+objective = Catch the Paymaster before the bridge
+goal = stop
+fail = The Paymaster got over the bridge, and every name with them.
+start = 150, 108
+march = paymaster_van | 30, 16
+at = 124, 196
+radius = 8
+left = 2
+wave = 1 | 36, 20 | {a_heavy} {a_shooter} {a_shooter} {a_bruiser} {a_bruiser} {a_special}
+wave = 12 | 72, 64 | {b_bruiser} {b_bruiser} {b_shooter} {b_special} {b_heavy} {b_bruiser} {b_shooter}
+wave = 24 | 124, 64 | {line} {line} {elite} {line} {line}
+wave = 36 | 124, 150 | {a_heavy} {b_heavy} {a_special} {b_shooter} {a_shooter} {b_bruiser} {a_bruiser}
+parked = 158, 104 | motorcycle long_bonnet
+say = 0 | Dispatch: The one who pays both gangs is driving for the bridge. Stop that van, and we have a name!
+say = 10 | Dispatch: Press {board} next to a car to take it. Pull the driver out of theirs, if you like.
+say = 24 | Dispatch: They are throwing everyone they have in your way.
+say = 40 | Dispatch: {lt_rumor}
+
+# ---- 6: the lieutenant
+[scene stronghold]
+part = lieutenant
+title = PLEASED TO MEET YOU | THE ONE WHO CALLS | A NAME AT LAST
+objective = Beat {lt}
+goal = clear
+left = 1
+start = 176, 72
+parked = 166, 66 | tank
+group = 150, 112 | {lt_unit} {elite} {a_heavy} {b_heavy}
+patrol = 124, 112 | 172, 112 | {line} {line} {line}
+wave = 26 | 124, 64 | {a_captain} {a_shooter} {a_bruiser} {a_bruiser} {a_special}
+wave = 44 | 176, 160 | {b_captain} {b_shooter} {b_bruiser} {b_bruiser} {b_special}
+wave_rough = 58 | 228, 112 | {elite} {line} {line} {line}
+say = 0 | Dispatch: {lt_arrival}
+say = 9 | Dispatch: That is {lt}. {lttitle}. The one behind all the gangs.
+say = 30 | {lt}: You could have stayed in bed. Everybody else did.
+say_rough = 58 | {lt}: I have been reading about you. Last time was closer than you told them.
+[scene walkout]
+part = lieutenant
+title = {LT} | NO MORE GO-BETWEENS
+objective = Stop {lt} before they reach the power station
+goal = stop
+fail = {lt} reached the power station, and the city went dark.
+start = 124, 112
+march = {lt_unit} | 228, 160
+at = 24, 64
+radius = 8
+left = 2
+wave = 3 | 214, 104 | {elite} {line} {line} {a_heavy}
+wave = 26 | 124, 40 | {a_captain} {a_special} {a_shooter} {a_bruiser} {a_bruiser}
+wave = 45 | 72, 100 | {b_captain} {b_special} {b_shooter} {b_bruiser} {b_bruiser}
+wave_rough = 62 | 20, 64 | {elite} {line} {line} {line}
+say = 0 | Dispatch: {lt_arrival}
+say = 9 | Dispatch: That is {lt}. {lttitle}. Walking west, straight at the power station, as if nobody could do a thing about it.
+say = 32 | {lt}: Do you know who I work for? No. Nobody does. That should worry you more than I do.
+
+# ---- 7: what it was all for
+[scene machine]
+part = plot
+title = {PLOT} | EVERYTHING SINCE THE FIRST NIGHT
+objective = Stop the war machine before it wrecks the power station
+goal = stop
+fail = The war machine reached the power station. {Plot} is running.
+start = 124, 112
+march = scrapjack_refit | 228, 160
+at = 24, 64
+radius = 8
+left = 2
+wave = 3 | 214, 104 | {elite} {line} {line} {line}
+wave = 30 | 124, 40 | {line} {elite} {line} {line} {line}
+wave = 45 | 72, 100 | helicopter {line} {line}
+wave = 70 | 20, 64 | {elite} {line} {elite} {line} {line}
+help_clean = 24 | 124, 150 | {lt_unit}
+say = 0 | Dispatch: So that is what the box was for. {Plot}: {aim}. Something very big is carrying it west.
+say = 12 | Dispatch: {boss_rumor}
+say_clean = 20 | Dispatch: Don't shoot! {lt_turn}
+say_rough = 20 | Dispatch: {lt} got away while we were counting bruises. Don't count on the gangs staying home.
+wave_rough = 84 | 72, 64 | {a_heavy} {b_heavy} {a_shooter} {b_shooter} {a_special}
+[scene twins]
+part = plot
+title = {PLOT} | TWICE THE TROUBLE
+objective = Destroy the two war machines in the freight yard
+goal = clear
+left = 1
+start = 176, 112
+group = 196, 60 | scrapjack_refit
+wave = 32 | 214, 60 | scrapjack_refit
+group = 186, 64 | {elite} {line} {line} {line}
+patrol = 176, 96 | 176, 72 | {line} {line} {line}
+wave = 14 | 228, 100 | {elite} {line} {line} {line}
+help_clean = 22 | 176, 150 | {lt_unit}
+wave = 50 | 124, 64 | {elite} {line} {line} {line} {line}
+wave_rough = 64 | 176, 160 | {a_heavy} {b_heavy} {a_shooter} {b_shooter} {a_special}
+say = 0 | Dispatch: {Plot} has two of them, warming up in the freight yard. Hit them before they roll out.
+say = 10 | Dispatch: {boss_rumor}
+say_clean = 20 | Dispatch: Don't shoot! {lt_turn}
+say = 33 | Dispatch: The second one is moving! Throw a car at it. Trust me.
+
+# ---- 8: the mastermind, in a double-size issue
+[scene laststand]
+part = finale
+title = THE LAST STAND | EVERYBODY, ALL AT ONCE | IT ENDS TONIGHT
+objective = Bring down {boss}
+goal = clear
+left = 1
+start = 72, 112
+at = 150, 112
+parked = 66, 104 | tank long_bonnet
+civilians = 72, 64 | 5
+group = 124, 110 | {line} {line} {elite} {line} {line} {line}
+patrol = 124, 72 | 124, 104 | {line} {elite} {line}
+wave = 14 | 176, 112 | {elite} {elite} {line} {line} {line} {line}
+wave_rough:lieutenant = 30 | 124, 160 | {lt_unit} {a_heavy} {b_heavy} {a_shooter} {b_shooter}
+help_clean:lieutenant = 12 | 60, 112 | {lt_unit}
+wave = 46 | 176, 64 | gun_truck {line} {line} {elite} {line}
+help = 58 | 40, 112 | {a_captain} {a_bruiser} {a_bruiser} {a_shooter} {b_captain} {b_bruiser} {b_bruiser} {b_shooter}
+wave = 70 | 176, 112 | {boss_unit} {elite} {elite} {elite} {line} {line}
+wave = 96 | 124, 16 | {elite} {line} {line} {line} {line}
+wave = 118 | 124, 160 | {elite} {line} {elite} {line} {line}
+say = 0 | Dispatch: {boss_arrival}
+say = 10 | Dispatch: {army}, all of it, from the bridge to the bank. Double-size issue. Good luck.
+say_clean:lieutenant = 14 | {lt}: Front door. Follow me. I have wanted to do this for years.
+say_rough:lieutenant = 30 | {lt}: Round two. I told them you would come.
+say = 58 | Dispatch: Is that {gang}? And {other}? They say nobody takes their city but them.
+say = 71 | {boss}: {boss_taunt}
+[scene parade]
+part = finale
+title = THE LAST STAND | {BOSS} | THE HAND BEHIND THE CURTAIN
+objective = Stop {boss} before the city falls
+goal = stop
+fail = {boss} has the city. Somewhere, under a floor, somebody is writing down names for the next issue.
+start = 72, 112
+march = {boss_unit} | 228, 160
+at = 30, 64
+radius = 8
+left = 2
+parked = 66, 104 | tank long_bonnet
+group = 176, 112 | {line} {line} {elite} {line} {line} {line}
+wave = 4 | 214, 150 | {elite} {elite} {line} {line} {line} {line}
+wave_rough:lieutenant = 22 | 124, 40 | {lt_unit} {a_heavy} {b_heavy} {a_shooter} {b_shooter}
+help_clean:lieutenant = 12 | 60, 112 | {lt_unit}
+wave = 36 | 124, 160 | gun_truck {line} {line} {elite} {line}
+help = 48 | 40, 112 | {a_captain} {a_bruiser} {a_bruiser} {a_shooter} {b_captain} {b_bruiser} {b_bruiser} {b_shooter}
+wave = 60 | 124, 16 | {elite} {line} {line} {line} {line}
+wave = 84 | 72, 160 | {elite} {line} {elite} {line} {line}
+say = 0 | Dispatch: {boss_arrival}
+say = 10 | Dispatch: {army}, all of it, right down the middle of the street. Everyone we got out is in the northwest. Double-size issue. Good luck.
+say_clean:lieutenant = 14 | {lt}: I know how they think. Stay close.
+say_rough:lieutenant = 22 | {lt}: Round two. I told them you would come.
+say = 30 | {boss}: {boss_taunt}
+say = 48 | Dispatch: Is that {gang}? And {other}? They say nobody takes their city but them.
