@@ -10,6 +10,9 @@ Forest, Desert, Peaks or Coast. Tick up to four heroes, or make your own, or
 choose Movement six for heroes who swing, leap, slide and fly across the map.
 Then press INTO BATTLE. Press F2 in a battle to come back to the menu.
 
+New here? Learn to play, at the top of the Heroes page, teaches you the game in
+three short parts: Basics, Powers and Campaign. You can skip any lesson.
+
 New campaign, at the top of the Heroes page, starts the campaign. Choose City,
 Region or World: the bigger it is, the harder it gets. Then pick your
 heroes on the left, right-click a district to send them, then END NIGHT.

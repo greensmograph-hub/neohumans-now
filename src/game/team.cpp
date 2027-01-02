@@ -301,7 +301,7 @@ void Game::learn(Unit& u, float xp) {
 constexpr int kBossWorth = 240;   // a kaiju is worth thousands to the combat rules; nobody learns that much in a day
 // Half to whoever struck the last blow, half shared by the team, whether or not they are still standing.
 void Game::shareExperience(const Unit& fallen) {
-  if (custom_ || !hostile(Team::Heroes, fallen.team) || fallen.citizen.role != Civic::None) return;   // nobody learns from beating up the police
+  if (custom_ || training_ || !hostile(Team::Heroes, fallen.team) || fallen.citizen.role != Civic::None) return;   // nobody learns from beating up the police
   std::vector<Unit*> team;
   float faster = 1;
   for (auto& u : units) if (u.here() && u.team == Team::Heroes && u.def->hero && !u.minion) {
@@ -330,7 +330,7 @@ bool Game::pickPerk(Unit& u, int which) {
 // Winning heals old injuries by a battle and keeps the new ones. Losing keeps what was learned, and the
 // bodies go back to how they were, so that a second try is never harder than the first.
 void Game::settle(bool won) {
-  if (custom_) return;
+  if (custom_ || training_) return;
   settled++;
   report.clear();
   printHeadline(won);

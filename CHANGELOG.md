@@ -1,8 +1,22 @@
 # What's new in Neohumans
 
 The newest version comes first. The game and the Windows download take their number from the first heading below.
+Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
-## 0.7.2 (not handed out yet)
+## 0.8.0 (2027-01-02)
+
+Learn to play (from Claude):
+
+- A tutorial in three parts, at the top of the Heroes page under **Learn to play**. Once all three are done it moves to
+  the bottom of the page
+- **Basics:** the camera, picking heroes, moving, crossing town, fighting, stopping the clock and helping a friend up
+- **Powers:** using powers, switching between heroes, throwing cars, breaking walls, driving, and one big fight
+- **Campaign:** a guide on the campaign map that goes along with your own campaign. It also comes up by itself the first
+  time you start one
+- Each lesson ticks off what you do, uses the keys you have chosen in Options, and can be skipped. Nobody can lose, and
+  nothing in the two street parts counts for levels, injuries or reputation
+
+## 0.7.2 (2027-01-02)
 
 - Added a multi-slot **Save Game Manager** (`Saves` button in the Hero Creator, `Manage saves` under Story, and `Options
   → Saves` via `F10` even mid-battle): create named saves, load or jump straight into a saved story chapter (`Play`),
@@ -13,6 +27,9 @@ The newest version comes first. The game and the Windows download take their num
   card banners (from Antigravity)
 - Set how close **Stay Close** keeps the team (3 to 20 m) and how far apart **Spread Out** keeps them (3 to 24 m) under
   Options, General (from Antigravity)
+- Loading a save in the middle of a battle now leaves that battle, which used to overwrite what was just loaded. A save's
+  name may hold a # (from Claude)
+- Save slots hold the campaign too. A save without a campaign in it leaves the one you are playing alone (from Claude)
 - Radio messages in the story no longer hide behind the formation bar (from Claude)
 
 ## 0.7.1 (2027-01-02)

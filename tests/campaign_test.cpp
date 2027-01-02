@@ -2,6 +2,7 @@
 // had happened, and its battles can be won, lost and counted.
 #include "beast/beast.h"
 #include "campaign/brief.h"
+#include "creator/saves.h"
 #include "game_fixture.h"
 
 static const std::vector<CampaignRules>& scales() {
@@ -245,4 +246,39 @@ TEST(a_battle_on_the_map_becomes_one_on_the_ground) {
   while (c.s.phase == Phase::Battle) c.settle();
   CHECK(c.s.won >= 1 && c.s.heroes[1].away >= 0);
   CHECK(std::any_of(c.s.news.begin(), c.s.news.end(), [](auto& n) { return n.text.find("You took Downtown") == 0; }));
+}
+
+TEST(a_save_slot_takes_the_campaign_along) {
+  const auto folder = std::filesystem::temp_directory_path() / "neo_slot_test";
+  std::filesystem::remove_all(folder);
+  Client client;
+  SaveManager saves(folder);
+  Campaign c = started(5, 4, 1, scales()[1]);
+  for (int i = 0; i < 4; i++) night(c);
+  client.record.careers["skylance"].xp = 321;
+  saves.campaign.text = [&] { return now(c); };
+  saves.campaign.title = [] { return std::string("The Long Coast, night 5"); };
+  saves.campaign.restore = [&](const std::vector<DataBlock>& d) { return loadCampaign(c.rules, d, c.s); };
+  std::string id, copy, error;
+  CHECK(saves.saveNew("Before the storm", client, {"skylance"}, id, error));
+  const std::string then = now(c);
+  for (int i = 0; i < 3; i++) night(c);
+  client.record.careers["skylance"].xp = 999;
+  CHECK(now(c) != then);
+  // Copying and renaming go line by line, so they must leave the campaign alone.
+  CHECK(saves.duplicate(id, copy, error) && saves.rename(copy, "Another name", error));
+  std::vector<std::string> team;
+  SaveSlot slot;
+  CHECK(saves.load(copy, client, team, slot, error));
+  CHECK(slot.campaignBack == SaveSlot::Campaign::Restored && slot.name == "Another name" && slot.campaign == "The Long Coast, night 5");
+  CHECK(now(c) == then && client.record.careers["skylance"].xp == 321 && team == std::vector<std::string>{"skylance"});
+  // One this version cannot read, and one with none in it, leave the campaign as it is.
+  c.rules = scales()[0];
+  c.begin(7, 3, 0, four());
+  const std::string other = now(c);
+  CHECK(saves.load(id, client, team, slot, error) && slot.campaignBack == SaveSlot::Campaign::Unreadable && now(c) == other);
+  saves.campaign.text = nullptr;
+  CHECK(saves.saveNew("No map", client, {}, id, error) && saves.load(id, client, team, slot, error));
+  CHECK(slot.campaignBack == SaveSlot::Campaign::None && slot.campaign.empty() && now(c) == other);
+  std::filesystem::remove_all(folder);
 }

@@ -136,6 +136,7 @@ class Client {
 
   Game& game() { return *game_; }
   bool hasBattle() const { return game_ != nullptr; }
+  void leaveBattle() { game_.reset(); story.on = false; }   // for good, and nothing of it is kept
   Camera& camera() { return cam_; }
   bool showPerf = false, showHelp = true, showHud = true, paused = false;
   bool wantFullscreen = false, wantHeroes = false, wantOptions = false;   // for main.cpp to act on
@@ -143,6 +144,13 @@ class Client {
   DifficultyConfig difficulty;
   FormationConfig formationConfig;
   std::string keyOf(Action a) const { return keyName(controls.key[int(a)]); }   // for hints on the screen
+  // One part of the tutorial: basics or powers (game/training.cpp). Counts for nothing.
+  void train(const std::string& part);
+  std::set<std::string> trained;       // parts finished, campaign included; main.cpp keeps them in a file
+  bool trainedChanged = false;
+  void learned(const std::string& part) { if (trained.insert(part).second) trainedChanged = true; }
+  bool wantMapLesson = false;          // on to the third part, which src/warmap teaches
+  std::string words(std::string text) const;   // puts the player's own keys in place of {pause} and so on
   bool harbour = false;      // which battle newBattle() sets up: the bank job, or the one in the bay
   MapSpec map;               // where newBattle() fights if it is not in the bay
   // The story, which newBattle() plays instead while on. main.cpp keeps `saved` in a file.
@@ -265,6 +273,17 @@ class Client {
   float drawReport(float x, float y, size_t most);
   float reportWidth() const;
   void drawChapterNews();
+  // training.cpp
+  void did(const char* what);                // tells the lesson
+  void watchLesson();
+  void drawLesson();
+  void finishLesson(bool all);
+  void pointAt(const char* what, float x, float y, float w, float h);   // lights it up when the lesson is about it
+  std::string part_, next_;                  // of the tutorial being played, and about to be
+  float panned_ = 0;
+  Vec3 lastFocus_;
+  float lastZoom_ = 0;
+  int lessonSeen_ = -1;
   // city_hud.cpp
   void drawCity();
   void drawHurt();
