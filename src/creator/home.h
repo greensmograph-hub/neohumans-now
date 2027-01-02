@@ -15,7 +15,7 @@ class Home {
   Home(Renderer& r, Client& client, Creator& creator);
 
   void input(const InputState& in) { ui_.input(in); }
-  void open();
+  void open(bool keepView = false);
   void frame(float dt, int fbW, int fbH);
 
   // Navigation flags consumed by main.cpp.

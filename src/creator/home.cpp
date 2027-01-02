@@ -185,8 +185,8 @@ Home::Home(Renderer& r, Client& client, Creator& creator) : r_(r), client_(clien
   dice_ = uint32_t(std::chrono::steady_clock::now().time_since_epoch().count());
 }
 
-void Home::open() {
-  view_ = View::Splash;
+void Home::open(bool keepView) {
+  if (!keepView) view_ = View::Splash;
   startOver_ = false;
   leftScroll_ = rightScroll_ = 0;
   message_.clear();
