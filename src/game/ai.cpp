@@ -99,8 +99,11 @@ void Game::think(Unit& u) {
     return;
   }
   if (u.marching) {   // on its way somewhere: it stops only for who is close, or has just hurt it
-    const float close = u.def->boss ? 14.f + u.radius() : 12.f;
-    const UnitId near = nearestEnemy(u, u.sinceHit < 2.5f ? std::max(close, 28.f) : close, false);
+    const float baseClose = u.def->boss ? 14.f + u.radius() : 12.f;
+    const PowerDef* bp = basicPower(u);
+    const float rangedClose = bp && bp->range > baseClose ? std::min(bp->range * .8f, 24.f) : 0.f;
+    UnitId near = nearestEnemy(u, u.sinceHit < 2.5f ? std::max(baseClose, 28.f) : baseClose, false);
+    if (near < 0 && rangedClose > baseClose) near = nearestEnemy(u, rangedClose, true);
     u.alert = Alert::Fighting;
     if (near < 0) {
       u.target = -1; u.orders.clear();
