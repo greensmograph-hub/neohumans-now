@@ -5,6 +5,10 @@ What changed in the code, by branch. The plain-language list with version number
 ## [Unreleased] — `merge/integration`
 
 ### Added
+- **Ranged Fire-on-the-Move, Queued Attack Chaining & Select-All Hotkey (`src/game/orders.cpp`, `src/game/game.cpp`, `src/client/client.*`, `src/client/controls.cpp`, `src/creator/options.cpp`)**:
+  - Added `Game::fireOnTheMove()` so non-crouched ranged units (`range >= 6 m`) shoot valid targets in range/LOS while executing `Move`, `Patrol`, and `TravelTo` orders without stopping.
+  - Upgraded Shift-queued `Order::Attack` in `Game::command()` and `Game::runOrders()` to preserve the currently engaged target when queueing a second target, skip duplicate back-to-back targets, immediately advance past downed targets on the same tick, and draw red target rings on queued enemies in `Client::drawGroundMarks()`.
+  - Added rebindable `Action::SelectAll` (default `Key::Equals`, `=`) in `ControlConfig`, `Options → Controls`, and the HUD Help panel.
 - **Hero Card Squad Selection (`src/client/hud.cpp`, `src/client/client.h`)**:
   - Single-clicking a HUD hero card adds that hero to `selected_` (if not already present) and makes it the active hero (`active_`); double-clicking a hero card deselects all other units so only that hero is selected (double-clicking when already solo focuses the camera on them).
 - **Options Menu, Mouse Config & Rebindable Controls (`src/creator/options.*`, `src/client/client.h`, `src/client/controls.cpp`, `src/platform/*`, `src/app/main.cpp`)**:
