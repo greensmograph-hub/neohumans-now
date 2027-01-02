@@ -25,7 +25,7 @@ class Lair {
   const std::string& problem() const { return problem_; }
 
   // Set when the player presses one of the battle buttons. The unit is ready in the client by then.
-  bool wantBattle = false, wantHeroes = false, wantFullscreen = false;
+  bool wantHome = false, wantBattle = false, wantHeroes = false, wantOptions = false, wantSaves = false, wantFullscreen = false;
   bool playAs = false;                         // as the creature, or against it
   std::string unit;
   int howMany = 1;

@@ -5,6 +5,9 @@ What changed in the code, by branch. The plain-language list with version number
 ## [Unreleased] — `merge/integration`
 
 ### Added
+- **GUI Reorganization — Phase 2 (`src/creator/home.h`, `src/creator/home.cpp`, `src/creator/creator.*`, `src/creator/pages.cpp`, `src/lair/lair.*`, `src/warmap/warmap.cpp`, `src/app/main.cpp`)**:
+  - Added `Home` (`Screen::Home`) as the default startup Main Menu with a live 3D rotatable V-formation showcase of the active squad (with capes & elemental auras), left-column Campaign / Comic Story / Learn to Play / Studios / Quit, right-column Quick Battle & inline Custom Sandbox spawn picker, and a unified top nav bar (`Play`, `Hero Studio`, `Team`, `Creatures`, `Saves`, `Options`).
+  - Cleaned `Creator::heroesPage()` into a focused Hero Roster + active squad picker with a `Play` return button, unified `Lair`'s top bar (`Play`, `Heroes`, `Saves`, `Options`, `F10`), and added an `Opts` button on `WarMap::topBar()`.
 - **GUI Reorganization — Phase 1 (`src/client/client.*`, `src/client/controls.cpp`, `src/client/hud.cpp`, `src/creator/creator.cpp`, `src/creator/options.*`, `src/app/main.cpp`)**:
   - Fixed vertical HUD collision between `drawSquads()` and the Formation & Rescue bar in `Client::drawHud()` and enabled the Formation bar in army-only battles (`!team.empty() || hasSquads`).
   - Replaced the non-clickable minimap text hint with clickable **`Menu`**, **`Options`**, and **`Help`** buttons, and added an **`Esc`** in-battle Pause Menu overlay (`openPauseMenu()` / `closePauseMenu()` / `drawPauseMenu()`) that pauses gameplay and offers Resume, Save/Load, Options, Controls & Help, and Return to Map / Main Menu.

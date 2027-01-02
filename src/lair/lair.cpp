@@ -308,6 +308,7 @@ void Lair::frame(float dt, int fbW, int fbH) {
   drawStage(dt, fbW, fbH);
   for (auto& e : ui_.keys) {
     if (e.key == Key::F11) wantFullscreen = true;
+    else if (e.key == client_.controls.key[int(Action::Options)]) wantOptions = true;
     else if (e.ctrl && e.key == Key::Z) undo(e.shift);
     else if (e.ctrl && e.key == Key::Y) undo(true);
     else if (e.ctrl && e.key == Key::S) save();
@@ -318,12 +319,28 @@ void Lair::frame(float dt, int fbW, int fbH) {
   const float W = ui_.width(), H = ui_.height();
   ui_.rect({0, 0, W, 17}, ink::Back);
   float x = 4;
+  {
+    const Rect hb{x, 2, 34, 13};
+    if (ui_.hover(hb)) ui_.tip("Back to Play / Main Menu");
+    if (ui_.button(hb, "Play")) wantHome = true;
+    x += 38;
+  }
   for (int i = 0; i < kPages; i++) {
     const float w = float(std::string(kPageNames[i]).size()) * 6 + 9;
     if (ui_.button({x, 2, w, 13}, kPageNames[i], page_ == i)) { page_ = Page(i); picked_ = nullptr; }
     x += w + 2;
   }
-  if (ui_.button({W - 50, 2, 46, 13}, "Heroes")) wantHeroes = true;
+  float rx = W - 4;
+  auto rbtn = [&](const char* lbl, float w, const char* tip) {
+    rx -= w;
+    const Rect b{rx, 2, w, 13};
+    rx -= 3;
+    if (tip && ui_.hover(b)) ui_.tip(tip);
+    return ui_.button(b, lbl);
+  };
+  if (rbtn("Options", 48, "Options & Settings (F10)")) wantOptions = true;
+  if (rbtn("Saves", 38, "Manage Save Games")) wantSaves = true;
+  if (rbtn("Heroes", 46, "Switch to Hero Studio")) wantHeroes = true;
 
   const Rect left{4, kTop, kLeft - 4, H - kTop - kBottom - 2}, right{W - kRight, kTop, kRight - 4, H - kTop - kBottom - 2};
   const float px = left.x + left.w + 4, room = right.x - 4 - px, bw = std::floor((room - 7 * 2) / 8);
