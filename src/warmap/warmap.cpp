@@ -10,10 +10,10 @@ std::string num(float v) { char b[24]; std::snprintf(b, sizeof b, "%.0f", double
 std::string signedNum(float v) { char b[24]; std::snprintf(b, sizeof b, "%+.0f", double(v)); return b; }
 std::string many(int n, const std::string& one) { return std::to_string(n) + " " + one + (n == 1 ? "" : one == "hero" ? "es" : "s"); }
 std::string caps(std::string s) { for (char& c : s) if (c >= 'a' && c <= 'z') c = char(c - 32); return s; }
-const char* oddsWord(float o) { return o > .95f ? "a sure thing" : o > .75f ? "good odds" : o > .5f ? "slightly better than even" : o > .3f ? "risky" : o > .1f ? "a long shot" : "a lost cause"; }
+const char* oddsWord(float o) { return o > .95f ? "a sure thing" : o > .75f ? "good odds" : o > .5f ? "slightly better than even" : o > .3f ? "a risk" : o > .1f ? "a long shot" : "a lost cause"; }
 Color oddsColor(float o) { return o > .7f ? ink::Good : o > .4f ? ink::Gold : ink::Bad; }
 struct SheetName { const char* name; const char* title; };
-constexpr SheetName kSheets[] = {{"", ""}, {"projects", "PROJECTS"}, {"operations", "OPERATIONS"}, {"rivals", "WHO WANTS THE CITY"}, {"team", "THE TEAM"}, {"news", "LAST NIGHT"}, {"new", ""}, {"comic", ""}};
+constexpr SheetName kSheets[] = {{"", ""}, {"projects", "PROJECTS"}, {"operations", "OPERATIONS"}, {"rivals", "WHO WANTS WHAT"}, {"team", "THE TEAM"}, {"news", "LAST NIGHT"}, {"new", ""}, {"comic", ""}};
 }  // namespace
 
 WarMap::WarMap(Renderer& r, Client& client, const std::vector<CampaignRules>& scales) : r_(r), client_(client), ui_(r), scales_(scales), c_(scales[0]), boards_(scales.size()) {}
@@ -308,7 +308,7 @@ void WarMap::districtPanel(Rect r) {
   const float col = r.w - 20;
   Rows rows;
   rows.push_back({12, [this, &d](Rect q) { ui_.textIn({q.x, q.y, q.w, 10}, caps(d.name), ink::Gold); }});
-  rows.push_back({11, [this, owner](Rect q) { ui_.rect({q.x, q.y, 7, 7}, colorOf(owner)); ui_.text(q.x + 11, q.y, owner < 0 ? "Nobody's" : c_.nameOf(owner), owner == kPlayer ? ink::Good : ink::Text); }});
+  rows.push_back({11, [this, owner](Rect q) { ui_.rect({q.x, q.y, 7, 7}, colorOf(owner)); ui_.textIn({q.x + 11, q.y, q.w - 11, 9}, owner < 0 ? "Nobody's" : c_.nameOf(owner), owner == kPlayer ? ink::Good : ink::Text); if (owner >= 0 && ui_.hover(q)) ui_.tip(c_.nameOf(owner)); }});
   if (owner > 0 && c_.s.factions[size_t(owner)].known) for (size_t i = 0; i < c_.s.chains.size(); i++) if (c_.knownAs(owner, int(i))) {
     const ChainState& x = c_.s.chains[i];
     const Villain* v = c_.rules.villain(x.stage >= ChainState::Mastermind ? c_.rules.chainsIn[i].mastermind : c_.rules.chainsIn[i].lieutenant);
