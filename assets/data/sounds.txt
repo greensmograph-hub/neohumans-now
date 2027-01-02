@@ -610,9 +610,14 @@ gain = 0.74
 jitter = 0.06
 
 [layer hit_foley]
-samples = sounds/hit_1.wav, sounds/hit_2.wav, sounds/hit_3.wav, sounds/hit_4.wav
-gain = 0.74
+samples = sounds/hit_1.wav, sounds/hit_2.wav, sounds/hit_3.wav
+gain = 0.78
 jitter = 0.08
+
+[layer heavy_hit_foley]
+samples = sounds/heavy_hit_1.wav, sounds/heavy_hit_2.wav, sounds/heavy_hit_3.wav, sounds/heavy_hit_4.wav
+gain = 0.86
+jitter = 0.07
 
 [layer thud_foley]
 samples = sounds/thud_1.wav, sounds/thud_2.wav, sounds/thud_3.wav, sounds/thud_4.wav
@@ -876,11 +881,20 @@ max_voices = 6
 
 [sound impact]
 layers = hit_foley, hit_body
-gain = 0.74
+gain = 0.78
 pitch = 0.88, 1.15
-radius = 50
+radius = 55
 cooldown = 0.025
 priority = 5
+max_voices = 6
+
+[sound heavy_hit]
+layers = heavy_hit_foley, hit_body
+gain = 0.88
+pitch = 0.88, 1.08
+radius = 65
+cooldown = 0.03
+priority = 7
 max_voices = 6
 
 [sound thud]
