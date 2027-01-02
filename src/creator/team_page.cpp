@@ -51,6 +51,20 @@ void Creator::teamPage(Rows& rows) {
       if (ui_.clicked(box)) { mate_ = unit; sideScroll_ = 0; }
     }});
   };
+  {
+    const Standing& s = client_.unitDefs().city.standing(client_.record.reputation);
+    heading(rows, "The city's verdict");
+    rows.push_back({24, [this, &s](Rect r) {
+      const float rep = client_.record.reputation;
+      const Color c = rep < 38 ? ink::Bad : rep < 60 ? ink::Gold : ink::Good;
+      if (ui_.hover(r)) ui_.tip(s.text);
+      ui_.textIn({r.x + 5, r.y + 2, r.w - 60, 10}, s.name, c);
+      ui_.textIn({r.x + r.w - 76, r.y + 2, 71, 10}, std::to_string(client_.record.saved) + " saved", ink::Dim, 1);
+      const Rect bar{r.x + 5, r.y + 15, r.w - 10, 4};
+      ui_.rect(bar, rgb(0x0c1114));
+      ui_.rect({bar.x, bar.y, bar.w * rep / 100, bar.h}, c);
+    }});
+  }
   heading(rows, "Going into battle");
   for (auto& id : next) person(id);
   note(rows, "Tick others on the Heroes page.");

@@ -19,6 +19,7 @@ void Game::startHarbour(const std::vector<std::string>& heroes) {
     if (Unit* u = unit(id)) for (int k = 1; k <= 4; k++) u->patrol.push_back(bay + Vec3{std::sin(a + float(k) * kPi / 2) * 27, 0, std::cos(a + float(k) * kPi / 2) * 17});
   }
   spawn("brass_pike", Team::Villains, bay + Vec3{12, 0, 0}, -kPi / 2);
+  wakeCity({166, 0, 168}, false);
   muster();
   objective = "Sink the Syndicate's harbor fleet";
   emit({Fx::Message, {}, {}, 1, {}, "TROUBLE IN THE BAY"});

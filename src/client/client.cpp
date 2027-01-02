@@ -44,6 +44,8 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   perkFor_ = -1; picked_.clear(); settledSeen_ = 0; picksSeen_ = 0; reportAge_ = 99;
   counts_ = !plain;
   if (counts_) { game_->record = record; game_->record.careers.erase("hero:"); }
+  game_->cityLife = plain ? 2 : cityLife;
+  standingSeen_.clear(); shownName_ = -1;
   if (story.on) game_->startStory(heroes_, story.chapter, story.time);
   else if (customBattle) game_->startCustom(heroes_, customSpawns, harbour);
   else if (harbour) game_->startHarbour(heroes_);
@@ -463,7 +465,7 @@ void Client::takeFx() {
           bits.push_back({f.pos + Vec3{std::cos(a) * .8f, .3f + h * f.size, std::sin(a) * .8f}, m});
         }
         fx_.debris(bits, f.pos, f.to * .3f);
-        const char* broke = woodCrate || t == PropType::Bench ? "break_wood" : green ? "break_tree" : t == PropType::Hydrant || t == PropType::Fountain ? "break_hydrant" : t == PropType::Lamp || t == PropType::LightTower || t == PropType::PowerCell || t == PropType::Generator || t == PropType::Relay ? "break_power" : rock ? "crater" : propDef(t).mass > 500 ? "break_car" : "break_metal";
+        const char* broke = woodCrate || t == PropType::Bench ? "break_wood" : green ? "break_tree" : t == PropType::Hydrant || t == PropType::Fountain ? "break_hydrant" : t == PropType::Lamp || t == PropType::TrafficLight || t == PropType::LightTower || t == PropType::PowerCell || t == PropType::Generator || t == PropType::Relay ? "break_power" : rock ? "crater" : propDef(t).mass > 500 ? "break_car" : "break_metal";
         fx_.play(broke, f.pos + Vec3{0, green ? f.size * .5f : .8f, 0}, green ? std::min(f.size * .4f, 3.f) : t == PropType::Hydrant ? 1.f : 2.2f);
         const SpatialParams sp = spatialFor(f.pos);
         if (t == PropType::PowerCell) {
@@ -608,7 +610,7 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
   if (vit.shielded) glow = withAlpha(rgb(0x70c8ff), .6f + .2f * std::sin(time_ * 8));
   if (u.pending && u.pending->heavy) glow = withAlpha(u.pending->color, .8f);
   const bool chosen = std::find(selected_.begin(), selected_.end(), u.id) != selected_.end();
-  const Color sil = u.down ? rgb(0, 0) : u.team == Team::Heroes ? withAlpha(chosen ? rgb(0xffe070) : rgb(0x70d8ff), 1) : u.team == Team::Civilians ? rgb(0, 0) : withAlpha(rgb(0xff5040), u.alert == Alert::Fighting ? 1.f : 0.f);
+  const Color sil = u.down ? rgb(0, 0) : u.team == Team::Heroes ? withAlpha(chosen ? rgb(0xffe070) : rgb(0x70d8ff), 1) : !hostile(Team::Heroes, u.team) ? rgb(0, 0) : withAlpha(rgb(0xff5040), u.alert == Alert::Fighting ? 1.f : 0.f);
   // Small bodies flash hard. A big one is hit so often that it would stay white.
   const float flash = u.hitFlash * .7f / std::sqrt(std::max(std::max(u.height, u.def->length * .3f) / 1.8f, 1.f));
 
@@ -635,7 +637,7 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
     light.tailSwing = u.act == Act::Slam ? std::sin(u.actTime * 9) * .3f : 0;
     light.handsFull = inHand != nullptr;
     drawFigure(*r_, l, bones, light, time_, float(u.id));
-    if (u.machine()) drawRiders(u, l, bones, flash);
+    if (u.machine()) { drawRiders(u, l, bones, flash); driveBy(u, v, dt); }
     if (inHand) drawObject(*inHand, heldTransform(u, *inHand, transform(bones[HandL], g.joints[HandL]), transform(bones[HandR], g.joints[HandR]), u.prevYaw + wrapAngle(u.yaw - u.prevYaw) * alpha));
     if (l.cape) {
       CapeMotion m;
@@ -735,6 +737,7 @@ void Client::drawWorld(float alpha, float dt) {
     else if (p.type == PropType::Tree || p.type == PropType::Palm || p.type == PropType::Birch) q = rotX(.012f * std::sin(time_ * 1.3f + p.pos.x)) * q;
     m.xform = makeTransform(p.pos + Vec3{0, p.lean != 0 ? std::min(d.box.x * .3f, .8f) * p.scale : 0, 0}, q, {p.scale, p.scale, p.scale});
     m.tintA = p.tint; m.tintB = propTrim(p.type, p.tint);
+    if (p.type == PropType::TrafficLight) signalTint(p, m);
     m.fixed = true;
     r_->model(m);
   }

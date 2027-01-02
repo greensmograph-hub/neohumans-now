@@ -34,6 +34,7 @@ bool Game::climbIn(Unit& u, Unit& m) {
   u.clinging = u.fetch = -1;
   if (!rules->board(u.combat, m.combat)) return false;
   if (m.riders.empty()) {
+    m.citizen = {};
     m.team = u.team;
     m.home = m.pos; m.homeYaw = m.yaw;
     m.orders.clear(); m.path.clear();
@@ -173,7 +174,17 @@ bool Game::boardStep(Unit& u, UnitId id) {
   auto no = [&](const char* why) { u.clinging = -1; if (u.team == Team::Heroes && !u.minion) emit({Fx::Note, u.chest() + Vec3{0, u.height * .5f, 0}, {}, 1, rgb(0xffb080), why, u.id}); return true; };
   if (!m || m->down) { u.clinging = -1; return true; }
   const bool theirs = !m->riders.empty() && m->team != u.team;
-  if (theirs && !hostile(u.team, m->team)) return no("Somebody is in it");
+  const bool lent = theirs && !hostile(u.team, m->team) && (m->citizen.role == Civic::Traffic || m->citizen.role == Civic::Patrol);
+  if (theirs && !lent && !hostile(u.team, m->team)) return no("Somebody is in it");
+  if (lent) {   // the driver stops for them, and gets out
+    if (distXZ(u.pos, m->pos) < 22) m->held = true;
+    if (distXZ(u.pos, m->nearest(u.pos)) > m->radius() + u.radius() + 2.5f) { steerTo(u, m->pos, 1); return false; }
+    const Unit& owner = units[size_t(m->riders[0])];
+    heard(owner, "car");
+    everyoneOut(*m);
+    deed("car");
+    return climbIn(u, *m) || no("Cannot get in");
+  }
   if (!mayBoard(u, *m->def)) return no(u.def->aquatic || u.machine() ? "Cannot get in" : "Does not fit");
   if (!theirs && freeSeats(*m) <= 0) return no("No seat left");
   if (m->gripped >= 0) return no("It is in somebody's hands");
@@ -367,7 +378,7 @@ bool Game::crash(Unit& u, Vec3 at) {
       const float slow = clamp01(material(m).strength / std::max(punch, 1.f));
       u.vel = u.vel * (1 - .25f * slow);
       if (u.scale.treadForce < material(m).strength) rules->worldDamage(u.combat, -1, speed * .12f);
-      Fx f{Fx::WallBreak, at, u.vel, 1.2f};
+      Fx f{Fx::WallBreak, at, u.vel, 1.2f}; f.unit = u.id;
       f.voxels = std::move(r.sample); f.count = r.removed;
       emit(std::move(f));
       noise(at, 24, u.id);

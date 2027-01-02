@@ -11,7 +11,14 @@ bool autoplay(Game& g, float& next) {
     if (u.def->hero && perksToPick(g.record.of(u.def->id))) { Command pick; pick.type = Command::PickPerk; pick.units = {u.id}; pick.order.power = 0; g.command(pick); }
     const Unit* best = nullptr;
     float bd = 1e9f;
-    for (auto& o : g.units) if (o.active && !o.down && hostile(u.team, o.team)) { const float d = distXZ(o.pos, u.pos); if (d < bd) { bd = d; best = &o; } }
+    for (auto& o : g.units) if (o.active && !o.down && hostile(u.team, o.team) && o.team != Team::Hunters) { const float d = distXZ(o.pos, u.pos); if (d < bd) { bd = d; best = &o; } }
+    // Nobody in their face: helps up whoever lies near.
+    if (bd > 32 && g.quarry < 0) {   // somebody who has to be stopped comes first
+      const Unit* hurt = nullptr;
+      float hd = 30;
+      for (auto& o : g.units) if (o.active && o.down && o.citizen.role == Civic::Walker && distXZ(o.pos, u.pos) < hd) { hd = distXZ(o.pos, u.pos); hurt = &o; }
+      if (hurt) { if (u.orders.empty() || u.orders.front().type != Order::Move) { Command go; go.units = {u.id}; go.order.pos = hurt->pos; g.command(go); } continue; }
+    }
     // In the story, go where the chapter wants them when nobody is in their face.
     if (g.inStory() && !g.markers.empty() && (!best || bd > 30)) {
       Command go;

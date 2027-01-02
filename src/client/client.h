@@ -20,7 +20,7 @@
 namespace neo {
 
 struct Popup { Vec3 pos; std::string text; Color color; float size, age = 0, life = .8f; bool comic = false; float tilt = 0; Vec2 drift; };
-struct UnitView { Pose pose; bool fresh = true; Vec3 cape[6]; float alertAge = 9; std::string alertMark; float trail = 0; float shownHealth = 1;
+struct UnitView { Pose pose; bool fresh = true; Vec3 cape[6]; float alertAge = 9; std::string alertMark; float trail = 0, horn = 0; float shownHealth = 1;
   struct Crumb { Vec3 pos; float age; };
   std::vector<Crumb> wakeline; std::string wakeFx; Color wakeColor;   // travel_look.cpp: where it has just been
   BeastMotion beast; BeastAct beastAct = BeastAct::None; float windup = .1f;   // creatures.cpp
@@ -150,6 +150,7 @@ class Client {
   // writes it when recordChanged. plain: the same team every time, for the speed test and the tour.
   TeamRecord record;
   bool recordChanged = false, plain = false;
+  int cityLife = 2;             // how busy the streets are: 1 quiet, 2 normal, 3 busy
   bool customBattle = false; // test mode: generate the chosen map with customSpawns instead of story stages
   uint32_t customSeed = 7;   // seed used when customBattle is active
   std::vector<SpawnEntry> customSpawns;
@@ -257,7 +258,16 @@ class Client {
   float drawReport(float x, float y, size_t most);
   float reportWidth() const;
   void drawChapterNews();
+  // city_hud.cpp
+  void drawCity();
+  void drawHurt();
+  void drawCityDots(float x, float y, float k);
+  void driveBy(const Unit& u, UnitView& v, float dt);
+  void signalTint(const Prop& p, ModelInstance& m) const;
+  float drawFrontPage(float x, float y, float w, bool draw);
   void drawPerkChoice();
+  std::string standingSeen_;    // city_hud.cpp
+  float shownName_ = -1;
   bool counts_ = true;       // whether this battle goes into the record
   UnitId perkFor_ = -1;      // whose perk is being chosen
   bool pausedBefore_ = false;

@@ -69,7 +69,7 @@ int bondLevel(const TeamRecord& t, const std::string& a, const std::string& b) {
 const char* bondName(int level) { static const char* const names[] = {"New to each other", "Teammates", "Friends", "Inseparable"}; return names[std::clamp(level, 0, 3)]; }
 
 std::string saveTeam(const TeamRecord& t) {
-  std::string s = "[team record]\ncrew = " + t.crew + "\nwon = " + std::to_string(t.won) + "\n";
+  std::string s = "[team record]\ncrew = " + t.crew + "\nwon = " + std::to_string(t.won) + "\nreputation = " + std::to_string(t.reputation) + "\nsaved = " + std::to_string(t.saved) + "\n";
   for (auto& [id, c] : t.careers) {
     s += "\n[career " + id + "]\nxp = " + std::to_string(c.xp) + "\nbattles = " + std::to_string(c.battles) + "\ntakedowns = " + std::to_string(c.takedowns) + "\nfalls = " + std::to_string(c.falls) + "\n";
     std::string perks, hurts;
@@ -86,7 +86,7 @@ TeamRecord loadTeam(const TeamRules& r, const std::vector<DataBlock>& data) {
   TeamRecord t;
   auto count = [](const DataBlock& b, const char* k) { return int(std::clamp(b.num(k), 0.f, 1e6f)); };
   for (auto& b : data) {
-    if (b.type == "team") { t.won = count(b, "won"); if (const Crew* c = r.crew(b.str("crew")); c && c->won <= t.won) t.crew = c->id; }
+    if (b.type == "team") { t.won = count(b, "won"); t.saved = count(b, "saved"); t.reputation = std::clamp(b.num("reputation", kFreshReputation), 0.f, 100.f); if (const Crew* c = r.crew(b.str("crew")); c && c->won <= t.won) t.crew = c->id; }
     else if (b.type == "together") t.together[b.id] = count(b, "battles");
     else if (b.type == "career") {
       Career c;
@@ -115,6 +115,8 @@ void absorb(TeamRecord& into, const TeamRecord& battle) {
   }
   into.together = battle.together;
   into.won = battle.won;
+  into.reputation = battle.reputation;
+  into.saved = battle.saved;
 }
 
 // ---- in battle ----
@@ -165,7 +167,7 @@ void Game::muster() {
     level += levelOf(c); heroes++;
     for (auto& id : c.perks) if (const Perk* p = defs.team.perk(id)) more += p->crew;
   }
-  const int n = int(crew->units.size()) + more + level / std::max(heroes, 1) / 4;
+  const int n = int(crew->units.size()) + more + level / std::max(heroes, 1) / 4 + (defs.city.standings.empty() ? 0 : standingNow().crew);
   const Vec3 at = lead->pos, back = yawDir(lead->yaw) * -1.f, side{back.z, 0, -back.x};
   const UnitId leader = lead->id;
   const float yaw = lead->yaw;
@@ -299,7 +301,7 @@ void Game::learn(Unit& u, float xp) {
 constexpr int kBossWorth = 240;   // a kaiju is worth thousands to the combat rules; nobody learns that much in a day
 // Half to whoever struck the last blow, half shared by the team, whether or not they are still standing.
 void Game::shareExperience(const Unit& fallen) {
-  if (custom_ || !hostile(Team::Heroes, fallen.team)) return;
+  if (custom_ || !hostile(Team::Heroes, fallen.team) || fallen.citizen.role != Civic::None) return;   // nobody learns from beating up the police
   std::vector<Unit*> team;
   float faster = 1;
   for (auto& u : units) if (u.here() && u.team == Team::Heroes && u.def->hero && !u.minion) {
@@ -331,6 +333,7 @@ void Game::settle(bool won) {
   if (custom_) return;
   settled++;
   report.clear();
+  printHeadline(won);
   std::vector<std::string> here;
   for (auto& u : units) {
     if (!u.here() || u.team != Team::Heroes || !u.def->hero || u.minion) continue;

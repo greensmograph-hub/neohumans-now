@@ -11,7 +11,7 @@ UnitId Game::nearestEnemy(const Unit& u, float range, bool needSight) const {
   UnitId best = -1;
   float bd = range;
   for (auto& o : units) {
-    if (!o.active || o.down || !hostile(u.team, o.team)) continue;
+    if (!o.active || o.down || !hostile(u.team, o.team) || (u.team == Team::Heroes && o.team == Team::Hunters)) continue;   // nobody on the team fights the police unasked
     const float d = length(o.pos - u.pos) - o.radius();
     if (needSight && d > 9 && underWater(o) && !underWater(u)) continue;
     if (d >= bd || (needSight && !world.lineOfSight(u.chest(), o.chest()))) continue;

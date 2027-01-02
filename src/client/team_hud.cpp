@@ -94,6 +94,8 @@ void Client::callMinions() {
 
 void Client::drawSpeech() {
   const float u = ui_, W = float(w_), H = float(h_);
+  if (game_->outcome != Outcome::Playing && bannerAge_ > 2.6f) return;   // the front page is up
+  std::vector<Vec4> taken;
   for (auto& s : game_->speech) {
     const Unit* by = s.who >= 0 && s.who < int(game_->units.size()) ? &game_->units[size_t(s.who)] : nullptr;
     if (!by || !by->here()) continue;
@@ -105,7 +107,10 @@ void Client::drawSpeech() {
     const float h = (float(lines.size()) * 10 + 15) * u;
     const Vec2 p = r_->project(who->pos + Vec3{0, who->height + .45f * who->scale.ratio, 0});
     const bool seen = p.x > 0 && p.x < W && p.y > 0 && p.y < H - 60 * u;
-    const float x = std::round(std::clamp(p.x - w / 2, 6 * u, W - w - 6 * u)), y = std::round(std::clamp(p.y - h - 16 * u, 66 * u, H - 150 * u - h));
+    const float x = std::round(std::clamp(p.x - w / 2, 6 * u, W - w - 6 * u));
+    float y = std::round(std::clamp(p.y - h - 16 * u, 66 * u, H - 150 * u - h));
+    for (int pass = 0; pass < 2; pass++) for (auto& t : taken) if (x < t.x + t.z && x + w > t.x && y < t.y + t.w && y + h > t.y) y = t.y + t.w + 4 * u;
+    taken.push_back({x, y, w, h});
     const float in = clamp01(s.age * 6), a = in * clamp01((s.length() - s.age) * 4);
     const Color paper = withAlpha(rgb(0xf4f0e0, 240), a * .94f), ink = withAlpha(rgb(0x1c1814), a);
     r_->rect(x - u, y - u, w + 2 * u, h + 2 * u, ink);
@@ -186,8 +191,11 @@ float Client::drawReport(float x, float y, size_t most) {
 float Client::reportWidth() const { float w = 0; for (auto& n : game_->report) w = std::max(w, Renderer::textWidth(n.text, ui_)); return w; }
 
 void Client::drawChapterNews() {
-  if (!counts_ || game_->outcome != Outcome::Playing || game_->report.empty() || reportAge_ > 11) return;
-  const float w = reportWidth() + 20 * ui_, x = float(w_) - w - 6 * ui_, y = 84 * ui_;
+  if (!counts_ || game_->outcome != Outcome::Playing || reportAge_ > 11) return;
+  float y = 84 * ui_;
+  if (const float w = 336 * ui_; !game_->headline.empty() && game_->settled) y += drawFrontPage(float(w_) - w - 6 * ui_, y, w, true) + 6 * ui_;
+  if (game_->report.empty()) return;
+  const float w = reportWidth() + 20 * ui_, x = float(w_) - w - 6 * ui_;
   panel(x, y, w, (float(std::min<size_t>(game_->report.size(), 6)) * 11 + 9) * ui_);
   drawReport(x + 10 * ui_, y + 5 * ui_, 6);
 }

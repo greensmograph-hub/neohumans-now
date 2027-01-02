@@ -5,6 +5,10 @@ What changed in the code, by branch. The plain-language list with version number
 ## [Unreleased] — `merge/integration`
 
 ### Added
+- **Downed Bleed-Out Countdown & Ally Revive (`combat/include/combat/world.h`, `combat/src/resolve.cpp`, `src/combat/*`, `src/game/*`, `src/client/hud.cpp`, `src/client/controls.cpp`)**:
+  - Exposed `World::bleedOutLeft()` and `World::revive()` through `Vitals::bleedOut`/`bleedOutMax` and `CombatRules::revive()`.
+  - Enabled `Op::Heal`/`Op::Repair` and `PowerShape::Ward` powers to revive `Life::Downed` allies before bleed-out expires, and added proximity field rescue (`2.5 s` standing within `2.8 m`, `2×` faster for `field_medic`) with right-click snap-to-downed-ally support.
+  - Added pulsing overhead `DOWN <N>s` / `REVIVING <N>s` countdown bars and hero-card portrait/bar timers (`<N>s` → `OUT`, plus click-to-focus on downed cards).
 - **Held Weapon Hand Grip Hotfix (`src/client/parts.h`, `src/client/parts.cpp`)**:
   - Added `Fit::handAt` computed in `Parts::fit()` as the neutral-space centroid of `HandR` vertices (`v.bone0 == HandR && v.weight0 >= 128`) so `InHand` weapons sit centered inside the palm/fingers across all body shapes instead of floating beside the wrist at `{0, -0.06 * f.hand, 0}`.
 - **Mid-Air Ragdoll Juggling & Hero Card Jump (`src/game/powers.cpp`, `src/game/orders.cpp`, `src/game/physics.cpp`, `src/client/hud.cpp`)**:

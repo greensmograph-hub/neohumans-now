@@ -6,7 +6,7 @@ namespace neo {
 void Game::noise(Vec3 pos, float radius, UnitId by) {
   for (auto& u : units) {
     if (!u.active || u.down || u.team == Team::Heroes || u.id == by || u.empty() || distXZ(u.pos, pos) > radius) continue;
-    if (u.alert == Alert::Calm) { u.alert = Alert::Curious; u.suspicion = std::max(u.suspicion, .6f); emit({Fx::Alerted, u.chest() + Vec3{0, u.height * .6f, 0}, {}, 1, {}, "?", u.id}); }
+    if (u.alert == Alert::Calm && u.citizen.role == Civic::None) { u.alert = Alert::Curious; u.suspicion = std::max(u.suspicion, .6f); emit({Fx::Alerted, u.chest() + Vec3{0, u.height * .6f, 0}, {}, 1, {}, "?", u.id}); }
     u.lastSeen = pos;
     u.sinceSeen = 0;
   }
@@ -20,6 +20,7 @@ void Game::damageProp(size_t i, float amount, UnitId by) {
   const PropDef& d = propDef(p.type);
   const Vec3 at = p.pos + Vec3{0, d.height * .4f, 0};
   world.killProp(i);
+  bill(p.pos, std::min(d.mass * .00002f, .06f), by);
   if (p.type == PropType::Hydrant) world.water.addSpring(p.pos, .45f, 16);
   Fx f{Fx::PropGone, p.pos, {}, d.height, p.tint};
   f.unit = int(p.type);
@@ -32,7 +33,7 @@ void Game::explode(Vec3 c, float radius, float force, const BlastOptions& o) {
   BlastResult r;
   if (force > 0) {
     r = world.blast(c, radius, force);
-    Fx f{Fx::WallBreak, c, {}, radius};
+    Fx f{Fx::WallBreak, c, {}, radius}; f.unit = o.source;
     f.voxels = std::move(r.sample); f.count = r.removed;
     if (r.removed) emit(std::move(f));
   }
@@ -41,11 +42,12 @@ void Game::explode(Vec3 c, float radius, float force, const BlastOptions& o) {
   noise(c, radius * 6 + 10, o.source);
   for (auto& u : units) {
     if (!u.active || u.down || u.id == o.source || (o.with && o.with->machine == u.id)) continue;
-    if (!o.hurtsAll && src && !hostile(o.team, u.team)) continue;
+    if (!o.hurtsAll && src && !hostile(o.team, u.team) && u.citizen.role != Civic::Walker) continue;
     const Vec3 d = (u.def->length > 0 ? u.nearest(c) : u.chest()) - c;
     const float reachR = radius + u.radius(), l = std::max(0.f, length(d) - u.height * .3f);
     if (l > reachR) continue;
     const float k = (1 - .6f * l / reachR) * o.strength;
+    if (u.citizen.role == Civic::Walker) { if (radius > 1.2f && (force > 12 || o.damage > 0)) bystander(u, c, k, o.source); continue; }
     const Vec3 dir = normalize(Vec3{d.x, 0, d.z} + Vec3{0, .55f * length(Vec3{d.x, 0, d.z}) + .3f, 0});
     if (o.power) hitUnit(src, u, *o.power, c, k, o.with);
     else if (o.damage > 0) {
@@ -127,7 +129,7 @@ void Game::tickProjectiles() {
         if (src) rules->landed(src->combat, p, b.pos);
       } else {
         if (struck) hitUnit(src, *struck, p, b.pos - dir, 1);
-        else if (wall.hit && p.force > 0) { BlastResult r = world.blast(b.pos + dir * .1f, .3f, p.force); Fx f{Fx::WallBreak, b.pos, {}, .3f}; f.voxels = std::move(r.sample); f.count = r.removed; if (r.removed) emit(std::move(f)); }
+        else if (wall.hit && p.force > 0) { BlastResult r = world.blast(b.pos + dir * .1f, .3f, p.force); Fx f{Fx::WallBreak, b.pos, {}, .3f}; f.unit = b.owner; f.voxels = std::move(r.sample); f.count = r.removed; if (r.removed) emit(std::move(f)); }
         emit({Fx::Spark, b.pos, dir * -1.f, .5f, p.color, p.fx});
       }
       continue;
@@ -159,6 +161,16 @@ void Game::startFall(LoosePiece&& p) {
     f.hinge += way * (across * .5f);   // turns over its bottom edge
     f.spin = .12f;
   }
+  if (cityOn_) {   // whoever last broke a piece out of the building brought this down
+    breakers_.resize(world.buildings.size(), -1);
+    for (size_t i = 0; i < world.buildings.size(); i++) {
+      const Building& b = world.buildings[i];
+      if (p.origin.x < b.lo.x || p.origin.z < b.lo.z || p.origin.x > b.hi.x || p.origin.z > b.hi.z) continue;
+      bill(centre, float(p.voxels) * kVoxelCost, breakers_[i]);
+      break;
+    }
+    if (p.voxels > 2500 && cityLife > 0 && caught_.size() < 3 && rng.chance(.6f)) caught_.push_back({centre + yawDir(rng.range(-kPi, kPi)) * (std::max(w, d) * .5f + 2), time + 4, true});
+  }
   if (p.voxels > 400) emit({Fx::Collapse, centre, {}, std::sqrt(float(p.voxels)) * .1f});
   f.piece = std::move(p);
   falling.push_back(std::move(f));
@@ -189,7 +201,7 @@ bool Game::topple(FallingPiece& f) {
         blows++;
         BlastResult r = world.gust(p, std::min(2 + w * .08f, 3.5f), std::min(speed * 8, 130.f));
         f.spin *= r.removed ? .95f : .7f;    // walls slow it down; what it cannot break stops it
-        if (r.removed) { Fx g{Fx::WallBreak, p, way * speed, 2.5f}; g.voxels = std::move(r.sample); g.count = r.removed; emit(std::move(g)); }
+        if (r.removed) { Fx g{Fx::WallBreak, p, way * speed, 2.5f}; g.unit = f.cause; g.voxels = std::move(r.sample); g.count = r.removed; emit(std::move(g)); }
       }
       if (p.y > ground + 5) continue;
       for (auto& u : units) {

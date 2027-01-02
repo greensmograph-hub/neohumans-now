@@ -136,8 +136,16 @@ void main() {
   } else if (vPat == 7) { c *= .92 + .1 * hash(vec2(cell.y, 2.)); c += .05 * step(.93, hash(cell)); }
   else if (vPat == 8) { c *= .68 + .5 * hash(cell + floor(v.z) * 3.1); n = normalize(vN + vec3(0, .8, 0)); }
   else if (vPat == 9) glow = 1.;
+  else if (vPat == 10) {
+    // A continuous sky reflection across stepped vehicle windows. Use local
+    // position instead of per-face UVs so adjacent risers share the highlight.
+    float band = fract(dot(vVox, vec3(.031, .021, .014)) + .16 * uRight.x);
+    c += vec3(.17, .23, .27) * smoothstep(.35, .95, band);
+    c += vec3(.22, .26, .28) * (1. - smoothstep(.025, .055, abs(band - .72)));
+    n = vec3(0., 1., 0.);
+  }
   glow = max(glow, vPar.y);
-  vec3 r = lit(c, n, vPos, vAo * vAo);
+  vec3 r = lit(c, n, vPos, vPat == 10 ? 1. : vAo * vAo);
   r = mix(r, c * 1.25, glow);
   r = mix(r, vec3(1), vPar.x);
   oCol = vec4(r, glow);

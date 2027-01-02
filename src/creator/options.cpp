@@ -74,6 +74,11 @@ void Options::generalRows(Rows& rows) {
     if (ui_.hover(r)) ui_.tip("Battle simulation speed from 30% to 150% (, and . in battle).");
     if (ui_.slider({r.x + 2, r.y + 1, r.w - 4, 13}, "Game speed", spd, 0.3f, 1.5f, 1.0f)) client_.setSpeed(spd);
   }});
+  rows.push_back({16, [this](Rect r) {
+    static const char* const names[] = {"Quiet", "Normal", "Busy"};
+    if (ui_.hover(r)) ui_.tip("How many people and cars are in the streets, from the next battle on. Quiet is easiest on the computer.");
+    if (const int hit = ui_.chooser({r.x + 2, r.y + 1, r.w - 4, 13}, "City life", names[std::clamp(client_.cityLife, 1, 3) - 1])) client_.cityLife = (client_.cityLife - 1 + (hit < 0 ? 2 : 1)) % 3 + 1;
+  }});
 }
 
 void Options::mouseRows(Rows& rows) {
@@ -180,6 +185,7 @@ void Options::frame(float dt, int fbW, int fbH) {
       client_.setMuted(false);
       client_.audio().setVolume(0.85f);
       client_.showPerf = false;
+      client_.cityLife = 2;
     } else if (tab_ == Mouse) {
       client_.controls.resetMouse();
     } else {

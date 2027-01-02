@@ -1,0 +1,131 @@
+# The living city: what people think of the team, and what follows from it. Played by game/city.cpp.
+
+# ---------------------------------------------------------------- reputation, from 0 to 100
+#   from    reputation at which it starts          wait   seconds of fighting before the police come
+#   cars    how many patrol cars they send, two officers each (a whole battle has at most three calls)
+#   riot    one of each pair has a shield          hunt   they come for the heroes instead
+#   fear    people run from the heroes as well     cheer  people stop to cheer
+#   crew    more minions that turn up              text   shown on the Team page
+[standing menace]
+name = Menace
+text = The police come for you, and people run when they see you. Save somebody, and stop breaking the city.
+from = 0
+wait = 20
+cars = 2
+riot = true
+hunt = true
+fear = true
+[standing distrusted]
+name = Distrusted
+text = Help comes late, and nobody waits around to thank you.
+from = 18
+wait = 45
+cars = 1
+fear = true
+[standing unproven]
+name = Unproven
+text = The city is making up its mind. The police send a car when a fight goes on for long.
+from = 38
+wait = 24
+cars = 1
+[standing trusted]
+name = Trusted
+text = The police come quickly, and people stop to cheer.
+from = 60
+wait = 16
+cars = 2
+cheer = true
+[standing beloved]
+name = Beloved
+text = The police bring shields, people cheer, and one more minion joins you.
+from = 82
+wait = 10
+cars = 2
+riot = true
+cheer = true
+crew = 1
+
+# ---------------------------------------------------------------- what earns and costs it
+# Gains shrink towards 100 and losses towards 0. `damage` is for each million dollars the team breaks.
+[deed rescue]
+points = 2
+text = Rescued somebody
+[deed officer]
+points = 2
+text = Got an officer back up
+[deed boss]
+points = 3
+text = Took down a big one
+[deed won]
+points = 4
+text = Won the battle
+[deed lost]
+points = -3
+text = Lost the battle
+[deed hurt]
+points = -1.5
+text = Hurt a bystander
+[deed officer_hurt]
+points = -3
+text = Attacked the police
+[deed car]
+points = -1
+text = Took somebody's car
+[deed damage]
+points = -1
+text = Damage to the city
+
+# ---------------------------------------------------------------- what people say
+[crowd panic]
+lines = Run! | Not again! | Get out of the street! | My car's that way! | Call somebody! | Move, move!
+[crowd help]
+lines = Help! Over here! | I can't get up! | Somebody, please! | My leg!
+[crowd trapped]
+lines = I'm under here! | Get me out! | Can anybody hear me?
+[crowd thanks]
+lines = Thank you! | You saved me! | I owe you one! | I thought that was it. | Wait till my kids hear this!
+[crowd cheer]
+lines = Go get them! | That's them! That's really them! | We love you! | Best seat in town! | Did you see that?
+[crowd fear]
+lines = It's them! Run! | Stay away from us! | They'll bring the roof down!
+[crowd car]
+lines = Take it! Just bring it back! | Hey! That's my car! | It pulls to the left! | It's not even paid off!
+[crowd bail]
+lines = Forget the car! | I'm walking! | Leave it, leave it!
+[crowd police]
+lines = City police! Drop it! | We've got your backs! | Clear the street!
+[crowd hunt]
+lines = It's them! Take them in! | This is your last warning! | Hands where we can see them!
+[crowd arrest]
+lines = You're under arrest! | On the ground! | You have the right to remain flat.
+
+# ---------------------------------------------------------------- the front page after a battle
+#   The first one that fits is printed. won, lost; damage: the team's own bill in millions, at least;
+#   saved, hurt: people, at least. {damage}, {saved} and {hurt} are filled in.
+[headline mixed]
+won = true
+saved = 2
+damage = 8
+text = HEROES SAVE {saved}, FLATTEN THE REST | {saved} SAVED, {damage} GONE
+[headline wreckers]
+won = true
+damage = 12
+text = WE WON. WHO PAYS THE {damage}? | VICTORY, IF YOU CAN FIND IT
+[headline careless]
+won = true
+hurt = 3
+text = {hurt} HURT AS HEROES WIN UGLY | CITY SAFE, {hurt} IN HOSPITAL
+[headline saviours]
+won = true
+saved = 3
+text = {saved} PEOPLE OWE THEM THEIR LIVES | HEROES PULL {saved} FROM THE STREET
+[headline clean]
+won = true
+text = CITY SAFE AFTER STREET BATTLE | HEROES 1, SYNDICATE 0 | THEY CAME, THEY FOUGHT, THEY TIDIED UP
+[headline disaster]
+lost = true
+damage = 8
+text = HEROES FALL, AND SO DID MAIN STREET | {damage} IN RUINS, TEAM DOWN
+[headline fallen]
+lost = true
+text = HEROES DOWN. NOW WHAT? | WHO WILL STOP THEM NOW?

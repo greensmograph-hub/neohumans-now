@@ -6,11 +6,59 @@ using namespace mat;
 
 namespace {
 constexpr float kBlock = .125f;
-void wheels(Volume& v, int z0, int z1, int size = 5) {
-  for (int z : {z0, z1}) for (int x : {0, v.nx - 2}) {
-    v.box(x, 0, z, x + 1, size - 1, z + size - 1, Tire);
-    for (int c : {z, z + size - 1}) for (int y : {0, size - 1}) v.box(x, y, c, x + 1, y, c, Air);
-    v.box(x ? x + 1 : x, size / 2, z + size / 2, x ? x + 1 : x, size / 2, z + size / 2, Chrome);
+// Road and air hulls use two samples per block. Bake the curves once during
+// model creation, keeping the rig coordinates and the draw count unchanged.
+constexpr float kPanel = kBlock / 2;
+
+// A horizontal plate with clipped corners, inclusive bounds like Volume::box.
+void plate(Volume& v, int x, int y, int z, int top, int end, int bevel, uint8_t material) {
+  for (int i = z; i <= end; ++i) {
+    const int inset = x + std::max(0, bevel - std::min(i - z, end - i));
+    v.box(inset, y, i, v.nx - 1 - inset, top, i, material);
+  }
+}
+
+// Recess the rubber into the body, leaving a one-voxel dark wheel well.
+void axle(Volume& v, int centre, int radius) {
+  const int width = radius > 5 ? 5 : 4;
+  for (int z = centre - radius - 1; z <= centre + radius; ++z) {
+    for (int y = 0; y <= 2 * radius; ++y) {
+      const float r = std::hypot(z + .5f - centre, y + .5f - radius);
+      if (r > radius + 1) continue;
+      for (int side : {0, v.nx - width}) {
+        const int outer = side ? v.nx - 1 : 0;
+        v.box(side, y, z, side + width - 1, y, z, r <= radius ? Tire : Air);
+        if (r <= radius * .6f) v.set(outer, y, z, r < 1.6f ? Chrome : r < radius * .42f ? MetalDark : Steel);
+      }
+    }
+  }
+}
+
+// A raked windscreen and rear glass with painted pillars and a rolled roof edge.
+void canopy(Volume& v, int base, int height, int rear, int front, int rake, uint8_t paint, bool split) {
+  for (int i = 0; i < height; ++i) {
+    const int x = 2 + i * 2 / height, y = base + i;
+    const int a = rear + i * rake / (2 * height), b = front - i * rake / height;
+    plate(v, x, y, a, y, b, 2, CanopyGlass);
+    for (int s : {x, v.nx - 1 - x}) {
+      v.box(s, y, a + 1, s, y, a + 3, paint);
+      v.box(s, y, b - 3, s, y, b - 1, paint);
+      if (split) v.box(s, y, (front + rear) / 2 - 1, s, y, (front + rear) / 2, MetalDark);
+    }
+  }
+  plate(v, 3, base + height, rear + rake / 2, base + height, front - rake, 3, paint);
+  plate(v, 4, base + height + 1, rear + rake / 2 + 1, base + height + 1, front - rake - 1, 3, paint);
+  for (int x : {0, v.nx - 3}) v.box(x, base + 1, front - 6, x + 2, base + 2, front - 5, MetalDark);
+}
+
+void bumper(Volume& v, int y, int lampY) {
+  const int end = v.nz - 1, mid = v.nx / 2;
+  v.box(3, y, end, v.nx - 4, y + 1, end, Steel);
+  v.box(8, y + 2, end, v.nx - 9, lampY + 1, end, Black);
+  v.box(mid - 2, y, end, mid + 1, y + 1, end, White);
+  for (int x : {3, v.nx - 8}) {
+    v.box(x, lampY, end - 1, x + 4, lampY + 1, end, LampGlow);
+    v.box(x, y + 2, 0, x + 4, y + 3, 1, Red);
   }
 }
 }  // namespace
@@ -24,94 +72,284 @@ void Looks::buildMachines(Renderer& r) {
   for (auto& [name, type, height] : {std::tuple<const char*, PropType, float>{"sedan", PropType::Sedan, 1.45f}, {"van", PropType::Van, 2.1f}, {"pickup", PropType::Pickup, 1.8f}})
     rig(name, height).parts.push_back({Pelvis, prop(type), {}});
 
+  // All seven share the same fine grid. Origins below remain in rig blocks.
+  auto hull = [&](Rig& g, const Volume& v, Vec3 origin) {
+    g.parts.push_back({Pelvis, r.addModel(v, kPanel, origin * 2.f), {}});
+  };
   {
-    Volume v(15, 14, 36);
-    v.box(0, 2, 0, 14, 6, 35, TintA); v.box(0, 2, 0, 14, 2, 35, Black); v.box(0, 3, 11, 14, 5, 25, White); v.box(1, 7, 10, 13, 10, 27, Glass); v.box(1, 11, 12, 13, 11, 25, White);
-    for (int z : {10, 18, 27}) for (int x : {1, 13}) v.box(x, 7, z, x, 10, z, White);
-    v.box(0, 3, 0, 14, 6, 9, TintB); v.box(0, 3, 26, 14, 6, 34, TintB);
-    v.box(0, 6, 0, 14, 6, 1, Air); v.box(0, 4, 35, 2, 5, 35, White); v.box(12, 4, 35, 14, 5, 35, White); v.box(0, 4, 0, 2, 5, 0, Red); v.box(12, 4, 0, 14, 5, 0, Red);
-    v.box(2, 12, 18, 6, 13, 19, RedGlow); v.box(8, 12, 18, 12, 13, 19, CyanGlow); v.box(7, 12, 18, 7, 12, 19, MetalDark);
-    v.box(2, 1, 35, 12, 4, 35, MetalDark); wheels(v, 4, 27);
-    put(rig("cruiser", 1.55f), Pelvis, v, {7.5f, 0, 18});
+    Volume v(30, 27, 72);
+    plate(v, 2, 4, 1, 6, 70, 4, MetalDark);
+    plate(v, 1, 6, 0, 11, 71, 4, TintB);
+    plate(v, 2, 12, 2, 13, 68, 4, TintB);
+    plate(v, 3, 14, 4, 14, 65, 4, TintB);
+    canopy(v, 15, 7, 16, 57, 7, TintA, true);
+    for (int x : {1, 28}) {
+      v.box(x, 6, 18, x, 12, 52, White);
+      v.box(x, 7, 18, x, 7, 52, TintB);
+      v.box(x, 9, 40, x, 11, 42, Gold);
+      for (int z : {23, 37}) v.box(x, 12, z, x, 12, z + 2, MetalDark);
+    }
+    v.box(5, 24, 34, 24, 24, 37, MetalDark);
+    v.box(5, 25, 34, 12, 26, 37, RedGlow);
+    v.box(17, 25, 34, 24, 26, 37, CyanGlow);
+    bumper(v, 5, 10);
+    for (int x : {9, 19}) v.box(x, 4, 70, x + 1, 12, 71, MetalDark);
+    axle(v, 13, 5);
+    axle(v, 59, 5);
+    hull(rig("cruiser", 1.55f), v, {7.5f, 0, 18});
   }
   {
-    Volume v(7, 10, 18);
-    v.box(2, 0, 0, 4, 4, 4, Tire); v.box(2, 0, 13, 4, 4, 17, Tire);
-    for (int z : {0, 4, 13, 17}) for (int y : {0, 4}) v.box(2, y, z, 4, y, z, Air);
-    for (int z : {2, 15}) v.box(2, 2, z, 4, 2, z, Chrome);
-    v.box(2, 2, 5, 4, 4, 11, MetalDark); v.box(2, 5, 9, 4, 6, 13, TintA); v.box(2, 5, 1, 4, 5, 8, Black); v.box(2, 5, 0, 4, 6, 1, TintA); v.box(3, 3, 12, 3, 8, 14, Chrome);
-    v.box(0, 8, 12, 6, 8, 12, MetalDark); v.box(2, 7, 13, 4, 8, 14, TintB); v.set(3, 7, 15, LampGlow); v.box(1, 2, 2, 1, 2, 8, Chrome); v.set(3, 5, 0, RedGlow);
-    put(rig("motorcycle", 1.2f), Pelvis, v, {3.5f, 0, 9});
+    Volume v(14, 20, 36);
+    for (int centre : {6, 30}) {
+      for (int y = 0; y < 12; ++y) for (int z = centre - 6; z < centre + 6; ++z) {
+        const float radius = std::hypot(y - 5.5f, z + .5f - centre);
+        if (radius <= 5.6f) v.box(5, y, z, 8, y, z, radius > 3.7f ? Tire : radius < 1.6f ? Chrome : Steel);
+      }
+    }
+    v.box(4, 4, 12, 9, 8, 22, MetalDark);
+    for (int y : {5, 7}) v.box(3, y, 14, 10, y, 19, Steel);
+    v.box(4, 8, 2, 9, 9, 16, Black);
+    plate(v, 2, 10, 0, 11, 6, 2, TintA);
+    plate(v, 3, 12, 1, 12, 5, 1, TintA);
+    // Short front mudguard follows the tire rather than filling the fork.
+    for (int z = 26; z < 35; ++z) {
+      int y = std::abs(z-30) >= 3 ? 11 : 12;
+      v.box(5, y, z, 8, y, z, TintA);
+    }
+    v.box(5, 10, 0, 8, 11, 0, RedGlow);
+    v.ellipsoid({7, 11, 20}, {4, 3, 6}, TintA);
+    for (int x : {4, 9}) {
+      v.box(x, 5, 6, x, 6, 14, MetalDark);
+      for (int y = 5; y < 18; ++y) v.box(x, y, 29 - (y-5)/2, x, y, 30 - (y-5)/2, Chrome);
+    }
+    v.box(1, 5, 3, 3, 6, 15, Chrome);
+    v.box(1, 5, 2, 3, 6, 3, MetalDark);
+    v.box(0, 17, 23, 13, 17, 24, MetalDark);
+    for (int x : {1, 11}) {
+      v.box(x, 17, 24, x, 19, 24, MetalDark);
+      v.box(x, 19, 23, x+1, 19, 24, Chrome);
+    }
+    v.ellipsoid({7, 15, 26}, {3, 3, 3}, TintB);
+    v.box(6, 14, 28, 7, 16, 28, LampGlow);
+    v.box(5, 17, 25, 8, 19, 26, CanopyGlass);
+    hull(rig("motorcycle", 1.2f), v, {3.5f, 0, 9});
   }
-  {  // The Long Bonnet: most of it is engine
-    Volume v(16, 13, 44);
-    v.box(0, 2, 0, 15, 5, 43, TintA); v.box(1, 6, 2, 14, 6, 40, TintA); v.box(0, 2, 0, 15, 2, 43, Black); v.box(2, 7, 8, 13, 9, 19, Glass); v.box(2, 10, 9, 13, 10, 17, TintA);
-    for (int x : {2, 13}) v.box(x, 7, 8, x, 9, 9, TintA);
-    v.box(4, 7, 24, 11, 7, 38, TintB); v.box(6, 8, 27, 9, 9, 34, MetalDark); v.box(7, 10, 29, 8, 10, 32, Chrome);          // the blower
-    v.box(7, 3, 0, 8, 6, 43, TintB);
-    for (int z = 22; z < 36; z += 4) for (int x : {0, 15}) v.box(x, 3, z, x, 3, z + 2, Chrome);                               // pipes
-    v.box(0, 6, 0, 1, 10, 4, TintA); v.box(14, 6, 0, 15, 10, 4, TintA); v.box(0, 10, 0, 15, 10, 3, TintB);                    // wing
-    v.box(0, 4, 43, 3, 4, 43, LampGlow); v.box(12, 4, 43, 15, 4, 43, LampGlow); v.box(0, 4, 0, 5, 4, 0, RedGlow); v.box(10, 4, 0, 15, 4, 0, RedGlow);
-    v.box(6, 3, 0, 9, 5, 0, CyanGlow);
-    wheels(v, 4, 34, 6);
+  {
+    Volume v(32, 24, 88);
+    plate(v, 2, 4, 0, 6, 87, 5, Black);
+    plate(v, 1, 6, 0, 10, 87, 5, TintA);
+    plate(v, 2, 11, 1, 12, 85, 5, TintA);
+    plate(v, 3, 13, 4, 13, 82, 5, TintA);
+    canopy(v, 14, 6, 11, 44, 7, TintA, false);
+    // Twin racing stripes, a raised intake, louvered fenders and side pipes.
+    for (int x : {11, 18}) {
+      v.box(x, 14, 43, x + 2, 14, 81, TintB);
+      v.box(x, 22, 16, x + 2, 22, 35, TintB);
+    }
+    plate(v, 11, 15, 53, 17, 69, 2, MetalDark);
+    v.box(12, 18, 56, 19, 18, 67, Steel);
+    v.box(13, 16, 69, 18, 17, 69, Black);
+    for (int x : {4, 24}) for (int z = 54; z < 64; z += 3) v.box(x, 13, z, x + 3, 13, z, Black);
+    for (int x : {0, 30}) {
+      v.box(x, 5, 23, x+1, 6, 59, Chrome);
+      v.box(x, 10, 4, x+1, 19, 6, TintA);
+    }
+    v.box(0, 19, 2, 31, 20, 7, TintB);
+    bumper(v, 4, 9);
+    v.box(12, 7, 0, 19, 9, 0, CyanGlow);
+    axle(v, 14, 6);
+    axle(v, 74, 6);
     Rig& g = rig("long_bonnet", 1.5f);
-    put(g, Pelvis, v, {8, 0, 22});
+    hull(g, v, {8, 0, 22});
     g.joints[Chest] = {0, 1.35f, -1.1f};
     Volume t(5, 4, 10);
-    t.box(0, 0, 0, 4, 1, 4, MetalDark); t.box(1, 2, 0, 3, 3, 4, TintB); for (int x : {1, 3}) t.box(x, 2, 5, x, 2, 9, Chrome);
+    plate(t, 0, 0, 0, 1, 4, 1, MetalDark);
+    plate(t, 1, 2, 0, 3, 4, 1, TintB);
+    for (int x : {1, 3}) t.box(x, 2, 5, x, 2, 9, Chrome);
     put(g, Chest, t, {2.5f, 0, 2.5f});
   }
   {
-    Volume v(18, 19, 45);
-    v.box(0, 3, 0, 17, 5, 44, MetalDark); v.box(0, 6, 28, 17, 10, 44, TintA); v.box(1, 11, 29, 16, 16, 38, TintA); v.box(2, 12, 38, 15, 15, 38, Glass); for (int x : {1, 16}) v.box(x, 12, 31, x, 15, 35, Glass);
-    for (int x : {0, 17}) v.box(x, 6, 0, x, 10, 27, TintA);
-    v.box(0, 6, 0, 17, 10, 0, TintA); for (int z = 3; z < 27; z += 6) for (int x : {0, 17}) v.box(x, 6, z, x, 10, z, TintB);
-    v.box(2, 4, 44, 15, 9, 44, Steel); for (int x = 3; x < 16; x += 3) v.box(x, 4, 44, x, 9, 44, Black); v.box(0, 9, 44, 1, 10, 44, LampGlow); v.box(16, 9, 44, 17, 10, 44, LampGlow);
-    v.box(5, 17, 30, 12, 17, 31, LampGlow); v.box(6, 6, 10, 11, 8, 15, MetalDark);
-    wheels(v, 5, 33, 7); wheels(v, 13, 33, 7);
+    Volume v(36, 38, 90);
+    plate(v, 3, 6, 0, 10, 89, 3, MetalDark);
+    plate(v, 2, 11, 0, 12, 55, 1, Steel);
+    for (int x : {1, 33}) {
+      for (int y : {13, 17, 21}) v.box(x, y, 1, x+1, y+2, 54, TintA);
+      for (int z = 1; z <= 54; z += 13) v.box(x-1, 11, z, x+2, 24, z+1, TintB);
+      v.box(x, 8, 49, x+1, 13, 68, Steel);
+    }
+    v.box(2, 13, 0, 33, 22, 1, TintA);
+    v.box(13, 13, 19, 22, 18, 32, MetalDark);
+    plate(v, 2, 10, 56, 20, 89, 4, TintA);
+    plate(v, 4, 21, 56, 22, 86, 3, TintA);
+    canopy(v, 23, 9, 56, 79, 4, TintA, false);
+    v.box(10, 34, 61, 25, 34, 64, MetalDark);
+    for (int x = 11; x < 26; x += 4) v.box(x, 35, 62, x+1, 36, 64, LampGlow);
+    for (int x : {2, 31}) {
+      v.box(x, 11, 54, x+2, 35, 55, MetalDark);
+      v.box(x, 32, 54, x+2, 33, 55, Steel);
+    }
+    bumper(v, 7, 16);
+    for (int x = 10; x < 27; x += 3) v.box(x, 10, 89, x, 18, 89, Steel);
+    axle(v, 17, 7);
+    axle(v, 33, 7);
+    axle(v, 73, 7);
     Rig& g = rig("gun_truck", 2.4f);
-    put(g, Pelvis, v, {9, 0, 22.5f});
+    hull(g, v, {9, 0, 22.5f});
     g.joints[Chest] = {0, 1.15f, -1.2f};
     Volume t(11, 11, 19);
-    t.box(4, 0, 4, 6, 4, 6, MetalDark); t.box(3, 5, 1, 7, 7, 8, Steel); t.box(4, 6, 9, 4, 6, 18, MetalDark); t.box(6, 6, 9, 6, 6, 18, MetalDark); t.box(0, 3, 9, 10, 10, 9, TintB); t.box(4, 5, 9, 6, 7, 9, Air); t.box(8, 4, 3, 9, 6, 6, Yellow);
+    t.box(4, 0, 4, 6, 4, 6, MetalDark);
+    plate(t, 3, 5, 1, 7, 8, 1, Steel);
+    for (int x = 0; x < 11; ++x) {
+      int edge = std::min(x, 10-x);
+      int z = edge < 2 ? 8 : 9;
+      t.box(x, 3, z, x, 7 + std::min(edge, 3), z, TintB);
+    }
+    t.box(4, 5, 9, 6, 7, 9, Air);
+    for (int x : {4, 6}) {
+      t.box(x, 6, 9, x, 6, 18, MetalDark);
+      t.set(x, 6, 17, Chrome);
+    }
+    t.box(8, 4, 3, 9, 6, 6, Yellow);
     put(g, Chest, t, {5.5f, 0, 5.5f});
   }
   {
-    Volume v(20, 21, 48);
-    v.box(0, 3, 0, 19, 17, 33, TintA); v.box(1, 3, 34, 18, 9, 47, TintA); v.box(1, 10, 34, 18, 16, 40, TintA); v.box(3, 12, 40, 16, 14, 40, Glass); for (int x : {1, 18}) v.box(x, 12, 36, x, 14, 38, Glass);
-    for (int z = 2; z < 33; z += 5) for (int x : {0, 19}) v.box(x, 3, z, x, 17, z, Steel);
-    v.box(0, 9, 0, 19, 10, 33, TintB); v.box(3, 18, 2, 16, 18, 31, Steel); v.box(4, 5, 0, 9, 15, 0, MetalDark); v.box(10, 5, 0, 15, 15, 0, Steel); v.box(8, 10, 0, 11, 11, 0, Gold);
-    for (int x : {0, 19}) { v.box(x, 11, 14, x, 15, 18, Gold); v.box(x, 12, 15, x, 14, 17, TintA); }
-    v.box(0, 2, 47, 19, 6, 47, Steel); v.box(1, 7, 47, 3, 8, 47, LampGlow); v.box(16, 7, 47, 18, 8, 47, LampGlow); v.box(8, 19, 30, 11, 20, 31, RedGlow); v.box(0, 2, 0, 19, 2, 47, Black);
-    wheels(v, 4, 36, 7); wheels(v, 13, 36, 7);
-    put(rig("bullion_van", 2.6f), Pelvis, v, {10, 0, 24});
+    Volume v(40, 42, 96);
+    plate(v, 3, 5, 0, 9, 95, 4, Black);
+    plate(v, 1, 9, 0, 31, 67, 3, TintA);
+    for (int i = 0; i < 5; ++i) plate(v, 1+i, 32+i, i, 32+i, 67-i, 3, TintA);
+    plate(v, 2, 10, 65, 19, 95, 4, TintA);
+    plate(v, 3, 20, 65, 21, 92, 3, TintA);
+    canopy(v, 22, 10, 63, 84, 5, TintA, false);
+    for (int x : {1, 38}) {
+      for (int z : {5, 19, 46, 60}) v.box(x, 11, z, x, 31, z+1, Steel);
+      v.box(x, 17, 3, x, 19, 64, TintB);
+      v.box(x, 20, 3, x, 20, 64, MetalDark);
+      for (int i = -5; i <= 5; ++i) {
+        int span = 5 - std::abs(i);
+        v.box(x, 26-span, 33+i, x, 26+span, 33+i, TintB);
+      }
+      v.box(x, 24, 32, x, 28, 34, TintA);
+    }
+    // Vault doors, locking rails, roof hatch and twin warning beacons.
+    v.box(6, 10, 0, 33, 32, 0, MetalDark);
+    for (int x : {7, 21}) {
+      v.box(x, 11, 0, x+11, 30, 0, Steel);
+      v.box(x+5, 12, 0, x+6, 29, 0, Chrome);
+    }
+    v.box(17, 18, 0, 22, 22, 0, TintB);
+    plate(v, 12, 37, 16, 37, 33, 3, MetalDark);
+    plate(v, 13, 38, 17, 38, 32, 3, Steel);
+    v.box(10, 37, 55, 29, 38, 59, MetalDark);
+    for (int x : {11, 25}) v.box(x, 39, 56, x+3, 40, 58, RedGlow);
+    bumper(v, 7, 15);
+    for (int y : {10, 13, 16}) v.box(9, y, 95, 30, y, 95, Steel);
+    axle(v, 15, 7);
+    axle(v, 33, 7);
+    axle(v, 79, 7);
+    hull(rig("bullion_van", 2.6f), v, {10, 0, 24});
   }
   {
-    Volume v(28, 12, 54);
-    for (int x : {0, 22}) { v.box(x, 0, 2, x + 5, 7, 51, Tire); v.box(x, 0, 0, x + 5, 1, 2, Air); v.box(x, 0, 51, x + 5, 1, 53, Air); for (int z = 3; z < 51; z += 3) v.box(x, 0, z, x + 5, 7, z, MetalDark); const int out = x ? 27 : 0; for (int z = 6; z < 50; z += 8) v.box(out, 2, z, out, 4, z + 3, Steel); v.box(x, 8, 0, x + 5, 8, 53, TintA); }
-    v.box(6, 2, 2, 21, 8, 51, TintA); v.box(4, 9, 4, 23, 10, 44, TintA); for (int k = 0; k < 6; k++) v.box(6, 8 - k, 51 - k / 2, 21, 8 - k, 53 - k / 2, TintA);
-    v.box(7, 10, 3, 20, 10, 12, MetalDark); for (int z = 4; z < 12; z += 2) v.box(8, 10, z, 19, 10, z, Black); v.box(5, 7, 52, 7, 8, 53, LampGlow); v.box(20, 7, 52, 22, 8, 53, LampGlow); v.box(0, 8, 24, 5, 8, 28, TintB); v.box(22, 8, 24, 27, 8, 28, TintB);
+    Volume v(56, 23, 108);
+    plate(v, 9, 5, 5, 14, 101, 6, TintA);
+    // The track belt turns up around the two end wheels.
+    for (int x : {0, 44}) {
+      for (int z = 2; z <= 105; ++z) {
+        const int rise = std::max(0, 11 - std::min(z, 107-z)) * 2 / 3;
+        v.box(x, rise, z, x+11, 15, z, z%5 ? Tire : MetalDark);
+      }
+      int face = x ? 55 : 0;
+      for (int z = 12; z <= 96; z += 14) {
+        for (int i = -5; i <= 5; ++i) for (int j = -5; j <= 5; ++j) {
+          int d = i*i + j*j;
+          if (d <= 30) v.set(face, 7+i, z+j, d < 6 ? Steel : d < 18 ? TintA : MetalDark);
+        }
+      }
+      for (int z = 6; z < 100; z += 16) v.box(x, 13, z, x+11, 17, z+14, z==54 ? TintB : TintA);
+    }
+    for (int i = 0; i < 7; ++i) plate(v, 7+i/2, 15+i, 5+i, 15+i, 104-2*i, 6, TintA);
+    for (int x : {13, 32}) {
+      v.box(x, 22, 14, x+10, 22, 29, MetalDark);
+      for (int z = 15; z < 29; z += 3) v.box(x, 22, z, x+10, 22, z, Steel);
+    }
+    for (int x : {8, 43}) v.box(x, 16, 100, x+4, 18, 103, LampGlow);
     Rig& g = rig("tank", 2.5f);
-    put(g, Pelvis, v, {14, 0, 27});
+    hull(g, v, {14, 0, 27});
     g.joints[Chest] = {0, 1.35f, -.3f};
-    Volume t(20, 10, 46);
-    t.box(2, 0, 2, 17, 6, 17, TintA); t.box(4, 0, 0, 15, 5, 20, TintA); t.box(1, 2, 4, 18, 4, 14, TintA); t.box(5, 7, 5, 9, 8, 9, MetalDark); t.box(12, 7, 6, 15, 7, 9, TintB); t.box(8, 1, 20, 11, 5, 23, MetalDark);
-    t.box(9, 2, 23, 10, 3, 43, Steel); t.box(8, 2, 41, 11, 4, 45, MetalDark); t.box(9, 2, 45, 10, 3, 45, Black); t.box(2, 3, 2, 17, 3, 2, TintB); t.box(6, 9, 6, 6, 9, 14, MetalDark);
-    put(g, Chest, t, {10, 0, 10});
+    Volume t(40, 19, 92);
+    plate(t, 5, 0, 5, 2, 35, 7, MetalDark);
+    for (int i = 0; i < 11; ++i)
+      plate(t, 1+i/2, 3+i, i/3, 3+i, 42-i/2, 7, i==5 ? TintB : TintA);
+    t.ellipsoid({13,14,16}, {6,2,6}, MetalDark);
+    t.ellipsoid({13,16,16}, {5,1,5}, TintA);
+    t.box(10, 16, 20, 15, 18, 22, Steel);
+    t.box(24, 14, 14, 30, 15, 20, MetalDark);
+    t.box(25, 14, 21, 29, 15, 21, CanopyGlass);
+    plate(t, 14, 3, 37, 11, 47, 2, MetalDark);
+    t.box(18, 5, 47, 21, 8, 87, Steel);
+    for (int z : {48, 61, 82}) t.box(17, 4, z, 22, 9, z+2, MetalDark);
+    t.box(17, 4, 85, 22, 9, 91, MetalDark);
+    t.box(18, 5, 91, 21, 8, 91, Black);
+    g.parts.push_back({Chest, r.addModel(t, kPanel, {20, 0, 20}), {}});
   }
   {
-    Volume v(20, 24, 68);
-    v.ellipsoid({10, 11, 46}, {7.5f, 8, 17}, TintA); v.box(5, 12, 52, 14, 17, 61, Glass); v.ellipsoid({10, 11, 50}, {4, 4, 12}, MetalDark);
-    for (int z = 0; z < 32; z++) { const int w = 1 + z / 10; v.box(10 - w, 12 - z / 12, z, 9 + w, 14, z, TintA); }
-    v.box(9, 14, 0, 10, 22, 4, TintA); v.box(9, 20, 0, 10, 22, 4, TintB); v.box(3, 13, 2, 16, 13, 6, TintA); v.box(7, 18, 36, 12, 20, 50, MetalDark); v.box(9, 21, 43, 10, 22, 44, Steel);
-    v.box(0, 9, 40, 19, 9, 46, TintA); for (int x : {0, 17}) { v.box(x, 6, 38, x + 2, 8, 48, MetalDark); v.box(x, 7, 48, x + 2, 8, 48, RedGlow); }
-    for (int x : {3, 16}) { v.box(x, 0, 32, x, 0, 60, Steel); for (int z : {38, 54}) v.box(x, 1, z, x, 5, z, Steel); }
-    v.box(9, 2, 58, 10, 3, 66, MetalDark); v.box(2, 11, 44, 2, 12, 47, TintB); v.box(17, 11, 44, 17, 12, 47, TintB); v.set(9, 22, 1, RedGlow);
+    Volume v(40, 46, 136);
+    // Shape the cockpit glazing on the shell itself, so the windows follow
+    // the nose. Leave a central mullion, door frames and a lower cheek stripe.
+    for (int z = 58; z < 127; ++z) {
+      const float dz = (z-92.f)/35;
+      for (int y = 6; y < 38; ++y) {
+        const float dy = (y-21.5f)/16;
+        float section = 1 - dz*dz - dy*dy;
+        if (section <= 0) continue;
+        int w = std::min(15, int(17*std::sqrt(section)+.5f));
+        if (!w) continue;
+        bool glass = y>=22 && y<=34 && ((z>=81 && z<=94) || z>=98);
+        v.box(20-w, y, z, 19+w, y, z, glass ? CanopyGlass : y<12 ? MetalDark : y==20 ? TintB : TintA);
+        if (glass && z>=98) v.box(19,y,z,20,y,z,TintA);
+      }
+    }
+    for (int z = 0; z < 72; ++z) {
+      int w = 2 + z/17;
+      v.box(20-w, 25-z/10, z, 19+w, 28, z, z>=12 && z<17 ? TintB : TintA);
+    }
+    for (int i = 0; i < 17; ++i) v.box(18,28+i,0,21,28+i,12-i/2,i>12 ? TintB : TintA);
+    v.box(6, 27, 5, 33, 28, 11, TintA);
+    v.box(19, 45, 1, 20, 45, 3, RedGlow);
+    for (int x : {12, 27}) {
+      v.ellipsoid({x+.5f,36,84}, {5,5,15}, MetalDark);
+      v.box(x-2, 34, 69, x+2, 38, 72, Steel);
+      v.box(x-1, 35, 69, x+1, 37, 69, Black);
+      v.box(x-2, 35, 97, x+2, 38, 98, Black);
+    }
+    v.box(18, 36, 86, 21, 45, 89, Steel);
+    v.box(1, 17, 79, 38, 19, 92, TintA);
+    for (int x : {0, 34}) {
+      v.box(x, 11, 76, x+5, 17, 96, MetalDark);
+      for (int i : {1,4}) for (int j : {12,15}) v.set(x+i, j, 96, Black);
+    }
+    for (int x : {6, 32}) {
+      v.box(x, 0, 65, x+1, 1, 116, Steel);
+      for (int i = 0; i < 4; ++i) v.box(x,i,116+i,x+1,i+1,117+i,Steel);
+      for (int z : {78, 104}) for (int i = 0; i <= 10; ++i) {
+        int leg = x + (x==6 ? i/2 : -i/2);
+        v.box(leg, i, z, leg+1, i, z+2, MetalDark);
+      }
+    }
+    v.ellipsoid({20,9,115}, {4,4,5}, MetalDark);
+    v.box(19, 7, 117, 20, 8, 133, Steel);
     Rig& g = rig("helicopter", 3.5f);
-    put(g, Pelvis, v, {10, 0, 44});
+    hull(g, v, {10, 0, 44});
     g.joints[Head] = {0, 2.85f, 0};
     Volume m(76, 1, 76);
-    m.box(0, 0, 37, 75, 0, 39, MetalDark); m.box(37, 0, 0, 39, 0, 75, MetalDark); m.box(36, 0, 36, 40, 0, 40, Steel); for (int x : {0, 72}) m.box(x, 0, 37, x + 3, 0, 39, Yellow); for (int z : {0, 72}) m.box(37, 0, z, 39, 0, z + 3, Yellow);
+    for (int i = 0; i < 76; ++i) {
+      const int tip = std::min(i, 75-i);
+      uint8_t color = tip < 3 ? Yellow : tip > 31 ? Steel : MetalDark;
+      int shift = tip < 8 ? 1 : 0;
+      int a = i < 38 ? 36 + shift : 37 - shift;
+      m.box(i, 0, a, i, 0, a+2, color);
+      m.box(73-a, 0, i, 75-a, 0, i, color);
+    }
+    plate(m, 35, 0, 35, 0, 40, 2, Steel);
     put(g, Head, m, {38, 0, 38});
     g.joints[ArmR] = {-.2f, 2.3f, -5.3f};
     Volume t(1, 13, 13);
@@ -281,7 +519,7 @@ void Client::boardOrLeave(bool queue) {
   if (!aimed) {
     const Unit& who = *game_->unit(walking[0]);
     float bd = 16;
-    for (auto& m : game_->units) if (m.active && !m.down && m.machine() && m.gripped < 0 && (m.empty() || m.team == Team::Heroes) && game_->freeSeats(m) > 0 && game_->mayBoard(who, *m.def)) if (const float d = distXZ(m.pos, who.pos); d < bd) { bd = d; o.target = m.id; o.pos = m.pos; }
+    for (auto& m : game_->units) if (m.active && !m.down && m.machine() && m.gripped < 0 && (m.empty() || m.team == Team::Heroes || m.citizen.role == Civic::Traffic) && game_->freeSeats(m) > 0 && game_->mayBoard(who, *m.def)) if (const float d = distXZ(m.pos, who.pos); d < bd) { bd = d; o.target = m.id; o.pos = m.pos; }
     const auto& props = game_->world.props;
     if (o.target < 0) for (size_t i = 0; i < props.size(); i++) if (const float d = distXZ(props[i].pos, who.pos); d < bd) if (const UnitDef* def = game_->carFrom(props[i]); def && game_->mayBoard(who, *def)) { bd = d; o.prop = int(i); o.pos = props[i].pos; }
     if (o.target < 0 && o.prop < 0) { message("NOTHING TO GET INTO HERE"); return; }

@@ -2,7 +2,34 @@
 
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 
-## 0.5.1 (not handed out yet)
+## 0.6.1 (not handed out yet)
+
+- Downed heroes now show a 30-second countdown timer (over their body and on their hero card) before being knocked out
+  for good: healing/repair powers revive them immediately, or any nearby ally (2× faster with a field medic) can stand
+  beside them for 2.5 seconds to bring them back up (from Antigravity)
+- The seven new vehicles have rounder wheels, sloping windscreens, shaped armor and more detailed cockpits and engines
+  (from Codex)
+
+## 0.6.0 (2027-01-02)
+
+The living city (from Claude):
+
+- People walk the pavements, wait for the lights and run when a fight starts. There are six new faces in the crowd
+- Traffic keeps to its lanes, stops at red and drives round wrecks. Drivers caught near a fight may leave the car behind,
+  free to take or throw. Press N at a car with somebody in it and they hand it over, though it costs you some goodwill
+- Rescues: people get hurt, or caught under falling buildings. They have a cross over their heads and blink on the map.
+  Let a hero or minion stand still beside them for a moment to help them up
+- Reputation, from Menace to Beloved, saved with your team. Rescues, big takedowns and wins raise it. Breaking the city,
+  hurting people and losing lower it. Only damage your own team does is held against you
+- It changes how the city treats you. Liked teams get cheers, quicker police and an extra minion. Feared ones see people
+  run, and the police come for them instead
+- The police drive to long fights with their lights on, get out, shoot at villains, arrest those who run and help the
+  hurt
+- A newspaper front page after every battle and chapter, with the bill for the damage
+- Top left in battle: your reputation, the damage so far and who you saved. The Team page shows it between battles
+- Options has a City life setting: Quiet, Normal or Busy. Quiet is easiest on the computer
+
+## 0.5.1 (2027-01-02)
 
 - Fixed held weapons floating beside the wrist: weapons in the character's hand now anchor to the actual palm center of
   each body shape (from Antigravity)
