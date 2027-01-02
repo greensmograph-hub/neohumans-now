@@ -3,6 +3,29 @@
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
+## 0.9.3 (2027-01-02)
+
+Open-ended campaigns (from Claude):
+
+- **A campaign wizard.** Pick the size, the story, who you are, who starts and how hard it is, one page at a time. Your
+  side gets its own **name, home, color and belief**, and the comic is named after it. Start now works from any page
+- **Three kinds of campaign.** Beat the Supervillain is the ladder of villains as before. **Hero War** has three other
+  hero institutions with beliefs of their own, and is won when all of them are your friends or gone. **Sandbox** has no
+  mastermind, no deadline and no ending
+- **Other hero institutions** live by your rules: they have a headquarters, build, mend and protect. What you believe,
+  build and answer makes them friends, who join your battles, or enemies, who come for your heroes. Heroes never die in
+  it. Rule by force and all of them unite against you
+- **Flashpoints:** the comic asks you to take a side, and the other team remembers
+- **Neutrals for hire:** heroes with a price list, a shadow order that sells secrets and accidents, and salvagers. The
+  villains can outbid you, and dirty work may come out
+- **Trade with anybody:** rented squads, bodyguards, joint patrols, secrets, sparks for funds. Feed some factions sparks
+  and they fight for you. Miss a payment and it is off, and remembered
+- **Ask a friend to join you for good**, with everything they have
+- **Jobs for your heroes**, anywhere on the map: a vault full of hostages, a convoy, a satellite coming down. Play the
+  fight yourself or leave it to them
+- Rivals earn more on Tense and Grim, since you can have friends now
+- Campaigns from 0.9.0 and later go on as Beat the Supervillain
+
 ## 0.9.2 (2027-01-02)
 
 Places that are not human (from Claude):

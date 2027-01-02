@@ -552,6 +552,14 @@ Volume tidy(const Volume& v, int sunk) {
 }  // namespace
 
 bool isDwelling(const std::string& shape) { for (auto& s : kShapes) if (shape == s.first) return true; return false; }
+std::string dwellingName(const std::string& shape) {
+  static const std::pair<const char*, const char*> names[] = {{"great_tree", "Great tree"}, {"ruin", "Overgrown ruin"}, {"totems", "Totem circle"}, {"brood", "Brood nest"}, {"ribs", "Rib hall"},
+    {"data_core", "Data core"}, {"shell", "Shell house"}, {"coral", "Coral tower"}, {"pearl", "Pearl dome"}, {"wreck", "Old wreck"}, {"dead_house", "Empty house"}};
+  for (auto& [id, name] : names) if (shape == id) return name;
+  std::string n = shape;
+  if (!n.empty()) n[0] = char(n[0] - 32);
+  return n;
+}
 Volume makeDwelling(const std::string& shape, Rng& r, int sunk) {
   for (auto& s : kShapes) if (shape == s.first) return tidy(s.second(r), sunk);
   return {};

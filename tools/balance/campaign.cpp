@@ -6,6 +6,7 @@
 //                                      mastermind and, in the world, what comes last. GRADE=n hardens them
 //   campaigns story FIRST COUNT        the comic of whole campaigns, as it came out
 // PRESET=hero_war and the like: that kind of campaign. NIGHTS=n: how long one goes on at most (90).
+// JOBS=1: heroes take every job with a fight in it.
 // SCALE=region or SCALE=world in the environment: that campaign instead of the city.
 //   campaigns troop ID [COUNT]         four heroes against two of one squad, to see that squad at work
 #include <algorithm>
@@ -125,6 +126,7 @@ int main(int argc, char** argv) {
       while (c.s.night < most && (c.s.phase == Phase::Orders || c.s.phase == Phase::Battle)) {
         if (real) levels(c); else for (auto& h : c.s.heroes) h.level = 1 + std::min(8, c.s.night / 3);
         planNight(c, pathFrom(way));
+        if (std::getenv("JOBS")) for (auto& m : c.s.missions) if (!m.squads.empty()) { for (int h = 0; h < int(c.s.heroes.size()); h++) c.setTask(h, Task::Mission, m.at); break; }
         c.endNight();
         while (c.s.phase == Phase::Battle) {
           battles++;

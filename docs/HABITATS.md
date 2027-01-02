@@ -28,12 +28,13 @@ On wild maps the land keeps its shape. At home the camp is made of their buildin
 
 `habitat = ID` on a `[faction]` block in `campaign*.txt` or on a gang or army style in `saga.txt`. Its home district is then
 built by them for good, whoever holds it later, and districts they take look held. `habitat = ID` on a `[district]`
-makes that district theirs without a faction. A faction that is not in this campaign leaves no mark. `campaign/brief.cpp` decides.
+makes that district theirs without a faction. A faction that is not in this campaign leaves no mark. `dress()` in
+`campaign/brief.cpp` decides, for battles and for rebuilding alike.
 
 ## Adding one
 
 1. Copy a block in `habitats.txt`. Its header explains each key. Mistakes are reported at the start.
-2. A new building is a shape in `world/dwellings.cpp`. Keep three of them 4 metres or more each way, so that lots can be rebuilt.
+2. A new building is a shape in `world/dwellings.cpp`, with a name for the player in `dwellingName`. It can be mended and built over by itself. Keep three of them 4 metres or more each way, so that lots can be rebuilt.
 3. A new plant or thing is a `PropType`, its `PropDef` in `world.cpp`, and a model in `client/habitat_props.cpp`.
 4. A new ground needs a name in `habitat.cpp`, a colour in `kTerrainFS` and one in the minimap list in `client/hud.cpp`.
 

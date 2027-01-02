@@ -182,3 +182,19 @@ TEST(the_players_side_goes_by_its_own_name) {
   c.begin(8, 4, 1, {});   // the next one starts from nothing
   CHECK(c.nameOf(kPlayer) == "The Beacon Institute");
 }
+TEST(a_campaign_from_before_presets_goes_on) {
+  Campaign c = started("supervillain", 5);
+  for (int i = 0; i < 4; i++) night(c);
+  std::string text = saveCampaign(c.s, c.rules), old;
+  bool side = false;
+  for (size_t at = 0, e; at < text.size(); at = e + 1) {
+    e = std::min(text.find('\n', at), text.size());
+    const std::string line = text.substr(at, e - at);
+    if (!line.empty() && line[0] == '[') side = line.rfind("[made_side", 0) == 0;
+    if (side || line.rfind("preset = ", 0) == 0 || line.rfind("regard = ", 0) == 0 || line.rfind("until = ", 0) == 0 || line.rfind("flashed = ", 0) == 0) continue;
+    old += line + "\n";
+  }
+  std::vector<std::string> e;
+  Campaign b(city());
+  CHECK(loadCampaign(city(), parseData(old, "save", e), b) && b.nameOf(kPlayer) == "The Beacon Institute" && b.rules.preset.id == "supervillain");
+}

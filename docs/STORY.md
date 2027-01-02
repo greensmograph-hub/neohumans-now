@@ -3,6 +3,8 @@
 Every campaign and every story mission makes up its own villains, and tells what happens as issues of a comic. The same
 seed gives the same story.
 
+Which villains there are depends on the kind of campaign: see [CAMPAIGN.md](CAMPAIGN.md). This is Beat the Supervillain.
+
 ## For players
 
 1. **Street gangs** hold districts. Each fight you win against them, and everybody who believes in you, brings clues.
@@ -20,6 +22,7 @@ If one ladder, or one rival, holds enough landmarks, you have 6 nights (Calm), 4
 | File | What it is |
 |---|---|
 | `assets/data/saga.txt` | the book: word lists, `[gang]`s, `[captain]`s, `[lieutenant]`s, `[mastermind]`s, `[army]`s, `[plot]`s, `[finale]`s, `[issue]`s and the mission's `[scene]`s. Each section explains its keys |
+| `assets/data/saga_factions.txt` | the same book for everybody off the ladder: `[team]`s, `[hero]`es, `[hireling]`s and `[flashpoint]`s |
 | `src/saga` | `Writer` fills gaps, `castCampaign` and `castMission` turn the book into ordinary data blocks |
 | `src/campaign/series.cpp` | what happens on the ladder: clues, reveals, lairs, marches, turns, and which issue is told |
 | `src/warmap/comic.cpp` | the comic pages, the ladder under Rivals, and the line that says what you are after |
