@@ -8,6 +8,8 @@ namespace neo {
 namespace {
 std::string num(float v) { return std::to_string(int(std::lround(v))); }
 const Color kPath[] = {rgb(0x70e8ff), rgb(0xf0c060), rgb(0xf06050), rgb(0x90e090)};
+// The picture for each thing people want (needs.txt).
+const char* needIcon(const std::string& id) { return id == "homes" ? "house" : id == "power" ? "bolt" : id == "health" ? "cross" : id == "jobs" ? "case" : id == "safety" ? "shield" : "star"; }
 constexpr const char* kPathName[] = {"Future", "Our own", "Control", "Everybody"};
 constexpr const char* kPathTip[] = {"Technology that carries everybody forward.", "Neohumans first. The rest looks after itself.", "Order, by whatever it takes."};
 }  // namespace
@@ -162,19 +164,18 @@ std::string WarMap::supplies(const Work& w) const {
 void WarMap::wishes(Rows& rows, float col) {
   const int at = district_;
   rows.push_back({5, nullptr});
-  rows.push_back({21, [this, at](Rect q) {
-    const float w = q.w / float(kNeeds);
-    const int a = c_.ask(at);
-    for (int n = 0; n < int(c_.rules.needs.size()); n++) {
-      const Rect b{q.x + float(n) * w, q.y, w - 3, 20};
-      const int want = c_.wants(at, n), got = c_.gets(at, n);
-      const Color c = got >= want ? ink::Good : n == a ? ink::Bad : ink::Gold;
-      ui_.text(b.x, b.y + 4, c_.rules.needs[size_t(n)].name, n == a ? ink::Bad : ink::Dim, std::ceil(ui_.scale() / 2) / ui_.scale());
-      ui_.rect({b.x, b.y + 11, b.w, 5}, ink::Field);
-      if (const float f = want <= 0 ? 1 : std::clamp(float(got) / float(want), 0.f, 1.f); f > 0) ui_.rect({b.x, b.y + 11, b.w * f, 5}, c);
-      else ui_.rect({b.x, b.y + 11, 2, 5}, c);
-      if (ui_.hover(b)) ui_.tip(words(c_.rules.needs[size_t(n)].name + ": they want " + std::to_string(want) + " and have " + std::to_string(got) + ". Short of it for more than " + std::to_string(kPatience) + " nights: " + c_.rules.needs[size_t(n)].text));
-    }
+  for (int n = 0; n < int(c_.rules.needs.size()); n++) rows.push_back({11, [this, at, n](Rect q) {
+    const int want = c_.wants(at, n), got = c_.gets(at, n);
+    const bool asked = n == c_.ask(at);
+    const Color c = got >= want ? ink::Good : asked ? ink::Bad : ink::Gold;
+    const std::string& name = c_.rules.needs[size_t(n)].name;
+    ui_.icon(needIcon(c_.rules.needs[size_t(n)].id), q.x + 4.5f, q.y + 5.5f, c);
+    ui_.text(q.x + 13, q.y + 2, name, asked ? ink::Bad : ink::Text);
+    const Rect b{q.x + 54, q.y + 2, q.w - 54, 7};
+    ui_.rect(b, ink::Field);
+    if (const float f = want <= 0 ? 1 : std::clamp(float(got) / float(want), 0.f, 1.f); f > 0) ui_.rect({b.x, b.y, b.w * f, b.h}, c);
+    else ui_.rect({b.x, b.y, 2, b.h}, c);
+    if (ui_.hover(q)) ui_.tip(words(name + ": they want " + std::to_string(want) + " and have " + std::to_string(got) + ". Short of it for more than " + std::to_string(kPatience) + " nights: " + c_.rules.needs[size_t(n)].text));
   }});
   const int a = c_.ask(at);
   if (a < 0) { note(rows, "People here have what they need.", ink::Good, col); return; }
@@ -194,7 +195,8 @@ void WarMap::people(Rows& rows) {
     int want = 0, got = 0, asking = 0;
     for (size_t i = 0; i < c_.s.districts.size(); i++) if (c_.s.districts[i].owner == kPlayer) { const int w = c_.wants(int(i), n); want += w; got += std::clamp(c_.gets(int(i), n), 0, w); asking += c_.ask(int(i)) == n; }
     rows.push_back({12, [this, n, want, got, asking](Rect q) {
-      ui_.text(q.x, q.y + 2, c_.rules.needs[size_t(n)].name, ink::Text);
+      ui_.icon(needIcon(c_.rules.needs[size_t(n)].id), q.x + 4.5f, q.y + 5.5f, asking ? ink::Gold : ink::Text);
+      ui_.text(q.x + 12, q.y + 2, c_.rules.needs[size_t(n)].name, ink::Text);
       ui_.rect({q.x + 60, q.y + 2, 118, 6}, ink::Field);
       if (want > 0) ui_.rect({q.x + 60, q.y + 2, 118 * float(got) / float(want), 6}, asking ? ink::Gold : ink::Good);
       ui_.textIn({q.x + 184, q.y + 1, q.w - 184, 9}, asking ? std::to_string(asking) + " asking" : "no complaints", asking ? ink::Gold : ink::Dim);

@@ -3,6 +3,18 @@
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
+## 0.9.12 (2027-01-02)
+
+Menus you can read at a glance (from Claude):
+
+- **The lab is a picture now.** Sample jars across the top, each with its own color and icon, lines into the mix, and a
+  branch for a neohuman, a creature and what is kept on a collar, with the chance, the price and the nights under each
+- **Research is a tree:** a colored branch for each school, with icons, ticks and locks. Two tabs, The city and
+  Headquarters
+- **Icons** for funds, sparks, work and what people need, and each need has its name beside its bar
+- **Squads** have Equip and Dismiss buttons in place of E and x
+- **Next step:** when you point at nothing, the description box says what is worth doing
+
 ## 0.9.11 (2027-01-02)
 
 The lab: make neohumans and creatures, and take giants alive (from Claude).

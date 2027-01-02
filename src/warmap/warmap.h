@@ -68,7 +68,12 @@ class WarMap {
   void bottomBar(Rect r);
   void labels();
   void sheet(Rect r);
-  void projects(Rows& rows);
+  void tree(Rect r);                                   // tree.cpp: the research page
+  int treeTab_ = -1;                                   // which half of the tree: -1 until it is first looked at
+  void board(Rect r);                                  // the pages that are drawn and not listed, over the whole screen
+  void detail(Rect r);                                 // the box that says what is pointed at, or what to do next
+  std::string nextStep() const;
+  bool wide() const { return sheet_ == Sheet::Projects || sheet_ == Sheet::Lab; }
   void operations(Rows& rows);
   void rivals(Rows& rows);
   void dealings(Rows& rows, int f);                    // what it thinks of the player, and what it sells
@@ -76,7 +81,7 @@ class WarMap {
   void recruiting(Rows& rows);
   void news(Rows& rows);
   // lab.cpp
-  void lab(Rows& rows);
+  void lab(Rect r);
   void hatch();                                        // gives whoever woke up in the lab a body, and puts them on the team
   std::vector<std::string> mix_;                       // samples picked for the next go
   bool forced_ = false;                                // on a prisoner, not a volunteer
