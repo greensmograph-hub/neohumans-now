@@ -5,6 +5,10 @@ Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes a
 
 ## 0.9.5 (not handed out yet)
 
+- GUI reorganization (Phase 1): added an in-battle **`Esc` Pause Menu** (`Resume`, `Save / Load`, `Options`, `Controls &
+  Help`, `Return to Campaign Map / Main Menu`), clickable **`Menu` / `Options` / `Help`** buttons above the minimap,
+  fixed the Formation bar overlapping campaign Squad cards (and enabled formations in army-only battles), renamed `Save`
+  to **`Save Hero`** in the Hero Creator, and moved **Speed Test** into `Options → General` (from Antigravity)
 - Separated combat attack impact SFX from ground thud impacts: standard hits now use `hit_1..3.wav` and heavy hits
   use a dedicated `heavy_hit` bank (`heavy_hit_1..4.wav` from Deadly Combat), keeping `thud_1..4.wav` strictly for
   ground landings and environmental impacts (from Antigravity)
