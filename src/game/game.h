@@ -301,9 +301,24 @@ enum class BattleMode : uint8_t {
 
 struct BattleRoomConfig {
   BattleMode mode = BattleMode::Skirmish;
-  int theme = 0;       // 0: Mixed, 1: Syndicate, 2: Mecha, 3: Bosses, 4: Creatures
+  int theme = 0;          // 0: Mixed, 1: Syndicate, 2: Mecha, 3: Bosses, 4: Creatures
   bool harbour = false;
   std::vector<SpawnEntry> customSpawns;
+  // Action / Iron Man wave escalation curve tuners.
+  int startWave = 1;      // 1..15: starting wave number
+  float waveScale = 1.0f; // 0.5..2.5: enemy count multiplier per wave
+  int bossEvery = 3;      // 0 (Off) or 1..6: spawn a boss every N waves
+  int midBossWave = 6;    // 2..12: wave when Supervillain bosses unlock
+  int apexWave = 9;       // 0 (Never) or 3..15: wave when Kaiju / Apex threats unlock
+  bool scaleToSquad = true;  // scale wave count to active squad size (1..4 heroes)
+  void resetWaveCurve() {
+    startWave = 1;
+    waveScale = 1.0f;
+    bossEvery = 3;
+    midBossWave = 6;
+    apexWave = 9;
+    scaleToSquad = true;
+  }
 };
 
 // Global live-adjustable gameplay tuners (configured in Options -> Difficulty).

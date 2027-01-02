@@ -69,6 +69,7 @@ class Home {
   bool startOver_ = false;
   bool travelTeam_ = false;
   bool showMatchup_ = true;
+  bool showWaveAdv_ = false;
   int sandboxTab_ = 1;  // 0: Matchup dataviz, 1: Spawns editor
   uint32_t dice_ = 1;
   std::string message_;

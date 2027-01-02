@@ -12,8 +12,9 @@ Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes a
 - Overhauled **Quick Battle** into the Rumble Room-style **Battle Room** with 5 playable modes (**Skirmish**,
   **Action** escalating wave survival with full HP & Energy restore between waves, **Iron Man** hardcore wave survival
   with no recovery between waves, **Race** 5-checkpoint time trial with Gold/Silver/Bronze medals, and **Sandbox**
-  custom spawns/free roam) plus selectable **Enemy Force** themes (`Mixed`, `Syndicate`, `Mecha`, `Bosses`,
-  `Creatures`) (from Antigravity)
+  custom spawns/free roam), selectable **Enemy Force** themes (`Mixed`, `Syndicate`, `Mecha`, `Bosses`, `Creatures`),
+  and collapsible **Advanced Escalation** parameters (`Start wave`, `Wave size`, `Boss cadence`, `Boss tier wave`,
+  `Kaiju / Apex wave`, and `Squad Scale`) (from Antigravity)
 - Reorganized the main menu into a clean, traditional **Splash Screen** (`Campaign`, `Battle Room`, `Registry`,
   `Options`, `Quit`) with your 3D squad framed openly on the right, separated **Campaign** (`Continue Campaign`,
   `New Campaign` launching straight into the setup wizard, `Load Save`, `Organize Team`, and `Back`, removing the old
