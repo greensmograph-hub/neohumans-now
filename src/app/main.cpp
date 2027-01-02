@@ -308,7 +308,8 @@ int main(int argc, char** argv) {
     warMap.recruits = creator.enlistAll();
     warMap.open(on);
   };
-  Options options(*renderer, client);
+  SaveManager saves(userDataDir() / "saves");
+  Options options(*renderer, client, saves, creator.roster());
   Screen optionsReturn = Screen::HeroCreator;
   // Players meet their heroes first; demos and scripted runs go straight to the fight.
   Screen screen = creating || (!battle && !demo && !scripted && team.empty() && tour < 0) ? Screen::HeroCreator : Screen::Battle;
@@ -373,7 +374,11 @@ int main(int argc, char** argv) {
       case Screen::Battle:
         client.input(in, dt, fw, fh, std::max(1.f, std::round(float(fh) / 540)));
         client.frame(dt, fw, fh);
-        if (!scripted && client.checkpoint()) saveStory(client.saved);
+        if (!scripted && client.checkpoint()) {
+          saveStory(client.saved);
+          std::string ignoredErr;
+          saves.save("autosave", "Autosave", client, creator.roster().team, ignoredErr, true);
+        }
         if (client.skirmish && client.game().outcome != Outcome::Playing) warMap.conclude();   // at once, so that nothing is lost if the lid closes
         if (std::exchange(client.wantMap, false)) { client.skirmish.reset(); client.map = map; screen = Screen::Map; openMap(""); warMap.showNews(); }
         if (std::exchange(client.wantHeroes, false)) { screen = Screen::HeroCreator; creator.open("heroes"); }
@@ -382,7 +387,8 @@ int main(int argc, char** argv) {
       case Screen::HeroCreator:
         creator.input(in);
         creator.frame(dt, fw, fh);
-        if (std::exchange(creator.wantOptions, false)) { optionsReturn = Screen::HeroCreator; options.open(); screen = Screen::Options; break; }
+        if (std::exchange(creator.wantOptions, false)) { optionsReturn = Screen::HeroCreator; options.open(false); screen = Screen::Options; break; }
+        if (std::exchange(creator.wantSaves, false)) { optionsReturn = Screen::HeroCreator; options.open(true); screen = Screen::Options; break; }
         if (std::exchange(creator.wantSpeedTest, false)) { client.story.on = false; screen = Screen::SpeedTest; win->setVsync(false); speed.start(benchScale); last = timeSeconds(); break; }
         creator.campaignNight = warMap.going() ? warMap.campaign().s.night : 0;
         if (std::exchange(creator.wantCampaign, false)) { client.skirmish.reset(); screen = Screen::Map; openMap(""); break; }
@@ -436,6 +442,20 @@ int main(int argc, char** argv) {
       case Screen::Options:
         options.input(in);
         options.frame(dt, fw, fh);
+        if (std::exchange(options.wantSyncLegacy, false) && !scripted) {
+          saveStory(client.saved);
+          writeText(careerFile(), saveTeam(client.record));
+        }
+        if (std::exchange(options.wantStartStory, false)) {
+          options.wantClose = false;
+          if (!creator.enlistTeam(error)) creator.battleTeam.clear();
+          client.story = client.saved;
+          client.story.on = true;
+          screen = Screen::Battle;
+          startBattle(creator.battleTeam);
+          last = timeSeconds();
+          break;
+        }
         if (std::exchange(options.wantClose, false)) { screen = optionsReturn; last = timeSeconds(); }
         break;
     }

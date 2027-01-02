@@ -151,9 +151,12 @@ void Creator::heroesPage(Rows& rows) {
     if (ui_.button(b, "Continue: " + std::to_string(at + 1) + ". " + client_.unitDefs().story[size_t(at)].title)) startStory(true);
   }});
   rows.push_back({18, [this, at](Rect r) {
-    const Rect b{r.x, r.y + 1, r.w, 15};
+    const float w = (r.w - 4) / 2;
+    const Rect b{r.x, r.y + 1, w, 15}, s{r.x + w + 4, r.y + 1, w, 15};
     if (ui_.hover(b)) ui_.tip("From a street shakedown to a war machine to a kaiju. Saves at every chapter. Plays the heroes ticked below.");
-    if (ui_.button(b, startOver_ ? "Sure? This replaces your save" : "New story")) { if (at > 0 && !startOver_) startOver_ = true; else startStory(false); }
+    if (ui_.button(b, startOver_ ? "Sure? Replace" : "New story")) { if (at > 0 && !startOver_) startOver_ = true; else startStory(false); }
+    if (ui_.hover(s)) ui_.tip("Manage multiple save slots: save, load, copy, rename, or delete.");
+    if (ui_.button(s, "Manage saves")) wantSaves = true;
   }});
   // Every battle the game has, so that nobody needs to know a key for it.
   heading(rows, "Battle");
