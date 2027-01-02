@@ -2,6 +2,12 @@
 
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 
+## 0.6.2 (not handed out yet)
+
+- Downed heroes are easier to spot: a pulsing red glow, a ring spreading on the ground, a red and gold medkit badge and
+  a cross on the minimap (from Antigravity)
+- Enlarged downed civilian medkit icons and minimap crosses for clearer visibility during fights (from Antigravity)
+
 ## 0.6.1 (2027-01-02)
 
 - Downed heroes now show a 30-second countdown timer (over their body and on their hero card) before being knocked out

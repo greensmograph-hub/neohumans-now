@@ -62,17 +62,17 @@ void Client::drawHurt() {
   for (auto& p : game_->units) {
     if (!lies(p) || !r_->visible(p.pos, 1)) continue;
     const Vec2 at = r_->project(p.pos + Vec3{0, 1.5f, 0});
-    const float bob = std::sin(time_ * 4 + float(p.id)) * 1.5f * u, s = 9 * u, x = std::round(at.x - s / 2), y = std::round(at.y - 12 * u + bob);
+    const float bob = std::sin(time_ * 4 + float(p.id)) * 1.8f * u, s = 14 * u, x = std::round(at.x - s / 2), y = std::round(at.y - 18 * u + bob);
     const Color c = p.citizen.trapped ? rgb(0xe08020) : rgb(0xd83028);
-    r_->rect(x - u, y - u, s + 2 * u, s + 2 * u, rgb(0x14100c, 220));
-    r_->rect(x, y, s, s, rgb(0xf4f0e8));
-    r_->rect(x + 3.5f * u, y + 1.5f * u, 2 * u, 6 * u, c);
-    r_->rect(x + 1.5f * u, y + 3.5f * u, 6 * u, 2 * u, c);
-    if (std::fabs(mx_ - at.x) < 16 * u && std::fabs(my_ - y) < 16 * u) { const std::string how = p.citizen.trapped ? "Trapped: stand by them" : "Hurt: stand by them"; label(at.x - Renderer::textWidth(how, u) / 2, y - 11 * u, how, kInk); }
+    r_->rect(x - 1.2f * u, y - 1.2f * u, s + 2.4f * u, s + 2.4f * u, rgb(0x14100c, 230));
+    r_->rect(x, y, s, s, rgb(0xf6f2ea));
+    r_->rect(x + 5.4f * u, y + 2.5f * u, 3.2f * u, 9.f * u, c);
+    r_->rect(x + 2.5f * u, y + 5.4f * u, 9.f * u, 3.2f * u, c);
+    if (std::fabs(mx_ - at.x) < 20 * u && std::fabs(my_ - (y + s * .5f)) < 20 * u) { const std::string how = p.citizen.trapped ? "Trapped: stand by them" : "Hurt: stand by them"; label(at.x - Renderer::textWidth(how, u) / 2, y - 12 * u, how, kInk); }
     if (p.citizen.care > 0) {
-      const float w = 20 * u, f = clamp01(p.citizen.care / (p.citizen.trapped ? kDigOut : kCareFor));
-      r_->rect(at.x - w / 2 - u * .5f, y + s + 2 * u, w + u, 3 * u, rgb(0x080c0e, 210));
-      r_->rect(at.x - w / 2, y + s + 2.5f * u, w * f, 2 * u, kGood);
+      const float w = 26 * u, f = clamp01(p.citizen.care / (p.citizen.trapped ? kDigOut : kCareFor));
+      r_->rect(at.x - w / 2 - u * .5f, y + s + 2.5f * u, w + u, 3.5f * u, rgb(0x080c0e, 215));
+      r_->rect(at.x - w / 2, y + s + 3 * u, w * f, 2.5f * u, kGood);
     }
   }
 }
@@ -81,10 +81,15 @@ void Client::drawCityDots(float x, float y, float k) {
   for (auto& p : game_->units) {
     if (!p.here() || p.aboard >= 0) continue;
     const float px = x + p.pos.x * k, py = y + p.pos.z * k;
-    if (lies(p)) {
+    if (p.down && p.team == Team::Heroes && p.vitals.bleedOut > 0) {
+      if (std::fmod(time_, .55f) > .38f) continue;
+      const Color c = p.reviveProgress > 0 ? kGood : rgb(0xff4038);
+      r_->rect(px - 2.8f * ui_, py - 1.f * ui_, 5.6f * ui_, 2.f * ui_, c);
+      r_->rect(px - 1.f * ui_, py - 2.8f * ui_, 2.f * ui_, 5.6f * ui_, c);
+    } else if (lies(p)) {
       if (std::fmod(time_, .8f) > .55f) continue;
-      r_->rect(px - 2 * ui_, py - .75f * ui_, 4 * ui_, 1.5f * ui_, rgb(0xffffff));
-      r_->rect(px - .75f * ui_, py - 2 * ui_, 1.5f * ui_, 4 * ui_, rgb(0xffffff));
+      r_->rect(px - 2.5f * ui_, py - .9f * ui_, 5.f * ui_, 1.8f * ui_, rgb(0xffffff));
+      r_->rect(px - .9f * ui_, py - 2.5f * ui_, 1.8f * ui_, 5.f * ui_, rgb(0xffffff));
     } else if (!p.down && (p.team == Team::Police || (p.citizen.role == Civic::Patrol && !p.riders.empty()))) {
       const float d = 1.8f * ui_;
       r_->rect(px - d / 2, py - d / 2, d, d, p.team == Team::Hunters ? rgb(0xff4a38) : rgb(0x6090ff));
