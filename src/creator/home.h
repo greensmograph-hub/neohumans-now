@@ -33,7 +33,7 @@ class Home {
   int campaignNight = 0;
 
  private:
-  enum class View { Splash, Campaign, QuickBattle };
+  enum class View { Splash, Campaign, QuickBattle, Registry };
 
   struct ShowcaseSlot {
     std::string key;
@@ -49,8 +49,8 @@ class Home {
   void campaignRows(Rows& rows);
   void quickBattleRows(Rows& rows);
   void customSandboxRows(Rows& rows);
+  void registryRows(Rows& rows);
   void learnRows(Rows& rows);
-  void startStory(bool goOn);
   void say(const std::string& s, bool bad = false) { message_ = s; messageBad_ = bad; messageAge_ = 0; }
   std::vector<const Hero*> activeHeroes() const;
 

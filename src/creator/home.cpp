@@ -137,16 +137,6 @@ void Home::drawStage(float dt, int fbW, int fbH) {
   r_.end();
 }
 
-void Home::startStory(bool goOn) {
-  std::string error;
-  if (!creator_.enlistTeam(error)) { say(error, true); return; }
-  startOver_ = false;
-  client_.story = {true, 0, 0, Client::nextStory(std::random_device{}())};
-  if (goOn) client_.story = {true, client_.saved.chapter, client_.saved.time, client_.saved.seed, client_.saved.clean};
-  else client_.saved.chapter = -1;
-  wantBattle = true;
-}
-
 void Home::learnRows(Rows& rows) {
   rows.push_back({16, [this](Rect r) {
     ui_.text(r.x, r.y + 5, "Learn to play", ink::Gold);
@@ -175,7 +165,8 @@ void Home::learnRows(Rows& rows) {
 void Home::drawSplash(float W, float H) {
   const bool inFight = client_.hasBattle() && !client_.game().inSkirmish();
   const float btnH = 22, gap = 6;
-  const float cardH = (inFight ? (btnH + gap) : 0.f) + 4 * btnH + 3 * gap + 96.f;
+  const int count = (inFight ? 1 : 0) + 5;
+  const float cardH = float(count) * btnH + float(count - 1) * gap + 68.f;
   const float cx = 18.f;
   const float cy = std::max(18.f, (H - kBottom - cardH) * .46f);
   const Rect card{cx, cy, kSplashW, cardH};
@@ -197,7 +188,7 @@ void Home::drawSplash(float W, float H) {
   };
 
   if (inFight && mainBtn("Back to the Fight", true, "Return to your battle currently in progress.")) wantReturn = true;
-  if (mainBtn("Campaign", !inFight, "Campaign (City, Region, World), Comic Story, Tutorials, and Saves.")) {
+  if (mainBtn("Campaign", !inFight, "Campaign (City, Region, World), Tutorials, Team, and Saves.")) {
     view_ = View::Campaign;
     leftScroll_ = 0;
   }
@@ -205,15 +196,12 @@ void Home::drawSplash(float W, float H) {
     view_ = View::QuickBattle;
     leftScroll_ = rightScroll_ = 0;
   }
+  if (mainBtn("Registry", false, "Create, customize, and manage all Heroes and Creatures.")) {
+    view_ = View::Registry;
+    leftScroll_ = 0;
+  }
   if (mainBtn("Options", false, "Display, audio, mouse, controls, difficulty, formations, saves, and Speed Test (F10).")) wantOptions = true;
   if (mainBtn("Quit", false, "Exit Neohumans to desktop.")) wantQuit = true;
-
-  // Compact Creature Lair shortcut at the bottom of the splash card.
-  ui_.rect({card.x + 12, y + 2, card.w - 24, .5f}, ink::Edge);
-  y += 8;
-  const Rect bLair{bx, y, bw, 14};
-  if (ui_.hover(bLair)) ui_.tip("Creature Lair: sculpt and fight custom monsters and kaiju.");
-  if (ui_.button(bLair, "Creature Lair")) wantLair = true;
 }
 
 void Home::drawSubHeader(float W, const char* title) {
@@ -233,9 +221,6 @@ void Home::drawSubHeader(float W, const char* title) {
   };
   if (rbtn("Options", 48, "Options & Settings (F10)")) wantOptions = true;
   if (rbtn("Saves", 38, "Manage Save Games")) wantSaves = true;
-  if (rbtn("Creatures", 56, "Creature Lair")) wantLair = true;
-  if (rbtn("Team", 34, "Team & Careers")) wantTeam = true;
-  if (rbtn("Heroes", 46, "Hero Studio")) wantHeroes = true;
 }
 
 void Home::campaignRows(Rows& rows) {
@@ -261,33 +246,52 @@ void Home::campaignRows(Rows& rows) {
     }
   }});
 
-  const auto& chapters = client_.unitDefs().story;
-  const int at = client_.saved.chapter;
-  heading(at >= 0 ? "Story: " + client_.unitDefs().storyName : "Comic Story");
-  if (at >= 0 && at < int(chapters.size())) {
-    rows.push_back({20, [this, at](Rect r) {
-      const Rect b{r.x, r.y + 1, r.w, 17};
-      if (ui_.hover(b)) ui_.tip("Continue from the start of this comic issue with your active squad.");
-      if (ui_.button(b, "Continue: #" + std::to_string(at + 1) + " " + client_.unitDefs().story[size_t(at)].title)) startStory(true);
-    }});
-  }
-  rows.push_back({19, [this, at](Rect r) {
-    const Rect b{r.x, r.y + 1, r.w, 16};
-    if (ui_.hover(b)) ui_.tip("An 8-issue procedural comic story with fresh villains and plot every run.");
-    if (ui_.button(b, startOver_ ? "Sure? Replace current story" : "New Story")) { if (at > 0 && !startOver_) startOver_ = true; else startStory(false); }
-  }});
-
-  heading("Saves & Roster");
-  rows.push_back({18, [this](Rect r) {
+  heading("Team & Saves");
+  rows.push_back({19, [this](Rect r) {
     const float w = (r.w - 4) / 2;
-    const Rect a{r.x, r.y + 1, w, 15}, b{r.x + w + 4, r.y + 1, w, 15};
-    if (ui_.hover(a)) ui_.tip("Save, load, rename, copy, or delete campaign and story saves.");
-    if (ui_.button(a, "Manage Saves")) wantSaves = true;
-    if (ui_.hover(b)) ui_.tip("Inspect hero levels, perks, injuries, bonds, and reputation.");
-    if (ui_.button(b, "Team & Careers")) wantTeam = true;
+    const Rect a{r.x, r.y + 1, w, 16}, b{r.x + w + 4, r.y + 1, w, 16};
+    if (ui_.hover(a)) ui_.tip("Organize your campaign squad, inspect careers, levels, perks, injuries, and bonds.");
+    if (ui_.button(a, "Organize Team")) wantTeam = true;
+    if (ui_.hover(b)) ui_.tip("Save, load, rename, copy, or delete campaign saves.");
+    if (ui_.button(b, "Manage Saves")) wantSaves = true;
   }});
 
   if (learned) learnRows(rows);
+}
+
+void Home::registryRows(Rows& rows) {
+  auto heading = [&](const std::string& s) {
+    rows.push_back({16, [this, s](Rect r) {
+      ui_.text(r.x, r.y + 5, s, ink::Gold);
+      const float tw = float(s.size()) * 6 + 4;
+      if (r.w > tw) ui_.rect({r.x + tw, r.y + 9, r.w - tw, .5f}, ink::Edge);
+    }});
+  };
+
+  int ownHeroes = 0, starterHeroes = 0;
+  for (const auto& e : creator_.roster().entries()) {
+    if (e.starter) starterHeroes++; else ownHeroes++;
+  }
+  heading("Heroes");
+  rows.push_back({12, [this, ownHeroes, starterHeroes](Rect r) {
+    ui_.textIn(r, std::to_string(ownHeroes) + " custom  |  " + std::to_string(starterHeroes) + " ready-made", ink::Dim);
+  }});
+  rows.push_back({24, [this](Rect r) {
+    const Rect b{r.x, r.y + 1, r.w, 20};
+    if (ui_.hover(b)) ui_.tip("Create, edit, customize costumes, powers, traversal styles, and pick your active squad.");
+    if (ui_.button(b, "Hero Studio", true)) wantHeroes = true;
+  }});
+
+  const int beastCount = int(client_.bestiary().all().size());
+  heading("Creatures");
+  rows.push_back({12, [this, beastCount](Rect r) {
+    ui_.textIn(r, std::to_string(beastCount) + " creatures in bestiary", ink::Dim);
+  }});
+  rows.push_back({24, [this](Rect r) {
+    const Rect b{r.x, r.y + 1, r.w, 20};
+    if (ui_.hover(b)) ui_.tip("Sculpt, mutate, and test custom monsters and kaiju.");
+    if (ui_.button(b, "Creature Lair")) wantLair = true;
+  }});
 }
 
 void Home::quickBattleRows(Rows& rows) {
@@ -363,7 +367,12 @@ void Home::quickBattleRows(Rows& rows) {
     }});
   }
   rows.push_back({17, [this](Rect r) {
-    if (ui_.button({r.x, r.y + 1, r.w, 14}, "Edit Squad in Hero Studio")) wantHeroes = true;
+    const float w = (r.w - 4) / 2;
+    const Rect a{r.x, r.y + 1, w, 14}, b{r.x + w + 4, r.y + 1, w, 14};
+    if (ui_.hover(a)) ui_.tip("Organize your quick battle team and inspect careers.");
+    if (ui_.button(a, "Organize Team")) wantTeam = true;
+    if (ui_.hover(b)) ui_.tip("Pick or edit heroes in Hero Studio.");
+    if (ui_.button(b, "Edit Squad")) wantHeroes = true;
   }});
 }
 
@@ -448,11 +457,19 @@ void Home::frame(float dt, int fbW, int fbH) {
     drawSplash(W, H);
     dragZone = {kSplashW + 22.f, 0, W - kSplashW - 22.f, H - kBottom};
   } else if (view_ == View::Campaign) {
-    drawSubHeader(W, "CAMPAIGN & STORY");
+    drawSubHeader(W, "CAMPAIGN");
     const Rect left{4, kTop, kMenuW, H - kTop - kBottom - 2};
     ui_.panel(left);
     Rows rows;
     campaignRows(rows);
+    ui_.column({left.x + 6, left.y + 5, left.w - 10, left.h - 10}, leftScroll_, rows);
+    dragZone = {left.x + left.w, kTop, W - left.x - left.w, left.h};
+  } else if (view_ == View::Registry) {
+    drawSubHeader(W, "REGISTRY");
+    const Rect left{4, kTop, kMenuW, H - kTop - kBottom - 2};
+    ui_.panel(left);
+    Rows rows;
+    registryRows(rows);
     ui_.column({left.x + 6, left.y + 5, left.w - 10, left.h - 10}, leftScroll_, rows);
     dragZone = {left.x + left.w, kTop, W - left.x - left.w, left.h};
   } else {
