@@ -127,6 +127,34 @@ TEST(a_teammate_close_by_picks_up_the_fallen) {
   CHECK(!g->unit(hero)->down && g->vitals(*g->unit(hero)).health > 0);
 }
 
+TEST(the_team_keeps_the_formation_it_was_given) {
+  for (const char* who : {"quickstep", "skylance"}) {   // on foot, and from the air
+    auto g = newGame();
+    const UnitId hero = g->spawn("big_monday", Team::Heroes, {90, 0, 100}), mate = g->spawn(who, Team::Heroes, {110, 0, 100});
+    strike(*g, hero);
+    run(*g, 6);
+    CHECK(g->unit(hero)->down);
+    g->autoRescue = true;
+    run(*g, 14);
+    CHECK(!g->unit(hero)->down && !g->unit(mate)->down);
+  }
+  auto g = newGame();
+  const UnitId a = g->spawn("big_monday", Team::Heroes, {76, 0, 100}), b = g->spawn("skylance", Team::Heroes, {76, 0, 130});
+  auto apart = [&] { return distXZ(g->unit(a)->pos, g->unit(b)->pos); };
+  g->formation = Formation::StayClose;
+  run(*g, 8);
+  CHECK(apart() < 18);
+  g->formation = Formation::SpreadOut;
+  g->unit(b)->pos = g->unit(a)->pos + Vec3{1, 0, 0};
+  run(*g, 6);
+  CHECK(apart() > 7);
+  g->formation = Formation::Grounded;
+  run(*g, 4);
+  order(*g, b, moveTo({76, 0, 60}));
+  run(*g, 3);
+  CHECK(g->unit(b)->move != Move::Air && g->unit(b)->pos.y < kCityLevel + 3);
+}
+
 TEST(losing_costs_no_more_than_the_battle) {
   auto g = teamGame();
   g->record.careers["skylance"].hurts = {{"limp", 2}};

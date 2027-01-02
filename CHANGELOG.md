@@ -17,14 +17,7 @@ Pick how big the campaign is (from Claude):
 - The odds shown before you fight a giant are closer to how the fight goes, and a wounded one still hits hard
 - The blows of very big creatures no longer white out the screen
 - Campaigns saved in 0.7.0 carry on as a city
-- Includes everything in 0.6.3
-
-Also new:
-
-- Added a global team formation & rescue bar above the hero cards in battle: **Free** (default movement), **Stay Close**
-  (stragglers automatically regroup into a tight formation around the team/fight), **Spread Out** (keeps wide anti-splash
-  spacing on moves and mid-fight), **Grounded** (keeps flying heroes on the ground), and an independent **+ Rescue**
-  toggle (idle allies automatically move to and revive downed teammates and nearby fallen civilians) (from Antigravity)
+- Includes everything in 0.6.4
 
 ## 0.7.0 (2027-01-02)
 
@@ -42,6 +35,13 @@ The campaign, The Long Night (from Claude):
 - Three moods, Calm, Tense and Grim, and two to five rivals. It saves by itself
 - Levels, perks, injuries and friendships are shared with all your other battles
 - New squads to meet and to lead, from sleepwalkers to loader crews
+
+## 0.6.4 (2027-01-02)
+
+- Added a global team formation & rescue bar above the hero cards in battle: **Free** (default movement), **Stay Close**
+  (stragglers automatically regroup into a tight formation around the team/fight), **Spread Out** (keeps wide anti-splash
+  spacing on moves and mid-fight), **Grounded** (keeps flying heroes on the ground), and an independent **+ Rescue**
+  toggle (idle allies automatically move to and revive downed teammates and nearby fallen civilians) (from Antigravity)
 
 ## 0.6.3 (2027-01-02)
 
