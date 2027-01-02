@@ -5,6 +5,9 @@ Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes a
 
 ## 0.9.5 (not handed out yet)
 
+- Separated combat attack impact SFX from ground thud impacts: standard hits now use `hit_1..3.wav` and heavy hits
+  use a dedicated `heavy_hit` bank (`heavy_hit_1..4.wav` from Deadly Combat), keeping `thud_1..4.wav` strictly for
+  ground landings and environmental impacts (from Antigravity)
 - Replaced the four heavy ground impact (`thud_1..4.wav`) sound effects with the new normalized impact clips (from Antigravity)
 
 ## 0.9.4 (2027-01-02)
