@@ -52,11 +52,13 @@ WeaponGrip weaponGripOf(const Unit& u) {
   if (!u.def) return WeaponGrip::Unarmed;
   const std::string w = u.def->look.str("weapon");
   if (w.empty() || w == "none") return WeaponGrip::Unarmed;
-  if (w == "claws") return WeaponGrip::Claws;
+  if (w == "claws" || w == "claw") return WeaponGrip::Claws;
   if (w == "hammer" || w == "slag maul" || w == "axe") return WeaponGrip::Heavy2H;
   if (w == "spear" || w == "split lance" || w == "prism pike" || w == "staff" || w == "beacon staff" ||
       w == "arc rod" || w == "crescent crook" || w == "weather vane") return WeaponGrip::Polearm;
-  if (w == "sword" || w == "energy blade" || w == "reed sabre" || w == "cleaver" || w == "bat" ||
+  if (w == "machete" || w == "broadsword" || w == "knife" || w == "taped bat" ||
+      w == "baton" || w == "crowbar" || w == "pipe wrench" || w == "flashlight" ||
+      w == "sword" || w == "energy blade" || w == "reed sabre" || w == "cleaver" || w == "bat" ||
       w == "ring baton" || w == "trail hook" || w == "frost pick" || w == "stone chisel" ||
       w == "vault key" || w == "tuning fork" || w == "flare torch" || w == "signal paddle") return WeaponGrip::Blade1H;
   return WeaponGrip::Unarmed;

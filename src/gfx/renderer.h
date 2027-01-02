@@ -89,7 +89,7 @@ class Renderer {
   virtual std::string chip() const = 0;            // the graphics chip, as the driver calls it
 
   // Assets, usually made once at start-up.
-  virtual ModelId addModel(const Volume& v, float voxelSize, Vec3 origin) = 0;  // origin: voxel coordinates placed at the model's zero
+  virtual ModelId addModel(const Volume& v, float voxelSize, Vec3 origin, bool rounded = false) = 0;  // origin: voxel coordinates placed at the model's zero
   virtual void removeModel(ModelId id) = 0;
   virtual BodyId addBody(const BodyMesh& m) = 0;
   virtual SkinId addSkin(const SkinMesh lod[2], int bones, float height) = 0;   // creatures

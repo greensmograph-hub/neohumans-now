@@ -36,6 +36,10 @@ struct VoxelVertex {
 void meshPadded(const Volume& padded, std::vector<VoxelVertex>& out);
 void meshVolume(const Volume& vol, std::vector<VoxelVertex>& out);
 
+// Small costume models only. Bit 7 of normalAo marks fractional positions
+// and per-vertex normals packed into pad, with the same quad index pattern.
+void meshRounded(const Volume& vol, std::vector<VoxelVertex>& out);
+
 // Quads come out grouped by the way they face: +x -x +y -y +z -z. starts[i] is the first quad of
 // group i and starts[6] the total, so a renderer can skip the groups that face away from the camera.
 std::array<int, 7> faceStarts(const std::vector<VoxelVertex>& verts);
