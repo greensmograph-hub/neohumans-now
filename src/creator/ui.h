@@ -43,6 +43,12 @@ class Ui {
   static std::vector<std::string> wrap(const std::string& s, int columns);
   void tip(const std::string& s) { tip_ = s; }
 
+  // icons.cpp. Middles and sizes in interface units. A picture is 9 by 9 of `pixel`; one that is not known is a moon.
+  void icon(const std::string& name, float cx, float cy, Color c, float pixel = 1);
+  void disc(Vec2 at, float radius, Color c);
+  void ring(Vec2 at, float radius, float width, Color c, float part = 1);   // clockwise from the top
+  void line(Vec2 a, Vec2 b, float width, Color c);
+
   bool hover(Rect r) const { return !held_ && r.has(mx_, my_); }
   bool clicked(Rect r);                        // pressed and let go inside
   bool button(Rect r, const std::string& label, bool on = false, bool enabled = true);

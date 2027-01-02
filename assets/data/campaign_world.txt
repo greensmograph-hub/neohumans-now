@@ -22,7 +22,7 @@ riches = 1.2
 heroes = 12
 funds = 45
 sparks = 10
-text = There is a second Institute now, and a third. There are also two people who have never met, on two sides of the world, who have each decided to own it. They are arming faster than either needs to. Nobody has asked them why.
+text = There are houses like yours on every continent now. There are also two people who have never met, on two sides of the world, who have each decided to own it. They are arming faster than either needs to. Nobody has asked them why.
 
 # ------------------------------------------------------------------ what wakes up
 # ------------------------------------------------------------------ more to fight with
@@ -105,6 +105,7 @@ near = polar_array, kestrel, saltgate
 size = 8
 guards = looters, strays, holdouts
 [district saltgate]
+coast = true
 name = Saltgate
 text = Home. The flag on the fire station is on the news in places you cannot pronounce.
 x = 28
@@ -275,6 +276,7 @@ shape = dome
 size = 8
 guards = holdouts, holdouts, holdouts
 [district hoshi_bay]
+coast = true
 name = Hoshi Bay
 text = They have had giants before. There are drills, and a siren you would recognize.
 x = 94
@@ -288,6 +290,7 @@ shape = lighthouse
 size = 7
 guards = holdouts, looters
 [district thousand_isles]
+coast = true
 name = The Thousand Isles
 text = Somebody counted again, and there is one more.
 x = 86

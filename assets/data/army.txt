@@ -4,7 +4,7 @@
 # ------------------------------------------------------------------ equipment
 # A squad can have one of each slot. In data and saves it is written behind the squad: watch_patrol+rifles.
 #   slot      weapons, vehicle, or rank (earned by winning, never bought; in the order of this file)
-#   for       who can have it: player, street (gangs), hidden (a mastermind's army), or a faction's id
+#   for       who can have it: player, street (gangs), hidden (a mastermind's army), a faction's id, or a [people] of peoples.txt
 #   swap      "army_net 3": up to so many of the squad change into that unit. of: which of them can
 #   add       units that come along            needs   a project, for the player      from   a night, for everybody else
 #   strength  for the dice       cost   once       upkeep  more funds a night       grade   how hardened they are in a battle
@@ -141,23 +141,72 @@ add = beast:bear
 from = 6
 cost = 10
 strength = 3
+# Peoples that are not human.
+[kit pack_bear]
+name = A Bear
+slot = weapons
+for = clan
+add = beast:bear
+from = 6
+cost = 10
+strength = 3
+[kit brood_reapers]
+name = Two Reapers
+slot = weapons
+for = swarm
+add = beast:hive_reaper beast:hive_reaper
+from = 5
+cost = 9
+strength = 3
+[kit brood_breaker]
+name = A Breaker
+slot = vehicle
+for = swarm
+add = beast:hive_breaker
+from = 10
+cost = 18
+strength = 4.5
+[kit spare_hauler]
+name = A Hauler
+slot = weapons
+for = collective
+add = collective_hauler
+from = 6
+cost = 12
+strength = 3.5
+[kit built_tank]
+name = Tank
+slot = vehicle
+for = collective
+add = tank
+from = 12
+cost = 38
+strength = 10
+[kit shell]
+name = A Reef Crab
+slot = weapons
+for = deep
+add = beast:reef_crab
+from = 6
+cost = 11
+strength = 3
 
 [kit seasoned]
 name = Seasoned
 slot = rank
-for = player, street, hidden, syndicate, strake, choir, wake, thicket
+for = player, street, hidden, syndicate, strake, choir, wake, thicket, clan, swarm, collective, deep
 strength = 1
 grade = 2
 [kit veteran]
 name = Veteran
 slot = rank
-for = player, street, hidden, syndicate, strake, choir, wake, thicket
+for = player, street, hidden, syndicate, strake, choir, wake, thicket, clan, swarm, collective, deep
 strength = 2.5
 grade = 4
 [kit elite]
 name = Elite
 slot = rank
-for = player, street, hidden, syndicate, strake, choir, wake, thicket
+for = player, street, hidden, syndicate, strake, choir, wake, thicket, clan, swarm, collective, deep
 strength = 4.5
 grade = 6
 

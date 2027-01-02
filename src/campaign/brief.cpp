@@ -10,6 +10,14 @@ std::string builtBy(const Campaign& c, int district) {
   return "";
 }
 
+// A people that changes the land does it slowly, and it stays for a while after they have gone.
+std::string heldBy(const Campaign& c, int district) {
+  const DistrictState& d = c.s.districts[size_t(district)];
+  if (d.mark >= 2 && d.marker > 0) return c.rules.factions[size_t(d.marker)].habitat;
+  const People* p = c.people(d.owner);
+  return d.owner > 0 && !(p && p->spread > 0) ? c.rules.factions[size_t(d.owner)].habitat : "";
+}
+
 namespace {
 // The streets as they are: the same ones all campaign long, with what was built and broken there.
 void dress(const Campaign& c, int at, Briefing& out) {
@@ -27,7 +35,7 @@ void dress(const Campaign& c, int at, Briefing& out) {
   if (at == c.home() && !s.lots.empty()) { s.lots[0].shape = "hq"; for (auto& w : c.house().wings) s.lots[0].shape += " " + w; }
   if (const Stand* x = c.standing()) s.feared = x->feared;
   // Who built it shows for good; who merely holds it shows on top of what was there.
-  const std::string built = builtBy(c, at), held = d.owner > 0 ? c.rules.factions[size_t(d.owner)].habitat : "";
+  const std::string built = builtBy(c, at), held = heldBy(c, at);
   out.map.home = !built.empty(); out.map.habitat = out.map.home ? built : held;
 }
 }  // namespace
@@ -39,11 +47,14 @@ Briefing brief(const Campaign& c) {
   Skirmish& s = out.fight;
   const int them = b.defending() ? b.attacker : b.defender;
   const Threat* t = b.threat >= 0 ? &c.rules.threats[size_t(b.threat)] : nullptr;
-  const std::string who = t ? t->name : b.attacker == kNobody ? "the resistance" : them < 0 ? "whoever is left here" : c.nameOf(them);
+  const std::string who = t ? t->name : b.attacker == kNobody ? c.unclaimed(b.theirs, false) : them < 0 ? "whoever is left here" : c.nameOf(them);
   for (char ch : d.name) s.title += char(ch >= 'a' && ch <= 'z' ? ch - 32 : ch);
   s.objective = t ? "Bring down " + t->name : b.defending() ? "Hold " + d.name + " against " + who : "Take " + d.name + " from " + who;
   s.won = t ? t->name + " is beaten" : d.name + " is yours";
   s.lost = t ? t->name + " goes on." : d.name + " is lost for tonight.";
+  if (const Mission* m = b.mission.empty() ? nullptr : c.rules.mission(b.mission)) {
+    s.title = m->title; s.objective = "Stop " + who + " in " + d.name; s.won = m->good; s.lost = m->bad;
+  }
   for (int h : b.heroes) s.heroes.push_back(c.s.heroes[size_t(h)].unit);
   auto squads = [&](const std::vector<std::string>& from, std::vector<Skirmish::Squad>& to) { for (auto& id : from) { const Troop* t = c.rules.troop(id); to.push_back(t ? Skirmish::Squad{t->name, t->units, t->grade + (&from == &b.ours ? int(c.has("drill")) : 0)} : Skirmish::Squad{}); } };
   squads(b.ours, s.ours); squads(b.theirs, s.theirs);

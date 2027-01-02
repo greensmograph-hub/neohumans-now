@@ -7,6 +7,8 @@
 //   campaigns story FIRST COUNT        the comic of whole campaigns, as it came out
 //   campaigns squads ID [COUNT]        the same against OURS="squad squad ..." with no heroes
 // WAY=army in the environment: led without heroes, see [way] in army.txt.
+// PRESET=hero_war and the like: that kind of campaign. NIGHTS=n: how long one goes on at most (90).
+// JOBS=1: heroes take every job with a fight in it.
 // SCALE=region or SCALE=world in the environment: that campaign instead of the city.
 //   campaigns troop ID [COUNT]         four heroes against two of one squad, to see that squad at work
 #include <algorithm>
@@ -93,6 +95,26 @@ int main(int argc, char** argv) {
     std::printf("tick %.2f ms average, %.1f ms worst\n", sum / double(std::max(ticks, 1L)), worst);
     return 0;
   }
+  if (what == "nations") {   // the squads of every people that is not human, against the usual four
+    const int from = argc > 2 ? std::atoi(argv[2]) : 1;
+    for (int s = from; s < from + (argc > 3 ? std::atoi(argv[3]) : 4); s++) {
+      rules = castRules(*found, uint32_t(s), 5, errors);
+      enlist(defs, rules, errors);
+      for (auto& e : errors) std::printf("%s\n", e.c_str());
+      for (auto& f : rules.factions) if (!f.people.empty() && !f.hidden) for (auto& t : rules.troops) if (t.faction == f.id) {
+        Briefing b;
+        b.seed = uint32_t(s); b.fight.title = t.name; b.fight.objective = "x"; b.fight.heroes = usual; b.fight.place = s;
+        for (int k = 0; k < (t.champion ? 1 : 3); k++) b.fight.theirs.push_back({t.name, t.units});
+        record = {{}, {}, "none"};
+        for (auto& u : b.fight.heroes) record.careers[u].xp = 300;
+        float len = 0;
+        const auto r = fight(b, len);
+        std::printf("seed %d, %-11s %-22s strength %2.0f  %s in %3.0f s, %d heroes down\n", s, f.people.c_str(), t.name.c_str(), double(t.strength), r.won ? "won " : "LOST", double(len), count(r.heroDown));
+        std::fflush(stdout);
+      }
+    }
+    return 0;
+  }
   if (what == "villains") {
     const int grade = std::getenv("GRADE") ? std::atoi(std::getenv("GRADE")) : 0, from = argc > 2 ? std::atoi(argv[2]) : 1;
     for (int s = from; s < from + (argc > 3 ? std::atoi(argv[3]) : 4); s++) {
@@ -117,6 +139,7 @@ int main(int argc, char** argv) {
     return 0;
   }
   const int first = argc > 2 ? std::atoi(argv[2]) : 1, n = argc > 3 ? std::atoi(argv[3]) : 50;
+  const int most = std::getenv("NIGHTS") ? std::atoi(std::getenv("NIGHTS")) : 90;
   const bool real = what == "battles", tell = what == "story";
   for (int daring = 0; daring < 3; daring++) {
     if (real && std::getenv("DARING") && std::atoi(std::getenv("DARING")) != daring) continue;
@@ -126,13 +149,14 @@ int main(int argc, char** argv) {
     for (int s = first; s < first + n; s++) {
       record = {{}, {}, "watch"};
       Campaign c(rules);
-      c.begin(uint32_t(s), 3 + daring, daring, led ? std::vector<HeroState>{} : team(), 0, led ? way : "");
+      c.begin(uint32_t(s), 3 + daring, daring, led ? std::vector<HeroState>{} : team(), 0, led ? way : "", std::getenv("PRESET") ? std::getenv("PRESET") : "");
       if (real && !enlist(defs, c.rules, errors)) { for (auto& e : errors) std::printf("%s\n", e.c_str()); return 1; }
       if (tell) for (auto& h : c.s.heroes) h.name = defs.find(h.unit)->name;
-      while (c.s.night < 90 && (c.s.phase == Phase::Orders || c.s.phase == Phase::Battle)) {
+      while (c.s.night < most && (c.s.phase == Phase::Orders || c.s.phase == Phase::Battle)) {
         if (real) levels(c); else for (auto& h : c.s.heroes) h.level = 1 + std::min(8, c.s.night / 3);
         planNight(c, pathFrom(way));
         if (std::getenv("TRACE")) { int own = 0, q = 0, go = 0, crews = 0; float might = 0; for (auto& d : c.s.districts) if (d.owner == kPlayer) { own++; q += int(d.squads.size()); crews += d.crews; might += c.strength(d.squads, kPlayer, -1); } for (auto& m : c.s.marches) go += int(m.squads.size()); std::printf("  night %d: %d places, %d landmarks, %d squads of strength %.0f, %d marching, %d crews, funds %.0f %+.1f, next %s\n", c.s.night, own, c.landmarks(kPlayer), q, double(might), go, crews, double(c.s.factions[0].funds), double(c.income(kPlayer)), c.s.project.c_str()); }
+        if (std::getenv("JOBS")) for (auto& m : c.s.missions) if (!m.squads.empty()) { for (int h = 0; h < int(c.s.heroes.size()); h++) c.setTask(h, Task::Mission, m.at); break; }
         c.endNight();
         while (c.s.phase == Phase::Battle) {
           battles++;

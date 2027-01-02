@@ -59,7 +59,7 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 
 **An animal, monster or kaiju:** a `[beast id]` block in `assets/data/beasts.txt`, or make it in the game. See [CREATURES_GUIDE.md](CREATURES_GUIDE.md).
 
-**A faction, district, squad, project or event for the campaign:** a block in `assets/data/campaign.txt`, or in `campaign_city.txt`, `campaign_region.txt` or `campaign_world.txt` when only that scale has it. A new scale is a new `campaign_*.txt`. See [CAMPAIGN.md](CAMPAIGN.md).
+**A faction, district, squad, project or event for the campaign:** a block in `assets/data/campaign.txt`, or in `campaign_city.txt`, `campaign_region.txt` or `campaign_world.txt` when only that scale has it. A new scale is a new `campaign_*.txt`, a new kind of campaign a `[preset]` in `presets.txt`, a new deal or job a block in `deals.txt`. See [CAMPAIGN.md](CAMPAIGN.md).
 
 **A building, wing or name for the player's institution:** a block in `assets/data/institution.txt`; what it looks like is a function in `world/works.cpp`. See [HEADQUARTERS.md](HEADQUARTERS.md).
 
@@ -126,7 +126,7 @@ The scene is drawn at about 360 lines and enlarged with hard pixel edges, so a w
 
 ## Speed
 
-`neohumans --benchmark` (the "Speed test" button in the menu) plays three fights and shows frames a second, the slowest moments and the picture level; `app/benchmark.cpp` holds the scenes. `build/tools/balance/balance MAP 1 48` plays whole battles with no window and prints who won, how long each stage took and what a tick cost. Run it before and after changing numbers.
+`neohumans --benchmark` ("Run Speed Test" in Options, General) plays three fights and shows frames a second, the slowest moments and the picture level; `app/benchmark.cpp` holds the scenes. `build/tools/balance/balance MAP 1 48` plays whole battles with no window and prints who won, how long each stage took and what a tick cost. Run it before and after changing numbers.
 
 ## Testing
 

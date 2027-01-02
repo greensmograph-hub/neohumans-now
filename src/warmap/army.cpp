@@ -84,22 +84,28 @@ void WarMap::squadRows(Rows& rows, bool orders, float col) {
     if (!t) continue;
     const int to = bound[i];
     const auto [name, gear] = inTwo(c_.rules, s.squads[i]);
-    const float tall = gear.empty() ? 12 : 21;
-    rows.push_back({tall + 1, [this, t, i, to, orders, name = name, gear = gear, tall](Rect q) {
+    const float tall = gear.empty() ? 25 : 34;
+    rows.push_back({tall + 2, [this, t, i, to, orders, name = name, gear = gear, tall](Rect q) {
       const bool on = pickFrom_ == district_ && std::find(picks_.begin(), picks_.end(), i) != picks_.end();
-      const Rect b{q.x, q.y, q.w - 26, tall};
-      ui_.rect(b, on ? rgb(0x3c3422) : ui_.hover(b) && orders ? ink::Hot : ink::Field);
+      const Rect b{q.x, q.y, q.w, tall}, top{q.x, q.y, q.w, tall - 13};
+      ui_.rect(b, on ? rgb(0x3c3422) : ui_.hover(top) && orders ? ink::Hot : ink::Field);
       if (on) ui_.frame(b, ink::Gold);
-      ui_.textIn({b.x + 3, b.y + 1, b.w - 22, 9}, to >= 0 ? "> " + c_.rules.districts[size_t(to)].name : name, t->champion ? rgb(0xffe070) : to >= 0 ? ink::Gold : ink::Text);
-      ui_.textIn({b.x + b.w - 20, b.y + 1, 18, 9}, num(t->strength), ink::Dim, 1);
+      ui_.textIn({b.x + 3, b.y + 1, b.w - 36, 9}, to >= 0 ? "> " + c_.rules.districts[size_t(to)].name : name, t->champion ? rgb(0xffe070) : to >= 0 ? ink::Gold : ink::Text);
+      ui_.icon("fist", b.x + b.w - 26, b.y + 5, ink::Dim);
+      ui_.textIn({b.x + b.w - 20, b.y + 1, 18, 9}, num(t->strength), ink::Text, 1);
       if (!gear.empty()) ui_.textIn({b.x + 3, b.y + 10, b.w - 6, 9}, gear, ink::Dim);
-      if (ui_.hover(b)) ui_.tip(t->name + ". " + t->text + " Strength " + num(t->strength) + ", costs " + num(t->upkeep * c_.supply()) + " a night." + (t->swift ? " Reaches places two away." : "") + " Click to pick it, then right-click the map.");
-      if (ui_.clicked(b) && orders) { pick(district_, i); client_.audio().playUi("ui_select"); }
-      const Rect e{q.x + q.w - 25, q.y, 12, 11}, x{q.x + q.w - 12, q.y, 11, 11};
-      if (ui_.hover(e)) ui_.tip("Equipment for this squad.");
-      if (ui_.button(e, "E", equip_ == int(i), orders)) equip_ = equip_ == int(i) ? -1 : int(i);
-      if (ui_.hover(x)) ui_.tip("Send this squad home.");
-      if (ui_.button(x, "x", false, orders)) { c_.dismiss(district_, i); dropPicks(); equip_ = -1; changed = true; }
+      if (ui_.hover(top)) ui_.tip(t->name + ". " + t->text + " Strength " + num(t->strength) + ", costs " + num(t->upkeep * c_.supply()) + " a night." + (t->swift ? " Reaches places two away." : "") + " Click to pick it, then right-click the map.");
+      if (ui_.clicked(top) && orders) { pick(district_, i); client_.audio().playUi("ui_select"); }
+      const float half = (b.w - 6) / 2;
+      const Rect e{b.x + 2, b.y + tall - 12, half, 11}, x{b.x + 4 + half, b.y + tall - 12, half, 11};
+      if (ui_.hover(e)) ui_.tip("Give this squad better gear.");
+      if (ui_.button(e, "", equip_ == int(i), orders)) equip_ = equip_ == int(i) ? -1 : int(i);
+      ui_.icon("wrench", e.x + 9, e.y + 5.5f, orders ? ink::Gold : ink::Dim);
+      ui_.textIn({e.x + 14, e.y, e.w - 15, e.h}, "Equip", orders ? ink::Text : ink::Dim, 0);
+      if (ui_.hover(x)) ui_.tip("Send this squad home. It is gone for good.");
+      if (ui_.button(x, "", false, orders)) { c_.dismiss(district_, i); dropPicks(); equip_ = -1; changed = true; }
+      ui_.icon("house", x.x + 9, x.y + 5.5f, orders ? ink::Bad : ink::Dim);
+      ui_.textIn({x.x + 14, x.y, x.w - 15, x.h}, "Dismiss", orders ? ink::Text : ink::Dim, 0);
     }});
     if (equip_ != int(i)) continue;
     for (auto& k : c_.rules.kits) if (c_.rules.fits(k, s.squads[i], kPlayer) && k.slot != Kit::Rank) rows.push_back({14, [this, &k, i, orders](Rect q) {
@@ -109,7 +115,8 @@ void WarMap::squadRows(Rows& rows, bool orders, float col) {
       if (ui_.hover(b)) ui_.tip(k.text + " Strength " + num(k.strength) + " more." + (p ? " Needs the project " + p->name + "." : no ? std::string(" ") + no : ""));
       if (ui_.button(b, "", false, orders && !no)) { c_.giveKit(k.id, district_, i); dropPicks(); equip_ = -1; client_.audio().playUi("ui_power"); changed = true; return; }
       ui_.textIn({b.x + 4, b.y, b.w - 30, b.h}, k.name, no ? ink::Dim : ink::Text);
-      ui_.textIn({b.x + b.w - 30, b.y, 26, b.h}, num(c_.kitCost(k)), no ? ink::Dim : ink::Gold, 1);
+      ui_.textIn({b.x + b.w - 40, b.y, 26, b.h}, num(c_.kitCost(k)), no ? ink::Dim : ink::Gold, 1);
+      ui_.icon("coin", b.x + b.w - 7, b.y + b.h / 2, no ? ink::Dim : ink::Gold);
     }});
   }
   if (const int n = c_.crowd(district_)) note(rows, "So many soldiers make people nervous: " + std::to_string(n) + " unrest a night.", ink::Bad, col);
@@ -141,7 +148,8 @@ void WarMap::crewRows(Rows& rows, bool orders, float col) {
     if (ui_.hover(b)) ui_.tip(std::string("Mechanics, cooks, drivers and masons. They earn, rebuild or dig in, and half of them stay if the place is lost. ") + (no ? no : ""));
     if (ui_.button(b, "", false, orders && !no)) { c_.hireCrew(district_); client_.audio().playUi("ui_select"); changed = true; }
     ui_.textIn({b.x + 4, b.y, b.w - 30, b.h}, "Hire a work crew", no ? ink::Dim : ink::Text);
-    ui_.textIn({b.x + b.w - 30, b.y, 26, b.h}, num(c_.crewCost(district_)), no ? ink::Dim : ink::Gold, 1);
+    ui_.textIn({b.x + b.w - 40, b.y, 26, b.h}, num(c_.crewCost(district_)), no ? ink::Dim : ink::Gold, 1);
+    ui_.icon("coin", b.x + b.w - 7, b.y + b.h / 2, no ? ink::Dim : ink::Gold);
   }});
 }
 

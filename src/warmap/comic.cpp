@@ -5,8 +5,8 @@
 namespace neo {
 namespace {
 const Color kPaper = rgb(0xefe3c2), kCaption = rgb(0xf6dc7c), kInk = rgb(0x1a1614), kRed = rgb(0xb8281e);
-constexpr float kBoxEvery = .45f;   // seconds between one caption and the next
 std::string caps(std::string s) { for (char& c : s) if (c >= 'a' && c <= 'z') c = char(c - 32); return s; }
+constexpr float kBoxEvery = .45f;   // seconds between one caption and the next
 }  // namespace
 
 // What came out since the player last looked, and then the news.
@@ -41,7 +41,7 @@ void WarMap::comic(Rect r) {
   ui_.panel(r);
   ui_.rect(r.inset(3), kPaper);
   ui_.rect({r.x + 3, r.y + 3, r.w - 6, 14}, kRed);
-  ui_.text(r.x + 9, r.y + 6, "THE BEACON", rgb(0xffe9a0));
+  ui_.text(r.x + 9, r.y + 6, caps(c_.nameOf(kPlayer)), rgb(0xffe9a0));
   ui_.textIn({r.x + 8, r.y + 5, w, 9}, "#" + std::to_string(x.number) + ", night " + std::to_string(x.night), rgb(0xffe9a0), 1);
 
   // The picture: a face in front of printed dots.
@@ -84,6 +84,18 @@ std::string WarMap::aim() const {
     return "Beat " + c_.rules.villain(id)->name + (x.lair >= 0 ? " in " + c_.rules.districts[size_t(x.lair)].name : "") + ". It takes heroes.";
   }
   for (size_t i = 0; i < c_.s.chains.size(); i++) if (c_.s.chains[i].stage == ChainState::Gap) return "Hold " + std::to_string(c_.cover(int(i))) + " landmarks to draw out whoever is behind it all. You have " + std::to_string(c_.landmarks(kPlayer)) + ".";
+  if (c_.escaping()) {
+    const std::string left = std::to_string(c_.nightsLeft()) + (c_.nightsLeft() == 1 ? " night" : " nights");
+    if (c_.s.ark >= int(c_.rules.ark.size())) return c_.whyNoLaunch() ? "The ship is ready. Get people aboard: " + std::to_string(c_.shareAboard()) + "% of " + std::to_string(c_.rules.preset.enough) + "% needed, " + left + " left." : "Launch when you like, under Operations. " + std::to_string(c_.shareAboard()) + "% are aboard, " + left + " left.";
+    return (c_.s.arkLeft >= 0 ? "The " + c_.rules.ark[size_t(c_.s.ark)].name + " is being built. " : "Build the " + c_.rules.ark[size_t(c_.s.ark)].name + ", under Operations. ") + left + " left. Keep " + c_.rules.base + " and the road to it.";
+  }
+  if (c_.s.chains.empty()) {
+    for (auto& m : c_.s.missions) if (m.until <= c_.s.night) return "They need heroes in " + c_.rules.districts[size_t(m.at)].name + ", tonight or never.";
+    int teams = 0, friends = 0;
+    for (int f = 1; f < int(c_.s.factions.size()); f++) if (c_.team(f) && c_.s.factions[size_t(f)].in) { teams++; friends += c_.s.factions[size_t(f)].friendly(); }
+    if (c_.rules.preset.goal == Preset::Unity) return std::to_string(friends) + " of " + std::to_string(teams) + (teams == 1 ? " other team" : " other teams") + " are your friends. Win the rest over, or beat them. See Rivals.";
+    return words("The city is what you make of it. Rivals shows who thinks what of you.");
+  }
   float most = 0;
   for (auto& x : c_.s.chains) if (x.stage == ChainState::Hidden) most = std::max(most, x.clues);
   return "Find out who runs the gangs: " + std::to_string(std::min(c_.rules.clues, int(most))) + " of " + std::to_string(c_.rules.clues) + " clues. Beat gangs, or search where they live.";
@@ -99,7 +111,7 @@ void WarMap::ladder(Rows& rows) {
       ui_.textIn({b.x + 31, b.y + 4, b.w - 124, 9}, v ? v->name : "Nobody knows", v ? rgb(0xffe070) : ink::Dim);
       ui_.textIn({b.x + b.w - 92, b.y + 4, 88, 9}, rank, ink::Dim, 1);
       ui_.textIn({b.x + 31, b.y + 15, b.w - 35, 9}, line, c);
-      if (v && ui_.hover(b)) { const auto i = v->says.find("text"); ui_.tip(v->title + (i != v->says.end() ? ". " + i->second : ".")); }
+      if (v) { const auto i = v->says.find("text"); about(b, v->name, v->title + (i != v->says.end() ? ". " + i->second : ".")); }
     }});
   };
   for (size_t i = 0; i < c_.s.chains.size(); i++) {
@@ -115,8 +127,7 @@ void WarMap::ladder(Rows& rows) {
     if (x.stage != ChainState::Broken) note(rows, who.empty() ? "Nobody is known to work for them yet." : "Known to work for them: " + who + ".", ink::Text, sheetW_);
     if (x.stage == ChainState::Hidden) {
       const float part = clamp01(x.clues / float(c_.rules.clues));
-      rows.push_back({13, [this, part](Rect q) { const Rect b{q.x, q.y + 2, q.w, 9}; ui_.rect(b, ink::Field); ui_.rect({b.x, b.y, b.w * part, b.h}, rgb(0x6a5420)); ui_.frame(b, ink::Edge); ui_.textIn({b.x, b.y, b.w, b.h}, "Clues", ink::Text, 0); }});
-      note(rows, "Clues come from beating them, from heroes told to Search in a rival's district, and from people who believe in you.", ink::Dim, sheetW_);
+      rows.push_back({13, [this, part](Rect q) { const Rect b{q.x, q.y + 2, q.w, 9}; ui_.rect(b, ink::Field); ui_.rect({b.x, b.y, b.w * part, b.h}, rgb(0x6a5420)); ui_.frame(b, ink::Edge); ui_.textIn({b.x, b.y, b.w, b.h}, "Clues", ink::Text, 0); about(b, "Clues", words("Clues come from beating them, from heroes told to Search in a rival's district, and from people who believe in you.")); }});
     } else if (x.stage == ChainState::Gap) note(rows, "The gangs have nobody to tell them what to do. Hold " + std::to_string(c_.cover(int(i))) + " landmarks, and whoever is above has to come in person. In time they come anyway.", ink::Dim, sheetW_);
     if (top && x.stage != ChainState::Broken) note(rows, k.plot + ": " + k.aim + ".", ink::Dim, sheetW_);
   }

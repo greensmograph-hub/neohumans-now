@@ -1,0 +1,430 @@
+# The factions of a campaign that are not on a villain's ladder: other hero institutions, and neutrals who work
+# for whoever pays. Part of the story writer's book, see saga.txt for how the gaps and choices work.
+# src/saga casts them; what they think of the player, sell and remember is in src/campaign/relations.cpp.
+
+# ------------------------------------------------------------------ hero institutions
+#   Another team like the player's, with a belief of its own. It gets squads of its people and two heroes.
+#   belief   future (technology for everybody), kin (neohumans first), rule (order first) or nothing (people first)
+#   heroes   which [hero] recipes it picks from     line, guard   who its people are copied from
+[team builders]
+deals = patrols teamup repairs
+name = the <star> Foundation
+name = the Tomorrow <Foundation/Works/Society>
+name = <surname> Advanced
+motto = The future is a repair job.
+motto = Everybody gets one. We have been making more.
+text = A tower full of engineers who believe every problem is a machine nobody has built yet. They would like to put one on your roof.
+text = They have a patent on the weather, and give it away. They don't understand why anybody would say no.
+trait = Heroes who put their faith in machines. Values what you build, and distrusts anybody who stands in the way of it.
+belief = future
+heroes = suit spark atom
+line = police_officer
+guard = strake_contractor
+linename = Engineer
+guardname = Field Lab
+preach = 1.1
+greed = 1.15
+pick = #d8dce4 #28405a #40c0f0 | #e8e4d8 #384048 #f0a030 | #304868 #20242c #70f0d0
+[team sanctuary]
+deals = patrols teamup
+name = Sanctuary
+name = the <Haven/Open Door/Long House> on <street>
+name = <surname>'s School
+motto = You are not broken. Come in.
+motto = Ours first. Nobody else will.
+text = A house with too many beds, all of them taken. Everybody in it was thrown out of somewhere for being a neohuman.
+text = They take in neohumans nobody else would, and do not hand anyone over. Not to the police. Not to you.
+trait = Heroes who look after neohumans first. They trust those who shelter them, and nobody who counts or cages them.
+belief = kin
+heroes = mender mind storm stone
+line = watch_member
+guard = field_medic
+linename = Resident
+guardname = House Watch
+preach = 1.25
+grit = 1.05
+pick = #2a2a4a #1e1e28 #f0c040 | #4a2a4a #24202a #f080a0 | #24503a #1e2420 #f0e080
+[team bureau]
+deals = patrols teamup secrets
+name = the <Bureau/Office/Department> of Extraordinary Affairs
+name = Bulwark <Division/Command>
+name = the <surname> Commission
+motto = With permission.
+motto = Names, please.
+text = Heroes with badges, forms and a helicopter. They believe that power should be written down somewhere, in triplicate.
+text = The government's own team. They would like a list of yours. They would like it by Friday.
+trait = Heroes who put order first. Respects a firm hand, and wants every neohuman on a list.
+belief = rule
+heroes = soldier suit mind
+line = police_officer
+guard = police_riot
+linename = Agent
+guardname = Shield Line
+grit = 1.1
+thrift = 1.1
+pick = #283040 #181c24 #d0d8e0 | #404838 #20241c #e0c040 | #302838 #1c1a20 #c0d0f0
+[team neighbors]
+deals = patrols teamup
+name = the <street> Irregulars
+name = the Night <Shift/Watch/Buses>
+name = the <Good/Other/Friendly> Neighbors
+motto = Somebody was already here. It was us.
+motto = We know everybody's name.
+text = Four people with day jobs, a van that mostly starts, and a whole quarter that would walk into the sea for them.
+text = They were doing this before you had a roof with a siren on it. They would like you to remember that.
+trait = Heroes of the street. They care about people before anything else, and about what you break.
+belief = none
+heroes = mender blade soldier spark
+line = watch_member
+guard = watch_member
+linename = Neighbor
+guardname = Night Crew
+preach = 1.3
+thrift = .9
+pick = #a83028 #2a3040 #f0e8d8 | #2a6a8a #2a2624 #f0b040 | #508038 #28281e #f0f0d0
+
+#   Heroes of other teams. Written like the lieutenants in saga.txt.
+[hero suit]
+name = <Longshot/Paragon Mark IV/Sterling/The Prototype/Commander Volt>
+title = Built the suit, and will tell you about it
+title = Flies to meetings
+text = Nothing neohuman about them except the electricity bill.
+rules = saga_storm
+body = heroic_m | heroic_f
+height = 2.0
+powers = chest_beam, rocket_fist, rail_shot, stand_clear
+colors = #b02028 #e0a830 #80e8ff | #284878 #c0c8d0 #60f0ff
+mask = helmet
+look.pattern = circuit
+look.finish_torso = metal
+look.glow_eyes = true
+look.emblem = star
+[hero spark]
+name = <Sunday Driver/Jumpstart/Ampere/Livewire Lou/Cathode>
+title = Lights up a room
+title = Has never paid for electricity
+text = Was fixing a streetlight when it fixed them back.
+rules = saga_storm
+body = average_f | heroic_m | lean
+height = 1.8
+powers = forked_lightning, static_bolt, bolt_step, thunderclap
+colors = #f0c020 #283048 #80e8ff | #3070c0 #f0f0f0 #f0e040
+mask = domino | goggles
+look.aura = lightning
+look.emblem = bolt
+[hero atom]
+name = <Half-Life/Meridian/Solstice/Lady Parallax/Doctor Lumen>
+title = Is mostly light these days
+title = Keeps a small star for company
+text = Stood in the wrong laboratory on the right night. Glows a little when they laugh.
+rules = saga_fire
+body = heroic_f | average_m | heroic_m
+height = 1.9
+powers = sun_bolt, lance_beam, starburst, sunburst
+colors = #f4f0e0 #e0a020 #fff0a0 | #203860 #f0d060 #ffffff
+mask = none | visor
+look.aura = flames
+look.glow_eyes = true
+look.emblem = sun
+[hero mender]
+name = <Softly/Mother Tongue/Patchwork/The Night Nurse/Evergreen>
+title = Puts people back together
+title = Has held more hands than anybody
+text = Worked in the emergency room the night the light fell, and has not had a quiet shift since.
+rules = saga_frost
+body = average_f | average_m | heroic_f
+height = 1.78
+powers = flash_freeze, rime_armour, pressure_jet, ice_shards
+colors = #e8f0f0 #3a8a7a #a0f0d8 | #a0d0c0 #f0f0f0 #d04050
+mask = none | half mask
+look.emblem = heart
+[hero mind]
+name = <Quiet Please/The Headmaster/Penny Thought/Echo Park/Lull>
+title = Knew you were going to ask that
+title = Hears what you nearly said
+text = Has been listening to other people's worst days since they were nine, and stayed kind. It was a decision.
+rules = saga_mind
+body = average_m | average_f
+height = 1.8
+powers = mind_spike, sleep_now, telekinetic_throw, static_wave
+colors = #3a2858 #c0b0e0 #f0e0ff | #283a50 #d0d8e8 #a0c0ff
+mask = none | domino
+look.glow_eyes = true
+look.cape = {c2}
+look.emblem = eye
+[hero storm]
+name = <Weather Permitting/Monsoon/High Pressure/Gale/Doctor Rain>
+title = It rains when they are sad
+title = The forecast, in person
+text = The sky does what they feel. They have had to become a very calm person.
+rules = saga_storm
+body = heroic_f | heroic_m
+height = 1.88
+powers = storm_call, thunderclap, forked_lightning, galvanise
+colors = #283858 #f0f0f8 #90c0ff | #181c28 #a0a8c0 #f4f4ff
+mask = none
+look.hair_style = long
+look.cape = {c1}
+look.glow_eyes = true
+look.emblem = cloud
+[hero stone]
+name = <Big Pilar/Cornerstone/Gentle Ben Okoro/Viaduct/Granny Quarry>
+title = Holds up more than bridges
+title = Mind the furniture
+text = Broke every chair in the house the first year. Now they have a boulder with a cushion on it.
+rules = saga_stone
+body = brute | slab
+height = 2.6
+powers = haymaker, ground_slam, shoulder_charge, seismic_stomp
+colors = #8a7050 #503a28 #f0c060 | #708090 #384048 #f0a050
+mask = none
+look.emblem = mountain
+[hero soldier]
+name = <Captain Liberty Lane/The Standard/Sergeant Major/Old Glory Days/Bulwark>
+title = Still salutes
+title = First in, last to sit down
+text = Signed up before the light fell, for reasons they still believe in on most days.
+rules = saga_blade
+body = heroic_m | heroic_f
+height = 1.92
+powers = flurry, shoulder_charge, boomerang_sweep, skip_kick
+colors = #284070 #e8e8e8 #c02830 | #3a4a38 #d8d0b0 #e0b030
+mask = half mask | cowl
+look.emblem = star
+[hero blade]
+name = <Last Bus/The Understudy/Sidestep/Kid Curfew/Ninth Life>
+title = Knows a shortcut
+title = Was on that roof a second ago
+text = Learned to run before the light fell. Learned to come back after.
+rules = saga_blade
+body = lean | average_f
+height = 1.76
+speed = 13
+powers = flurry, blitz, skip_kick, cyclone
+colors = #181c28 #30506a #40d0f0 | #a02838 #282028 #f0f0f0
+mask = full mask | cowl
+look.emblem = wing
+
+# ------------------------------------------------------------------ neutrals, who work for a price
+#   deals    which [deal]s they offer      code   what they will not put up with, in words
+#   bids     how likely (in %) the villains are to outbid the player each night a contract could be had
+[hireling heroes]
+name = <surname> and <surname>, Heroes for Hire
+name = the <metal> Agency
+name = Reasonable Rates
+motto = Invoiced by the punch.
+motto = We do birthdays, and wars.
+text = Neohumans with an office over a laundry, a price list, and an answering machine. Anybody can call. Anybody does.
+trait = Works for whoever pays. Keep your side of a deal and they remember it; break one and they remember that longer.
+heroes = blade stone soldier spark
+deals = squads recruits guard champion
+line = watch_member
+guard = enforcer
+linename = Associate
+guardname = Senior Associate
+bids = 20
+preach = .5
+greed = 1.2
+pick = #c08020 #2a2a30 #f0f0e0 | #385878 #282420 #f0c040 | #803028 #2c2c30 #f0d080
+[hireling shadows]
+name = the <Quiet/Unwritten/Seventh> Order
+name = the <thing> Hand
+name = the House of <thing>
+motto = It was always going to happen.
+motto = You did not see us. That was the arrangement.
+text = An order older than the city, with a debt book to match. They sell secrets and accidents, and keep the receipts.
+trait = Sells secrets, sabotage and worse. It works at once, and it costs you dearly if it gets out.
+heroes = blade mind
+deals = secrets sabotage strike
+line = gunner
+guard = wake_mourner
+linename = Novice
+guardname = Hand
+bids = 30
+preach = .4
+daring = .7
+pick = #141418 #241c28 #a02030 | #181c20 #20282c #40a080 | #1c1418 #2c2428 #d0c090
+[hireling salvagers]
+name = the <metal> Salvage Company
+name = <surname>'s Breakers Yard
+name = the Crater Market
+motto = One city's wreck is another city's spare part.
+motto = No questions, no refunds.
+text = They turn up after every battle with cranes and very good manners. By morning there is nothing left, and a stall selling it.
+trait = Trades in anything that fell off anything. Turns sparks into money, money into sparks, and a war into a good year.
+heroes = suit stone
+deals = buy_sparks sell_sparks repairs squads recruits
+line = civilian_worker
+guard = loader
+linename = Hauler
+guardname = Yard Crew
+bids = 10
+preach = .6
+greed = 1.4
+pick = #a06020 #30302c #f0d040 | #506048 #2c2824 #f08030
+
+# ------------------------------------------------------------------ what the comic says about them
+[issue newteam]
+title = ROOM FOR ONE MORE?
+title = THE OTHER SIREN
+title = SOMEBODY ELSE'S HEROES
+face = captain
+text = {Gang} went to work tonight, in matching colors. It wasn't for you, and it wasn't against you.
+more = {captain} waves from a rooftop across the river. It is hard to say what kind of wave it is.
+more = "{motto}" it says on their door. Think about whether you agree. They will.
+[issue pact]
+title = TWO SIRENS, ONE NIGHT
+title = THE TEAM-UP
+face = captain
+text = {captain} is in your kitchen at four in the morning, drinking your coffee, with both boots on your table.
+more = {Gang} will stand with you now. They will also have opinions.
+[issue feud]
+title = WE USED TO BE ON THE SAME SIDE
+title = HERO AGAINST HERO
+title = CHOOSE
+face = captain
+text = {captain} does not shout. It would be easier if they shouted. "We can't let you go on like this," they say, and leave by the window.
+more = {Gang} are against you now. They are not villains. That is what makes it bad.
+[issue drift]
+title = AN EMPTY CHAIR
+title = THINGS SAID AT BREAKFAST
+face = captain
+text = {captain} has stopped returning your calls.
+more = You and {gang} see the world less and less the same way. One more push, and somebody gets hurt.
+[issue duel]
+title = THE FIGHT NOBODY WANTED
+title = MASKS OFF
+face = captain
+text = {captain} lands in front of {hero} and does not draw, yet. "Last chance," they say. It is not clear whose.
+more = Tonight, in {district}. Nobody dies. Everybody loses something.
+[issue coalition]
+title = EVERYBODY AGAINST YOU
+title = THE OTHER SIDE OF THE LAW
+face = captain
+text = They met in a church hall, every team there is, with folding chairs and bad coffee. Your name was on the board.
+more = {captain} spoke last. "We stop {us} first. Then we can go back to disagreeing."
+[issue hired]
+title = NAME YOUR PRICE
+title = THE SMALL PRINT
+face = captain
+text = {captain} shakes hands the way other people stamp a document.
+more = {Gang} work for you tonight. Pay on time. They are very particular about time.
+[issue outbid]
+title = NOTHING PERSONAL
+title = A BETTER OFFER
+face = captain
+text = "Nothing personal," says {captain}, already counting. Somebody has paid {gang} twice what you would have.
+more = They work for the other side now. Until the money runs out, or somebody offers more.
+[issue scandal]
+title = WHO SENT THEM?
+title = THE RECEIPT
+face = hero
+text = The paper has a photograph of the envelope. It has your name on it.
+more = {Gang} deny everything, in a way that confirms all of it. People who believed in you are reading it twice.
+[issue annexed]
+title = UNDER NEW MANAGEMENT
+title = ONE BIG HOUSE
+face = captain
+text = They take down the sign themselves, carefully, and carry it inside.
+more = {Gang} are part of {us} now. Every one of them still keeps a key to the old door.
+
+# ------------------------------------------------------------------ flashpoints: where two teams cannot both be right
+#   team     a belief the other team has to have, or any
+#   choice   label | what it means | effects. regard N is what the other team makes of it; duel 1 is a fight the same night
+[flashpoint the_list]
+team = kin
+title = THE LIST
+text = The city wants the name of every neohuman under {gang}'s roof. You have most of them. {captain} asks you, quietly, what you are going to do.
+choice = Burn the list | They will not forget it. The city won't either | regard 30, influence_all -1, kin 1
+choice = Hand it over | Order is kept. Something else is not | regard -45, funds 20, rule 1
+choice = Lose it slowly | Nobody is happy, and nobody is hurt | regard -5
+[flashpoint the_runaway]
+team = any
+title = THE ONE WHO RAN
+text = A frightened kid who can stop hearts by blinking has run from you to {gang}. People are asking for them, loudly. {captain} says no.
+choice = Let them stay | It was their choice | regard 25, unrest_all 8
+choice = Go and get them | {captain} will be standing in the door | regard -35, duel 1
+choice = Visit every week | It takes evenings nobody has | regard 15, work -6
+[flashpoint the_tower]
+team = future
+title = A TOWER ON EVERY HILL
+text = {Gang} want to put a machine on your roofs that sees trouble before it starts. It also sees everything else.
+choice = Build it with them | Trouble goes down. Curtains close | regard 30, unrest_all -12, future 1
+choice = Not over my city | They call you afraid of tomorrow | regard -25, influence_all 1
+choice = Take it down by hand | Somebody will have to go through {captain} | regard -40, duel 1, sparks 6
+[flashpoint the_badge]
+team = rule
+title = BADGES FOR EVERYBODY
+text = {Gang} have drawn up a contract. Sign it, and you are legal. Every rescue then needs a form, and every form a signature.
+choice = Sign | The police open doors for you | regard 35, funds 25, influence_all -1, rule 1
+choice = Tear it up | {captain} picks up the pieces, and keeps them | regard -35, influence_all 1
+choice = Sign with somebody else's name | It is a very good signature | regard -10, funds 10
+[flashpoint the_block]
+team = none
+title = OUR STREET
+text = {Gang} have looked after these people for years. Now there are two sirens on one street, and nobody knows which to listen to.
+choice = Give them the street | They will look after it | regard 30, influence_all -1
+choice = Work it together | Half the glory, twice the soup | regard 15, funds -10
+choice = We have the bigger siren | It is also louder | regard -30, influence_all 1
+[flashpoint the_prisoner]
+team = any
+title = WHAT TO DO WITH A MONSTER
+text = {Gang} have caught one of the gangs' worst. You want them questioned. {captain} wants them to have a lawyer and a sandwich.
+choice = Do it {captain}'s way | Slow, and right | regard 25, influence_all 1
+choice = Take the prisoner | You will have to take them from {captain} | regard -35, duel 1, clues 3
+choice = Ask the questions together | Somebody says too much, somebody too little | regard 5, clues 1
+[flashpoint the_bridge]
+team = any
+title = TWO BRIDGES
+text = Two bridges were falling, and there was time for one. {captain} was on the other, and has been looking at you ever since.
+choice = Say that you are sorry | It costs nothing, and everything | regard 20
+choice = Say that you would do it again | It is true, which does not help | regard -20, work 4
+choice = Rebuild the other one | It takes money, and it has their name on it | regard 30, funds -30
+
+[issue unity]
+title = EVERYBODY AT ONE TABLE
+title = ASSEMBLED
+face = hero
+text = Your kitchen has never been this full. Somebody has brought folding chairs. Nobody is wearing a mask.
+more = They disagree about the coffee, the washing up and the future of the world. They disagree about it here.
+more = When the phone rings, everybody gets up.
+[issue opening_free]
+title = A CITY WITH NO SCRIPT
+title = NIGHT ONE
+face = hero
+text = {city}. {Us} has been open for a year, and the beds are finally all made. Nobody has told you what happens next.
+more = There are gangs, and heroes, and people who are not sure yet. All of them have heard of you.
+more = The siren on the roof works. What you do with it is up to you.
+
+[issue opening_doom]
+title = THE LAST YEAR
+title = CRACKS
+face = hero
+text = The ground under {city} moved last night, and did not move back. {Us} has read the numbers twice.
+more = There is no stopping it. There may be time to build something that leaves.
+more = Somebody has to decide who gets a seat. Somebody has to keep the road to it open.
+
+[issue ark_part]
+title = RIVETS
+title = ONE PIECE AT A TIME
+face = hero
+text = It stands over {base} now, and you can see it from most of {city}. People walk past it slowly.
+more = Not everybody is glad. Some of them have noticed how many seats it has.
+
+[issue first_gone]
+title = IT IS REAL
+face = hero
+text = There was a place there yesterday. Now there is light coming out of the hole.
+more = Nobody argues about the numbers any more.
+
+[issue escaped]
+title = UP
+title = THE LONG WAY HOME
+face = hero
+text = The whole ship shakes, then stops shaking. Somebody presses a face to the glass and does not move for an hour.
+more = Behind them is a ball of fire, and ahead is something nobody has a name for. {Us} starts making lists.
+
+[issue too_late]
+title = NO MORE NIGHTS
+face = hero
+text = The siren on {base} goes off once. There is nobody left who needs to hear it.

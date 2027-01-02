@@ -1,9 +1,11 @@
 // The campaign's screen: the city, coast or world as a small model, and the panels round it.
 // Draws and asks; every rule is in src/campaign. Uses the hero creator's controls (creator/ui.h).
 #pragma once
+#include <array>
 #include <map>
 #include "campaign/brief.h"
 #include "client/client.h"
+#include "creator/hero.h"
 #include "creator/ui.h"
 
 namespace neo {
@@ -16,6 +18,7 @@ class WarMap {
   void frame(float dt, int fbW, int fbH);
   void open(const std::string& sheet = "");            // by name: projects, operations, rivals, team, news, new
   bool setScale(const std::string& id);                // what begin() starts; false when there is none by that name
+  bool setPreset(const std::string& id);               // the same for what it is about
   void begin(uint32_t seed, int rivals, int daring);   // with `team`, led the way `lead` says
   std::string lead;                                    // a [way] of army.txt, or empty for heroes
   bool load(const std::vector<DataBlock>& data);       // false when it is damaged
@@ -26,18 +29,21 @@ class WarMap {
   void select(const std::string& district);
   void teach();                                        // the campaign part of the tutorial, from its first page
   void showNews() { if (c_.s.phase == Phase::Orders) sheet_ = Sheet::News; }
+  void stageLab();                                     // for pictures: the wing, the research, full jars and a giant in a cage
   void stageRebuild(const std::string& work);          // for pictures: the chosen district in pieces, and the heroes there
   void conclude();                                     // the battle in the client is over: what came of it
 
+  Roster* roster = nullptr;                              // where a neohuman made in the lab is kept. main.cpp sets it
   std::vector<std::string> team, recruits;             // unit ids: who starts, and who could join. main.cpp fills them in
   // For main.cpp to act on. changed: the save is out of date.
   bool wantBattle = false, wantHeroes = false, wantFullscreen = false, wantOptions = false, changed = false;
   Briefing briefing;                                   // of the battle wanted
 
  private:
-  enum class Sheet { None, Projects, Operations, Rivals, Team, News, New, Headquarters, Comic };
+  enum class Sheet { None, Projects, Operations, Rivals, Team, News, New, Headquarters, Comic, Lab };
   // model.cpp: the city on the table
   void build();                                        // the board of the scale being shown
+  void grown();
   void landmark(Volume& v, const District& d, int half, Rng& r);
   void drawMap(float dt, int fbW, int fbH);
   void drawHeroes(float dt);
@@ -62,11 +68,23 @@ class WarMap {
   void bottomBar(Rect r);
   void labels();
   void sheet(Rect r);
-  void projects(Rows& rows);
+  void tree(Rect r);                                   // tree.cpp: the research page
+  int treeTab_ = -1;                                   // which half of the tree: -1 until it is first looked at
+  void board(Rect r);                                  // the pages that are drawn and not listed, over the whole screen
+  void detail(Rect r);                                 // the box that says what is pointed at, or what to do next
+  std::string nextStep() const;
+  bool wide() const { return sheet_ == Sheet::Projects || sheet_ == Sheet::Lab; }
   void operations(Rows& rows);
   void rivals(Rows& rows);
+  void dealings(Rows& rows, int f);                    // what it thinks of the player, and what it sells
+  void job(Rows& rows, int at, float width);           // the one on offer there
   void recruiting(Rows& rows);
   void news(Rows& rows);
+  // lab.cpp
+  void lab(Rect r);
+  void hatch();                                        // gives whoever woke up in the lab a body, and puts them on the team
+  std::vector<std::string> mix_;                       // samples picked for the next go
+  bool forced_ = false;                                // on a prisoner, not a volunteer
   // headquarters.cpp
   void headquarters(Rows& rows);
   void cityWorks(Rows& rows, float width, bool orders);   // the part of the district's panel about it
@@ -83,7 +101,13 @@ class WarMap {
   void happening(Rect r);
   void ending(Rect r);
   void show(size_t scale);                             // puts its map on the table, with no campaign on it
-  void start(const std::vector<std::string>& units, uint32_t seed, int rivals, int daring, float moreSparks, const std::string& way);
+  void start(const std::vector<std::string>& units, uint32_t seed, int rivals, int daring, float moreSparks, const std::string& way, const std::string& preset, const Side& side);
+  // wizard.cpp: a new campaign, one question a page
+  int step_ = 0;
+  Side side_;
+  Path belief_ = Path::None;
+  float pageScroll_ = 0;
+  size_t preset_ = 0;                                  // what the next campaign is about
   const CampaignRules* next() const;                   // the scale after this one, if there is one
   std::string words(const std::string& t) const { return c_.rules.words(t); }
   void sendTo(int district);
@@ -96,6 +120,12 @@ class WarMap {
   void heading(Rows& rows, const std::string& s);
   void note(Rows& rows, const std::string& s, Color c = ink::Dim, float width = 0);
   void say(const std::string& s, bool bad = false) { message_ = s; messageBad_ = bad; messageAge_ = 0; }
+  // The sheets show names and numbers. What a thing is, is read in one fixed box under the list.
+  void about(Rect r, const std::string& title, const std::string& text);   // while the mouse is on r. Outside a sheet, a tip
+  // One line of a list: a name, what it costs or how it stands, and about(). True when clicked.
+  bool item(Rect r, const std::string& name, const std::string& value, Color nameColor, Color valueColor, const std::string& text, bool can, bool on = false, float filled = 0);
+  std::string about_, aboutText_;
+  bool inSheet_ = false;
 
   // army.cpp: squads and workers
   const std::vector<size_t>& picked();
@@ -136,7 +166,6 @@ class WarMap {
   int district_ = -1, over_ = -1;
   std::string operation_;                              // waiting for a district to be clicked
   int seedRoll_ = 0, rivals_ = 4, daring_ = 1;         // the new campaign being set up
-  bool restart_ = false;
 
   std::string message_;
   bool messageBad_ = false;
@@ -153,6 +182,7 @@ class WarMap {
   std::vector<Board> boards_;
   const Board& board() const { return boards_[scale_]; }
   ModelId flag_ = -1, pawn_ = -1, tower_ = -1;
+  std::map<std::string, std::array<ModelId, 2>> growth_;   // what a people's mark looks like on the board, by habitat
   struct Walker { Vec3 at; bool fresh = true; float yaw = 0, stride = 0; Pose pose; BeastMotion beast; };
   std::vector<Walker> walkers_;
   std::vector<Walker> beasts_, villains_;              // one for each threat, and for each ladder

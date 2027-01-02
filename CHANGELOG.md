@@ -3,7 +3,102 @@
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
-## 0.9.5 (not handed out yet)
+## 0.9.12 (2027-01-02)
+
+Menus you can read at a glance (from Claude):
+
+- **The lab is a picture now.** Sample jars across the top, each with its own color and icon, lines into the mix, and a
+  branch for a neohuman, a creature and what is kept on a collar, with the chance, the price and the nights under each
+- **Research is a tree:** a colored branch for each school, with icons, ticks and locks. Two tabs, The city and
+  Headquarters
+- **Icons** for funds, sparks, work and what people need, and each need has its name beside its bar
+- **Squads** have Equip and Dismiss buttons in place of E and x
+- **Next step:** when you point at nothing, the description box says what is worth doing
+
+## 0.9.11 (2027-01-02)
+
+The lab: make neohumans and creatures, and take giants alive (from Claude).
+
+- **A Lab page**, opened from the top of the HQ page once your headquarters has its Laboratory wing. Research under **The Lab** unlocks the equipment
+- **Samples** come from battles you win (villains, creatures, each people that is not human, giants) and from places
+  you search
+- **Make a neohuman** from up to three samples. You pick a volunteer or a prisoner and see the chance that it goes well.
+  They join with a body and powers that take after the samples, and you can restyle them in the hero creator. It can
+  go wrong, and then they walk out and fight you
+- **Grow creatures** into squads of your own
+- **Control collars** let you take beaten creatures and giants alive, and track giants down at any size of map. Now and
+  then something slips its collar
+
+## 0.9.10 (2027-01-02)
+
+Tidier menus, on top of Antigravity's menu layout (from Claude):
+
+- **Campaign pages are lists now.** Projects, Operations, Headquarters and Rivals show one line for each thing: its name
+  and its price or state. Point at a line and the box under the list says what it is, always in the same place
+- **New campaign:** each choice is one line, with the explanation under the list
+- **District panel:** the descriptions and quotes moved to hover, so income, needs, buildings and squads come first
+- **Top bar:** the campaign pages are set apart from Options and Menu, Base is now HQ, and a red dot on Operations means
+  somebody is asking for your heroes
+- **Hero Studio tabs** are in three groups: your people, how they look, and what they can do
+- **Main menu:** the buttons that repeated the top bar are gone, and Quick Battle says what each pair of buttons chooses
+
+## 0.9.9 (2027-01-02)
+
+A new story in the campaign wizard: **Last Ship Out** (from Claude).
+
+- The planet is coming apart. From night 12 districts are gone for good, one after another, and you see the holes on
+  the map. Each is ringed in red a night before it goes
+- Build a ship at your home, part by part, and keep the roads to it open so people can get aboard
+- Launch when you like once it is finished and 40% are aboard. On night 40 it leaves, or nobody does
+- Works at all three sizes of map
+
+## 0.9.8 (2027-01-02)
+
+Factions that are not human (from Claude):
+
+- **Four new peoples**, each with its own army, leader, home and rules. They turn up as rivals, as somebody to trade
+  with, or as the army behind a mastermind
+  - **Beasts** breed their army for nothing and do best in forests and mountains. The Grey Speaker leads them
+  - **Aliens** are a cheap, fast swarm with one mind. Beat the queen in her nest and they fall apart for ten nights
+  - **Machines** turn wreckage into money and get some of their lost squads back. Electricity hurts them badly
+  - **Sea folk** attack from any shore to any other, strong by the sea and weaker inland
+- **The land changes under them.** A district gets Overgrown, Flooded, Rewired or turned into Hive, a step at a time. You
+  see it grow on the map and in the battles there. Take the place back and it fades
+- **Feed them:** pay a people every night and its squads fight for you
+- Six new creatures in the lair, among them the Hive Queen, and six new fighters
+
+## 0.9.7 (2027-01-02)
+
+Open-ended campaigns (from Claude):
+
+- **A campaign wizard.** Pick the size, the story, who you are, who starts and how hard it is, one page at a time. Your
+  side gets its own **name, home, color and belief**, and the comic is named after it. Start now works from any page
+- **Three kinds of campaign.** Beat the Supervillain is the ladder of villains as before. **Hero War** has three other
+  hero institutions with beliefs of their own, and is won when all of them are your friends or gone. **Sandbox** has no
+  mastermind, no deadline and no ending
+- **Other hero institutions** live by your rules: they have a headquarters, build, mend and protect. What you believe,
+  build and answer makes them friends, who join your battles, or enemies, who come for your heroes. Heroes never die in
+  it. Rule by force and all of them unite against you
+- **Flashpoints:** the comic asks you to take a side, and the other team remembers
+- **Neutrals for hire:** heroes with a price list, a shadow order that sells secrets and accidents, and salvagers. The
+  villains can outbid you, and dirty work may come out
+- **Trade with anybody:** rented squads, squads to keep, bodyguards, joint patrols, secrets, sparks for
+  funds. Feed some factions sparks and they fight for you. Miss a payment and it is off, and remembered
+- **Ask a friend to join you for good**, with everything they have
+- **Jobs for your heroes**, anywhere on the map: a vault full of hostages, a convoy, a satellite coming down. Play the
+  fight yourself or leave it to them
+- Rivals earn more on Tense and Grim, since you can have friends now
+- Lead **an army** from the wizard too, on any size of map and in any story
+- Campaigns from 0.9.0 and later go on as Beat the Supervillain
+
+## 0.9.6 (2027-01-02)
+
+- **Soldiers take cover by themselves:** when somebody shoots at them they run behind the nearest car, tree, rock or
+  dumpster, keep low and shoot from there. Where there is nothing to hide behind they spread out instead of standing in
+  a heap. Every faction's shooters do it, and cars wear out under fire. Against a neohuman it is no use, and nobody
+  tries (from Claude)
+
+## 0.9.5 (2027-01-02)
 
 - GUI reorganization (Phase 2): added a dedicated **`Play` Home Main Menu** as the startup screen with a live 3D
   showcase of your active squad, Campaign / Comic Story / Learn to Play on the left, Quick Battle & Custom Sandbox on
@@ -18,6 +113,9 @@ Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes a
   use a dedicated `heavy_hit` bank (`heavy_hit_1..4.wav` from Deadly Combat), keeping `thud_1..4.wav` strictly for
   ground landings and environmental impacts (from Antigravity)
 - Replaced the four heavy ground impact (`thud_1..4.wav`) sound effects with the new normalized impact clips (from Antigravity)
+- Running the Speed test in the middle of a campaign battle now plays its own fights instead of yours, and that battle
+  still waits for you on the map. `Save Hero`, `Run Speed Test` and the buttons above the minimap fit their words (from
+  Claude)
 
 ## 0.9.4 (2027-01-02)
 

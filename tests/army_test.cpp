@@ -31,6 +31,7 @@ TEST(every_faction_has_workers_and_arms_its_squads) {
   int armed = 0, crews = 0;
   for (uint32_t seed = 1; seed < 8; seed++) { Campaign d = army(seed, 0); for (int n = 0; n < 16 && d.s.phase == Phase::Orders; n++) { planNight(d); d.endNight(); while (d.s.phase == Phase::Battle) d.settle(); }
     for (auto& x : d.s.districts) if (x.owner > kPlayer) { crews += x.crews; for (auto& q : x.squads) armed += q.find('+') != std::string::npos; } }
+  if (armed <= 3 || crews <= 3) std::printf("  %d armed, %d crews\n", armed, crews);
   CHECK(armed > 3 && crews > 3);
 }
 TEST(squads_march_without_a_hero) {
@@ -177,9 +178,13 @@ TEST(crews_mend_and_serve_their_district) {
 }
 TEST(a_squad_can_change_its_faction) {
   Campaign c = army();
-  const int from = c.homeOf(1), home = c.home();
+  int who = 1;
+  while (who + 1 < int(c.s.factions.size()) && c.homeOf(who) < 0) who++;
+  const int from = c.homeOf(who), home = c.home();
+  CHECK(from >= 0);
+  if (from < 0) return;
   c.s.districts[size_t(from)].squads = {"officers", "watch_patrol"};
   c.s.districts[size_t(home)].squads.clear();
   CHECK(c.handOver(from, 0, kPlayer) && c.s.districts[size_t(home)].squads == std::vector<std::string>{"officers"} && c.s.districts[size_t(from)].squads.size() == 1);
-  CHECK(!c.handOver(home, 5, 1));
+  CHECK(!c.handOver(home, 5, who));
 }

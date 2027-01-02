@@ -5,6 +5,8 @@ What changed in the code, by branch. The plain-language list with version number
 ## [Unreleased] — `merge/integration`
 
 ### Added
+- **Drawn menu pages (`src/warmap/tree.cpp`, `src/warmap/lab.cpp`, `src/creator/icons.cpp`)**: `Ui` has `icon()`, `disc()`, `ring()` and `line()`. The pictures are 9 by 9 pixels written out in `icons.cpp`. Research and the lab fill the screen through `WarMap::board()`; `detail()` and `nextStep()` fill their box.
+- **Menu tidy-up (`src/warmap/*`, `src/creator/home.cpp`, `src/creator/creator.cpp`)**: new shared pieces in `WarMap` for list pages: `item()` is one line (name, price or state) and `about(rect, title, text)` fills the box under a sheet's list, or becomes a tip outside a sheet. New campaign pages should use these and not wrap paragraphs into rows.
 - **GUI Reorganization — Phase 2 (`src/creator/home.h`, `src/creator/home.cpp`, `src/creator/creator.*`, `src/creator/pages.cpp`, `src/lair/lair.*`, `src/warmap/warmap.cpp`, `src/app/main.cpp`)**:
   - Added `Home` (`Screen::Home`) as the default startup Main Menu with a live 3D rotatable V-formation showcase of the active squad (with capes & elemental auras), left-column Campaign / Comic Story / Learn to Play / Studios / Quit, right-column Quick Battle & inline Custom Sandbox spawn picker, and a unified top nav bar (`Play`, `Hero Studio`, `Team`, `Creatures`, `Saves`, `Options`).
   - Cleaned `Creator::heroesPage()` into a focused Hero Roster + active squad picker with a `Play` return button, unified `Lair`'s top bar (`Play`, `Heroes`, `Saves`, `Options`, `F10`), and added an `Opts` button on `WarMap::topBar()`.

@@ -460,7 +460,7 @@ void Client::drawHud() {
   drawMinimap(W - ms - 9 * u, H - ms - 9 * u, ms);
   // Clickable Menu / Options / Help buttons directly over the minimap.
   {
-    const float my = H - ms - 27 * u, mh = 13 * u, mgap = 2 * u, mw = (ms - 2 * mgap) / 3.f;
+    const float my = H - ms - 27 * u, mh = 13 * u, mgap = 2 * u;
     const float mx0 = W - ms - 9 * u;
     const float ks = std::max(1.f, std::round(u * .75f));
     struct HudBtn { const char* name; bool on; std::function<void()> act; };
@@ -469,13 +469,17 @@ void Client::drawHud() {
         {"Options", false, [this] { wantOptions = true; audio_.playUi("ui_select"); }},
         {"Help", showHelp, [this] { showHelp = !showHelp; audio_.playUi("ui_select"); }},
     };
+    float words = 0, bx = mx0;
+    for (const HudBtn& b : hbtns) words += Renderer::textWidth(b.name, ks);
+    const float pad = (ms - 2 * mgap - words) / 3;   // the same air around every word
     for (int i = 0; i < 3; i++) {
-      const float bx = mx0 + float(i) * (mw + mgap);
+      const float mw = Renderer::textWidth(hbtns[i].name, ks) + pad;
       const bool hot = mx_ >= bx && mx_ < bx + mw && my_ >= my && my_ < my + mh;
       panel(bx, my, mw, mh, hbtns[i].on || hot);
       label(bx + (mw - Renderer::textWidth(hbtns[i].name, ks)) / 2, my + 3.5f * u, hbtns[i].name, hbtns[i].on || hot ? kAmber : kInk, .75f);
       auto act = hbtns[i].act;
       buttons_.push_back({bx, my, mw, mh, [act](bool) { act(); }});
+      bx += mw + mgap;
     }
   }
   // The game speed, over the map: press - or +, or the comma and full stop keys.
@@ -534,7 +538,7 @@ void Client::drawHud() {
         {k(Action::AttackMove) + ", then click", "Attack-move"}, {k(Action::GrabThrow), "Pick up at the mouse, then throw"}, {k(Action::Board), "Get in at the mouse, get out"}, {"Stand still", "By somebody hurt, to help them up"}, {k(Action::PutDown), "Put it down. " + k(Action::Hold) + " hides behind it"}, {k(Action::Pause), "Pause, and keep giving orders"}, {"Shift", "Queue orders"},
         {k(Action::Minions) + "  " + k(Action::CallMinions), "Pick your minions, call them back"}, {k(Action::LevelUp), "Choose a perk after a new level"}, {k(Action::CrouchLand), "Sneak, land or dive"}, {k(Action::SightCones), "Show where enemies are looking"}, {k(Action::Stop) + "  " + k(Action::Hold), "Stop, hold position"},
         {"Scroll, " + k(Action::ToggleMap), "Zoom, from street to whole city"}, {camera + (controls.edgeScroll ? ", edges" : ""), "Move the camera. " + k(Action::RotateLeft) + " " + k(Action::RotateRight) + " turn it"},
-        {k(Action::VolDown) + " " + k(Action::VolUp) + "  " + k(Action::Mute), "Volume, mute sound"}, {"F2", "Menu: heroes, battles, speed test"}, {k(Action::Options), "Options: keys, mouse, sound"}, {"F4  P", "Picture quality, frame rate"}, {k(Action::SpeedDown) + "  " + k(Action::SpeedUp), "Game slower, faster"}};
+        {k(Action::VolDown) + " " + k(Action::VolUp) + "  " + k(Action::Mute), "Volume, mute sound"}, {"F2", "Menu: heroes and battles"}, {k(Action::Options), "Options: keys, sound, speed test"}, {"F4  P", "Picture quality, frame rate"}, {k(Action::SpeedDown) + "  " + k(Action::SpeedUp), "Game slower, faster"}};
     const float w = 330 * u, h = (34 + 12 * 26) * u, px = (W - w) / 2, py = std::max((H - h) / 2, 40 * u);
     panel(px, py, w, h, true);
     label(px + 12 * u, py + 9 * u, "NEOHUMANS", kAmber);

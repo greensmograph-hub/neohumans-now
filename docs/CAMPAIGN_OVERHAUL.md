@@ -45,16 +45,16 @@ request or ask Ashante to pass it on.
 |---|---|---|---|
 | Comic story and villain ladder | Claude | `claude/project-thread-1nzh6z` | Built: 0.9.0 |
 | Headquarters, rebuilding, research, needs and demand | Claude | `claude/project-thread-xi6ulp` | Built: 0.9.1, with new building models in 0.9.3 |
-| Armies for every faction | Claude | `claude/project-thread-mtzfqs` | Being built, lands next |
-| Environments for each kind of faction | Claude | `claude/project-thread-uisb2f` | Built: 0.9.2. The hive, machine city and reef wait for their factions |
-| Rival hero institutions and neutral wildcards | Claude, with the story | | Next, after the story lands |
-| Nations that are not human | Claude, with the story | | After the rival institutions |
-| Presets: choosing what a campaign is about | not settled yet | | The ladder comes first, as the first preset |
-| The lab: making neohumans and creatures | nobody yet | | Waits for the headquarters |
+| Armies for every faction | Claude | `claude/project-thread-mtzfqs` | Built: 0.9.4 |
+| Environments for each kind of faction | Claude | `claude/project-thread-uisb2f` | Built: 0.9.2. All of them are in use since 0.9.8 |
+| Rival hero institutions and neutral wildcards | Claude, with the story | `claude/project-thread-1nzh6z` | Built: 0.9.7 |
+| Nations that are not human | Claude, with the story | `claude/project-thread-1nzh6z` | Built: 0.9.8, the first four |
+| Presets: choosing what a campaign is about | Claude, with the story | `claude/project-thread-1nzh6z` | Built: 0.9.7 with three, and the escape in 0.9.9. More to come |
+| The lab: making neohumans and creatures, taking giants alive | Claude | `claude/project-thread-n6jglp` | Built: 0.9.11, see [LAB.md](LAB.md) |
 | Balance, speed and polish | nobody yet | | Last, before beta at 0.10.0 |
 
-Until the armies have landed, `src/campaign`, `src/warmap` and the campaign files in `assets/data` change a lot.
-Anything you change there is likely to clash.
+The rival institutions are next in `src/campaign`, `src/warmap` and the campaign files in `assets/data`, so anything you
+change there is likely to clash.
 
 ## Presets: what a campaign is about
 
@@ -74,6 +74,7 @@ Anything you change there is likely to clash.
 | Preset | What it is about |
 |---|---|
 | Beat the Supervillain | The villain ladder, with the big blow-off at the end |
+| Last Ship Out | The escape: built in 0.9.9 |
 | Sandbox | No set ending. The factions make the story, for as long as you like |
 | Invasion | Aliens or a wave of kaiju arrive, and the world unites or falls |
 | Hero War | Rival institutions split over their beliefs |
@@ -222,6 +223,9 @@ and faction is useful here. Where it differs from a decision above, the decision
 ## Still open
 
 - How strong soldiers should be against neohumans. Keep it easy to tune.
+- How much the lab should be like Biotech and how much a tech tree. Ashante wanted the process to work like Biotech, said
+  a tech tree is more straightforward, and is not sure. Built for now as both: samples and a risky procedure, with a
+  short line of research that only unlocks equipment. Whether all research becomes one big tree is open too.
 - Whether you can one day play as a nation that is not human.
 
 ## Rules that still hold

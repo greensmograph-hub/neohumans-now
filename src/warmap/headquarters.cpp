@@ -8,68 +8,70 @@ namespace neo {
 namespace {
 std::string num(float v) { return std::to_string(int(std::lround(v))); }
 const Color kPath[] = {rgb(0x70e8ff), rgb(0xf0c060), rgb(0xf06050), rgb(0x90e090)};
+// The picture for each thing people want (needs.txt).
+const char* needIcon(const std::string& id) { return id == "homes" ? "house" : id == "power" ? "bolt" : id == "health" ? "cross" : id == "jobs" ? "case" : id == "safety" ? "shield" : "star"; }
 constexpr const char* kPathName[] = {"Future", "Our own", "Control", "Everybody"};
 constexpr const char* kPathTip[] = {"Technology that carries everybody forward.", "Neohumans first. The rest looks after itself.", "Order, by whatever it takes."};
 }  // namespace
 
 // ------------------------------------------------------------------ the page
 void WarMap::headquarters(Rows& rows) {
+  // The top bar is full, so the lab is reached from here, first thing.
+  if (c_.labStands()) rows.push_back({15, [this](Rect q) {
+    if (item(q, "The Lab", "Open", ink::Gold, ink::Gold, "Samples, new neohumans, creatures and what is kept on a collar.", true)) { sheet_ = Sheet::Lab; scroll_ = 0; client_.audio().playUi("ui_select"); }
+  }});
   const House& h = c_.house();
   const int at = c_.home();
   const bool mine = at >= 0 && c_.s.districts[size_t(at)].owner == kPlayer;
-  rows.push_back({12, [this](Rect q) { ui_.text(q.x, q.y, c_.rank(), ink::Text); ui_.textIn({q.x + 120, q.y - 1, q.w - 124, 9}, std::to_string(c_.house().wings.size()) + " of " + std::to_string(c_.rules.wings.size()) + " wings", ink::Gold, 1); }});
   if (!mine) note(rows, "You have lost your headquarters. Take it back before you build.", ink::Bad, sheetW_);
+
+  heading(rows, "Wings, one at a time");
+  for (auto& w : c_.rules.wings) rows.push_back({15, [this, &w, at](Rect q) {
+    const House& h = c_.house();
+    const bool done = std::find(h.wings.begin(), h.wings.end(), w.id) != h.wings.end(), going = h.wing == w.id;
+    const char* no = c_.whyNot(w);
+    const float raised = going ? float(c_.s.districts[size_t(at)].raised) : 0;
+    const std::string state = done ? "Standing" : going ? num(raised) + "% up" : num(w.cost) + " funds";
+    const std::string text = words(w.text) + (!done && !going && no ? std::string(" ") + words(no) : "");
+    const bool hit = item(q, w.name, state, done ? ink::Good : no && !going ? ink::Dim : ink::Text, done ? ink::Good : ink::Gold, text, !no, going, raised / 100);
+    ui_.rect({q.x, q.y + 1, 2, q.h - 2}, kPath[size_t(w.path)]);
+    if (hit) { c_.raise(w.id); say("The " + w.name + " is going up. Heroes at home can help."); client_.audio().playUi("ui_power"); changed = true; }
+  }});
+
+  people(rows);
 
   // What people make of it.
   heading(rows, "What you are becoming");
   const Stand* now = c_.standing();
-  if (now) { note(rows, now->name + ": " + now->text, kPath[size_t(now->path)], sheetW_); note(rows, now->cost, ink::Dim, sheetW_); }
-  else note(rows, words("Nobody has a name for you yet. It comes from what you build and decide, and it can change again."), ink::Dim, sheetW_);
+  rows.push_back({12, [this, now](Rect q) {
+    ui_.textIn({q.x, q.y + 2, q.w, 9}, now ? now->name : "No name for you yet", now ? kPath[size_t(now->path)] : ink::Dim);
+    about(q, now ? now->name : "Your name", now ? words(now->text + " " + now->cost) : words("It comes from what you build and decide, and it can change again."));
+  }});
   for (int i = 0; i < kPaths; i++) rows.push_back({11, [this, i](Rect q) {
     const int v = c_.house().sway[i];
     ui_.text(q.x, q.y + 2, kPathName[i], ink::Text);
     for (int k = 0; k < 10; k++) { const Rect b{q.x + 60 + float(k) * 12, q.y + 2, 10, 6}; ui_.rect(b, k < v ? kPath[i] : ink::Field); }
     ui_.textIn({q.x + 184, q.y + 1, 30, 9}, std::to_string(v), ink::Dim);
-    if (ui_.hover(q)) ui_.tip(std::string(kPathTip[i]) + " With 3 points, and 2 more than on the others, people have a name for you.");
+    about(q, kPathName[i], std::string(kPathTip[i]) + " With 3 points, and 2 more than on the others, people have a name for you.");
   }});
   rows.push_back({12, [this](Rect q) {
     ui_.text(q.x, q.y + 2, "Trust", ink::Text);
     ui_.rect({q.x + 60, q.y + 2, 118, 6}, ink::Field); ui_.rect({q.x + 60, q.y + 2, 118 * c_.trust(), 6}, ink::Good);
     ui_.textIn({q.x + 184, q.y + 1, 40, 9}, num(c_.trust() * 100) + "%", ink::Dim);
-    if (ui_.hover(q)) ui_.tip("How much of the map believes in you. Mending what is broken and building for everybody earn it.");
+    about(q, "Trust", "How much of the map believes in you. Mending what is broken and building for everybody earn it.");
   }});
   if (!c_.whyNotFound()) {
-    note(rows, "You can say what you stand for, in the first two nights. It is a small push, and nobody will hold you to it.", ink::Dim, sheetW_);
+    note(rows, "Say what you stand for (first two nights):", ink::Dim, sheetW_);
     rows.push_back({18, [this](Rect q) {
       const float w = (q.w - 12) / 3;
       for (int i = 0; i < kPaths; i++) {
         const Rect b{q.x + float(i) * (w + 4), q.y + 2, w, 14};
-        if (ui_.hover(b)) ui_.tip(std::string(kPathTip[i]) + " One point that way to start with.");
+        about(b, kPathName[i], std::string(kPathTip[i]) + " One point that way to start with. Nobody will hold you to it.");
         if (ui_.button(b, kPathName[i])) { c_.found(Path(i)); client_.audio().playUi("ui_power"); changed = true; }
       }
     }});
   } else if (!h.belief.empty()) note(rows, std::string("Founded on: ") + kPathName[size_t(pathFrom(h.belief))] + ".", ink::Dim, sheetW_);
 
-  people(rows);
-  heading(rows, "Wings, one at a time");
-  for (auto& w : c_.rules.wings) {
-    const auto lines = Ui::wrap(w.text, int((sheetW_ - 10) / 6));
-    rows.push_back({16 + 9 * float(lines.size()), [this, &w, lines, at](Rect q) {
-      const House& h = c_.house();
-      const bool done = std::find(h.wings.begin(), h.wings.end(), w.id) != h.wings.end(), going = h.wing == w.id;
-      const char* no = c_.whyNot(w);
-      const Rect b{q.x, q.y + 1, q.w, q.h - 2};
-      ui_.rect(b, going ? rgb(0x3c3422) : !no && ui_.hover(b) ? ink::Hot : ink::Field);
-      if (going) ui_.rect({b.x, b.y, b.w * float(c_.s.districts[size_t(at)].raised) / 100, b.h}, rgb(0x5a4820));
-      ui_.frame(b, going ? ink::Gold : ink::Edge);
-      ui_.rect({b.x, b.y, 2, b.h}, kPath[size_t(w.path)]);
-      ui_.text(b.x + 6, b.y + 3, w.name, done ? ink::Good : no ? ink::Dim : ink::Text);
-      ui_.textIn({b.x + b.w - 84, b.y + 2, 80, 9}, done ? "Standing" : going ? num(float(c_.s.districts[size_t(at)].raised)) + "% up" : num(w.cost) + " funds", done ? ink::Good : ink::Gold, 1);
-      for (size_t i = 0; i < lines.size(); i++) ui_.text(b.x + 6, b.y + 13 + float(i) * 9, lines[i], ink::Dim);
-      if (!done && !going && no && ui_.hover(b)) ui_.tip(no);
-      if (!no && ui_.clicked(b)) { c_.raise(w.id); say("The " + w.name + " is going up. Heroes at home can help."); client_.audio().playUi("ui_power"); changed = true; }
-    }});
-  }
 }
 
 // ------------------------------------------------------------------ in the district's panel
@@ -162,25 +164,26 @@ std::string WarMap::supplies(const Work& w) const {
 void WarMap::wishes(Rows& rows, float col) {
   const int at = district_;
   rows.push_back({5, nullptr});
-  rows.push_back({21, [this, at](Rect q) {
-    const float w = q.w / float(kNeeds);
-    const int a = c_.ask(at);
-    for (int n = 0; n < int(c_.rules.needs.size()); n++) {
-      const Rect b{q.x + float(n) * w, q.y, w - 3, 20};
-      const int want = c_.wants(at, n), got = c_.gets(at, n);
-      const Color c = got >= want ? ink::Good : n == a ? ink::Bad : ink::Gold;
-      ui_.text(b.x, b.y + 4, c_.rules.needs[size_t(n)].name, n == a ? ink::Bad : ink::Dim, std::ceil(ui_.scale() / 2) / ui_.scale());
-      ui_.rect({b.x, b.y + 11, b.w, 5}, ink::Field);
-      if (const float f = want <= 0 ? 1 : std::clamp(float(got) / float(want), 0.f, 1.f); f > 0) ui_.rect({b.x, b.y + 11, b.w * f, 5}, c);
-      else ui_.rect({b.x, b.y + 11, 2, 5}, c);
-      if (ui_.hover(b)) ui_.tip(words(c_.rules.needs[size_t(n)].name + ": they want " + std::to_string(want) + " and have " + std::to_string(got) + ". Short of it for more than " + std::to_string(kPatience) + " nights: " + c_.rules.needs[size_t(n)].text));
-    }
+  for (int n = 0; n < int(c_.rules.needs.size()); n++) rows.push_back({11, [this, at, n](Rect q) {
+    const int want = c_.wants(at, n), got = c_.gets(at, n);
+    const bool asked = n == c_.ask(at);
+    const Color c = got >= want ? ink::Good : asked ? ink::Bad : ink::Gold;
+    const std::string& name = c_.rules.needs[size_t(n)].name;
+    ui_.icon(needIcon(c_.rules.needs[size_t(n)].id), q.x + 4.5f, q.y + 5.5f, c);
+    ui_.text(q.x + 13, q.y + 2, name, asked ? ink::Bad : ink::Text);
+    const Rect b{q.x + 54, q.y + 2, q.w - 54, 7};
+    ui_.rect(b, ink::Field);
+    if (const float f = want <= 0 ? 1 : std::clamp(float(got) / float(want), 0.f, 1.f); f > 0) ui_.rect({b.x, b.y, b.w * f, b.h}, c);
+    else ui_.rect({b.x, b.y, 2, b.h}, c);
+    if (ui_.hover(q)) ui_.tip(words(name + ": they want " + std::to_string(want) + " and have " + std::to_string(got) + ". Short of it for more than " + std::to_string(kPatience) + " nights: " + c_.rules.needs[size_t(n)].text));
   }});
   const int a = c_.ask(at);
   if (a < 0) { note(rows, "People here have what they need.", ink::Good, col); return; }
   const int w = c_.s.districts[size_t(at)].waited;
-  note(rows, "They ask for " + c_.rules.needs[size_t(a)].word + (w > kPatience ? ", and are done waiting." : w ? ". Night " + std::to_string(w) + "." : "."), w > kPatience ? ink::Bad : ink::Gold, col);
-  note(rows, "\"" + c_.plea(at) + "\"", ink::Dim, col);
+  rows.push_back({10, [this, at, a, w](Rect q) {
+    ui_.textIn({q.x, q.y, q.w, 9}, "Asking for " + c_.rules.needs[size_t(a)].word + (w > kPatience ? "!" : ""), w > kPatience ? ink::Bad : ink::Gold);
+    if (ui_.hover(q)) ui_.tip("\"" + c_.plea(at) + "\"" + (w > kPatience ? " They are done waiting." : w ? " Night " + std::to_string(w) + "." : ""));
+  }});
 }
 // The same, added up over everything that is yours.
 void WarMap::people(Rows& rows) {
@@ -188,19 +191,19 @@ void WarMap::people(Rows& rows) {
   int held = 0, full = 0;
   for (auto& d : c_.s.districts) if (d.owner == kPlayer) { held++; full += d.people; }
   if (!held) return;
-  note(rows, words("What your districts want and get, all together. Some buildings help next door as well. When half of them lack the same thing, it all goes wrong at once."), ink::Dim, sheetW_);
   for (int n = 0; n < int(c_.rules.needs.size()); n++) {
     int want = 0, got = 0, asking = 0;
     for (size_t i = 0; i < c_.s.districts.size(); i++) if (c_.s.districts[i].owner == kPlayer) { const int w = c_.wants(int(i), n); want += w; got += std::clamp(c_.gets(int(i), n), 0, w); asking += c_.ask(int(i)) == n; }
     rows.push_back({12, [this, n, want, got, asking](Rect q) {
-      ui_.text(q.x, q.y + 2, c_.rules.needs[size_t(n)].name, ink::Text);
+      ui_.icon(needIcon(c_.rules.needs[size_t(n)].id), q.x + 4.5f, q.y + 5.5f, asking ? ink::Gold : ink::Text);
+      ui_.text(q.x + 12, q.y + 2, c_.rules.needs[size_t(n)].name, ink::Text);
       ui_.rect({q.x + 60, q.y + 2, 118, 6}, ink::Field);
       if (want > 0) ui_.rect({q.x + 60, q.y + 2, 118 * float(got) / float(want), 6}, asking ? ink::Gold : ink::Good);
       ui_.textIn({q.x + 184, q.y + 1, q.w - 184, 9}, asking ? std::to_string(asking) + " asking" : "no complaints", asking ? ink::Gold : ink::Dim);
-      if (ui_.hover(q)) ui_.tip(c_.rules.needs[size_t(n)].text);
+      about(q, c_.rules.needs[size_t(n)].name, words(c_.rules.needs[size_t(n)].text + " When half your districts lack the same thing, it all goes wrong at once."));
     }});
   }
-  rows.push_back({12, [this, held, full](Rect q) { ui_.text(q.x, q.y + 2, "Crowded", ink::Text); ui_.rect({q.x + 60, q.y + 2, 118, 6}, ink::Field); ui_.rect({q.x + 60, q.y + 2, 118 * float(full) / float(held * 100), 6}, ink::Text); ui_.textIn({q.x + 184, q.y + 1, q.w - 184, 9}, "upkeep " + num(c_.upkeep(kPlayer)), ink::Dim); if (ui_.hover(q)) ui_.tip("How many people live in your districts. They move in where nothing is missing and out where nobody listens, and they are your income."); }});
+  rows.push_back({12, [this, held, full](Rect q) { ui_.text(q.x, q.y + 2, "Crowded", ink::Text); ui_.rect({q.x + 60, q.y + 2, 118, 6}, ink::Field); ui_.rect({q.x + 60, q.y + 2, 118 * float(full) / float(held * 100), 6}, ink::Text); ui_.textIn({q.x + 184, q.y + 1, q.w - 184, 9}, "upkeep " + num(c_.upkeep(kPlayer)), ink::Dim); about(q, "Crowded", "How many people live in your districts. They move in where nothing is missing and out where nobody listens, and they are your income."); }});
 }
 
 // ------------------------------------------------------------------ down into the street

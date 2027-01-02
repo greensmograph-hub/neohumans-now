@@ -243,7 +243,9 @@ void Creator::frame(float dt, int fbW, int fbH) {
     x += 38;
   }
   for (int i = 0; i < kPages; i++) {
-    const float w = float(std::string(kPageNames[i]).size()) * 6 + 7;
+    const float w = float(std::string(kPageNames[i]).size()) * 6 + 6;
+    // Three groups, set apart: your people, how they look, what they can do.
+    if (i == Origin || i == Powers) { ui_.rect({x + 1, 3, .5f, 11}, ink::Gold); x += 5; }
     if (ui_.button({x, 2, w, 13}, kPageNames[i], page_ == i)) { page_ = Page(i); colorKey_.clear(); listKey_.clear(); sideScroll_ = 0; }
     x += w + 2;
   }
@@ -291,7 +293,7 @@ void Creator::bottomBar(Rect r) {
   ui_.rect(r, ink::Back);
   const bool over = ledger_.spent > ledger_.budget;
   // Points.
-  const Rect bar{r.x + 6, r.y + 5, 160, 11};
+  const Rect bar{r.x + 6, r.y + 5, 150, 11};
   ui_.rect(bar, ink::Field);
   ui_.rect({bar.x, bar.y, bar.w * clamp01(float(ledger_.spent) / float(std::max(ledger_.budget, 1))), bar.h}, over ? rgb(0x8c3424) : rgb(0x6a5420));
   ui_.frame(bar, ink::Edge);
@@ -314,7 +316,7 @@ void Creator::bottomBar(Rect r) {
     hero_ = std::move(h);
     picked_ = -1; fresh_ = true;
   }
-  if (press("Save Hero", 56, now_ != saved_, true, "Ctrl+S: save this hero to your roster")) save();
+  if (press("Save Hero", 62, now_ != saved_, true, "Ctrl+S: save this hero to your roster")) save();
   if (press("Saves", 38, false, true, "Save, load, rename, copy, or delete campaign & team saves")) wantSaves = true;
   if (press("Options", 48, false, true, "Display, audio, mouse, difficulty, and save settings (F10)")) wantOptions = true;
   const Rect go{r.x + r.w - 88, r.y + 4, 82, 27};
