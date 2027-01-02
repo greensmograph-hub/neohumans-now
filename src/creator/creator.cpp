@@ -87,7 +87,9 @@ bool Creator::enlistTeam(std::string& error) {
     const auto* e = roster_.find(id);
     if (e && !add(id == hero_.build.id ? hero_ : e->hero)) return false;
   }
-  for (const char* friendly : {"skylance", "big_monday", "quickstep", "madame_static"}) if (battleTeam.size() < 4 && client_.unitDefs().find(friendly)) battleTeam.push_back(friendly);
+  if (battleTeam.empty()) {
+    for (const char* friendly : {"skylance", "big_monday", "quickstep", "madame_static"}) if (client_.unitDefs().find(friendly)) battleTeam.push_back(friendly);
+  }
   return true;
 }
 

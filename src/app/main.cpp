@@ -447,7 +447,7 @@ int main(int argc, char** argv) {
       case Screen::HeroCreator:
         creator.input(in);
         creator.frame(dt, fw, fh);
-        if (std::exchange(creator.wantHome, false)) { menu(); break; }
+        if (std::exchange(creator.wantHome, false)) { screen = Screen::Home; home.open(true); break; }
         if (std::exchange(creator.wantOptions, false)) { optionsReturn = Screen::HeroCreator; options.open(false); screen = Screen::Options; break; }
         if (std::exchange(creator.wantSaves, false)) { optionsReturn = Screen::HeroCreator; options.open(true); screen = Screen::Options; break; }
         if (std::exchange(creator.wantSpeedTest, false)) { client.story.on = false; screen = Screen::SpeedTest; win->setVsync(false); speed.start(benchScale); last = timeSeconds(); break; }
@@ -475,7 +475,7 @@ int main(int argc, char** argv) {
       case Screen::Lair:
         lair.input(in);
         lair.frame(dt, fw, fh);
-        if (std::exchange(lair.wantHome, false)) { menu(); break; }
+        if (std::exchange(lair.wantHome, false)) { screen = Screen::Home; home.open(true); break; }
         if (std::exchange(lair.wantOptions, false)) { optionsReturn = Screen::Lair; options.open(false); screen = Screen::Options; break; }
         if (std::exchange(lair.wantSaves, false)) { optionsReturn = Screen::Lair; options.open(true); screen = Screen::Options; break; }
         if (std::exchange(lair.wantHeroes, false)) { screen = Screen::HeroCreator; creator.open("heroes"); }
