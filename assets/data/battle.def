@@ -562,7 +562,7 @@ name = Seasoned
 lasting = yes
 boon = yes
 seconds = forever
-stacks = 9
+stacks = 16
 mods = hp_pct +9, fight +1, aim +1, power_damage +7
 [status veteran]
 name = Experience
@@ -972,3 +972,90 @@ weapons = frame_fist
 powers = ram, stand_clear, patch_up
 traits = inspiring
 value = 130
+
+# ---------------------------------------------------------------- the factions of the campaign (campaign.txt)
+# Strake Industrial
+[unit campaign_contractor : contractor]
+name = Strake Contractor
+hp = 34
+aim = 10
+[unit campaign_cryo : contractor_cryo]
+name = Strake Cryo Crew
+hp = 34
+[unit campaign_jumper : contractor_jet]
+name = Strake Jump Trooper
+hp = 30
+[unit campaign_heavy : strake_heavy]
+name = Strake Heavy
+hp = 120
+speed = 55
+[unit campaign_foreman : foreman]
+name = The Foreman
+flags = fearless
+hp = 1100
+recover = 8
+strain = 0
+!powers =
+powers = repulse, drone_swarm, micro_missiles, emp
+# The Choir
+[unit campaign_sleeper : thrall]
+name = Sleepwalker
+hp = 36
+[unit campaign_adept : choir_adept]
+name = Choir Adept
+hp = 30
+[unit campaign_usher : bruiser]
+name = Choir Usher
+hp = 110
+armor = 5
+will = 15
+resolve = 18
+[unit campaign_actuary : the_actuary]
+name = The Actuary
+flags = fearless
+hp = 850
+recover = 8
+strain = 0
+!powers =
+powers = mind_spike, psychic_scream, telekinetic_throw, sleep_now
+[unit campaign_lull : mister_lull]
+!second_form =
+name = Mister Lull
+flags = fearless
+hp = 1000
+recover = 8
+strain = 0
+# The Long Wake
+[unit campaign_mourned : shambler]
+name = The Mourned
+hp = 40
+speed = 45
+[unit campaign_pallbearer : pallbearer]
+name = Pallbearer
+hp = 130
+speed = 50
+[unit campaign_mourner : mourner]
+name = Mourner
+hp = 32
+[unit campaign_ossuary : madame_ossuary]
+name = Madame Ossuary
+flags = fearless
+hp = 1000
+recover = 8
+strain = 0
+!powers =
+powers = withering_touch, soul_siphon, dread_visage, plague_wind
+# The Thicket
+[unit campaign_warden : syndicate_thug]
+name = Thicket Warden
+wild = 2
+hp = 36
+powers = thorn_volley
+[unit campaign_thicket : mother_thicket]
+name = Mother Thicket
+flags = fearless
+hp = 1000
+recover = 8
+strain = 0
+!powers =
+powers = thorn_volley, strangle_vine, rapid_healing, dream_pollen

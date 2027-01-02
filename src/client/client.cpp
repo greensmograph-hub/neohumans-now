@@ -39,14 +39,15 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   battleHeat_ = 0;
   std::vector<DataBlock> powers = powerData_;
   powers.insert(powers.end(), beastLooks_.begin(), beastLooks_.end());
-  game_ = std::make_unique<Game>(defs_, makeRules(combatData_, powers, seed, errors), seed, harbour || story.on ? MapSpec{} : map);
+  game_ = std::make_unique<Game>(defs_, makeRules(combatData_, powers, seed, errors), seed, skirmish ? map : harbour || story.on ? MapSpec{} : map);
   tour_ = false;
   perkFor_ = -1; picked_.clear(); settledSeen_ = 0; picksSeen_ = 0; reportAge_ = 99;
   counts_ = !plain;
   if (counts_) { game_->record = record; game_->record.careers.erase("hero:"); }
   game_->cityLife = plain ? 2 : cityLife;
   standingSeen_.clear(); shownName_ = -1;
-  if (story.on) game_->startStory(heroes_, story.chapter, story.time);
+  if (skirmish) game_->startSkirmish(*skirmish);
+  else if (story.on) game_->startStory(heroes_, story.chapter, story.time);
   else if (customBattle) game_->startCustom(heroes_, customSpawns, harbour);
   else if (harbour) game_->startHarbour(heroes_);
   else if (map.biome != Biome::City) game_->startWilds(heroes_);
@@ -67,7 +68,7 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
 }
 
 bool Client::checkpoint() {
-  if (!story.on || !game_ || !game_->inStory() || demo_) return false;
+  if (!story.on || skirmish || !game_ || !game_->inStory() || demo_) return false;
   const Game& g = *game_;
   if (g.outcome == Outcome::Won) { if (saved.chapter < 0) return false; saved.chapter = -1; return true; }
   if (saved.chapter == g.stage && saved.seed == g.world.seed) return false;
@@ -77,6 +78,7 @@ bool Client::checkpoint() {
 
 void Client::playAgain() {
   const Game& g = *game_;
+  if (skirmish) { wantMap = true; return; }
   if (!story.on) { newBattle(g.world.seed + 1); return; }
   const bool won = g.outcome == Outcome::Won;
   story.chapter = won ? 0 : g.stage;
