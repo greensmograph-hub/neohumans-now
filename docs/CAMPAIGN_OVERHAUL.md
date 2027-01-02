@@ -3,9 +3,10 @@
 The design for the next versions of the campaign, for every agent working on the game. Written 2027-01-02, for 0.9.
 [CAMPAIGN.md](CAMPAIGN.md) describes the campaign as it plays today; where the two differ, this page is where it is going.
 
-**How to read it.** Each section has two lists. **Decided** is what Ashante asked for or agreed to. **Suggested** is
-Claude's idea of how to do it, which Ashante has seen but not confirmed: a good starting point, and free to change. Please
-keep the two apart when you add to this page, and move a line up only when Ashante says so.
+**How to read it.** Each section has two lists. **Decided** is what Ashante asked for or agreed to point by point.
+**Agreed direction** is Claude's idea of how to do it: Ashante has said yes to the whole, not to each point, so build
+toward it, and the details can change. Please keep the two apart when you add to this page, and move a line up only when
+Ashante says so.
 
 **In one sentence:** you run a hero institution in a living world, every new game writes its own comic series, and how you
 fight, build and rule decides what you become.
@@ -21,7 +22,7 @@ every part should be shaped to allow that. Three examples of what should be poss
 - Annex an alien faction, or trade it a resource so that it fights for you.
 - Go full Avengers, and send out teams of neohumans to deal with threats.
 
-**Suggested**
+**Agreed direction**
 
 Get there with a few rules that work on everything, instead of scripting each moment. Whatever you build, ask whether
 these work on it:
@@ -63,7 +64,7 @@ Anything you change there is likely to clash.
   villain ladder, is one of them. So don't build anything that only works when there is a supervillain at the end.
 - Another is an escape, in the style of Marvel's Incursions: leave the planet before it destroys itself.
 
-**Suggested**
+**Agreed direction**
 
 - A preset sets the goal, who is on the map and what the finale is. It is a set of switches in data, so players can also
   put together their own from a goal, factions, threats and a map size.
@@ -103,7 +104,7 @@ How the escape could work:
 - The story is dynamic and made up fresh for each game. That goes for the story mission, The Clockwork Night, too.
 - It is built like a comic series, with a big blow-off at the end.
 
-**Suggested**
+**Agreed direction**
 
 - Each stretch of the campaign is an issue, with a cover and its own plot.
 - Who works for whom starts out secret, and clues bring it to light. Some villains can be recruited, and some friends turn.
@@ -123,7 +124,7 @@ How the escape could work:
   and leaves society to itself, with consequences, or a tyrant with a dictatorship or a technoprison.
 - This is open-ended by default. A belief to follow is there for players who want one, and is always optional.
 
-**Suggested**
+**Agreed direction**
 
 - The headquarters grows in wings, such as a laboratory, an infirmary and a hangar.
 - Powers decide who is good at what: the strong clear rubble, flyers raise walls, electric heroes restore the power.
@@ -140,7 +141,7 @@ How the escape could work:
 - A simulation behind the scenes follows the economy and needs of districts, cities, countries and in time the planet, so
   that it matters where you build.
 
-**Suggested**
+**Agreed direction**
 
 - About five needs that can be read at a glance: homes, power, health, jobs and safety. Some buildings help next door too.
 - Ignored needs mean blackouts, crime, protests and people leaving, and gangs recruit there. Met needs bring income,
@@ -160,7 +161,7 @@ How the escape could work:
   human: with the creature system there can be beasts and aliens.
 - Environments change to match, so that not everything looks like a human city.
 
-**Suggested**
+**Agreed direction**
 
 - Rival institutions clash with you more the further apart your beliefs are, over territory, and when an issue forces a
   choice. Hero against hero ends in a knockout or a retreat, never a death. If you turn tyrant, they unite against you.
@@ -193,7 +194,7 @@ and faction is useful here. Where it differs from a decision above, the decision
   neohumans, and must be able to play without any.
 - Research can take such a player far enough to create neohumans.
 
-**Suggested**
+**Agreed direction**
 
 - On the map there are work crews, squads on guard and strike forces.
 - In battle it plays like Command & Conquer: box selection, control groups, cover, vehicles and reinforcements.
@@ -208,7 +209,7 @@ and faction is useful here. Where it differs from a decision above, the decision
   the reference.
 - The creature system is part of it.
 
-**Suggested**
+**Agreed direction**
 
 - Find samples (from kaiju, meteors, captured technology or volunteers), combine them, and let the hero creator's systems
   build the result. Each sample leans toward certain powers, bodies and weaknesses, and a mix is only so stable.
