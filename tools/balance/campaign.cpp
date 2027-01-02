@@ -88,6 +88,7 @@ int main(int argc, char** argv) {
       const auto r = fight(b, len);
       std::printf("%s: %s in %.0f s, %d heroes down, %d of %d squads left\n", t->id.c_str(), r.won ? "won" : "lost", double(len), count(r.heroDown), count(r.oursLeft), int(r.oursLeft.size()));
     }
+    std::printf("tick %.2f ms average, %.1f ms worst\n", sum / double(std::max(ticks, 1L)), worst);
     return 0;
   }
   if (what == "villains") {

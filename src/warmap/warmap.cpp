@@ -254,7 +254,7 @@ void WarMap::face(const std::string& unit, float x, float y, float size) {
 void WarMap::heroPanel(Rect r) {
   ui_.panel(r);
   const bool orders = c_.s.phase == Phase::Orders;
-  const float tasks = c_.s.heroes.empty() ? 40 : 78;
+  const float tasks = c_.s.heroes.empty() ? 46 : 78;
   Rows rows;
   for (size_t i = 0; i < c_.s.heroes.size(); i++) rows.push_back({26, [this, i, orders](Rect q) {
     HeroState& h = c_.s.heroes[i];
@@ -282,7 +282,7 @@ void WarMap::heroPanel(Rect r) {
   const auto who = chosen();
   const float y = r.y + r.h - tasks, w = (r.w - 14) / 2;
   ui_.rect({r.x + 5, y - 2, r.w - 10, .5f}, ink::Edge);
-  if (c_.s.heroes.empty()) { ui_.paragraph({r.x + 5, y + 4, r.w - 10, 34}, "Click squads on the right to pick them, then right-click the map.", ink::Dim); return; }
+  if (c_.s.heroes.empty()) { ui_.paragraph({r.x + 5, y + 4, r.w - 10, 40}, "Pick squads on the right, then right-click the map.", ink::Dim); return; }
   auto all = [&](Task t) { return !who.empty() && std::all_of(who.begin(), who.end(), [&](int h) { return c_.s.heroes[size_t(h)].task == t; }); };
   auto task = [&](int n, const char* name, Task t, const std::string& tip) {
     const Rect b{r.x + 5 + float(n % 2) * (w + 4), y + 2 + float(n / 2) * 16, w, 14};
@@ -643,7 +643,7 @@ void WarMap::battle(Rect r, bool go) {
     ui_.rect({cx, cy, half, 11}, mix(c, rgb(0x10161a), .5f));
     ui_.textIn({cx + 4, cy, half - 8, 11}, name, ink::Text);
     cy += 15;
-    if (ours) { for (size_t i = 0; i < b.heroes.size(); i++) face(c_.s.heroes[size_t(b.heroes[i])].unit, cx + float(i) * 21, cy, 19); cy += 23; }
+    if (ours) { for (size_t i = 0; i < b.heroes.size(); i++) face(c_.s.heroes[size_t(b.heroes[i])].unit, cx + float(i) * 21, cy, 19); if (!b.heroes.empty()) cy += 23; }
     if (!ours && beast) { ui_.text(cx, cy, num(c_.s.threats[size_t(b.threat)].health * 100) + "% left in it", ink::Bad); cy += 11; }
     std::vector<std::pair<const Troop*, int>> sorted;
     for (auto& id : squads) if (const Troop* t = c_.rules.troop(id)) { auto it = std::find_if(sorted.begin(), sorted.end(), [&](auto& p) { return p.first == t; }); if (it == sorted.end()) sorted.push_back({t, 1}); else it->second++; }

@@ -312,7 +312,6 @@ class Campaign {
   bool setJob(int at, Job j);
   int crewWork(int at, Job j) const { const DistrictState& d = s.districts[size_t(at)]; return d.owner >= 0 && d.job == j ? d.crews : 0; }
   int crowd(int at) const;                         // unrest a night from more soldiers than people like to see
-  int homeOf(int f) const;                         // where its money comes from, -1 without one
   float supply() const;                            // what every squad of yours costs more, because there are so many
   float upkeepOf(const std::vector<std::string>& squads) const;
   const Way* way() const { return rules.way(s.way); }

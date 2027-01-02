@@ -6,6 +6,18 @@
 namespace neo {
 namespace {
 std::string num(float v) { char b[24]; std::snprintf(b, sizeof b, "%.0f", double(v)); return b; }
+// "Street Watch" and, for a second line, "Veteran, Rifles".
+std::pair<std::string, std::string> inTwo(const CampaignRules& r, const std::string& squad) {
+  std::pair<std::string, std::string> out;
+  for (size_t at = 0, c; at <= squad.size(); at = c + 1) {
+    c = std::min(squad.find('+', at), squad.size());
+    const std::string part = squad.substr(at, c - at);
+    if (!at) { const Troop* t = r.troop(part); out.first = t ? t->name : part; }
+    else if (const Kit* k = r.kit(part)) out.second = k->slot == Kit::Rank ? k->name + ", " + out.second : out.second + k->name + ", ";
+  }
+  if (!out.second.empty()) out.second.resize(out.second.size() - 2);
+  return out;
+}
 std::string squadsOf(int n) { return std::to_string(n) + (n == 1 ? " squad" : " squads"); }
 }  // namespace
 
@@ -71,13 +83,16 @@ void WarMap::squadRows(Rows& rows, bool orders, float col) {
     const Troop* t = c_.rules.troop(s.squads[i]);
     if (!t) continue;
     const int to = bound[i];
-    rows.push_back({13, [this, t, i, to, orders](Rect q) {
+    const auto [name, gear] = inTwo(c_.rules, s.squads[i]);
+    const float tall = gear.empty() ? 12 : 21;
+    rows.push_back({tall + 1, [this, t, i, to, orders, name = name, gear = gear, tall](Rect q) {
       const bool on = pickFrom_ == district_ && std::find(picks_.begin(), picks_.end(), i) != picks_.end();
-      const Rect b{q.x, q.y, q.w - 26, 12};
+      const Rect b{q.x, q.y, q.w - 26, tall};
       ui_.rect(b, on ? rgb(0x3c3422) : ui_.hover(b) && orders ? ink::Hot : ink::Field);
       if (on) ui_.frame(b, ink::Gold);
-      ui_.textIn({b.x + 3, b.y + 1, b.w - 22, 9}, to >= 0 ? "> " + c_.rules.districts[size_t(to)].name : t->name, t->champion ? rgb(0xffe070) : to >= 0 ? ink::Gold : ink::Text);
+      ui_.textIn({b.x + 3, b.y + 1, b.w - 22, 9}, to >= 0 ? "> " + c_.rules.districts[size_t(to)].name : name, t->champion ? rgb(0xffe070) : to >= 0 ? ink::Gold : ink::Text);
       ui_.textIn({b.x + b.w - 20, b.y + 1, 18, 9}, num(t->strength), ink::Dim, 1);
+      if (!gear.empty()) ui_.textIn({b.x + 3, b.y + 10, b.w - 6, 9}, gear, ink::Dim);
       if (ui_.hover(b)) ui_.tip(t->name + ". " + t->text + " Strength " + num(t->strength) + ", costs " + num(t->upkeep * c_.supply()) + " a night." + (t->swift ? " Reaches places two away." : "") + " Click to pick it, then right-click the map.");
       if (ui_.clicked(b) && orders) { pick(district_, i); client_.audio().playUi("ui_select"); }
       const Rect e{q.x + q.w - 25, q.y, 12, 11}, x{q.x + q.w - 12, q.y, 11, 11};
@@ -110,7 +125,7 @@ void WarMap::crewRows(Rows& rows, bool orders, float col) {
   if (s.crews) rows.push_back({15, [this, &s, orders](Rect q) {
     static constexpr struct { const char* name; const char* tip; Job job; } jobs[] = {
         {"Earn", "They keep shops, trucks and docks running: 2 funds a night from each crew.", Job::Earn},
-        {"Rebuild", "They clear streets and mend roofs. Each crew brings unrest down by 4 a night and helps with your project.", Job::Build},
+        {"Mend", "They clear streets and mend roofs. Each crew brings unrest down by 4 a night and helps with your project.", Job::Build},
         {"Dig in", "They work on a stronghold, for nothing but their time.", Job::DigIn}};
     const float w = (q.w - 4) / 3;
     for (int i = 0; i < 3; i++) {

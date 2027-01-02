@@ -103,16 +103,17 @@ void Game::command(const Command& c) {
       case Command::Give: {
         Order o = c.order;
         if (o.type == Order::Attack) did("attack", id); else if (o.type == Order::TravelTo) did("cross", id);
-        if (u->minion && o.type != Order::UsePower && o.type != Order::Attack) { u->posted = true; u->home = o.pos; }
         if (spread) {
           float gap = std::max(1.6f, u->radius() * 2.6f);
           if (u->team == Team::Heroes) {
             if (formation == Formation::StayClose) gap = std::max(1.2f, std::min(u->radius() * 1.9f, formationConfig.stayCloseMax * .35f));
             else if (formation == Formation::SpreadOut) gap = std::max(formationConfig.spreadOutMin, u->radius() * 3.f);
           }
-          int row = k / 4, col = k % 4;
-          o.pos += side * ((float(col) - float(std::min(n, 4) - 1) * .5f) * gap) - fwd * (float(row) * gap);
+          const int wide = n > 10 ? 8 : 4;   // squads go in a broad line
+          int row = k / wide, col = k % wide;
+          o.pos += side * ((float(col) - float(std::min(n, wide) - 1) * .5f) * gap) - fwd * (float(row) * gap);
         }
+        if (u->minion && o.type != Order::UsePower && o.type != Order::Attack) { u->posted = true; u->home = o.pos; }
         k++;
         // A power used now goes in front of what they were doing, which carries on afterwards.
         const bool aside = !c.queue && o.type == Order::UsePower;
