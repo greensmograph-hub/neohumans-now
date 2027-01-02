@@ -6,9 +6,10 @@ Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes a
 ## 0.9.13 (not handed out yet)
 
 - Reorganized the main menu into a clean, traditional **Splash Screen** (`Campaign`, `Quick Battle`, `Registry`,
-  `Options`, `Quit`) with your 3D squad framed openly on the right, separated **Campaign** (removing the old Story
-  mission buttons), **Quick Battle** (with an on-demand Custom Sandbox panel), and **Registry** (parent menu for Hero
-  Studio and Creature Lair) into their own sub-menus with `< Back` / `Esc` navigation, scoped **Organize Team** to
+  `Options`, `Quit`) with your 3D squad framed openly on the right, separated **Campaign** (`Continue Campaign`,
+  `New Campaign` launching straight into the setup wizard, `Load Save`, `Organize Team`, and `Back`, removing the old
+  Story mission buttons), **Quick Battle** (with an on-demand Custom Sandbox panel), and **Registry** (parent menu for
+  Hero Studio and Creature Lair) into their own sub-menus with `< Back` / `Esc` navigation, scoped **Organize Team** to
   Campaign and Quick Battle, and removed redundant `Heroes` / `Team` / `Creatures` buttons from the top-right bars
   (from Antigravity)
 

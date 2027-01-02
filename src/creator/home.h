@@ -20,6 +20,7 @@ class Home {
 
   // Navigation flags consumed by main.cpp.
   bool wantCampaign = false;
+  bool wantNewCampaign = false;
   bool wantBattle = false;
   bool wantReturn = false;
   bool wantHeroes = false;
