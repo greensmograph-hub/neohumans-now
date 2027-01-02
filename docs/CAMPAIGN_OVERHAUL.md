@@ -48,18 +48,42 @@ request or ask Ashante to pass it on.
 | Environments for each kind of faction | Claude | not pushed yet | Being planned |
 | Rival hero institutions and neutral wildcards | Claude, with the story | | Next, after the story lands |
 | Nations that are not human | Claude, with the story | | After the rival institutions |
+| Presets: choosing what a campaign is about | not settled yet | | The ladder comes first, as the first preset |
 | The lab: making neohumans and creatures | nobody yet | | Waits for the headquarters |
 | Balance, speed and polish | nobody yet | | Last, before beta at 0.10.0 |
 
 Until the first three have landed, `src/campaign`, `src/warmap` and the campaign files in `assets/data` change a lot.
 Anything you change there is likely to clash.
 
+## Presets: what a campaign is about
+
+**Decided**
+
+- There is no single fixed endgame. Players choose a preset for their campaign, and "beat the supervillain", with its
+  villain ladder, is one of them. So don't build anything that only works when there is a supervillain at the end.
+
+**Suggested**
+
+- A preset sets the goal, who is on the map and what the finale is. It is a set of switches in data, so players can also
+  put together their own from a goal, factions, threats and a map size.
+- The comic issues work with every preset, and build toward its finale.
+- Beat the Supervillain comes first, because it is being built. Sandbox is next, because it needs the least extra work.
+
+| Preset | What it is about |
+|---|---|
+| Beat the Supervillain | The villain ladder, with the big blow-off at the end |
+| Sandbox | No set ending. The factions make the story, for as long as you like |
+| Invasion | Aliens or a wave of kaiju arrive, and the world unites or falls |
+| Hero War | Rival institutions split over their beliefs |
+| World Order | You are the one taking over, and everybody else tries to stop you |
+| Rebuild | The world is already broken, and you win by getting it back on its feet |
+
 ## The story
 
 **Decided**
 
 - The structure of the campaign stays: it plays well. The story changes from kaiju to a hero institution against a rogues'
-  gallery.
+  gallery. This and the ladder below are the "beat the supervillain" preset.
 - Villains form a ladder. Street gangs are at the bottom. A mid-tier neohuman coordinates them. That neohuman takes orders
   from a supervillain, in the mold of Doctor Doom or the Red Skull.
 - City and Region have one ladder. World has one or two, with supervillains calling the shots from different parts of the
@@ -116,7 +140,7 @@ Anything you change there is likely to clash.
 
 **Decided**
 
-- There is always a villain network, tied to the supervillain at the end.
+- In "beat the supervillain" there is always a villain network, tied to the supervillain at the end.
 - You are not the only good faction. Others work just as you do but believe something else, and that causes conflict, like
   the Avengers against the X-Men.
 - Neutral independents are the wildcards, like the League of Assassins or Heroes for Hire.
