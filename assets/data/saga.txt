@@ -594,6 +594,14 @@ text = {arrival}
 more = {boss}: {title}. {about}
 more = {Plot}: {aim}. Everything since the first night was for this.
 more = It ends in {district}. Bring everybody.
+[issue march]
+title = TO THE INSTITUTE!
+title = THEY ARE AT THE GATES
+title = TIRED OF WAITING
+face = villain
+text = {villain} is done waiting for you. The street outside {district} is filling up, and nobody in it is singing.
+text = The lights go out one street after the other, and every street is closer to {district}. {villain} is walking in front.
+more = Tonight. Call everybody home.
 [issue allies]
 title = STRANGE BEDFELLOWS
 face = gang

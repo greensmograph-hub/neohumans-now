@@ -832,7 +832,11 @@ void planNight(Campaign& c) {
     const float w = (c.rules.districts[d].income + (c.rules.districts[d].landmark.empty() ? 0.f : 14.f) + (beast ? 20.f : 0.f) + (std::any_of(s.districts[d].remembered.begin(), s.districts[d].remembered.end(), [&](auto& q) { const Troop* t = c.rules.troop(q); return t && !t->villain.empty(); }) ? 30.f : 0.f)) * std::max(0.f, c.odds(c.preview(int(d), can)) - sure);
     if (w > worth) { worth = w; best = int(d); }
   }
+  // Somebody is on their way here: that comes first.
+  int siege = -1;
+  for (auto& p : s.pending) if (p.faction != kPlayer && p.to >= 0 && s.districts[size_t(p.to)].owner == kPlayer) siege = p.to;
   for (size_t i = 0; i < go.size(); i++) {
+    if (siege >= 0) { if (s.heroes[size_t(go[i])].at == siege || !c.setTask(go[i], Task::Move, siege)) c.setTask(go[i], Task::Guard); continue; }
     if (best >= 0 && c.setTask(go[i], Task::Move, best)) { s.heroes[size_t(go[i])].bring = s.districts[size_t(s.heroes[size_t(go[i])].at)].squads.size() > 2; continue; } c.setTask(go[i], i % 2 ? Task::Rally : Task::Guard);
   }
   for (size_t i = team; i < up.size(); i++) if (!c.setTask(up[i], Task::Search)) c.setTask(up[i], Task::Rally);
