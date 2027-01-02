@@ -23,6 +23,12 @@ enum class EventType : uint8_t {
     Downed, Died, Revived, Routed, Rallied, Surrendered, Exhausted, Reaction, Transform, Teleport, Board, Exit,
     Spotted, Reveal,
     Falling,  // a flyer lost the sky; `vel` is the velocity it falls with
+    Reload, Jam,      // `value` is the seconds it takes
+    LockOn,           // source is locking a missile on target; `value` is the seconds left
+    Decoy,            // a missile took the bait
+    Intercept,        // source shot a rocket or missile down at `pos`
+    PropBroke,        // what source was holding gave way
+    Travel,           // `value` 1 starts, 2 finished, 0 cut short; `ref` is the travel style
 };
 const char* name(EventType);
 // `ref` is a power, status, weapon, field, scene or unit id depending on type.
@@ -46,6 +52,23 @@ enum class Stance : uint8_t { Free, HoldGround, HoldFire };
 
 constexpr int kMaxPowers = 16;
 
+// Anything in the world that can be picked up: a rock, a tree, half a house.
+struct Prop { float tonnes = 0, metres = 1; DefId material = kNone; };
+// What someone can do with it.
+struct Grip {
+    bool can = false, oneHanded = false;
+    float load = 0;        // share of their limit
+    float speedPct = 0;    // how much holding it slows them
+    float throwSpeed = 0;  // m/s
+    float exertion = 0;    // to throw or swing it
+};
+// What moving at some speed means for a body of this size. See docs/RULES.md.
+struct Motion {
+    float tonnes = 0;
+    float stopDistance = 0;  // metres
+    float exertion = 0;      // per second
+};
+
 struct Unit {
     UnitId id = 0;
     DefId def = kNone;
@@ -63,6 +86,7 @@ struct Unit {
     bool dirty = true;
     bool lowHealthFired = false;
     uint8_t harassed = 0;       // attacks faced this round
+    uint8_t volley = 0;         // and shots
     int8_t moraleMod = 0;
     uint8_t afterimages = 0;
     uint8_t charges = 0;
@@ -91,6 +115,14 @@ struct Unit {
     uint8_t summons = 0;        // living creatures it has called
     int queuedCharges = 0;
     float castLevel = 0;
+    float pressure = 0;         // incoming fire: see docs/RULES.md
+    UnitId lockTarget = 0;
+    uint32_t lockSince = 0, lockSeen = 0;
+    uint8_t flares = 0;
+    DefId travel = kNone;
+    float fuel = 1;             // share of a tank left, for thrusters
+    Prop held;
+    bool heldCovers = true;
     float xp = 0;
     int kills = 0;
 };
@@ -112,6 +144,10 @@ struct Projectile {
     float level = 0, speed = 40;
     uint8_t team = 0;
     uint32_t id = 0;
+    Vec3 dir;            // guided missiles: where it is heading
+    uint32_t dies = 0;   // and when it runs out of fuel
+    bool tricked = false;
+    Prop prop;           // a thrown object
 };
 struct FieldPatch { DefId def = kNone; Vec3 pos; float radius = 0, level = 0; UnitId source = 0; uint8_t team = 0; uint32_t ends = 0; };
 struct Scene { DefId def = kNone; UnitId source = 0; uint8_t team = 0; float level = 0; uint32_t ends = 0; };
@@ -123,6 +159,9 @@ struct Climate {
     int flux = 0;  // high: powers cost less and resist less; low: the reverse
     int hope = 0;  // shifts everyone's Resolve on heroes' side up, villains' down
 };
+
+// What a gun is up to, for the interface.
+struct GunState { int rounds = 0, magazine = 0; float readyIn = 0; bool reloading = false; };
 
 struct Forecast { float hitChance = 0, damage = 0, koChance = 0; };
 
@@ -171,7 +210,11 @@ public:
     bool setDiving(UnitId, bool);  // go under, if it can breathe there
     bool board(UnitId who, UnitId vehicle);
     void leaveVehicle(UnitId who);
-    bool hurlObject(UnitId who, UnitId target, Vec3 pos, float massTonnes);
+    // One heave at the hatch. Above 0 the pilot is losing; the caller decides how many it takes.
+    int wrest(UnitId who, UnitId vehicle);
+    void setTeam(UnitId, int team);  // for good: an empty machine belongs to nobody
+    bool hurlObject(UnitId who, UnitId target, Vec3 pos, float massTonnes);  // some rock
+    bool hurl(UnitId who, const Prop&, UnitId target, Vec3 pos);
 
     // --- engine feedback
     void setPosition(UnitId, Vec3, float facing);
@@ -180,6 +223,63 @@ public:
     void resolveShot(uint32_t shot, Vec3 at, UnitId met);
     void damageFromWorld(UnitId, float amount, Element, UnitId blame = 0);
     void addField(DefId field, Vec3 pos, float radius, float seconds, UnitId source = 0);
+
+    // --- contact: for an engine that works out for itself who a punch, beam or
+    // blast touches. Each call judges one contact: no targeting, movement,
+    // projectiles or Structure events of ours. All of them work whatever the
+    // unit's stance, and between steps.
+    static constexpr float kRefused = -1, kSwitchedOff = -2;
+    bool canUsePower(UnitId, DefId power) const;
+    // Pays for a power and starts its cooldown. Effects on the user happen here,
+    // so powers that only touch their user are finished. Returns the level to
+    // pass on, kRefused, or kSwitchedOff when it turned a running toggle off.
+    float payForPower(UnitId, DefId power, int spendCharges = 0);
+    // True if it landed; false if it was dodged or does not apply to them. One
+    // call is one blow or bolt of the power's `count`. Knockback goes away from
+    // `from`. `scale` is blast falloff, 0 to 1. `surprise` is a sneak attack.
+    bool powerHits(UnitId who, DefId power, UnitId target, Vec3 from, float level, float scale = 1, bool surprise = false);
+    void powerLands(UnitId who, DefId power, Vec3 pos, float level);  // once a cast: fields, summons, scenes
+    // Melee: one use of the weapon, exertion included. Ranged: one round or one
+    // blast victim; the trigger pull itself is paid for by fired().
+    bool weaponHits(UnitId who, DefId weapon, UnitId target, Vec3 from, float scale = 1, bool surprise = false);
+    void weaponLands(UnitId who, DefId weapon, Vec3 pos);  // once a round: fires and pools it leaves
+
+    // --- guns, for an engine that pulls the trigger itself
+    bool canFire(UnitId, DefId weapon) const;
+    // One pull of the trigger: uses ammunition, tires the shooter, starts the
+    // wait or the reload. Returns how many rounds to send off, 0 if it cannot.
+    int fired(UnitId, DefId weapon);
+    void reload(UnitId);                       // tops up every gun
+    void caught(UnitId, DefId weapon, bool lost);  // a returning weapon is back, or gone
+    // Degrees this round strays by, from 0 up, given the shooter and the recoil.
+    float scatter(UnitId, DefId weapon, int round = 0) const;
+    // Call each step the target stays in sight. 1 is locked on, or needs no lock.
+    float aimAt(UnitId, DefId weapon, UnitId target);
+    void nearMiss(UnitId target, DefId weapon, UnitId shooter = 0);  // it passed close by
+    bool decoyed(UnitId target);               // ask once as a missile closes in: true, it chases a flare
+    bool tryIntercept(Vec3 at, int team, DefId weapon);  // ask now and then as one flies: true, it is shot down
+    GunState gun(UnitId, DefId weapon) const;
+
+    // --- size and speed
+    Motion motionOf(UnitId, float metresPerSecond) const;
+    // A body meets another at speed: bowled over, run down or flattened.
+    bool rushHits(UnitId who, UnitId target, Vec3 velocity);
+
+    // --- picking things up
+    Grip grip(UnitId, const Prop&) const;
+    // With `covers` it blocks blows until it breaks. Pass false if the engine
+    // works out for itself what the object stops; then it only slows them down.
+    bool hold(UnitId, const Prop&, bool covers = true);
+    void drop(UnitId);
+    // One contact with something swung or thrown.
+    bool propHits(UnitId who, const Prop&, UnitId target, Vec3 from, float speed, bool thrown, float scale = 1, bool surprise = false);
+    void propLands(UnitId who, const Prop&, Vec3 pos);  // once, where it breaks
+
+    // --- travel: swinging, leaping, flipping, surfing, teleporting
+    bool canTravel(UnitId, DefId travel) const;
+    // `to` matters only for jumps, and only when this library moves units.
+    bool startTravel(UnitId, DefId travel, Vec3 to = {});
+    void endTravel(UnitId, bool cutShort = false);
 
     // --- queries
     const Unit* get(UnitId) const;
@@ -196,6 +296,9 @@ public:
     std::vector<ActiveStatus> statusesOf(UnitId) const;
     const std::vector<DefId>& powersOf(UnitId) const;
     float cooldownLeft(UnitId, DefId power) const;  // seconds
+    float bleedOutLeft(UnitId) const;               // seconds until a downed unit is out for good; 0 if not downed
+    void setBleedOutScale(float s) { bleedOutScale_ = s > 0.1f ? s : 0.1f; }
+    float bleedOutScale() const { return bleedOutScale_; }
     float powerLevel(UnitId, DefId power) const;    // < 0: source too weak
     float powerCost(UnitId, DefId power) const;     // exertion it would add
     Forecast forecastAttack(UnitId attacker, UnitId target) const;
@@ -208,6 +311,8 @@ public:
     // --- direct effects, for scripts and missions
     bool applyStatus(UnitId target, DefId status, float seconds, float level = 0, UnitId source = 0);
     void removeStatus(UnitId target, DefId status);
+    void restore(UnitId);          // works out their statistics afresh and heals them whole
+    bool revive(UnitId target, UnitId by = 0, float healthShare = 0.35f);  // brings a downed unit back before bleed-out
     void runEffects(const std::vector<Effect>&, UnitId source, UnitId target, Vec3 pos, float level);
     void beginScene(DefId scene, UnitId source, int team, float level, float seconds);
 
@@ -217,7 +322,8 @@ private:
         Element element = Element::Blunt;
         Armour armour = Armour::Full;
         bool melee = false, magic = false, area = false, crit = false, flat = false;
-        float ward = 0, scale = 1;
+        float ward = 0, scale = 1, pen = 0;
+        bool top = false;
         int zone = -1;
     };
     const Database& db_;
@@ -229,14 +335,20 @@ private:
     int roundTicks_ = 30, tps_ = 30, think_ = 9;
     int depth_ = 0;
     bool flat_ = false;   // damage over time skips the swings
+    struct Contact { Vec3 from; float scale; bool surprise; };
+    const Contact* contact_ = nullptr;  // set while the engine reports a contact
     float dark_ = 0;
     std::vector<uint32_t> big_;  // units too wide for the grid
+    std::vector<uint32_t> guards_;  // units with point defence
     bool explain_ = false;
     mutable std::string why_;
     Climate climate_;
     std::vector<Unit> units_;
     std::vector<StatBlock> stats_;
     std::vector<uint32_t> cooldowns_;  // kMaxPowers per unit
+    static constexpr int kMaxGuns = 6;
+    struct Mount { uint32_t ready = 0; uint16_t rounds = 0xFFFF; bool reloading = false; };  // 0xFFFF: full
+    std::vector<Mount> mounts_;        // kMaxGuns per unit
     std::vector<uint32_t> free_;
     std::vector<ActiveStatus> statuses_;
     std::vector<int32_t> freeStatuses_;
@@ -252,7 +364,7 @@ private:
     int gridW_ = 1, blockW_ = 1;
     std::vector<uint32_t> cellStart_, cellItems_, cellOf_;
     std::vector<uint32_t> blockTeams_;  // which teams are present, per 8x8 cells
-    DefId sStun_, sKnockdown_, sHiding_, sSpent_, sBerserk_, sDrowning_, sStagger_, wObject_;
+    DefId sStun_, sKnockdown_, sHiding_, sSpent_, sBerserk_, sDrowning_, sStagger_, sSuppressed_, sPinned_, wObject_;
 
     Unit* find(UnitId id);
     const Unit* find(UnitId id) const;
@@ -317,12 +429,12 @@ private:
     int fatigued(const Unit& u, int perPoint) const { return int(u.exertion) / perPoint; }
     int attackScore(const Unit& u, int weapon) const;
     int evadeScore(const Unit& u) const;
-    void meleeAttack(Unit& a, Unit& t, DefId weapon);
+    bool meleeAttack(Unit& a, Unit& t, DefId weapon);
     void rangedAttack(Unit& a, Unit& t, DefId weapon);
     bool rangedRoll(Unit& a, Unit& t, int aim, float distance, bool area);
     int pickZone(const Unit& a, const Unit& t, bool melee);
     bool reachable(const Unit& a, const Unit& t, float reach) const;
-    float protection(const Unit& t, int zone, const Unit* from) const;
+    float protection(const Unit& t, int zone, const Unit* from, bool top = false) const;
     float strike(Unit* a, Unit& t, Blow b, float level);
     void takeDamage(Unit& t, float amount, Element e, Unit* from, int zone, bool melee);
     void fall(Unit& t, Unit* killer);
@@ -341,20 +453,38 @@ private:
     void eject(Unit& vehicle);
     void changeForm(Unit& u, DefId form, float seconds);
 
+    void bowl(Unit& u);
+    void travelTick(Unit& u);
+    void landProp(const Projectile& s);
+    float propPower(const Unit& u, const Prop& p) const;
+    void ricochet(UnitId a, uint8_t team, DefId w, UnitId first, Vec3 pos, float bonus);
+    Mount* mount(const Unit& u, DefId w) const;
+    int trigger(Unit& u, DefId w);
+    void startReload(Unit& u, DefId w, Mount& m);
+    void press(Unit& t, const WeaponDef& w, float share);
+    bool worthy(const Unit& t) const;
+    int crossfire(Unit& t) const;
+    bool guide(Projectile& s, float dt);
+    float shotHurts(Unit* a, uint8_t team, DefId w, UnitId target, Vec3 from, float bonus, float scale);
     void landWeapon(Unit* a, uint8_t team, DefId w, UnitId aimed, Vec3 pos, float bonus, bool hit);
     bool enemyOf(uint8_t team, const Unit& t) const { return hostile(team, t.team); }
 
     // powers.cpp
     int powerSlot(const Unit& u, DefId p) const;
     bool ready(const Unit& u, DefId p) const;
+    float pay(Unit& u, DefId p, int charges);
+    void reveal(Unit& u);
+    bool swingAt(Unit& u, Unit& v, const PowerDef& p, DefId pid);
+    void selfEffects(Unit& u, const PowerDef& p, float level);
     bool beginCast(Unit& u, DefId p, UnitId target, Vec3 pos, int charges);
     void release(Unit& u);
     void deliver(Unit& u, DefId p, UnitId target, Vec3 pos, float level);
     void land(Unit* u, uint8_t team, DefId p, UnitId target, Vec3 pos, float level);
-    void hitWith(Unit* u, const PowerDef& p, UnitId target, Vec3 pos, float level, uint8_t team);
+    void hitWith(Unit* u, const PowerDef& p, UnitId target, Vec3 pos, float level, uint8_t team, float scale = 1);
     bool wants(const PowerDef& p, const Unit* u, uint8_t team, const Unit& t) const;
     bool choosePower(Unit& u);
     float scorePower(Unit& u, const PowerDef& p, UnitId& target, Vec3& pos);
+    float bleedOutScale_ = 1.0f;
 };
 
 }  // namespace nh::combat

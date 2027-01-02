@@ -11,7 +11,7 @@ in any file and any order.
     # comment
 
 Kinds: `power status injury trait gear weapon body field reaction scene unit
-words rules`.
+travel material words rules`.
 
 ## A power
 
@@ -78,10 +78,13 @@ powers = static_bolt
 ```
 
 Triggers: `on_strike on_struck on_hurt on_kill on_down on_ally_down on_round
-on_spawn on_low_health on_cast on_dodge on_expire on_land`. Without `self` the
+on_spawn on_low_health on_cast on_dodge on_expire on_land on_shoot`. Without `self` the
 effect lands on the other person involved.
 
 Damage over time is a status with `on_round = damage 3 fire an self`.
+
+A status with `lasting = yes` is part of who someone is, such as a perk: falling
+or being stripped does not remove it. `quiet = yes` comes and goes unannounced.
 
 ## A character
 
@@ -102,6 +105,46 @@ hover trample anchored`.
 
 Give it `crew = 2`, `pilot = soldier` and a machine body (`car tank aircraft ship
 mecha`), or inherit from `base_vehicle` or `base_mecha`. Nothing else is special.
+
+## A weapon
+
+`range` makes it ranged. Inherit from the nearest thing and change what differs:
+
+```
+[weapon dockers_rifle : rifle]
+name = Docker's Rifle
+damage = 15
+magazine = 8
+effect = status bleeding chance=20
+```
+
+| Key | Meaning |
+|---|---|
+| `damage element armour might_scale knock blast` | What a hit does. `armour = half` or `ignore` pierces. |
+| `structure` | Force on walls: glass 4, timber 18, brick 42, concrete 60, steel 110 |
+| `shots rate burst_gap recoil` | Rounds per pull, seconds between pulls, seconds between rounds, Aim lost per round |
+| `magazine reload jam` | 0 never runs dry |
+| `aim spread falloff min_range precise` | `falloff` is the share of damage lost at full range |
+| `suppress` | Pressure per round |
+| `lock homing top_attack` | Guided missiles: seconds, degrees a second |
+| `speed gravity fuse pierce curve returns bounces` | Flight. 250 m/s and up lands at once when this library flies it |
+| `indirect quiet heavy intercepts anti_air anti_ground underwater` | yes or no |
+| `look` | `bullet pellets shell rocket missile grenade bomb torpedo laser flame bolt dart net blade disc rope` |
+
+Ammunition and fittings are gear: `on_shoot = status burning chance=35`, or mods to
+`gun_damage armor_pierce reload_haste steady flares`. Put a weapon in the hero
+creator by adding a `[gear x]` with `weapon = x`.
+
+## A way of getting about
+
+`[travel id]` is a kit that holds while it lasts, with `needs` (a flag), `exertion`,
+`upkeep`, `range`, `jump`, `fuel`, `refuel`, `dry` (status when empty), and effects
+on `start`, `finish` and `trail`. The engine supplies the motion for each id.
+
+## A material
+
+`[material id]` has `damage`, `toughness`, `element`, `effect` (to whoever it hits)
+and `burst` (where it breaks).
 
 ## A reaction
 

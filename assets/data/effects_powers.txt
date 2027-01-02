@@ -1,0 +1,1762 @@
+# One look for every power. A [look] says which effect plays at each moment of a power's life:
+#   cast (at the hand), bolt (the projectile) or beam, hit (on one target), area (a blast; size = radius),
+#   wave (out from the user; size = reach), dash, slash, aura (worn while the power or its status lasts).
+# A power picks its look by id, or with fx =. like = starts from another look. Colours come from the palette
+# unless the game asks for the hero's own. Ids match combat/data/powers_*.def. Guide: docs/EFFECTS.md.
+
+# ---------------------------------------------------------------- shared by families of powers
+[effect p_slash]
+layers = speed_lines*0.5, spark_cone*0.4, hit_glow*0.4
+[effect p_slash_blood]
+layers = gore_drops, speed_lines*0.5
+[effect p_cast_fire]
+layers = flame_jet*0.5, hit_star, cinders
+light = 2.6, 1.6
+[effect p_hit_fire]
+layers = hit_star, fireball*0.6, flame_jet*0.5, embers*0.6
+light = 2.8, 1.8
+shake = 0.15
+[effect p_blast_fire]
+layers = flash, flare, fireball*1.2, fire_glow, smoke, embers*1.3, chips*0.6, dust, scorch
+light = 3.2, 2.8
+shake = 0.5
+flash = 0.12
+ring = 1.4, 0.3
+[effect p_wave_fire]
+layers = fire_wave, fire_wave_tongues, embers*0.5, smoke_wave
+light = 1, 2.6
+shake = 0.25
+[effect p_dash_fire]
+layers = fireball*0.6, embers, flames, step_dust
+light = 2.6, 1.8
+ring = 1.2, 0.25
+[effect p_cast_arc]
+layers = hit_star, energy_sparks*0.6
+light = 3, 1.8
+arcs = 3
+[effect p_hit_arc]
+layers = hit_star, hit_glow, energy_sparks, ground_arcs
+light = 3.4, 2
+arcs = 4
+shake = 0.15
+[effect p_blast_arc]
+layers = flare, energy_core, energy_sparks*1.4, ground_arcs, chips*0.5
+light = 3.4, 2.8
+arcs = 7
+shake = 0.35
+flash = 0.10
+[effect p_wave_arc]
+layers = energy_wave, ground_arcs, energy_sparks
+light = 1, 2.4
+arcs = 9
+shake = 0.3
+flash = 0.08
+[effect p_dash_arc]
+layers = hit_star, energy_sparks, speed_lines
+light = 3, 2
+arcs = 4
+[effect p_cast_wind]
+layers = speed_lines, step_dust
+ring = 0.9, 0.2
+[effect p_hit_blunt]
+layers = hit_star, hit_glow, spark_cone, speed_lines*0.6, step_dust
+light = 2, 1
+ring = 1.1, 0.2
+shake = 0.2
+[effect p_cast_water]
+layers = spray*0.4, mist*0.3, bubbles*0.4
+[effect p_hit_water]
+layers = spray, mist*0.7, bubbles*0.5, puddle
+shake = 0.1
+[effect p_blast_water]
+layers = spray*2, mist*1.5, foam_wave, bubbles, puddle
+shake = 0.35
+ring = 1.1, 0.35
+[effect p_wave_water]
+layers = water_wave, foam_wave*1.3, puddle
+shake = 0.4
+[effect p_dash_water]
+layers = spray, mist, speed_lines*0.5
+[effect p_cast_ice]
+layers = snow_burst*0.5, cold_mist*0.4, glass_glint
+[effect p_hit_ice]
+layers = ice_shatter, snow_burst*0.6, cold_mist*0.6, hit_star
+light = 2, 0.9
+[effect p_blast_ice]
+layers = flare, ice_spikes, ice_shatter, snow_burst, cold_mist, frost_patch
+light = 2.4, 1.4
+ring = 1.1, 0.3
+shake = 0.25
+[effect p_wave_ice]
+layers = ice_wave, snow_burst, cold_mist, foam_wave*0.4
+shake = 0.2
+[effect p_dash_ice]
+layers = ice_shatter*0.6, snow_burst, cold_mist
+[effect p_cast_stone]
+layers = rocks*0.4, step_dust
+[effect p_hit_stone]
+layers = rocks*0.8, step_dust*1.5, hit_star, chips*0.6
+shake = 0.25
+[effect p_blast_stone]
+layers = rocks*1.3, rock_spikes*0.7, dust*1.4, cracks, chips
+ring = 1.2, 0.3
+shake = 0.6
+[effect p_wave_stone]
+layers = rock_wave, dust_wave, rocks*0.6, cracks
+shake = 0.6
+ring = 1.0, 0.35
+[effect p_dash_stone]
+layers = rocks*0.6, dust, cracks
+shake = 0.25
+[effect p_dash_heavy]
+layers = step_dust*2, speed_lines*1.5, chips*0.5, cracks*1
+ring = 1.3, 0.25
+shake = 0.2
+[effect p_cast_blood]
+layers = gore_drops*0.5, hit_glow
+[effect p_hit_blood]
+layers = gore_drops*1.4, hit_star, splat
+shake = 0.1
+[effect p_blast_blood]
+layers = goo_burst*1.4, gore_drops, splat, wisps*0.5
+ring = 1.0, 0.3
+[effect p_wave_blood]
+layers = water_wave*0.7, splat, wisps*0.5
+shake = 0.2
+[effect p_cast_light]
+layers = hit_star, motes*0.6
+light = 3, 1.8
+[effect p_hit_light]
+layers = flare, energy_core*0.6, energy_sparks*0.7, motes*0.6
+light = 3.2, 2.2
+shake = 0.15
+[effect p_blast_light]
+layers = flash, flare, energy_core, energy_shell, energy_sparks*1.2, motes, ground_flash, dust
+light = 3.4, 3
+ring = 1.5, 0.35
+shake = 0.4
+flash = 0.16
+[effect p_wave_light]
+layers = energy_wave, motes*1.5, rune_flash
+light = 1, 2
+ring = 1.0, 0.5
+[effect p_dash_light]
+layers = flare, energy_sparks, speed_lines
+light = 3, 2
+ring = 1.2, 0.25
+[effect p_cast_tech]
+layers = hit_star, hex_flash*1, energy_sparks*0.4
+light = 2.6, 1.4
+[effect p_hit_tech]
+layers = hit_star, hit_glow, weld_sparks*1.5, hex_flash*1
+light = 2.8, 1.6
+shake = 0.12
+[effect p_blast_tech]
+layers = flash, energy_shell, energy_sparks, hex_flash, weld_sparks*1.5, dust
+light = 3, 2.4
+ring = 1.3, 0.3
+shake = 0.35
+[effect p_wave_tech]
+layers = energy_wave, hex_flash, energy_sparks*0.6
+light = 1, 1.8
+ring = 1.0, 0.4
+[effect p_cast_mind]
+layers = hoops_out, gather*0.6
+light = 2.6, 1.4
+[effect p_hit_mind]
+layers = hoops_out, hit_glow, orb_burst, glass_glint*2
+light = 2.8, 1.6
+[effect p_blast_mind]
+layers = hoops_out*1.4, ripple_ground, orb_burst*1.4, stars*0.6
+light = 3, 2
+ring = 1.2, 0.35
+shake = 0.2
+[effect p_wave_mind]
+layers = ripple_ground, hoops_out, energy_wave*0.6, orb_burst
+light = 1, 2
+ring = 1.0, 0.4
+shake = 0.25
+[effect p_cast_cosmic]
+layers = implode*0.5, stars*0.5
+light = 2.6, 1.5
+[effect p_hit_cosmic]
+layers = flare, stars, void_burst*0.5, energy_sparks*0.5
+light = 3, 1.8
+shake = 0.15
+[effect p_blast_cosmic]
+layers = implode, void_burst@0.12, stars*1.6@0.12, energy_shell@0.12, ground_flash@0.12
+light = 3.2, 2.4
+ring = 1.4, 0.35, 0.12
+shake = 0.45
+flash = 0.10
+[effect p_wave_cosmic]
+layers = energy_wave, stars*1.5, swirl_ground
+light = 1, 2.2
+ring = 1.0, 0.4
+[effect p_dash_cosmic]
+layers = implode*0.7, stars, void_burst*0.5
+light = 3, 1.8
+[effect p_cast_grave]
+layers = wisps*0.6, soul_orbs*0.5
+[effect p_hit_grave]
+layers = wisps, soul_orbs, hit_glow
+light = 2.4, 1.1
+[effect p_blast_grave]
+layers = wisps*1.6, ghosts, soul_orbs*1.5, ground_flash
+light = 2.4, 1.4
+ring = 1.0, 0.5
+[effect p_wave_grave]
+layers = ghosts*1.5, wisps*1.5, dust_wave*0.4, soul_orbs
+ring = 1.0, 0.6
+[effect p_cast_wild]
+layers = leaves*0.5, spores*0.5
+[effect p_hit_wild]
+layers = leaves*0.7, thorns*0.3, spark_cone*0.3
+[effect p_blast_wild]
+layers = vines_grow, thorns, leaves*1.3, step_dust*2
+shake = 0.15
+[effect p_wave_wild]
+layers = thorns, leaves*1.5, gust*0.5, vines_grow
+shake = 0.2
+[effect p_cast_mirage]
+layers = confetti*0.5, stars*0.6
+light = 2.4, 1
+[effect p_hit_mirage]
+layers = confetti*0.7, stars, hit_glow
+light = 2.6, 1.3
+[effect p_blast_mirage]
+layers = confetti*1.5, stars*1.5, ripple_ground, hoops_out
+light = 3, 1.6
+ring = 1.1, 0.4
+[effect p_wave_mirage]
+layers = energy_wave, stars*2, confetti
+light = 1, 2.6
+flash = 0.15
+[effect p_cast_life]
+layers = motes, hit_star
+light = 2.4, 1
+[effect p_blast_life]
+layers = motes*2, icon_up*2, ground_flash, ripple_ground
+light = 2.6, 1.2
+ring = 1.1, 0.5
+[effect p_wave_life]
+layers = motes*2, icon_up*2, ripple_ground
+light = 1, 1.4
+ring = 1.0, 0.5
+[look fire]
+palette = fire
+cast = p_cast_fire
+hit = p_hit_fire
+area = p_blast_fire
+wave = p_wave_fire
+dash = p_dash_fire
+slash = p_slash
+aura = status_burning
+beam = heat
+bolt = fire
+[look lightning]
+palette = storm
+cast = p_cast_arc
+hit = p_hit_arc
+area = p_blast_arc
+wave = p_wave_arc
+dash = p_dash_arc
+slash = p_slash
+aura = status_charged
+beam = lightning
+bolt = spark
+[look wind]
+palette = sonic
+cast = p_cast_wind
+hit = p_hit_blunt
+area = wind
+wave = wind
+dash = dash
+slash = p_slash
+aura = status_levitating
+beam = hoops
+bolt = sonic
+[look water]
+palette = water
+cast = p_cast_water
+hit = p_hit_water
+area = p_blast_water
+wave = p_wave_water
+dash = p_dash_water
+slash = p_slash
+aura = status_soaked
+beam = water
+bolt = goo
+[look ice]
+palette = frost
+cast = p_cast_ice
+hit = p_hit_ice
+area = p_blast_ice
+wave = p_wave_ice
+dash = p_dash_ice
+slash = p_slash
+aura = status_chilled
+beam = helix
+bolt = ice
+[look earth]
+palette = stone
+cast = p_cast_stone
+hit = p_hit_stone
+area = p_blast_stone
+wave = p_wave_stone
+dash = p_dash_stone
+slash = p_slash
+aura = status_stone_skin
+beam = quake
+bolt = rock
+[look blood]
+palette = blood
+cast = p_cast_blood
+hit = p_hit_blood
+area = p_blast_blood
+wave = p_wave_blood
+dash = dash
+slash = p_slash_blood
+aura = status_bloodlust
+beam = lash
+bolt = blood
+[look radiant]
+palette = radiant
+cast = p_cast_light
+hit = p_hit_light
+area = p_blast_light
+wave = p_wave_light
+dash = p_dash_light
+slash = p_slash
+aura = status_inspired
+beam = laser
+bolt = energy
+[look tech]
+palette = tech
+cast = p_cast_tech
+hit = p_hit_tech
+area = p_blast_tech
+wave = p_wave_tech
+dash = dash
+slash = p_slash
+aura = status_exo_boost
+beam = laser
+bolt = energy
+[look psychic]
+palette = psychic
+cast = p_cast_mind
+hit = p_hit_mind
+area = p_blast_mind
+wave = p_wave_mind
+dash = dash
+slash = p_slash
+aura = status_shielded_mind
+beam = hoops
+bolt = mind
+[look cosmic]
+palette = cosmic
+cast = p_cast_cosmic
+hit = p_hit_cosmic
+area = p_blast_cosmic
+wave = p_wave_cosmic
+dash = p_dash_cosmic
+slash = p_slash
+aura = status_unstable
+beam = helix
+bolt = cosmic
+[look grave]
+palette = grave
+cast = p_cast_grave
+hit = p_hit_grave
+area = p_blast_grave
+wave = p_wave_grave
+dash = dash
+slash = p_slash
+aura = status_withered
+beam = siphon
+bolt = skull
+[look wild]
+palette = nature
+cast = p_cast_wild
+hit = p_hit_wild
+area = p_blast_wild
+wave = p_wave_wild
+dash = dash
+slash = p_slash
+aura = status_thorn_shield
+beam = lash
+bolt = thorn
+[look mirage]
+palette = mirage
+cast = p_cast_mirage
+hit = p_hit_mirage
+area = p_blast_mirage
+wave = p_wave_mirage
+dash = dash
+slash = p_slash
+aura = status_blurred
+beam = helix
+bolt = card
+[look brawl]
+palette = heat_metal
+cast = dash
+hit = p_hit_blunt
+area = p_blast_stone
+wave = p_wave_stone
+dash = p_dash_heavy
+slash = p_slash
+aura = status_battle_rage
+beam = laser
+bolt = rock
+[look life]
+palette = life
+cast = p_cast_life
+hit = heal
+area = p_blast_life
+wave = p_wave_life
+dash = dash
+slash = p_slash
+aura = status_regenerating
+beam = siphon
+bolt = energy
+[look energy]                  # anything without a look of its own, in the power's own colour
+cast = p_cast_light
+hit = p_hit_light
+area = p_blast_light
+wave = p_wave_light
+dash = p_dash_light
+slash = p_slash
+aura = status_inspired
+beam = laser
+bolt = energy
+
+# ---------------------------------------------------------------- blaze
+[effect cinder_lance_hit]
+layers = flare, flame_jet, embers, hit_glow
+light = 3, 2.2
+[look cinder_lance]
+like = fire
+palette = heat_metal
+beam = heat
+bolt = fire
+hit = cinder_lance_hit
+[effect furnace_breath_wave]
+layers = fire_wave*1.3, fire_wave_tongues*1.4, smoke_wave*1.3, cinders
+light = 1, 3
+shake = 0.3
+[look furnace_breath]
+like = fire
+wave = furnace_breath_wave
+[effect sunburst_area]
+layers = flash*2, flare, fire_glow*1.5, fireball*1.6, energy_shell, embers*1.8, dust, scorch, hot_ground
+light = 3.8, 3.4
+ring = 1.7, 0.4
+shake = 0.7
+flash = 0.28
+[look sunburst]
+like = fire
+area = sunburst_area
+[effect cloak_of_flame_cast]
+layers = fire_column, flames*1.5, embers*0.5
+light = 2.8, 1.8
+ring = 0.9, 0.3
+[look cloak_of_flame]
+like = fire
+aura = status_fire_shield
+cast = cloak_of_flame_cast
+[effect wall_of_embers_area]
+layers = flames*1.6, cinders*2, embers, scorch
+light = 2.8, 2
+[look wall_of_embers]
+like = fire
+area = wall_of_embers_area
+[effect rocket_dash_dash]
+layers = fireball*1.2, flame_jet, black_smoke*0.5, embers*1.4, scorch
+light = 3.2, 2.4
+ring = 1.4, 0.25
+shake = 0.3
+[look rocket_dash]
+like = fire
+dash = rocket_dash_dash
+[effect heat_drain_hit]
+layers = implode*0.6, snow_burst, cold_mist, smoke*0.4
+light = 2.2, 1
+[look heat_drain]
+like = fire
+palette = frost
+beam = siphon
+hit = heat_drain_hit
+[effect living_bomb_hit]
+layers = hoops_out, embers*0.5, icon_exclaim, hit_glow
+light = 2.6, 1.6
+[look living_bomb]
+like = fire
+palette = rage
+aura = status_doomed
+hit = living_bomb_hit
+[effect nova_heart_wave]
+layers = implode*1.5, flash*3@0.18, flare@0.18, fire_wave*2@0.18, mushroom*2@0.2, fire_wave_tongues*2@0.25, embers*3@0.18, black_smoke*1.5@0.4, scorch@0.2, hot_ground@0.2
+light = 2.4, 4
+ring = 1.3, 0.6, 0.18
+shake = 1.2
+flash = 0.5
+[look nova_heart]
+like = fire
+wave = nova_heart_wave
+[effect killing_sun_area]
+layers = flash*3, flare, fireball*1.5, motes*2, aura_column*2
+light = 4, 4
+ring = 2, 0.8
+shake = 0.8
+flash = 0.5
+[look killing_sun]
+like = fire
+area = killing_sun_area
+
+# ---------------------------------------------------------------- storm
+[effect static_bolt_hit]
+layers = hit_star, energy_sparks*0.8, hit_glow
+light = 3, 2
+arcs = 3
+[look static_bolt]
+like = lightning
+beam = lightning
+hit = static_bolt_hit
+[effect forked_lightning_hit]
+layers = hit_star, energy_sparks*1.3, ground_arcs, glass_glint*2
+light = 3.4, 2.6
+arcs = 8
+flash = 0.07
+shake = 0.2
+[look forked_lightning]
+like = lightning
+beam = lightning
+hit = forked_lightning_hit
+[effect gale_punch_wave]
+layers = gust*1.2, dust_wave*0.6, leaves*0.2
+shake = 0.2
+[look gale_punch]
+like = wind
+wave = gale_punch_wave
+[effect thunderclap_wave]
+layers = gust, dust_wave*1.4, energy_sparks, hoops_out
+light = 1, 1.8
+ring = 1.1, 0.35
+shake = 0.6
+flash = 0.12
+[look thunderclap]
+like = lightning
+palette = sonic
+wave = thunderclap_wave
+[effect tailwind_wave]
+layers = gust*0.7, motes*1.5, icon_up_arrow*1.5
+ring = 1.0, 0.6
+[look tailwind]
+like = wind
+wave = tailwind_wave
+[effect live_wire_cast]
+layers = energy_sparks, ground_arcs, flare
+light = 3, 2
+arcs = 6
+[look live_wire]
+like = lightning
+aura = status_shock_shield
+cast = live_wire_cast
+[effect updraft_area]
+layers = twister*1.6, twister_lines*1.6, dust
+shake = 0.3
+ring = 1.0, 0.4
+[look updraft]
+like = wind
+area = updraft_area
+[effect ground_flyers_hit]
+layers = hoops_out, icon_down_arrow, step_dust
+shake = 0.15
+[look ground_flyers]
+like = wind
+palette = gravity
+bolt = sonic
+hit = ground_flyers_hit
+[effect bolt_step_dash]
+layers = flare, energy_sparks*1.5, ground_arcs, scorch
+light = 3.6, 2.8
+arcs = 7
+sky = skybolt
+flash = 0.12
+shake = 0.3
+[look bolt_step]
+like = lightning
+dash = bolt_step_dash
+[effect eye_of_storm_area]
+layers = twister*2, twister_lines*2, ground_arcs, energy_sparks*2
+light = 3.5, 3
+arcs = 10
+sky = skybolt
+ring = 1.5, 0.8
+flash = 0.35
+shake = 0.7
+[look eye_of_storm]
+like = lightning
+area = eye_of_storm_area
+
+# ---------------------------------------------------------------- tide
+[effect pressure_jet_hit]
+layers = spray*1.5, mist, puddle
+shake = 0.2
+[look pressure_jet]
+like = water
+beam = water
+hit = pressure_jet_hit
+[look ice_shards]
+like = ice
+bolt = ice
+[effect flash_freeze_area]
+layers = flare, hoops_out*0.5, ice_spikes*1.5, snow_burst*1.5, cold_mist*1.5, frost_patch, glass_glint*3
+light = 2.6, 1.8
+ring = 1.15, 0.25
+shake = 0.3
+flash = 0.10
+[look flash_freeze]
+like = ice
+area = flash_freeze_area
+[effect tidal_wave_wave]
+layers = water_wave*1.8, foam_wave*3, bubbles*2, puddle
+ring = 1.0, 0.5
+shake = 0.7
+[look tidal_wave]
+like = water
+wave = tidal_wave_wave
+[effect rime_armour_cast]
+layers = gather, ice_spikes*0.5, cold_mist
+ring = 0.8, 0.3
+[look rime_armour]
+like = ice
+aura = status_frost_shield
+cast = rime_armour_cast
+[effect flood_street_area]
+layers = spray*1.4, bubbles*2, ripple_ground, puddle, foam_wave*0.6
+ring = 1.1, 0.6
+[look flood_street]
+like = water
+area = flood_street_area
+[effect drown_grip_hit]
+layers = bubbles*3, gather, mist*0.5
+[look drown_grip]
+like = water
+palette = water
+aura = status_drowning
+beam = siphon
+hit = drown_grip_hit
+[effect healing_rain_area]
+layers = spray*1.2, motes*2, icon_up*2, ripple_ground
+light = 2.4, 1
+[look healing_rain]
+like = life
+palette = water
+area = healing_rain_area
+[effect deep_gift_hit]
+layers = bubbles*2, motes, ripple_ground
+[look deep_gift]
+like = water
+aura = status_gilled
+hit = deep_gift_hit
+[effect call_blizzard_area]
+layers = snow_burst*3, twister*1.5, cold_mist*2, frost_patch
+ring = 1.5, 0.8
+shake = 0.4
+flash = 0.2
+[look call_blizzard]
+like = ice
+area = call_blizzard_area
+
+# ---------------------------------------------------------------- stone
+[look rock_throw]
+like = earth
+bolt = rock
+[effect earthshaker_wave]
+layers = rock_wave*1.5, dust_wave*1.5, rocks, cracks, chips
+ring = 1.1, 0.45
+shake = 0.9
+[look earthshaker]
+like = earth
+wave = earthshaker_wave
+[effect stone_skin_cast]
+layers = gather, rocks*0.4, step_dust*1.5
+shake = 0.1
+[look stone_skin]
+like = earth
+cast = stone_skin_cast
+[effect iron_body_cast]
+layers = gather, weld_sparks*2, hit_star, energy_shell, glass_glint*4, hex_flash
+light = 2.2, 1
+[look iron_body]
+like = earth
+palette = sonic
+aura = status_iron_skin
+cast = iron_body_cast
+[effect fault_line_hit]
+layers = rock_spikes, rocks, dust, cracks
+shake = 0.7
+[look fault_line]
+like = earth
+beam = quake
+hit = fault_line_hit
+[effect stone_prison_hit]
+layers = rock_spikes*0.9, step_dust*2, rocks*0.5
+shake = 0.2
+[look stone_prison]
+like = earth
+aura = status_petrified
+hit = stone_prison_hit
+[effect heavy_hands_area]
+layers = swirl_ground, hoops_out, rocks*0.7, cracks
+shake = 0.4
+ring = 1.0, 0.3
+[look heavy_hands]
+like = earth
+palette = gravity
+aura = status_pinned_gravity
+area = heavy_hands_area
+[effect golem_call_area]
+layers = rock_spikes*1.3, rocks*1.4, dust*1.5, rune_flash, cracks
+shake = 0.5
+[look golem_call]
+like = earth
+area = golem_call_area
+[effect mountain_drop_area]
+layers = rocks*2.2, rock_wave*1.3, rock_spikes, dust*2, dust_wave, cracks, chips*2
+ring = 1.6, 0.45
+shake = 1.2
+flash = 0.12
+[look mountain_drop]
+like = earth
+area = mountain_drop_area
+[effect tectonic_rage_area]
+layers = rock_spikes*2, rocks*2, dust_wave*2, cracks, hot_ground, embers
+light = 2.6, 2
+ring = 1.8, 0.8
+shake = 1.3
+[look tectonic_rage]
+like = earth
+palette = heat_metal
+area = tectonic_rage_area
+
+# ---------------------------------------------------------------- blood
+[effect red_lash_slash]
+layers = gore_drops*1.5, speed_lines, hit_star
+[look red_lash]
+like = blood
+beam = lash
+slash = red_lash_slash
+[effect transfusion_hit]
+layers = gore_drops, soul_orbs*1.5, icon_heart
+[look transfusion]
+like = blood
+beam = siphon
+hit = transfusion_hit
+[effect blood_price_cast]
+layers = gore_drops, flames*0.6, energy_sparks*0.8, hit_star
+light = 2.8, 1.6
+ring = 0.9, 0.25
+[look blood_price]
+like = blood
+palette = rage
+aura = status_surging
+cast = blood_price_cast
+[effect puppet_veins_hit]
+layers = gore_drops*0.5, icon_chain, hoops_out
+[look puppet_veins]
+like = blood
+aura = status_dominated
+beam = lash
+bolt = blood
+hit = puppet_veins_hit
+[effect boil_hit]
+layers = goo_burst, mist*0.8, bubbles*1.5, hit_star
+light = 2.2, 1
+[look boil]
+like = blood
+palette = rage
+hit = boil_hit
+[effect crimson_spear_hit]
+layers = flare, gore_drops*2, splat
+light = 2.6, 1.6
+shake = 0.2
+[look crimson_spear]
+like = blood
+beam = laser
+palette = blood
+hit = crimson_spear_hit
+[effect blood_mire_area]
+layers = splat, goo_burst*1.5, bubbles*2
+ring = 1.0, 0.5
+[look blood_mire]
+like = blood
+area = blood_mire_area
+[effect leech_brood_area]
+layers = goo_burst*2, splat, wisps
+shake = 0.1
+[look leech_brood]
+like = blood
+area = leech_brood_area
+[effect red_moon_area]
+layers = wisps*3, goo_burst*2, ground_flash, motes*2
+light = 3.5, 3
+ring = 1.8, 0.9
+flash = 0.35
+shake = 0.4
+[look red_moon]
+like = blood
+area = red_moon_area
+
+# ---------------------------------------------------------------- beacon
+[effect dawn_ray_hit]
+layers = flare, energy_sparks, motes, ground_flash
+light = 3.4, 2.6
+[look dawn_ray]
+like = radiant
+beam = laser
+hit = dawn_ray_hit
+[effect rallying_cry_wave]
+layers = motes*2, icon_up_arrow*1.5, rune_flash
+light = 1, 2
+ring = 1.0, 0.6
+[look rallying_cry]
+like = radiant
+wave = rallying_cry_wave
+[effect mend_hit]
+layers = motes*1.5, icon_up, aura_column*0.6
+light = 2.6, 1.2
+[look mend]
+like = life
+hit = mend_hit
+[effect aegis_hit]
+layers = dome_pop, hex_flash, motes*0.6
+light = 2.6, 1.3
+[look aegis]
+like = radiant
+palette = tech
+aura = status_force_field
+hit = aegis_hit
+[effect untouchable_hit]
+layers = dome_pop, flare, rune_flash, motes
+light = 3, 2
+[look untouchable]
+like = radiant
+aura = status_bubble
+hit = untouchable_hit
+[effect judgement_area]
+layers = ground_flash, flash*2, flare, energy_core*1.4, energy_sparks*1.6, rune_flash, dust, scorch
+light = 4, 3.6
+sky = skylight
+ring = 1.6, 0.45
+shake = 0.8
+flash = 0.32
+[look judgement]
+like = radiant
+area = judgement_area
+[effect back_on_your_feet_hit]
+layers = aura_column*2, motes*2, icon_heart, rune_flash
+light = 3, 2
+ring = 1.0, 0.4
+[look back_on_your_feet]
+like = life
+palette = radiant
+hit = back_on_your_feet_hit
+[effect hallow_area]
+layers = rune_flash, motes*2, aura_column, ground_flash
+light = 2.8, 1.8
+ring = 1.0, 0.7
+[look hallow]
+like = radiant
+area = hallow_area
+[effect shield_wall_wave]
+layers = hex_flash, icon_shield*3, energy_wave*0.5
+light = 1, 1.6
+ring = 1.0, 0.4
+[look shield_wall]
+like = radiant
+aura = status_guarded
+wave = shield_wall_wave
+[effect golden_hour_area]
+layers = aura_column*3, motes*4, rune_flash, stars*2
+light = 4, 3
+ring = 2, 1.1
+flash = 0.35
+[look golden_hour]
+like = radiant
+area = golden_hour_area
+
+# ---------------------------------------------------------------- machine
+[effect repulse_hit]
+layers = hoops_out, hit_star, weld_sparks
+light = 2.6, 1.4
+shake = 0.2
+[look repulse]
+like = tech
+palette = sonic
+bolt = sonic
+hit = repulse_hit
+[effect micro_missiles_area]
+layers = flash, fireball*0.8, smoke*0.6, embers*0.8, chips*0.5, scorch
+light = 2.8, 2
+shake = 0.2
+[look micro_missiles]
+like = tech
+palette = fire
+bolt = rocket
+cast = muzzle_rocket
+area = micro_missiles_area
+[effect field_repair_hit]
+layers = weld_sparks*2, icon_gear, motes
+light = 2.6, 1.4
+[look field_repair]
+like = tech
+aura = status_regenerating
+hit = field_repair_hit
+[effect drone_swarm_area]
+layers = hex_flash, weld_sparks*1.5, backblast, icon_gear
+light = 2.6, 1.4
+[look drone_swarm]
+like = tech
+area = drone_swarm_area
+[effect sentry_drop_area]
+layers = hex_flash, step_dust*2, weld_sparks, energy_shell
+light = 2.6, 1.6
+shake = 0.25
+sky = skylight
+[look sentry_drop]
+like = tech
+area = sentry_drop_area
+[effect emp_area]
+layers = energy_shell, ground_arcs, energy_sparks*1.5, hex_flash, ripple_ground
+light = 3.4, 2.6
+arcs = 8
+ring = 1.3, 0.35
+flash = 0.18
+[look emp]
+like = tech
+palette = storm
+area = emp_area
+[effect hijack_hit]
+layers = icon_gear, hoops_out, ground_arcs*1, energy_sparks*0.6
+light = 2.6, 1.4
+[look hijack]
+like = tech
+aura = status_hijacked
+beam = helix
+bolt = energy
+hit = hijack_hit
+[effect oil_slick_area]
+layers = goo_burst*1.4, splat, bubbles
+[look oil_slick]
+like = tech
+palette = smoke
+bolt = goo
+area = oil_slick_area
+[effect overclock_wave]
+layers = icon_bolt*3, hex_flash, motes*1.5, energy_sparks*0.6
+light = 1, 1.8
+ring = 1.0, 0.5
+[look overclock]
+like = tech
+aura = status_exo_boost
+wave = overclock_wave
+[effect orbital_lance_area]
+layers = flash*3, flare, fireball*1.8, mushroom*1.5, fire_wave*1.2, embers*2.5, black_smoke*1.4, rocks, scorch, hot_ground
+light = 4, 4
+sky = skylight
+ring = 1.9, 0.55
+shake = 1.4
+flash = 0.5
+[look orbital_lance]
+like = tech
+palette = heat_metal
+area = orbital_lance_area
+[effect uprising_area]
+layers = hex_flash, ground_arcs, energy_wave*2, icon_gear*3
+light = 3.4, 2.6
+arcs = 10
+ring = 1.9, 0.9
+flash = 0.25
+[look uprising]
+like = tech
+area = uprising_area
+
+# ---------------------------------------------------------------- psyche
+[effect mind_spike_hit]
+layers = flare, orb_burst, glass_glint*3, hoops_out*0.5
+light = 2.6, 1.6
+[look mind_spike]
+like = psychic
+bolt = mind
+hit = mind_spike_hit
+[effect telekinetic_throw_hit]
+layers = gather*1.5, hoops_out, step_dust*1.5
+light = 2.4, 1.2
+[look telekinetic_throw]
+like = psychic
+aura = status_levitating
+hit = telekinetic_throw_hit
+[effect force_wall_wave]
+layers = energy_wave, hex_flash, dust_wave*0.7, ripple_ground
+light = 1, 1.8
+ring = 1.0, 0.3
+shake = 0.35
+[look force_wall]
+like = psychic
+wave = force_wall_wave
+[effect sleep_now_area]
+layers = icon_snooze*2, motes, gas*0.5, ripple_ground
+light = 2, 0.8
+[look sleep_now]
+like = psychic
+palette = mirage
+aura = status_asleep
+area = sleep_now_area
+[effect domination_hit]
+layers = icon_eye, hoops_out*1.4, gather, soul_orbs*0.6
+light = 2.8, 1.6
+[look domination]
+like = psychic
+aura = status_dominated
+hit = domination_hit
+[effect mind_link_hit]
+layers = icon_chain, motes, hoops_out*0.6
+light = 2.4, 1.1
+[look mind_link]
+like = psychic
+beam = helix
+hit = mind_link_hit
+[effect mental_ward_wave]
+layers = dome_pop, icon_shield*2, ripple_ground
+light = 1, 1.6
+ring = 1.0, 0.5
+[look mental_ward]
+like = psychic
+wave = mental_ward_wave
+[effect provoke_hit]
+layers = icon_exclaim, hit_star, speed_lines*0.5
+[look provoke]
+like = psychic
+palette = rage
+aura = status_provoked
+hit = provoke_hit
+[effect bullet_time_cast]
+layers = ripple_ground, rune_flash, hoops_out, stars*0.5
+light = 2.8, 1.5
+ring = 1.2, 0.7
+[look bullet_time]
+like = psychic
+palette = time
+aura = status_bullet_time
+cast = bullet_time_cast
+[effect psychic_scream_wave]
+layers = hoops_out*2, ripple_ground, energy_wave*1.2, glass_glint*6, orb_burst*1.5
+light = 1, 2.8
+ring = 1.15, 0.4
+shake = 0.6
+flash = 0.16
+[look psychic_scream]
+like = psychic
+wave = psychic_scream_wave
+[effect city_wide_whisper_area]
+layers = icon_eye*3, hoops_out*2, wisps*2, ripple_ground
+light = 3, 2.4
+ring = 2, 1.2
+flash = 0.25
+[look city_wide_whisper]
+like = psychic
+area = city_wide_whisper_area
+
+# ---------------------------------------------------------------- skill
+[effect help_up_hit]
+layers = motes*0.7, icon_up_arrow*0.5
+[look help_up]
+like = life
+hit = help_up_hit
+[effect haymaker_hit]
+layers = hit_star, flare, hit_glow, spark_cone*1.5, speed_lines*1.5, chips*0.6, step_dust*2
+light = 2.6, 1.6
+ring = 1.4, 0.22
+shake = 0.5
+[look haymaker]
+like = brawl
+hit = haymaker_hit
+[effect shoulder_charge_dash]
+layers = speed_lines*1.5, step_dust*3, chips*0.6, cracks
+ring = 1.2, 0.25
+shake = 0.25
+[look shoulder_charge]
+like = brawl
+dash = shoulder_charge_dash
+[effect ground_slam_wave]
+layers = rock_wave, dust_wave*1.3, rocks*0.7, cracks, chips
+ring = 1.1, 0.35
+shake = 0.8
+[look ground_slam]
+like = brawl
+wave = ground_slam_wave
+[effect flurry_hit]
+layers = hit_star, spark_cone*0.5, speed_lines*0.8
+light = 1.8, 0.8
+[look flurry]
+like = brawl
+hit = flurry_hit
+[effect leap_area]
+layers = dust*1.5, chips, cracks, dust_wave*0.5
+ring = 1.2, 0.3
+shake = 0.45
+[look leap]
+like = brawl
+area = leap_area
+[effect nerve_strike_hit]
+layers = hit_star, stars*0.7, hit_glow
+light = 2, 1
+[look nerve_strike]
+like = brawl
+palette = radiant
+aura = status_stunned
+hit = nerve_strike_hit
+[effect smoke_bomb_cast]
+layers = gas*3, backblast*1.5, hit_star
+[look smoke_bomb]
+like = brawl
+palette = smoke
+cast = smoke_bomb_cast
+[effect grapple_line_hit]
+layers = weld_sparks, hit_star, step_dust*0.5
+[look grapple_line]
+like = brawl
+beam = grapple
+palette = sonic
+hit = grapple_line_hit
+[effect pep_talk_wave]
+layers = icon_up_arrow*2, motes
+ring = 1.0, 0.6
+[look pep_talk]
+like = radiant
+wave = pep_talk_wave
+[effect second_wind_cast]
+layers = gather, motes*1.5, icon_heart
+light = 2.4, 1.1
+ring = 0.9, 0.4
+[look second_wind]
+like = life
+cast = second_wind_cast
+
+# ---------------------------------------------------------------- creatures
+[effect kaiju_roar_wave]
+layers = gust*2.2, dust_wave*2, hoops_out*1.6, leaves
+ring = 1.1, 0.7
+shake = 1.2
+[look kaiju_roar]
+like = wind
+aura = status_terrified
+wave = kaiju_roar_wave
+[effect atomic_exhale_hit]
+layers = flash*2, flare, fireball*1.6, energy_shell, energy_sparks*2, flames, rocks*0.6, dust, scorch
+light = 4, 3.6
+ring = 1.6, 0.4
+shake = 1
+flash = 0.3
+[look atomic_exhale]
+like = fire
+palette = brine
+beam = breath
+hit = atomic_exhale_hit
+[effect seismic_stomp_wave]
+layers = rock_wave*2, dust_wave*2.2, rocks*1.5, cracks, chips*1.5
+ring = 1.1, 0.6
+shake = 1.4
+[look seismic_stomp]
+like = earth
+wave = seismic_stomp_wave
+[effect swat_hit]
+layers = flare, hit_star, speed_lines*2, step_dust*2, spark_cone*2
+light = 2.6, 1.6
+ring = 1.5, 0.25
+shake = 0.6
+[look swat]
+like = brawl
+hit = swat_hit
+[effect brood_drop_area]
+layers = goo_burst*2, splat, gas*0.8, bubbles*1.5
+[look brood_drop]
+like = blood
+palette = acid
+bolt = goo
+area = brood_drop_area
+[effect ink_flood_wave]
+layers = water_wave*1.5, splat, wisps*2, void_burst
+shake = 0.3
+[look ink_flood]
+like = water
+palette = void
+wave = ink_flood_wave
+[effect wing_gale_wave]
+layers = gust*2.4, dust_wave*2, leaves*1.5, chips
+shake = 0.8
+[look wing_gale]
+like = wind
+wave = wing_gale_wave
+[effect mecha_barrage_area]
+layers = flash, flare, fireball*1.3, black_smoke, embers*1.3, chips, dust, scorch
+light = 3.2, 2.6
+ring = 1.4, 0.3
+shake = 0.5
+[look mecha_barrage]
+like = tech
+palette = fire
+bolt = rocket
+cast = muzzle_rocket
+area = mecha_barrage_area
+[effect mecha_grab_hit]
+layers = hit_star, weld_sparks*2.5, hit_glow, step_dust
+light = 2.6, 1.6
+shake = 0.35
+[look mecha_grab]
+like = brawl
+hit = mecha_grab_hit
+[effect vent_heat_wave]
+layers = foam_wave*1.4, mist*2.5, embers*0.5, gust*0.6
+shake = 0.2
+[look vent_heat]
+like = tech
+palette = sonic
+wave = vent_heat_wave
+
+# ---------------------------------------------------------------- cosmos
+[look star_bolt]
+like = cosmic
+bolt = cosmic
+[effect null_ray_hit]
+layers = void_burst, icon_chain, implode*0.6
+light = 2.4, 1
+[look null_ray]
+like = cosmic
+palette = curse
+aura = status_silenced
+beam = helix
+hit = null_ray_hit
+[effect blink_dash]
+layers = implode, hoops_out@0.06, stars*1.5@0.06
+light = 3, 1.8
+[look blink]
+like = cosmic
+dash = blink_dash
+[effect singularity_area]
+layers = swirl_ground, implode*2, void_burst*1.3@0.15, rocks*0.6@0.1, stars@0.2, cracks
+light = 3, 2
+ring = 1.2, 0.5, 0.15
+shake = 0.7
+[look singularity]
+like = cosmic
+palette = gravity
+area = singularity_area
+[effect mirror_field_cast]
+layers = dome_pop, glass_glint*5, hex_flash
+light = 2.6, 1.4
+[look mirror_field]
+like = cosmic
+palette = sonic
+aura = status_reflecting
+cast = mirror_field_cast
+[effect unmake_hit]
+layers = implode, void_burst*1.3@0.12, stars*2@0.12, orb_burst*2@0.12, flare@0.12
+light = 3.4, 2.6
+ring = 1.6, 0.35, 0.12
+shake = 0.4
+flash = 0.12
+[look unmake]
+like = cosmic
+aura = status_unstable
+hit = unmake_hit
+[effect freeze_moment_hit]
+layers = dome_pop, rune_flash, gather, ripple_ground
+light = 2.8, 1.6
+[look freeze_moment]
+like = cosmic
+palette = time
+aura = status_time_locked
+bolt = cosmic
+hit = freeze_moment_hit
+[effect slow_field_area]
+layers = rune_flash, ripple_ground, motes, swirl_ground
+light = 2.4, 1.2
+ring = 1.0, 0.9
+[look slow_field]
+like = cosmic
+palette = time
+aura = status_slowed
+area = slow_field_area
+[effect comet_fall_area]
+layers = flash*2, flare, void_burst*1.4, energy_shell, fireball*0.8, stars*2.5, rocks*1.3, dust, cracks, scorch
+light = 4, 3.4
+sky = skylight
+ring = 1.7, 0.45
+shake = 1
+flash = 0.3
+[look comet_fall]
+like = cosmic
+area = comet_fall_area
+[effect open_the_door_area]
+layers = swirl_ground, implode*2, wisps*2, icon_eye*2, rune_flash, stars
+light = 3, 2
+ring = 1.5, 0.9
+shake = 0.5
+flash = 0.2
+[look open_the_door]
+like = cosmic
+palette = void
+area = open_the_door_area
+
+# ---------------------------------------------------------------- grave
+[effect withering_touch_hit]
+layers = wisps*1.2, icon_skull, cinders*0.6, hit_glow
+light = 2, 0.8
+[look withering_touch]
+like = grave
+hit = withering_touch_hit
+[effect soul_siphon_hit]
+layers = soul_orbs*2, wisps, gather
+[look soul_siphon]
+like = grave
+beam = siphon
+hit = soul_siphon_hit
+[effect raise_fallen_area]
+layers = ghosts*1.3, rocks*0.6, cracks, rune_flash, icon_skull
+light = 2.4, 1.2
+ring = 1.0, 0.5
+shake = 0.25
+[look raise_fallen]
+like = grave
+area = raise_fallen_area
+[effect grave_chill_wave]
+layers = foam_wave*1.5, energy_wave*0.5, snow_burst*0.8, ice_wave*0.6, soul_orbs*0.5
+[look grave_chill]
+like = grave
+palette = frost
+wave = grave_chill_wave
+[effect dread_visage_wave]
+layers = icon_skull*4, wisps*2.5, ghosts*1.5, ripple_ground
+ring = 1.0, 0.6
+shake = 0.3
+[look dread_visage]
+like = grave
+palette = void
+aura = status_terrified
+wave = dread_visage_wave
+[effect ghost_walk_cast]
+layers = ghosts, motes, wisps
+light = 2, 0.8
+[look ghost_walk]
+like = grave
+aura = status_phased
+cast = ghost_walk_cast
+[effect plague_wind_area]
+layers = gas*2, icon_skull, bubbles*1.5, wisps
+ring = 1.0, 0.6
+[look plague_wind]
+like = grave
+palette = poison
+aura = status_plague
+area = plague_wind_area
+[effect bone_cage_hit]
+layers = rock_spikes*1.1, hit_star, step_dust
+[look bone_cage]
+like = grave
+palette = sonic
+aura = status_rooted
+bolt = ice
+hit = bone_cage_hit
+[effect last_breath_hit]
+layers = implode, wisps*2@0.1, icon_skull@0.1, soul_orbs*2@0.1, void_burst@0.1
+light = 2.8, 1.6
+flash = 0.10
+[look last_breath]
+like = grave
+palette = void
+bolt = skull
+hit = last_breath_hit
+[effect restless_night_area]
+layers = ghosts*3, wisps*3, soul_orbs*3, rune_flash, icon_skull*4
+light = 3, 2.2
+ring = 2, 1.2
+flash = 0.25
+shake = 0.4
+[look restless_night]
+like = grave
+area = restless_night_area
+
+# ---------------------------------------------------------------- wild
+[effect thorn_volley_hit]
+layers = leaves*0.5, spark_cone*0.6, gore_drops*0.3
+[look thorn_volley]
+like = wild
+bolt = thorn
+hit = thorn_volley_hit
+[effect strangle_vine_area]
+layers = vines_grow, thorns*0.6, leaves, step_dust
+ring = 1.0, 0.5
+[look strangle_vine]
+like = wild
+aura = status_webbed
+area = strangle_vine_area
+[effect beast_strength_cast]
+layers = gather, flames*1.2, step_dust*2, hit_star, energy_sparks*0.6, hoops_out*0.5
+light = 2.2, 1.1
+ring = 1.0, 0.3
+shake = 0.2
+[look beast_strength]
+like = wild
+palette = rage
+aura = status_battle_rage
+cast = beast_strength_cast
+[effect rapid_healing_hit]
+layers = motes*1.3, icon_up, leaves*0.5
+light = 2.4, 1
+[look rapid_healing]
+like = life
+palette = nature
+aura = status_regenerating
+hit = rapid_healing_hit
+[effect giant_growth_cast]
+layers = aura_column*1.5, icon_up_arrow*1.5, leaves*1.5, dust, cracks
+light = 2.4, 1.2
+ring = 1.3, 0.5
+shake = 0.4
+[look giant_growth]
+like = wild
+aura = status_giant_growth
+cast = giant_growth_cast
+[effect titan_growth_cast]
+layers = aura_column*3, icon_up_arrow*2, leaves*2, dust_wave*2, rocks*1.2, cracks, flash
+light = 3, 2.2
+ring = 2.2, 0.8
+shake = 1.2
+flash = 0.16
+[look titan_growth]
+like = wild
+aura = status_titan_growth
+cast = titan_growth_cast
+[effect tiny_cast]
+layers = implode, hoops_out*0.6, stars
+[look tiny]
+like = wild
+palette = mirage
+aura = status_tiny
+cast = tiny_cast
+[effect shrink_ray_hit]
+layers = implode, icon_down_arrow, hoops_out*0.5
+light = 2.6, 1.3
+[look shrink_ray]
+like = wild
+palette = mirage
+aura = status_shrunk
+beam = hoops
+hit = shrink_ray_hit
+[effect call_pack_area]
+layers = leaves*1.3, dust, icon_exclaim, step_dust*2
+[look call_pack]
+like = wild
+area = call_pack_area
+[effect dream_pollen_area]
+layers = spores*3, gas, icon_snooze, vines_grow
+light = 2, 0.7
+[look dream_pollen]
+like = wild
+palette = mirage
+aura = status_asleep
+area = dream_pollen_area
+[effect bramble_coat_cast]
+layers = thorns*0.8, leaves, vines_grow
+[look bramble_coat]
+like = wild
+aura = status_thorn_shield
+cast = bramble_coat_cast
+[effect green_revolt_area]
+layers = thorns*2.5, vines_grow, leaves*3, dust_wave, cracks
+ring = 1.8, 0.8
+shake = 0.7
+[look green_revolt]
+like = wild
+area = green_revolt_area
+
+# ---------------------------------------------------------------- mirage
+[effect phantom_blades_hit]
+layers = glass_glint*3, hit_star, confetti*0.4, speed_lines*0.5
+light = 2.4, 1.1
+[look phantom_blades]
+like = mirage
+bolt = card
+hit = phantom_blades_hit
+[effect many_of_me_cast]
+layers = confetti, hoops_out, stars, gas*0.5
+light = 2.4, 1.2
+[look many_of_me]
+like = mirage
+cast = many_of_me_cast
+[effect vanish_cast]
+layers = gas*1.6, gather, stars*0.6
+[look vanish]
+like = mirage
+palette = smoke
+aura = status_invisible
+cast = vanish_cast
+[effect bewilder_area]
+layers = icon_question*2, swirl_ground, confetti, stars
+light = 2.6, 1.3
+ring = 1.0, 0.5
+[look bewilder]
+like = mirage
+aura = status_confused
+area = bewilder_area
+[effect dazzle_wave]
+layers = energy_wave*1.5, stars*4, flash*2, glass_glint*5
+light = 1, 4
+flash = 0.38
+[look dazzle]
+like = mirage
+palette = radiant
+aura = status_blinded
+wave = dazzle_wave
+[effect smoke_and_mirrors_cast]
+layers = gas*2.5, glass_glint*6, backblast
+[look smoke_and_mirrors]
+like = mirage
+palette = smoke
+cast = smoke_and_mirrors_cast
+[effect false_army_area]
+layers = confetti*1.5, gas, stars*1.5, rune_flash
+light = 2.6, 1.3
+[look false_army]
+like = mirage
+area = false_army_area
+[effect share_luck_hit]
+layers = icon_clover, motes, stars*0.8
+light = 2.2, 1
+[look share_luck]
+like = mirage
+palette = nature
+aura = status_lucky
+hit = share_luck_hit
+[effect jinx_hit]
+layers = icon_down_arrow*0.7, icon_skull, wisps, void_burst*0.5
+[look jinx]
+like = mirage
+palette = curse
+aura = status_jinxed
+bolt = skull
+hit = jinx_hit
+[effect waking_dream_area]
+layers = swirl_ground, icon_spiral*3, confetti*2, stars*3, aura_column*2
+light = 3.4, 2.4
+ring = 1.9, 1.1
+flash = 0.28
+[look waking_dream]
+like = mirage
+area = waking_dream_area
+
+# ---------------------------------------------------------------- the first battle (assets/data/powers.txt)
+[effect sun_bolt_area]
+layers = flash, flare, energy_core*0.8, energy_sparks, dust*0.5, scorch
+light = 3, 2.2
+ring = 1.6, 0.28
+shake = 0.2
+[look sun_bolt]
+like = radiant
+bolt = energy
+area = sun_bolt_area
+[look lance_beam]
+like = radiant
+beam = laser
+[effect dive_strike_area]
+layers = flare, energy_core, energy_sparks, dust*1.5, cracks
+light = 3, 2
+ring = 1.4, 0.3
+shake = 0.4
+[look dive_strike]
+like = radiant
+area = dive_strike_area
+[effect starburst_area]
+layers = flash*3, flare, energy_core*1.5, energy_shell, fireball*0.8, energy_sparks*2, mushroom*0.8, smoke, chips*1.5, dust*1.5, scorch, hot_ground
+light = 3.8, 3.6
+ring = 1.8, 0.4
+shake = 0.9
+flash = 0.3
+[look starburst]
+like = radiant
+bolt = energy
+area = starburst_area
+[effect car_toss_area]
+layers = flash, rocks*0.6, car_bits, weld_sparks*2, dust*1.4, chips, cracks
+light = 2.4, 1.4
+ring = 1.3, 0.3
+shake = 0.6
+[look car_toss]
+like = brawl
+area = car_toss_area
+[effect monday_slam_area]
+layers = rocks*1.6, rock_wave, dust*1.5, dust_wave, cracks, chips
+ring = 1.5, 0.35
+shake = 0.9
+flash = 0.08
+[look monday_slam]
+like = brawl
+area = monday_slam_area
+[effect blitz_dash]
+layers = speed_lines*2, energy_sparks*0.6, step_dust
+light = 2.6, 1.4
+ring = 1.3, 0.22
+[look blitz]
+like = lightning
+palette = time
+dash = blitz_dash
+[effect cyclone_wave]
+layers = twister*1.4, twister_lines*1.6, dust_wave
+ring = 1.0, 0.45
+shake = 0.4
+[look cyclone]
+like = wind
+wave = cyclone_wave
+[effect skip_kick_area]
+layers = dust, hit_star, speed_lines, chips*0.5, cracks
+ring = 1.5, 0.25
+shake = 0.35
+[look skip_kick]
+like = brawl
+palette = time
+area = skip_kick_area
+[look arc_bolt]
+like = lightning
+bolt = spark
+[effect storm_call_area]
+layers = flare, energy_core*0.7, energy_sparks*1.3, ground_arcs, chips*0.6, scorch
+light = 4, 3
+arcs = 5
+shake = 0.35
+[look storm_call]
+like = lightning
+beam = lightning
+area = storm_call_area
+[effect galvanise_wave]
+layers = dome_pop, motes*2, hex_flash, icon_shield
+light = 1, 1.8
+ring = 1.0, 0.5
+[look galvanise]
+like = lightning
+palette = tech
+aura = status_force_field
+wave = galvanise_wave
+[look static_wave]
+like = lightning
+[look bullet]
+like = brawl
+bolt = bullet
+cast = muzzle
+hit = bullet_hit
+area = bullet_hit
+[look rocket]
+like = tech
+palette = fire
+bolt = rocket
+cast = muzzle_rocket
+area = rocket
+[effect piston_slam_area]
+layers = weld_sparks*3, rocks, dust*1.8, dust_wave, cracks, chips
+ring = 1.4, 0.35
+shake = 0.9
+[look piston_slam]
+like = brawl
+area = piston_slam_area
+[look kaiju_swat]
+like = swat
+[look brine_breath]
+like = atomic_exhale
+palette = brine
+[look tail_quake]
+like = seismic_stomp
+
+# ---- machine people ----
+[effect chest_beam_hit]
+layers = flare, flash*1.4, energy_core, energy_sparks*2, embers, ground_arcs
+light = 3.6, 2.8
+shake = 0.45
+flash = 0.14
+[look chest_beam]
+like = tech
+beam = laser
+hit = chest_beam_hit
+[effect rocket_fist_hit]
+layers = flash, hit_star*1.5, chips*1.5, weld_sparks*2, smoke*0.5
+light = 2.8, 1.8
+shake = 0.4
+[look rocket_fist]
+like = tech
+palette = fire
+bolt = rocket
+cast = muzzle_rocket
+hit = rocket_fist_hit
+[effect plasma_lance_hit]
+layers = weld_sparks*3, flash*0.6, embers, hot_ground*0.5
+light = 2.8, 1.6
+[look plasma_lance]
+like = tech
+palette = heat_metal
+beam = laser
+aura = status_burning
+hit = plasma_lance_hit
+[effect rail_shot_hit]
+layers = flare, hit_star*1.3, chips*2, energy_sparks*2, hoops_out
+light = 3.2, 2.2
+shake = 0.35
+[look rail_shot]
+like = tech
+palette = storm
+beam = helix
+bolt = laser
+hit = rail_shot_hit
+[effect magnet_pull_area]
+layers = implode*1.4, hoops_out@0.15, energy_sparks, ground_arcs, chips*0.8
+light = 2.8, 2
+ring = 1.2, 0.4
+shake = 0.3
+[look magnet_pull]
+like = tech
+palette = gravity
+aura = status_magnetised
+area = magnet_pull_area
+[effect short_circuit_hit]
+layers = flash*0.6, energy_sparks*2, ground_arcs, weld_sparks
+arcs = 4
+light = 2.8, 1.5
+[look short_circuit]
+like = tech
+palette = storm
+aura = status_shorted
+hit = short_circuit_hit
+[effect nanite_cloud_area]
+layers = mist*2, motes*3, energy_sparks*0.6, hex_flash
+light = 2, 1.4
+[look nanite_cloud]
+like = tech
+palette = acid
+aura = status_nanite_swarm
+area = nanite_cloud_area
+[effect hard_light_shield_cast]
+layers = hex_flash, energy_shell, glass_glint*4
+light = 2.6, 1.8
+[look hard_light_shield]
+like = tech
+aura = status_hard_light
+cast = hard_light_shield_cast
+[effect limiter_off_cast]
+layers = flash, energy_core, energy_sparks*2, embers, ripple_ground
+light = 3, 2
+shake = 0.2
+[look limiter_off]
+like = tech
+palette = heat_metal
+aura = status_overdriven
+cast = limiter_off_cast

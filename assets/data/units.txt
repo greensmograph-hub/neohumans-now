@@ -1,0 +1,1563 @@
+# Characters. Size sets the movement rules (src/game/scale.h); "like" copies another unit first.
+# Costume keys are read by src/client/looks.cpp.
+
+# ---- Heroes ----
+[unit skylance]
+rules = skylance
+name = Skylance
+role = Flying blaster
+personality = showoff
+hero = true
+body = heroic_f
+height = 1.82
+travel = fly
+flies = true
+speed = 9
+fly_speed = 27
+fly_accel = 34
+fly_turn = 3.0
+cruise = 7
+basic = sun_bolt
+powers = lance_beam, dive_strike, starburst
+skin = #b97a56
+hair = #e8d9a0
+torso = #e8e2d0
+legs = #e8e2d0
+gloves = #d08a20
+boots = #d08a20
+accent = #f0b030
+mask = #d08a20
+mask_style = 1
+emblem = 4
+pattern = 2
+hair_style = long
+cape = #d06a18
+
+[unit big_monday]
+rules = big_monday
+name = Big Monday
+role = Powerhouse
+personality = protector
+hero = true
+body = brute
+height = 2.35
+density = 1.5
+travel = leap
+speed = 8.5
+basic = haymaker
+powers = car_toss, thunderclap, monday_slam
+skin = #8a5a3c
+hair = #1c1512
+torso = #2c5aa8
+legs = #26282e
+gloves = #d8b030
+boots = #d8b030
+accent = #f0c838
+mask = #2c5aa8
+emblem = 2
+pattern = 1
+sleeves = 0.2
+glove_start = 0.66
+hair_style = short
+
+[unit quickstep]
+rules = quickstep_neo
+name = Quickstep
+role = Speedster
+personality = hothead
+hero = true
+body = average_m
+height = 1.78
+travel = super_speed
+speed = 15
+water_run = true
+accel = 110
+turn = 26
+basic = flurry
+powers = blitz, cyclone, skip_kick
+skin = #e0b090
+torso = #18a088
+legs = #14544c
+gloves = #e8f0e8
+boots = #e8f0e8
+accent = #c8fff0
+mask = #18a088
+mask_style = 2
+emblem = 3
+pattern = 3
+
+[unit madame_static]
+rules = madame_static
+name = Madame Static
+role = Storm controller
+personality = careful
+hero = true
+body = heroic_f
+height = 1.75
+travel = arc_jump
+speed = 9
+basic = arc_bolt
+powers = storm_call, galvanise, static_wave
+skin = #6a4630
+hair = #cfe0ff
+torso = #4a2c80
+legs = #2a1c48
+gloves = #90b8ff
+boots = #90b8ff
+accent = #a8d0ff
+mask = #4a2c80
+mask_style = 1
+emblem = 3
+pattern = 1
+hair_style = big
+cape = #3a2068
+
+# Movers: one for each way of crossing the city (assets/data/travel.txt). Their rules are in
+# combat/data/units_arsenal.def, and their weapons and powers come from there too.
+[unit guywire]
+rules = guywire
+name = Guywire
+role = Line swinger
+personality = joker
+hero = true
+body = average_m
+height = 1.8
+travel = swing, flip
+speed = 9
+accel = 70
+skin = #d0a080
+hair = #3a2a20
+torso = #c8402c
+legs = #24303c
+gloves = #24303c
+boots = #c8402c
+accent = #f0ead8
+mask = #24303c
+mask_style = 2
+emblem = 1
+pattern = 3
+hair_style = short
+
+[unit eight_rail]
+rules = eight_rail
+name = Eight Rail
+role = Free runner
+personality = hothead
+hero = true
+body = heroic_f
+height = 1.72
+travel = flip
+speed = 10
+accel = 80
+skin = #8a5a3c
+hair = #201818
+torso = #1c6a4c
+legs = #20242a
+gloves = #e8d8a0
+boots = #e8d8a0
+accent = #f0c838
+mask = #1c6a4c
+mask_style = 1
+emblem = 3
+pattern = 2
+hair_style = long
+
+[unit slipface]
+rules = slipface
+name = Slipface
+role = Ice rider
+personality = loner
+hero = true
+body = heroic_f
+height = 1.78
+travel = ice_slide
+speed = 8.5
+skin = #a8c8e0
+hair = #f0f8ff
+torso = #3a78b0
+legs = #20406a
+gloves = #d8f0ff
+boots = #d8f0ff
+accent = #b8ecff
+emblem = 4
+pattern = 1
+hair_style = long
+
+[unit second_stage]
+rules = second_stage
+name = Second Stage
+role = Rocket suit
+personality = careful
+hero = true
+body = heroic_m
+height = 1.95
+density = 1.6
+flies = true
+travel = suit_jets
+fly_speed = 20
+fly_accel = 30
+cruise = 5
+speed = 7
+skin = #e0e0e0
+torso = #d8dce0
+legs = #50565e
+gloves = #d05a20
+boots = #d05a20
+accent = #ffb060
+mask = #d8dce0
+mask_style = 3
+emblem = 2
+pattern = 4
+
+[unit overpass]
+rules = overpass
+name = Overpass
+role = Boot-jet gunslinger
+personality = joker
+hero = true
+body = heroic_f
+height = 1.74
+travel = boot_jets
+speed = 8.5
+skin = #e0b090
+hair = #b04a28
+torso = #6a3430
+legs = #2c3440
+gloves = #302824
+boots = #8a98a8
+accent = #70b8ff
+mask = #70b8ff
+mask_style = 2
+pattern = 2
+hair_style = short
+
+[unit return_post]
+rules = return_post
+name = Return Post
+role = Leaping boomerang ace
+personality = steady
+hero = true
+body = heroic_m
+height = 1.85
+travel = leap
+speed = 8
+skin = #6a4630
+hair = #c0c0c0
+torso = #2c4a78
+legs = #2a2e38
+gloves = #e8e0c8
+boots = #704028
+accent = #d84030
+emblem = 1
+pattern = 1
+hair_style = short
+
+[unit nobody_home]
+rules = nobody_home
+name = Nobody Home
+role = Teleporting assassin
+boss = true
+body = average_m
+height = 1.8
+travel = blink
+speed = 8
+sight = 40
+skin = #b0a8b8
+torso = #2a2034
+legs = #181420
+gloves = #181420
+boots = #181420
+accent = #a070ff
+mask = #181420
+mask_style = 3
+pattern = 2
+
+[unit iron_commuter]
+rules = iron_commuter
+name = The Iron Commuter
+role = Kaiju with super speed
+boss = true
+body = kaiju
+height = 38
+travel = super_speed
+speed = 14
+accel = 20
+turn = 4
+sight = 200
+torso = #7a4a34
+accent = #c8b070
+legs = #4a3a34
+
+# ---- Clockwork Syndicate ----
+[unit thug]
+rules = syndicate_thug
+name = Syndicate Thug
+role = Brawler
+body = average_m
+height = 1.8
+speed = 6.2
+sight = 20
+basic = bat
+skin = #c89070
+hair = #30241c
+torso = #5c4636
+legs = #3a3c42
+gloves = #2a2624
+boots = #201c1a
+accent = #b87830
+mask = #b87830
+mask_style = 1
+pattern = 2
+glove_start = 0.8
+boot_start = 0.78
+hair_style = short
+weapon = bat
+
+[unit gunner]
+like = thug
+rules = syndicate_gunner
+name = Syndicate Gunner
+role = Rifle
+speed = 5.2
+sight = 26
+basic = carbine
+torso = #3e4a3c
+legs = #2c3230
+mask_style = 3
+mask = #4c5446
+weapon = rifle
+
+[unit rocketeer]
+like = thug
+rules = syndicate_rocketeer
+name = Syndicate Rocketeer
+role = Launcher
+speed = 4.6
+sight = 30
+basic = rocket
+torso = #6c3a28
+mask_style = 3
+mask = #7a4630
+pattern = 4
+weapon = launcher
+
+[unit grenadier]
+like = gunner
+rules = syndicate_grenadier
+name = Syndicate Grenadier
+role = Grenades
+basic =
+torso = #5a5638
+mask = #6c683c
+pattern = 3
+
+[unit hornet]
+like = rocketeer
+rules = syndicate_hornet
+name = Syndicate Hornet
+role = Homing missiles
+basic =
+torso = #6a2f4a
+mask = #8a3c5c
+
+[unit enforcer]
+rules = syndicate_enforcer
+name = Syndicate Enforcer
+role = Heavy
+body = brute
+height = 2.2
+density = 1.3
+speed = 5.6
+sight = 22
+basic = hammer
+skin = #c89070
+torso = #4a4440
+legs = #2e2a28
+gloves = #b87830
+boots = #b87830
+accent = #d09040
+mask = #6a5a48
+mask_style = 3
+pattern = 4
+weapon = hammer
+
+[unit scrapjack]
+rules = scrapjack
+name = Scrapjack
+role = War machine
+boss = true
+body = mecha
+height = 7
+density = 2
+speed = 6.5
+swims = false
+accel = 22
+turn = 5
+sight = 60
+basic = claw_swipe
+powers = rocket_rack, piston_slam
+torso = #a8562c
+accent = #d8a838
+legs = #4a4e52
+
+# ---- Machine people ----
+[unit clockwork_man]
+like = gunner
+rules = clockwork_man
+name = Clockwork Man
+role = Android with a laser
+body = heroic_m
+basic =
+density = 2
+skin = #c8d0d8
+torso = #6c7478
+legs = #3a3e42
+gloves = #b87830
+boots = #b87830
+accent = #ff6030
+mask = #b87830
+mask_style = featureless
+pattern = relay grid
+arm_pattern = circuit
+finish_torso = metal
+finish_gloves = metal
+finish_boots = metal
+finish_mask = metal
+glow_eyes = true
+weapon = rifle
+
+[unit foreclosure]
+rules = foreclosure
+name = Foreclosure
+role = Flying battlesuit
+boss = true
+body = heroic_m
+height = 2.3
+density = 2.4
+travel = suit_jets
+flies = true
+speed = 7
+fly_speed = 24
+fly_accel = 30
+fly_turn = 2.8
+cruise = 8
+sight = 60
+skin = #d09a74
+torso = #1c1e22
+legs = #44484e
+second = #c4c6c8
+gloves = #1c1e22
+boots = #1c1e22
+accent = #d83028
+mask = #1c1e22
+mask_style = helmet
+pattern = plates
+leg_pattern = plates
+arm_pattern = plates
+glove_style = plated
+glove_start = 0.42
+boot_style = plated
+boot_start = 0.42
+shoulders_part = suit plates
+shoulders_color = #d83028
+wrist_part = repulsor gauntlets
+shin_part = jet greaves
+back_part = reactor pack
+finish_torso = metal
+finish_legs = metal
+finish_gloves = metal
+finish_boots = metal
+finish_mask = metal
+emblem = disc
+emblem_color = #ffe0a0
+emblem_size = 0.022
+glow_emblem = true
+glow_eyes = true
+
+[unit overtime]
+rules = overtime
+name = Overtime
+role = Duelling mecha
+boss = true
+body = champion
+height = 6.5
+density = 2
+speed = 9
+swims = false
+accel = 28
+turn = 6
+sight = 60
+basic = claw_swipe
+torso = #6a1c28
+accent = #f0a020
+
+# ---- Monsters ----
+[unit old_brine]
+rules = old_brine
+name = Old Brine
+role = Kaiju
+boss = true
+body = creature:old_brine
+height = 24
+speed = 9
+accel = 12
+turn = 4
+sight = 200
+basic = kaiju_swat
+powers = brine_breath, tail_quake
+torso = #3f6a5c
+accent = #c8b890
+legs = #2f5048
+
+# Carries the keys to the vault in the story.
+[unit paymaster]
+like = enforcer
+rules = paymaster
+name = The Paymaster
+role = Courier
+speed = 7
+torso = #e0d8c0
+legs = #b8a878
+accent = #e8b848
+mask = #20242a
+
+[unit scrapjack_refit]
+like = scrapjack
+rules = scrapjack_refit
+
+# The story's last fight: the same monster, in a worse mood.
+[unit old_brine_woken]
+like = old_brine
+rules = old_brine_woken
+
+# ---- On and under the water ----
+# draught: share of the height under water. dive: metres it can go under. See src/game/water.cpp.
+[unit low_tide]
+rules = low_tide
+name = Low Tide
+role = Undersea bruiser
+personality = loner
+hero = true
+body = heroic_m
+height = 1.9
+density = 1.3
+speed = 8
+swim_speed = 17
+swim_accel = 34
+swim_turn = 6
+dive = 20
+basic = undertow
+powers = breaker, geyser
+skin = #4f8f8a
+hair = #12303a
+torso = #123f5c
+legs = #123f5c
+gloves = #e0a030
+boots = #e0a030
+accent = #f0c850
+mask = #123f5c
+emblem = 2
+pattern = 4
+sleeves = 0.15
+hair_style = short
+
+[unit harbor_patrol]
+rules = harbor_patrol
+name = Harbor Patrol
+role = Fast launch
+body = launch
+height = 2.6
+density = 6
+hull = true
+length = 9
+beam = 3
+draught = 0.3
+dive = 0
+swim_speed = 15
+swim_accel = 7
+swim_turn = 1.3
+sight = 40
+basic = deck_gun
+powers = depth_charge
+torso = #e8ecec
+accent = #d84828
+legs = #2a5878
+
+[unit gunboat]
+rules = gunboat
+name = Syndicate Gunboat
+role = Patrol boat
+body = gunboat
+height = 3
+density = 7
+hull = true
+length = 12
+beam = 3.8
+draught = 0.32
+dive = 0
+swim_speed = 11
+swim_accel = 4.5
+swim_turn = 0.85
+sight = 38
+basic = deck_gun
+powers = torpedo
+torso = #4e4a48
+accent = #b87830
+legs = #6c3a28
+
+[unit brass_pike]
+rules = brass_pike
+name = Brass Pike
+role = Submarine
+body = submarine
+height = 3
+density = 12
+hull = true
+length = 17
+beam = 3.2
+draught = 0.72
+dive = 7
+swim_speed = 9
+swim_accel = 3
+swim_turn = 0.6
+sight = 46
+basic = torpedo
+powers = rocket_rack
+torso = #7a5a2c
+accent = #d09040
+legs = #3c3a38
+
+[unit mother_eel]
+rules = mother_eel
+name = Mother Eel
+role = Sea monster
+boss = true
+body = serpent
+height = 3.6
+density = 3
+aquatic = true
+length = 34
+beam = 3.2
+spine = 17
+draught = 0.7
+dive = 12
+swim_speed = 15
+swim_accel = 14
+swim_turn = 1.5
+sight = 200
+basic = eel_bite
+powers = eel_storm
+torso = #26485a
+accent = #c8d890
+legs = #1a3040
+
+# ---- Civilians ----
+[unit civilian_m]
+rules = civilian
+name = Civilian
+civilian = true
+body = average_m
+height = 1.76
+speed = 5
+basic = bat
+skin = #d0a080
+hair = #4a3626
+torso = #7088a0
+legs = #46403c
+gloves = #d0a080
+boots = #302824
+sleeves = 0.35
+glove_start = 2
+boot_start = 0.86
+hair_style = short
+accent = #504438
+
+[unit civilian_f]
+like = civilian_m
+body = average_f
+height = 1.66
+torso = #b06a60
+legs = #38445a
+hair = #2a1c14
+hair_style = long
+
+# More faces for the crowd. Only looks differ.
+[unit civilian_suit]
+like = civilian_m
+skin = #8a5a3c
+hair = #1c1512
+torso = #3a3e48
+legs = #2c3038
+accent = #c03028
+sleeves = 1
+pattern = 2
+
+[unit civilian_courier]
+like = civilian_f
+skin = #a87858
+hair = #201814
+hair_style = bob
+torso = #e0a028
+legs = #30343c
+accent = #30343c
+height = 1.7
+
+[unit civilian_jogger]
+like = civilian_m
+skin = #e0b494
+hair = #b08040
+torso = #30a088
+legs = #20242c
+boots = #e8e4d8
+sleeves = 0
+
+[unit civilian_coat]
+like = civilian_f
+skin = #e0b494
+hair = #8a4a24
+hair_style = wavy
+torso = #7a4a8c
+legs = #5a3468
+accent = #e0d0a0
+sleeves = 1
+
+[unit civilian_worker]
+like = civilian_m
+skin = #c89878
+torso = #d86a28
+legs = #3a5078
+accent = #f0e060
+pattern = 2
+height = 1.82
+
+[unit civilian_elder]
+like = civilian_m
+skin = #b88868
+hair = #d8d4cc
+torso = #8a7a58
+legs = #4a4438
+sleeves = 1
+height = 1.68
+
+# ---- Crews: the minions of the heroes, picked on the Team page (team.txt) ----
+[unit watch_member]
+rules = crew_watch
+name = Watch Member
+role = Street Watch
+body = average_m
+height = 1.76
+speed = 7
+basic = bat
+skin = #a87858
+hair = #2a2018
+torso = #d8862c
+legs = #34465c
+gloves = #a87858
+boots = #2a2624
+accent = #f0e8c0
+pattern = 2
+hair_style = short
+weapon = bat
+
+# Hired hands. They come along when a street is rebuilt, and hit back with what they are holding.
+[unit site_worker]
+like = watch_member
+name = Site Worker
+role = Work Crew
+skin = #c89878
+torso = #d86a28
+legs = #3a5078
+accent = #f0e060
+pattern = 2
+builder = 2.5
+
+[unit police_officer]
+rules = crew_officer
+name = Police Officer
+role = City Police
+body = average_f
+height = 1.74
+speed = 7
+basic = carbine
+skin = #c89878
+hair = #30241c
+torso = #26407c
+legs = #1c2848
+gloves = #181c28
+boots = #181c28
+accent = #e8c850
+mask = #1c2848
+pattern = 2
+hair_style = short
+weapon = rifle
+
+[unit police_riot]
+rules = crew_riot
+name = Riot Officer
+role = City Police
+body = heroic_m
+height = 1.86
+speed = 6.8
+skin = #c89878
+torso = #26407c
+legs = #1c2848
+gloves = #181c28
+boots = #181c28
+accent = #e8c850
+mask = #1c2848
+mask_style = 3
+pattern = 4
+offhand = kite shield
+offhand_color = #3a5890
+
+[unit field_medic]
+rules = crew_medic
+name = Field Medic
+role = Rescue Unit
+body = average_f
+height = 1.72
+speed = 7.4
+skin = #8a5a3c
+hair = #1c1512
+torso = #f0ece0
+legs = #3a4450
+gloves = #f0ece0
+boots = #3a4450
+accent = #d83028
+pattern = 2
+hair_style = bob
+backing = disc
+
+[unit loader]
+rules = crew_loader
+name = Loader
+role = Dock robot
+body = mecha
+height = 2.7
+density = 2
+speed = 6.4
+swims = false
+torso = #d8a020
+accent = #80e0ff
+legs = #3a3e42
+
+# ---- Machines ----
+# seats makes a machine: it stands empty until somebody gets in. crew is who is in it when the other
+# side brings it. drive is wheels or tracks; without it, it walks or flies like anybody else.
+# density is what gives it its weight: kilos = 85 x (height / 1.8)^3 x density.
+[unit sedan]
+rules = city_car
+name = Car
+role = Runs things over
+body = sedan
+parked = sedan
+seats = 4
+drive = wheels
+height = 1.45
+length = 4.5
+beam = 1.9
+density = 29
+speed = 21
+accel = 13
+turn = 2.9
+turn_circle = 4.5
+grip = 34
+powers = ram
+seat = 0.4, 0.5, 0.3
+torso = #c8ccd0
+accent = #d0ccc0
+
+[unit van]
+like = sedan
+rules = city_van
+name = Van
+body = van
+parked = van
+seats = 6
+height = 2.1
+length = 4.75
+beam = 2
+density = 15.6
+speed = 17
+accel = 9
+turn_circle = 5.5
+
+[unit pickup]
+like = sedan
+rules = city_pickup
+name = Pickup
+body = pickup
+parked = pickup
+seats = 3
+height = 1.8
+length = 5
+beam = 2
+density = 21
+speed = 19
+accel = 11
+turn_circle = 5
+
+[unit police_cruiser]
+like = sedan
+rules = patrol_car
+name = Police Cruiser
+body = cruiser
+parked =
+height = 1.55
+density = 27
+speed = 25
+accel = 17
+turn_circle = 4
+torso = #f0f0ec
+accent = #1c2438
+
+[unit motorcycle]
+like = sedan
+rules = street_bike
+name = Motorcycle
+role = Fast and bare
+body = motorcycle
+parked =
+seats = 2
+open = true
+height = 1.2
+length = 2.1
+beam = 0.7
+density = 9
+speed = 29
+accel = 24
+turn = 4
+turn_circle = 2.6
+grip = 46
+seat = 0, 0.52, -0.15
+torso = #b02820
+accent = #f0c030
+
+[unit long_bonnet]
+like = sedan
+rules = long_bonnet
+name = The Long Bonnet
+role = Hero car
+body = long_bonnet
+parked =
+height = 1.5
+length = 5.5
+beam = 2
+density = 35
+speed = 29
+accel = 24
+turn = 3.4
+turn_circle = 4
+grip = 46
+crush = 20
+basic = mounted_gun
+powers = ram, smoke_screen
+torso = #1f2f5c
+accent = #e8b030
+
+[unit gun_truck]
+like = sedan
+rules = syndicate_truck
+name = Syndicate Gun Truck
+role = Gun on wheels
+body = gun_truck
+parked =
+seats = 4
+crew = thug, gunner
+height = 2.4
+length = 5.6
+beam = 2.2
+density = 22
+speed = 17
+accel = 11
+turn_circle = 5
+sight = 34
+basic = mounted_gun
+powers = ram
+torso = #5a4a38
+accent = #b87830
+
+[unit bullion_van]
+like = gun_truck
+rules = bullion_van
+name = Bullion Van
+role = Somebody else's money
+body = bullion_van
+crew = enforcer, gunner
+height = 2.6
+length = 6
+beam = 2.4
+density = 28
+speed = 12
+accel = 7
+crush = 20
+basic =
+torso = #707a68
+accent = #d8b040
+
+[unit paymaster_van]
+like = bullion_van
+name = Paymaster's Van
+role = The keys are in it
+crew = paymaster, gunner
+speed = 7.5
+
+[unit tank]
+rules = siege_tank
+name = Siege Tank
+role = Armor and a big gun
+body = tank
+seats = 3
+crew = gunner, gunner
+drive = tracks
+height = 2.5
+length = 6.8
+beam = 3.4
+density = 175
+speed = 9
+accel = 9
+turn = 1.3
+grip = 60
+crush = 48
+sight = 44
+basic = tank_shell
+torso = #5c5f45
+accent = #b87830
+
+[unit helicopter]
+rules = gunship_copter
+name = Gunship
+role = Flies, and hovers
+body = helicopter
+seats = 3
+crew = gunner
+flies = true
+height = 3.5
+length = 8
+beam = 2.6
+density = 6.4
+speed = 3
+fly_speed = 24
+fly_accel = 16
+fly_turn = 2.1
+turn = 2.6
+cruise = 11
+sight = 44
+basic = chopper_gun
+powers = pod_rockets
+torso = #3c4448
+accent = #b87830
+
+[unit strider]
+rules = strike_frame
+name = Syndicate Strider
+role = Walking gun platform
+body = strider
+seats = 1
+crew = thug
+height = 5
+density = 2
+speed = 7.5
+accel = 26
+turn = 6
+sight = 40
+basic = frame_fist
+powers = pod_rockets
+torso = #5a4a38
+accent = #b87830
+legs = #3a3c3e
+
+[unit sunday]
+like = strider
+rules = sunday_frame
+name = Rescue Frame "Sunday"
+role = Rescue mecha
+body = sunday
+crew =
+open = true
+seats = 1
+seat = 0, 3.25, 0.55
+height = 5.4
+density = 2.2
+speed = 8.5
+basic = frame_fist
+powers = ram, stand_clear, patch_up
+torso = #d8402c
+accent = #f0e6c8
+legs = #44484e
+
+# ---- The campaign's factions (campaign.txt): who fights for them besides the Syndicate ----
+# Strake Industrial: grey and safety yellow, all plates.
+[unit strake_contractor]
+like = gunner
+rules = campaign_contractor
+name = Strake Contractor
+role = Laser rifle
+basic =
+body = heroic_m
+torso = #7c868c
+legs = #3c4448
+gloves = #2a2e30
+boots = #2a2e30
+accent = #f0c020
+mask = #f0c020
+mask_style = helmet
+pattern = plates
+arm_pattern = plates
+finish_mask = satin
+[unit strake_cryo]
+like = strake_contractor
+rules = campaign_cryo
+name = Strake Cryo Crew
+role = Freezes people solid
+torso = #a8c4d0
+mask = #d8f0ff
+accent = #60c0f0
+pattern = frost facets
+[unit strake_jumper]
+like = strake_contractor
+rules = campaign_jumper
+name = Strake Jump Trooper
+role = Flies in short hops
+flies = true
+fly_speed = 17
+fly_accel = 24
+cruise = 6
+torso = #5c646a
+mask_style = visor
+back_part = reactor pack
+[unit strake_heavy]
+like = enforcer
+rules = campaign_heavy
+name = Strake Heavy
+role = Carries the big gun
+basic =
+speed = 4.8
+sight = 30
+torso = #6c767c
+legs = #3c4448
+gloves = #f0c020
+boots = #2a2e30
+accent = #f0c020
+mask = #3c4448
+mask_style = helmet
+shoulders_part = suit plates
+shoulders_color = #f0c020
+weapon = rotary gun
+[unit foreman]
+rules = campaign_foreman
+name = The Foreman
+role = Gideon Strake
+boss = true
+body = brute
+height = 2.6
+density = 2.2
+speed = 7
+sight = 60
+skin = #b07a58
+hair = #c8c4bc
+torso = #e0a818
+legs = #33383c
+gloves = #33383c
+boots = #33383c
+accent = #1c1e22
+mask = #33383c
+mask_style = visor
+pattern = plates
+leg_pattern = plates
+arm_pattern = plates
+glove_style = plated
+boot_style = plated
+shoulders_part = suit plates
+back_part = reactor pack
+finish_torso = metal
+emblem = disc
+# The Choir: pale robes, no faces.
+[unit choir_sleeper]
+like = thug
+rules = campaign_sleeper
+name = Sleepwalker
+role = Is not awake
+basic =
+torso = #b8b0c8
+legs = #8c84a0
+gloves = #c89070
+boots = #c89070
+accent = #6a4ca0
+mask = #e8e4f0
+mask_style = featureless
+pattern = plain
+weapon = none
+[unit choir_adept]
+like = civilian_suit
+civilian = false
+rules = campaign_adept
+name = Choir Adept
+role = Gets into your head
+basic =
+sight = 28
+torso = #e8e4f0
+legs = #d0c8e0
+accent = #6a4ca0
+mask = #6a4ca0
+mask_style = featureless
+skirt_style = open coat
+pattern = yoke
+glow_eyes = true
+[unit choir_usher]
+like = enforcer
+rules = campaign_usher
+name = Choir Usher
+role = Sees people to their seats
+torso = #4c3a70
+legs = #2c2440
+gloves = #e8e4f0
+boots = #2c2440
+accent = #e8e4f0
+mask = #e8e4f0
+mask_style = featureless
+pattern = center stripe
+[unit the_actuary]
+rules = campaign_actuary
+name = The Actuary
+role = Marguerite Vane
+boss = true
+body = average_f
+height = 1.78
+speed = 6.5
+sight = 60
+skin = #e0c0a8
+hair = #d8d4e0
+hair_style = bob
+torso = #f0ecf8
+legs = #2c2440
+gloves = #2c2440
+boots = #2c2440
+accent = #9060e0
+mask = #9060e0
+mask_style = half mask
+pattern = pinstripe
+skirt_style = open coat
+glow_eyes = true
+cape = #3c2860
+[unit mister_lull]
+rules = campaign_lull
+name = Mister Lull
+role = Children's entertainer
+boss = true
+body = heroic_m
+height = 2.5
+density = .6
+speed = 7
+sight = 60
+skin = #e8dcd0
+hair = #c83030
+torso = #e8c030
+legs = #3050a0
+gloves = #f8f4ec
+boots = #c83030
+accent = #c83030
+mask = #f8f4ec
+mask_style = full mask
+pattern = harlequin
+leg_pattern = hoops
+# The Long Wake: funeral black, grave grey.
+[unit wake_mourned]
+like = thug
+rules = campaign_mourned
+name = The Mourned
+role = Still attending
+basic =
+speed = 4.6
+skin = #7c8c78
+hair = #3c4038
+torso = #4a4c48
+legs = #34363a
+gloves = #7c8c78
+boots = #26282a
+accent = #8c9488
+mask_style = none
+pattern = cracks
+weapon = none
+[unit wake_pallbearer]
+like = enforcer
+rules = campaign_pallbearer
+name = Pallbearer
+role = Carries you out
+basic =
+skin = #6c7c6c
+torso = #1c1e22
+legs = #1c1e22
+gloves = #e0dcd0
+boots = #101214
+accent = #c8c0a8
+mask = #101214
+mask_style = hood
+pattern = center stripe
+weapon = none
+[unit wake_mourner]
+like = civilian_f
+civilian = false
+rules = campaign_mourner
+name = Mourner
+role = Nobody knows the family
+basic =
+flies = true
+fly_speed = 11
+cruise = 2
+sight = 26
+skin = #a8c0b8
+hair = #e0e8e0
+torso = #141618
+legs = #141618
+gloves = #141618
+accent = #80e0c0
+mask = #141618
+mask_style = hood
+skirt_style = tattered
+glow_eyes = true
+cape = #101214
+[unit madame_ossuary]
+rules = campaign_ossuary
+name = Madame Ossuary
+role = Undertaker
+boss = true
+body = average_f
+height = 1.95
+speed = 6.5
+sight = 60
+skin = #c8ccc0
+hair = #101214
+hair_style = long
+torso = #1a1420
+legs = #1a1420
+gloves = #e8e4d0
+boots = #101214
+accent = #e8e4d0
+mask = #e8e4d0
+mask_style = skull
+pattern = harness
+skirt_style = tattered
+glow_eyes = true
+cape = #2a1830
+# The Thicket: leaf, bark and antler. Its beasts come from beasts.txt.
+[unit thicket_warden]
+like = thug
+rules = campaign_warden
+name = Thicket Warden
+role = Throws thorns
+basic =
+sight = 26
+torso = #3c6a34
+legs = #54402c
+gloves = #54402c
+boots = #3c2c1c
+accent = #b8d848
+mask = #54402c
+mask_style = bandana
+pattern = camouflage
+weapon = none
+[unit mother_thicket]
+rules = campaign_thicket
+name = Mother Thicket
+role = Dr Wren Adeyemi
+boss = true
+body = heroic_f
+height = 2.1
+speed = 6.5
+sight = 60
+skin = #5c7a44
+hair = #c86830
+hair_style = long
+torso = #2c5a2c
+legs = #4a3a24
+gloves = #4a3a24
+boots = #4a3a24
+accent = #f0a0c0
+mask_style = none
+pattern = tiger
+skirt_style = tattered
+glow_eyes = true
+
+[unit iron_commuter_late]
+rules = iron_commuter_late
+name = The Iron Commuter
+role = Kaiju with super speed
+boss = true
+body = kaiju
+height = 38
+travel = super_speed
+speed = 14
+accel = 20
+turn = 4
+sight = 200
+torso = #7a4a34
+accent = #c8b070
+legs = #4a3a34
+
+# ---- The player's own army: see assets/data/army.txt ----
+[unit army_rifle]
+like = police_officer
+rules = army_rifle
+name = Field Agent
+role = Rifle
+body = average_m
+torso = #2e3a44
+legs = #22282e
+mask = #22282e
+accent = #58b0e8
+pattern = 4
+
+[unit army_net]
+like = army_rifle
+rules = army_net
+name = Net Gunner
+role = Nets for the strong ones
+basic =
+torso = #3c4a3a
+accent = #b8e060
+weapon = launcher
+
+[unit army_rocket]
+like = army_rifle
+rules = army_rocket
+name = Rocket Gunner
+role = Rockets
+speed = 5.8
+sight = 30
+basic =
+torso = #4a3a2e
+accent = #e89040
+weapon = launcher
+
+[unit army_marksman]
+like = army_rifle
+rules = army_marksman
+name = Marksman
+role = Long rifle
+speed = 6
+sight = 48
+basic =
+torso = #3a4030
+accent = #d8d0a0
+
+[unit army_suit]
+rules = army_suit
+name = Powered Suit
+role = Armor and a rotary gun
+body = mecha
+height = 2.5
+density = 2
+speed = 6.2
+sight = 32
+swims = false
+torso = #34506a
+accent = #80d8ff
+legs = #262c32
+
+[unit army_truck]
+like = gun_truck
+rules = syndicate_truck
+name = Gun Truck
+crew = army_rifle, army_rifle
+torso = #34506a
+accent = #e8e0c8
+
+[unit army_tank]
+like = tank
+name = Tank
+crew = army_rifle, army_rifle
+torso = #40566a
+accent = #e8e0c8
+
+[unit army_gunship]
+like = helicopter
+name = Gunship
+crew = army_rifle
+torso = #34506a
+accent = #80d8ff
+
+# ---- Peoples that are not human (peoples.txt) ----
+[unit collective_walker]
+like = clockwork_man
+rules = nation_walker
+name = Walker
+role = One of many, and the same one
+torso = #30383c
+legs = #20262a
+gloves = #48c8d8
+boots = #20262a
+accent = #60f0ff
+skin = #8c989c
+mask = #30383c
+
+[unit collective_hauler]
+like = loader
+rules = nation_hauler
+name = Hauler
+role = Takes wreckage home
+torso = #3c484c
+accent = #60f0ff
+legs = #20262a
+
+[unit collective_overseer]
+like = strake_heavy
+rules = nation_mind
+name = Overseer
+role = Where the thinking is done
+speed = 5.6
+torso = #20282c
+legs = #181e20
+gloves = #60f0ff
+boots = #181e20
+accent = #60f0ff
+mask = #c8d8dc
+
+[unit tide_spear]
+like = thug
+rules = nation_tide
+name = Tide Spear
+role = Soldier of the shelf
+basic =
+sight = 26
+skin = #4c98a0
+hair = #1c4850
+torso = #1c5460
+legs = #143c48
+gloves = #4c98a0
+boots = #143c48
+accent = #f0b860
+mask_style = none
+pattern = camouflage
+
+[unit tide_singer]
+like = thug
+rules = nation_singer
+name = Undertow
+role = Throws the sea at you
+basic =
+sight = 28
+skin = #68b0b8
+hair = #d0f0e8
+torso = #2c6c8c
+legs = #1c4860
+gloves = #68b0b8
+boots = #1c4860
+accent = #b0fff0
+mask_style = none
+
+[unit tide_regent]
+like = enforcer
+rules = nation_regent
+name = Regent of the Shelf
+role = Rules what is below
+basic =
+speed = 6.5
+skin = #3c8890
+torso = #c89840
+legs = #143c48
+gloves = #c89840
+boots = #c89840
+accent = #b0fff0
+mask = #c89840
+mask_style = helmet

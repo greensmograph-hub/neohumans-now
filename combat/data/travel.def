@@ -1,0 +1,85 @@
+# Ways of getting about. The engine moves the body; this is who can do it, the
+# stamina it takes (more for the big), and what it means in a fight. mods and
+# flags hold while it lasts. finish happens only if nobody cut it short, and its
+# radius and force grow with the size of whoever lands.
+[travel swing]
+name = Line Swinging
+needs = swinger
+exertion = 2
+upkeep = 1
+mods = evade +4, aim -2, crowd_sense +4
+finish = status in_the_swing for=1.5
+[travel leap]
+name = Leaping
+needs = leaper
+exertion = 5
+mods = evade +2
+finish = damage 8 blunt radius=2.5 not=flyer
+finish = knock 9 radius=2.5 not=flyer
+finish = structure 16 radius=1.5
+[travel flip]
+name = Flipping
+needs = acrobat
+exertion = 2
+mods = evade +6, fight -2
+finish = status poised for=1.2
+[travel surf]
+name = Surfing
+text = On ice, on a wave, on a plank of hard light. The board is a matter of taste.
+needs = surfer
+exertion = 3
+upkeep = 2
+mods = speed_pct +80, evade +2, stability +4
+trail = status slowed for=1.5 chance=40
+trail_radius = 1
+[travel teleport]
+name = Teleporting
+needs = teleporter
+exertion = 9
+range = 40
+jump = yes
+finish = status from_nowhere
+[travel sprint]
+name = Super Speed
+needs = speedster
+exertion = 2
+upkeep = 3
+mods = speed_pct +120, evade +4, aim -3
+[travel thrust]
+name = Thrusters
+text = Boots, pack or suit. Mind who is standing behind you.
+needs = thruster
+exertion = 1
+fuel = 14
+refuel = 1.5
+dry = flameout
+flags = flyer
+mods = fly_speed +260, evade +2, aim -1
+trail = damage 4 fire ap chance=50
+trail = status burning chance=25
+trail = knock 9
+trail_radius = 1.6
+[travel hover]
+name = Levitation
+text = Upright psychic or magnetic levitation gliding above the ground.
+needs = flyer
+exertion = 2
+upkeep = 1
+flags = flyer
+mods = evade +2, stability +4
+[travel burrow]
+name = Burrowing
+text = Dives underground and tunnels beneath the street, erupting at the target.
+needs = leaper
+exertion = 4
+upkeep = 2
+mods = evade +8, stability +4
+finish = knock 8 radius=2.2 not=flyer
+[travel roll]
+name = Spin Roll
+text = Curls into a high-speed spinning ball and bowls through the street.
+needs = acrobat
+exertion = 2
+upkeep = 2
+mods = speed_pct +90, evade +4
+finish = knock 7 radius=1.8 not=flyer

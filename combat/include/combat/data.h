@@ -54,7 +54,7 @@ struct Effect {
 #define NH_TRIGGERS(X) \
     X(Strike, "strike") X(Struck, "struck") X(Hurt, "hurt") X(Kill, "kill") X(Down, "down") \
     X(AllyDown, "ally_down") X(Round, "round") X(Spawn, "spawn") X(LowHealth, "low_health") \
-    X(Cast, "cast") X(Dodge, "dodge") X(Expire, "expire") X(Land, "land")
+    X(Cast, "cast") X(Dodge, "dodge") X(Expire, "expire") X(Land, "land") X(Shoot, "shoot")
 enum class Trigger : uint8_t {
 #define X(a, n) a,
     NH_TRIGGERS(X)
@@ -84,6 +84,8 @@ struct StatusDef : Kit {
     int maxStacks = 1;
     bool boon = false;
     bool injury = false;
+    bool lasting = false;        // part of who they are: a fall or a strip does not take it away, and nobody is told
+    bool quiet = false;          // comes and goes without an event
     bool breaksOnHurt = false;   // sleep, hiding
     bool breaksOnAct = false;    // hiding
     std::vector<DefId> cancels;  // statuses removed when this lands
@@ -121,6 +123,35 @@ struct WeaponDef {
     int strain = 0;
     bool antiAir = true, antiGround = true;
     bool underwater = false;      // ranged: works through water (torpedoes, harpoons)
+    // Handling.
+    int magazine = 0;       // rounds before a reload; 0 never runs dry
+    float reload = 2;       // seconds
+    float recoil = 0;       // Aim lost with each further round of a burst
+    float jam = 0;          // percent chance per trigger pull
+    float suppress = 0;     // pressure each round puts on whoever it is aimed at
+    float falloff = 0;      // share of damage lost at full range (shotguns)
+    float minRange = 0;     // metres; mortars cannot hit their own feet
+    float lock = 0;         // seconds to lock on before it will fire
+    bool quiet = false;     // does not give away a hidden shooter
+    bool precise = false;   // goes for the head or a seam in the armour
+    bool topAttack = false; // comes down on the thinnest armour
+    bool indirect = false;  // lobs over walls; needs no line of sight
+    bool heavy = false;     // the AI saves it for targets worth the round
+    bool intercepts = false;  // point defence: shoots down rockets and missiles
+    // Flight, for whoever flies the round. Angles in degrees.
+    float spread = 0;       // scatter of a steady shooter
+    float burstGap = 0;     // seconds between rounds of a burst
+    float gravity = 0;      // 0 flies straight, 1 falls like a stone
+    float homing = 0;       // turn per second
+    float curve = 0;        // sideways bend per second
+    float fuse = 0;         // seconds it lies there first
+    int pierce = 0;         // bodies it passes through
+    int bounces = 0;        // ricochets, to walls or the next person along
+    bool returns = false;   // comes back to the thrower's hand
+    std::string look = "bullet";  // bullet pellets shell rocket missile grenade bomb torpedo laser flame bolt dart net blade disc rope
+    // Rounds this fast arrive within the step when this library flies them.
+    bool instant() const { return speed <= 0 || speed >= 250; }
+    bool interceptable() const { return speed > 0 && (look == "rocket" || look == "missile" || look == "bomb"); }
     std::vector<Effect> effects;  // on a damaging hit
 };
 
@@ -216,7 +247,38 @@ struct UnitDef {
     std::vector<Triggered> triggers;
     std::vector<Aura> auras;
     bool ranged = false;
+    int guns = 0;           // how many ranged weapons
+    int punch = 0;          // the best a weapon of its can do against armour
+    bool antiArmour = false;
+    DefId interceptor = kNone;
     float meleeReach = 1, bestRange = 0;
+};
+
+// A way of getting about beyond walking. The engine owns the motion; this is
+// who can do it, what it costs, and what it means in a fight. The kit applies
+// for as long as it lasts.
+struct TravelDef : Kit {
+    Flags needs = 0;
+    float exertion = 0;   // to start
+    float upkeep = 0;     // per round
+    float range = 0;      // metres, for a single bound or jump; 0 = keeps going
+    bool jump = false;    // is there at once
+    float fuel = 0;       // seconds a full tank lasts; 0 = needs none
+    float refuel = 0.2f;  // seconds of fuel won back per second when not in use
+    DefId dry = kNone;    // status when it runs out in use
+    std::vector<Effect> start, finish;  // `finish` only if it was not cut short
+    std::vector<Effect> trail;          // four times a second, to whatever is close behind
+    float trailRadius = 2;
+};
+
+// What a thing you can pick up is made of.
+struct MaterialDef {
+    std::string id, name;
+    Element element = Element::Blunt;
+    int damage = 0;        // on top of weight and muscle
+    float toughness = 40;  // how hard a blow it survives, for something a tonne in weight
+    std::vector<Effect> effects;  // to whoever it hits
+    std::vector<Effect> burst;    // where it breaks or lands: fuel goes up, glass flies
 };
 
 // Tunable global numbers, all settable from [rules] in data.
@@ -231,7 +293,10 @@ struct UnitDef {
     X(surrender, 1.0f) \
     X(takedown_refresh, 8.0f) X(takedown_haste, 0.5f) X(small_dodge, 1.0f) X(power_exertion, 1.0f) \
     X(momentum_free, 7.0f) X(momentum_damage, 0.5f) X(momentum_cap, 40.0f) X(speed_dodge, 12.0f) \
-    X(out_of_element, 4.0f) X(crash_size, 4.0f) X(conduct_radius, 6.0f)
+    X(out_of_element, 4.0f) X(crash_size, 4.0f) X(conduct_radius, 6.0f) \
+    X(pressure_shaken, 50.0f) X(pressure_pinned, 110.0f) X(pressure_relief, 45.0f) X(jam_seconds, 1.5f) \
+    X(decoy_chance, 65.0f) X(intercept_base, 12.0f) X(crossfire, 0.35f) X(crossfire_cap, 10.0f) \
+    X(brake, 60.0f) X(sprint_free, 20.0f) X(lift_scale, 0.12f)
 struct Rules {
 #define X(n, v) float n = v;
     NH_RULES(X)
@@ -268,6 +333,8 @@ public:
     Table<FieldDef> fields;
     Table<ReactionDef> reactions;
     Table<SceneDef> scenes;
+    Table<TravelDef> travels;
+    Table<MaterialDef> materials;
     Table<UnitDef> units;
     Rules rules;
     std::vector<std::string> tagNames;
@@ -303,6 +370,7 @@ private:
 // Plain-language text for tooltips.
 std::string describe(const Database&, const Effect&, float level = 0);
 std::string describe(const Database&, const PowerDef&, float level = 0);
+std::string describe(const Database&, const WeaponDef&);
 std::string describeKit(const Database&, const Kit&);
 
 }  // namespace nh::combat

@@ -1,0 +1,630 @@
+# How powers and basic attacks move and look. What they do to someone (damage, statuses, cost,
+# cooldown) is in the combat rules: the power or weapon named by "rule", or else of the same name,
+# in assets/data/battle.def or combat/data. A rules power with no entry here gets a plain look.
+# Shapes are listed in src/combat/combat.h.
+# force is compared with wall strength (src/voxel/materials.cpp): glass 4, timber 18, brick 42, concrete 60, steel 110.
+# push scales how far the rules throw people.
+
+# ---- Skylance ----
+[power sun_bolt]
+name = Sun Bolt
+shape = bolt
+range = 26
+radius = 1.2
+force = 30
+speed = 58
+windup = 0.08
+color = #ffd060
+fx = sun_bolt
+
+[power lance_beam]
+heavy = true
+name = Lance Beam
+hint = Cuts through walls and everyone behind them
+shape = beam
+range = 42
+radius = 1.0
+force = 90
+windup = 0.14
+color = #fff0a0
+fx = lance_beam
+shout = ZZRAAK!
+
+[power dive_strike]
+heavy = true
+name = Dive Strike
+hint = Swoop through a line of enemies
+shape = dash
+range = 26
+radius = 1.8
+force = 50
+speed = 52
+windup = 0.05
+color = #ffe080
+fx = dive_strike
+shout = WHAM!
+
+[power starburst]
+heavy = true
+name = Starburst
+hint = A heavy blast that craters the street
+shape = bolt
+range = 34
+radius = 5
+force = 110
+speed = 42
+windup = 0.2
+color = #ffc040
+fx = starburst
+shout = KA-BOOM!
+
+# ---- Big Monday ----
+[power haymaker]
+rule = monday_fists
+name = Haymaker
+shape = strike
+range = 1.3
+radius = 1.3
+force = 70
+windup = 0.09
+color = #ffb060
+fx = haymaker
+shout = POW!
+
+[power car_toss]
+heavy = true
+name = Car Toss
+hint = Grabs the nearest car, tree or lamp post and throws it
+shape = hurl
+range = 38
+radius = 3
+force = 75
+speed = 34
+windup = 0.24
+color = #ff9040
+fx = car_toss
+shout = KRUNCH!
+
+[power thunderclap]
+rule = monday_clap
+heavy = true
+name = Thunderclap
+hint = A shockwave that sends people and cars flying
+shape = cone
+range = 14
+radius = 14
+force = 40
+windup = 0.16
+color = #e0f0ff
+fx = thunderclap
+shout = THOOOM!
+
+[power monday_slam]
+heavy = true
+name = Monday Slam
+hint = Leap up and come down hard
+shape = leapslam
+range = 28
+radius = 5.5
+force = 95
+speed = 46
+windup = 0.08
+color = #ffb060
+fx = monday_slam
+shout = KRAKOOM!
+
+# ---- Quickstep ----
+[power flurry]
+rule = flurry_fists
+name = Flurry
+shape = strike
+range = 1.1
+radius = 1
+force = 10
+windup = 0.04
+color = #80ffe0
+fx = flurry
+shout = BIFF!
+
+[power blitz]
+heavy = true
+name = Blitz
+hint = A blur through the whole crowd
+shape = dash
+range = 30
+radius = 2.0
+force = 30
+speed = 75
+windup = 0.03
+color = #80ffe0
+fx = blitz
+shout = SWOOSH!
+
+[power cyclone]
+rule = quick_cyclone
+heavy = true
+name = Cyclone
+hint = Spin up a whirlwind
+shape = burst
+range = 6
+radius = 6.5
+force = 20
+windup = 0.1
+color = #c0fff0
+fx = cyclone
+shout = WHOOSH!
+
+[power skip_kick]
+name = Skip Kick
+hint = Bound across the block and land feet first
+shape = leapslam
+range = 24
+radius = 3
+force = 40
+speed = 60
+windup = 0.03
+color = #80ffe0
+fx = skip_kick
+shout = THWACK!
+
+# ---- Madame Static ----
+[power arc_bolt]
+name = Arc Bolt
+shape = bolt
+range = 24
+radius = 0.5
+force = 12
+speed = 80
+windup = 0.06
+color = #a0c8ff
+fx = arc_bolt
+
+[power storm_call]
+heavy = true
+name = Storm Call
+hint = Lightning walks across an area
+shape = storm
+range = 36
+radius = 7
+count = 16
+force = 55
+windup = 0.2
+color = #b0d0ff
+fx = storm_call
+shout = KRA-KOW!
+
+[power galvanise]
+name = Galvanise
+hint = Heal and shield every friend nearby
+shape = ward
+range = 12
+radius = 12
+windup = 0.1
+color = #80d0ff
+fx = galvanise
+shout = HUMMM!
+
+[power static_wave]
+heavy = true
+name = Static Wave
+hint = Push back everything in front of you
+shape = cone
+range = 12
+radius = 12
+force = 30
+windup = 0.1
+color = #a0c8ff
+fx = static_wave
+shout = FZZAP!
+
+# ---- Clockwork Syndicate ----
+[power bat]
+rule = crowbar
+name = Bat
+shape = strike
+range = 1.0
+windup = 0.2
+color = #e0c090
+fx = brawl
+
+[power carbine]
+rule = rifle
+name = Carbine
+shape = bolt
+range = 22
+radius = 0.2
+count = 3
+spread = 0.05
+force = 8
+speed = 95
+windup = 0.15
+color = #ffe080
+fx = bullet
+
+[power rocket]
+rule = rocket_launcher
+name = Rocket
+shape = bolt
+range = 30
+radius = 3
+spread = 0.03
+force = 70
+speed = 30
+windup = 0.35
+color = #ff9040
+fx = rocket
+shout = BLAM!
+
+[power hammer]
+rule = war_hammer
+name = Hammer
+shape = strike
+range = 1.5
+radius = 1.3
+force = 45
+windup = 0.26
+color = #ffb060
+fx = haymaker
+shout = WHUMP!
+
+[power claw_swipe]
+rule = scrap_claw
+heavy = true
+name = Claw Swipe
+shape = strike
+range = 2.5
+radius = 2.4
+force = 90
+windup = 0.24
+color = #ff8040
+fx = swat
+shout = KLANG!
+
+[power rocket_rack]
+heavy = true
+name = Rocket Rack
+shape = bolt
+range = 38
+radius = 2.6
+count = 6
+spread = 0.16
+arc = 12
+force = 65
+speed = 28
+windup = 0.4
+color = #ff9040
+fx = rocket
+
+[power piston_slam]
+heavy = true
+name = Piston Slam
+shape = leapslam
+range = 26
+radius = 6.5
+force = 100
+speed = 30
+windup = 0.35
+color = #ffb060
+fx = piston_slam
+shout = KRUMP!
+
+# ---- Old Brine ----
+[power kaiju_swat]
+rule = brine_claws
+heavy = true
+name = Swat
+shape = strike
+range = 5
+radius = 5
+force = 130
+windup = 0.3
+color = #80e0d0
+fx = kaiju_swat
+shout = WHOOOM!
+
+[power brine_breath]
+heavy = true
+name = Brine Breath
+shape = beam
+range = 70
+radius = 2.4
+force = 130
+windup = 0.6
+color = #60ffe0
+fx = brine_breath
+shout = FWOOOSH!
+
+[power tail_quake]
+heavy = true
+name = Quake
+shape = burst
+range = 15
+radius = 15
+force = 85
+windup = 0.5
+color = #c0b090
+fx = tail_quake
+shout = RRRUMBLE!
+
+# ---- Whatever is to hand ----
+# The attacks of anyone holding something (src/game/carry.cpp). Reach, pace and force are worked
+# out from the object; its weight and material decide the damage (combat/data/materials.def).
+[power swing_object]
+rule = thrown_object
+name = Swing it
+shape = strike
+color = #ffb060
+fx = brawl
+shout = WHAM!
+
+[power throw_object]
+rule = thrown_object
+name = Throw it
+shape = hurl
+windup = 0.14
+color = #d8c8a8
+fx = earth
+shout = KRUNCH!
+
+# ---- On and under the water ----
+[power undertow]
+name = Undertow
+shape = strike
+range = 1.8
+force = 50
+windup = 0.08
+color = #70e0e8
+shout = SPLOOSH!
+
+[power breaker]
+name = Breaker
+hint = Throw a wall of water in front of you
+shape = cone
+range = 13
+radius = 2
+force = 40
+windup = 0.14
+color = #58c8e0
+fx = water
+shout = CRASH!
+
+[power geyser]
+name = Geyser
+hint = Everything around you goes up
+shape = burst
+range = 6
+radius = 6.5
+force = 55
+windup = 0.18
+color = #90e8f8
+fx = water
+shout = FWOOOSH!
+
+[power deck_gun]
+name = Deck Gun
+shape = bolt
+range = 30
+radius = 0.3
+force = 20
+speed = 80
+spread = 0.035
+windup = 0.02
+color = #ffd080
+fx = bullet
+
+[power depth_charge]
+name = Depth Charge
+hint = Blasts anything under the water
+shape = bolt
+range = 20
+radius = 5
+force = 70
+speed = 20
+windup = 0.1
+torpedo = true
+color = #ff9040
+fx = rocket
+shout = BA-DOOM!
+
+[power torpedo]
+rule = pike_torpedo
+name = Torpedo
+hint = Runs under water and turns towards its target
+shape = bolt
+range = 42
+radius = 3.2
+force = 75
+speed = 17
+windup = 0.1
+torpedo = true
+color = #ff9040
+fx = rocket
+shout = BA-DOOM!
+
+[power eel_bite]
+name = Bite
+shape = strike
+range = 4
+radius = 2.2
+force = 70
+windup = 0.25
+color = #b0f0c0
+shout = SNAP!
+
+[power eel_storm]
+name = Live Wire
+hint = The water itself is charged
+shape = burst
+range = 13
+radius = 13
+force = 20
+windup = 0.5
+color = #b0ffe0
+fx = lightning
+shout = BZZZAP!
+
+# ---- Machines ----
+[power mounted_gun]
+name = Mounted Gun
+shape = bolt
+range = 34
+radius = 0.2
+count = 2
+spread = 0.035
+force = 12
+speed = 110
+windup = 0.02
+color = #ffe080
+fx = bullet
+
+[power tank_shell]
+heavy = true
+name = Main Gun
+shape = bolt
+range = 48
+radius = 3.2
+spread = 0.015
+force = 110
+speed = 75
+windup = 0.3
+color = #ffb050
+fx = rocket
+shout = BA-DOOM!
+
+[power chopper_gun]
+name = Chin Gun
+shape = bolt
+range = 32
+radius = 0.2
+count = 2
+spread = 0.045
+force = 12
+speed = 110
+windup = 0.02
+color = #ffe080
+fx = bullet
+
+[power frame_fist]
+heavy = true
+name = Girder Fist
+shape = strike
+range = 2.2
+radius = 2
+force = 80
+windup = 0.2
+color = #ffd060
+fx = haymaker
+shout = KLANG!
+
+[power ram]
+heavy = true
+name = Ram
+hint = Foot down, straight through whoever is in front
+shape = dash
+range = 26
+radius = 1.8
+force = 62
+speed = 42
+windup = 0.05
+color = #ffb060
+fx = dive_strike
+shout = KRUNCH!
+
+[power pod_rockets]
+heavy = true
+name = Rocket Pods
+hint = Four rockets on one target
+shape = bolt
+range = 42
+radius = 2.4
+count = 4
+spread = 0.08
+force = 60
+speed = 36
+windup = 0.25
+burst_gap = 0.1
+color = #ff9040
+fx = rocket
+
+[power smoke_screen]
+name = Smoke
+hint = Harder to hit for a while
+shape = ward
+range = 2
+radius = 8
+color = #c8ccd0
+fx = cyclone
+
+[power stand_clear]
+heavy = true
+name = Stand Clear
+hint = Both feet down. Everybody near goes up
+shape = burst
+range = 7
+radius = 7
+force = 60
+windup = 0.25
+color = #ffd080
+fx = piston_slam
+shout = STAND CLEAR!
+
+[power patch_up]
+name = Patch-up Kit
+hint = Heals people and repairs machines nearby
+shape = ward
+range = 2
+radius = 12
+color = #80ff90
+fx = galvanise
+
+# ---- Machine people ----
+[power chest_beam]
+heavy = true
+name = Core Beam
+hint = The whole reactor in one line, through walls and everyone behind them
+shape = beam
+range = 46
+radius = 1.3
+force = 100
+windup = 0.3
+color = #90f0ff
+fx = chest_beam
+shout = VRAAAM!
+
+[power rocket_fist]
+heavy = true
+name = Rocket Fist
+hint = Punches somebody on the other side of the street
+shape = bolt
+range = 34
+radius = 1.6
+force = 70
+speed = 44
+windup = 0.15
+color = #ffb060
+fx = rocket_fist
+shout = KTANG!
+
+[power rail_shot]
+heavy = true
+name = Rail Shot
+hint = One slug, straight through armor and walls
+shape = beam
+range = 80
+radius = 0.5
+force = 115
+windup = 0.4
+color = #a0d8ff
+fx = rail_shot
+shout = KRAKK!
+
+[power magnet_pull]
+name = Magnet Grip
+hint = Drags them together, and every shot after finds them
+shape = burst
+range = 34
+radius = 7
+force = 12
+windup = 0.2
+color = #b080ff
+fx = magnet_pull

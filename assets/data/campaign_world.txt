@@ -1,0 +1,342 @@
+# The campaign at the scale of the planet, power by power. A "district" here is a country's worth of ground.
+# Everything not named here comes from campaign.txt.
+[campaign world]
+order = 3
+scale = World
+blurb = The whole planet, two masterminds in two realms, and the thing that both of them are afraid of. Meant to be too much.
+name = THE LONGEST NIGHT
+city = The world
+place = region
+area = the world
+look = world
+landmarks = 9
+takeover = 10
+chains = 2
+finale = true
+clues = 11
+patience = 12
+grade = 3
+ahead = 3
+guards = 1
+riches = 1.2
+heroes = 12
+funds = 45
+sparks = 10
+text = There are houses like yours on every continent now. There are also two people who have never met, on two sides of the world, who have each decided to own it. They are arming faster than either needs to. Nobody has asked them why.
+
+# ------------------------------------------------------------------ what wakes up
+# ------------------------------------------------------------------ more to fight with
+[troop armored_column]
+name = Armored Column
+faction = watch
+units = tank police_officer police_officer field_medic tank police_officer
+text = Lent by a country that would like it back.
+cost = 42
+strength = 15
+needs = borrowed_tools
+[troop scrapjack]
+name = Scrapjack
+faction = syndicate
+units = scrapjack enforcer gunner enforcer gunner
+cost = 48
+strength = 19
+from = 9
+champion = true
+[operation broadcast]
+name = Speak to the World
+text = Your voice from every window in one region: 4 influence, and calmer streets.
+[project whole_city]
+name = The Whole World Shows Up
+[faction wake]
+text = Madame Ossuary has buried the old families for a hundred and sixty years. She has now found the oldest one. They are delighted to be asked.
+[faction thicket]
+text = A botanist spent nine years trying to save a wetland from a parking lot. The wetland told the forest, and the forest told the rest.
+
+[faction watch]
+home = saltgate
+[faction syndicate]
+home = oldmere
+[faction strake]
+home = kestrel
+[faction choir]
+home = varnholt
+[faction wake]
+home = white_shelf
+[faction thicket]
+home = greenheart
+
+# ------------------------------------------------------------------ the regions. The keys are explained in campaign_city.txt
+[district polar_array]
+name = The Polar Array
+text = A line of radar domes built to watch one horizon. They have turned to face another.
+x = 12
+y = 6
+map = mountains
+snow = yes
+income = 8
+sparks = 2
+near = kestrel, tallgrass, deep_cold
+landmark = The Listening Line
+landmarkText = It has been receiving for eleven years. The message is a countdown.
+shape = dishes
+size = 8
+guards = holdouts, strays
+[district kestrel]
+name = Kestrel
+text = A city of glass towers and prototypes. Everything in it is a beta.
+x = 9
+y = 20
+income = 15
+sparks = 1
+near = polar_array, tallgrass, isthmus, ninefold
+landmark = Strake Tower
+landmarkText = It was forty floors in the spring. Nobody has seen a crane.
+shape = works
+size = 8
+guards = holdouts, holdouts, looters
+[district tallgrass]
+name = Tallgrass
+text = A thousand miles of wheat, bending the wrong way.
+x = 21
+y = 12
+map = forest
+income = 12
+near = polar_array, kestrel, saltgate
+size = 8
+guards = looters, strays, holdouts
+[district saltgate]
+coast = true
+name = Saltgate
+text = Home. The flag on the fire station is on the news in places you cannot pronounce.
+x = 28
+y = 22
+income = 18
+sparks = 3
+near = tallgrass, isthmus, oldmere, puerto_claro
+landmark = The Siren
+landmarkText = When it goes now, they stop trading on three continents.
+shape = tower
+size = 8
+guards = looters
+[district isthmus]
+name = The Isthmus
+text = A canal, a jungle, and nine hundred ships that are not sure it is open.
+x = 17
+y = 32
+map = forest
+income = 11
+sparks = 1
+near = kestrel, saltgate, greenheart
+size = 8
+guards = strays, holdouts
+[district greenheart]
+name = The Greenheart
+text = The largest forest there is. Since spring it has had opinions.
+x = 28
+y = 40
+map = forest
+income = 11
+sparks = 3
+near = isthmus, puerto_claro, long_spine
+landmark = The Canopy Court
+landmarkText = Every species sends one. Yours has not been asked.
+shape = tree
+size = 8
+guards = strays, strays, strays
+[district long_spine]
+name = The Long Spine
+text = Four thousand miles of mountains. Lately they have been lying down.
+x = 21
+y = 52
+map = mountains
+income = 8
+sparks = 1
+near = greenheart, puerto_claro, white_shelf
+size = 8
+guards = strays, holdouts
+[district puerto_claro]
+name = Puerto Claro
+text = A harbor city that sings until morning. It has found out it can also march.
+x = 34
+y = 51
+map = coast
+income = 14
+near = saltgate, greenheart, long_spine, cape_ember
+size = 8
+guards = looters, looters, holdouts
+[district oldmere]
+name = Oldmere
+text = The oldest bank in the world has an older basement.
+x = 50
+y = 11
+income = 16
+sparks = 1
+near = saltgate, varnholt, glass_sea, lumen
+landmark = The Long Ledger
+landmarkText = Every debt there ever was, in one book. The last page is being filled in.
+shape = clock
+size = 8
+guards = holdouts, holdouts, holdouts
+[district varnholt]
+name = Varnholt
+text = Opera houses, all of them full, all of them on the same note.
+x = 61
+y = 8
+income = 13
+sparks = 1
+near = oldmere, deep_cold, qanat
+landmark = The Great Organ
+landmarkText = Nine thousand pipes. One of them is for breathing.
+shape = hall
+size = 8
+guards = holdouts, looters, looters
+[district deep_cold]
+name = The Deep Cold
+text = Permafrost. It was the "perma" that everybody was relying on.
+x = 74
+y = 7
+map = mountains
+snow = yes
+income = 7
+sparks = 2
+near = varnholt, polar_array, ninefold, qanat
+landmark = Borehole One
+landmarkText = Somebody drilled for eleven kilometers and then put the lid back on.
+shape = rig
+size = 8
+guards = strays, holdouts, strays
+[district glass_sea]
+name = The Glass Sea
+text = A light fell here too. It took a desert and left a mirror.
+x = 50
+y = 26
+map = desert
+income = 8
+sparks = 3
+near = oldmere, lumen, qanat
+landmark = The Mirror
+landmarkText = It shows the sky a few minutes from now.
+shape = glass
+size = 8
+guards = strays, holdouts, holdouts
+[district qanat]
+name = Qanat
+text = Towers over the sand and rivers under it. The rivers have been rerouted.
+x = 66
+y = 20
+map = desert
+income = 13
+sparks = 1
+near = varnholt, glass_sea, deep_cold, sindhara, lumen
+size = 8
+guards = holdouts, looters, holdouts
+[district lumen]
+name = Lumen
+text = The newest capital on the map, and the first built by people who had changed.
+x = 60
+y = 33
+income = 14
+sparks = 1
+near = glass_sea, qanat, oldmere, cape_ember, sindhara
+landmark = The First Assembly
+landmarkText = Every chair is a different size.
+shape = dome
+size = 8
+guards = looters, holdouts, holdouts
+[district cape_ember]
+name = Cape Ember
+text = Two oceans meet here and do not get along.
+x = 56
+y = 46
+map = coast
+income = 11
+near = lumen, puerto_claro, sindhara, white_shelf
+size = 8
+guards = looters, strays
+[district sindhara]
+name = Sindhara
+text = Twenty million people and one train line. It is never late, and it never stops.
+x = 74
+y = 29
+income = 16
+near = qanat, lumen, ninefold, thousand_isles, cape_ember
+size = 8
+guards = holdouts, looters, holdouts
+[district ninefold]
+name = Ninefold
+text = Nine cities that grew into each other and never agreed on a name.
+x = 83
+y = 16
+income = 17
+sparks = 1
+near = deep_cold, sindhara, hoshi_bay, kestrel, thousand_isles
+landmark = The Ninth Gate
+landmarkText = The first eight open onto streets.
+shape = dome
+size = 8
+guards = holdouts, holdouts, holdouts
+[district hoshi_bay]
+coast = true
+name = Hoshi Bay
+text = They have had giants before. There are drills, and a siren you would recognize.
+x = 94
+y = 21
+income = 14
+sparks = 2
+near = ninefold, thousand_isles
+landmark = The Harbor Bell
+landmarkText = Rung twice in living memory. The rope is new.
+shape = lighthouse
+size = 7
+guards = holdouts, looters
+[district thousand_isles]
+coast = true
+name = The Thousand Isles
+text = Somebody counted again, and there is one more.
+x = 86
+y = 36
+map = forest
+income = 10
+sparks = 1
+near = sindhara, ninefold, hoshi_bay, redheart
+size = 7.4
+guards = strays, strays, holdouts
+[district redheart]
+name = Redheart
+text = A red rock that can be seen from orbit. It has moved since Tuesday.
+x = 83
+y = 49
+map = desert
+income = 10
+sparks = 2
+near = thousand_isles, southlight, white_shelf
+landmark = The Sleeper
+landmarkText = Everyone who lives here calls it that. They will not say since when.
+shape = glass
+size = 8
+guards = strays, holdouts
+[district southlight]
+name = Southlight
+text = The last harbor before the ice. The gulls have left.
+x = 95
+y = 56
+map = coast
+income = 12
+near = redheart, white_shelf
+size = 7
+guards = looters, looters
+[district white_shelf]
+name = The White Shelf
+text = Two miles of ice, and under it a town, with its lamps lit.
+x = 62
+y = 61
+map = mountains
+snow = yes
+income = 7
+sparks = 3
+near = long_spine, cape_ember, redheart, southlight
+landmark = The Cold Mausoleum
+landmarkText = The oldest family of all. They were here before the ice, and they kept the receipts.
+shape = graves
+size = 8
+guards = strays, strays, holdouts

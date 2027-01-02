@@ -55,9 +55,10 @@ bool World::ready(const Unit& u, DefId p) const {
     if (d.charges > u.charges) return false;
     return true;
 }
-bool World::beginCast(Unit& u, DefId p, UnitId target, Vec3 pos, int spend) {
+// Takes the price of a power. Returns its level, kRefused or kSwitchedOff.
+float World::pay(Unit& u, DefId p, int spend) {
     if (u.dirty) refresh(u);
-    if (!ready(u, p)) return false;
+    if (!ready(u, p)) return kRefused;
     const PowerDef& d = db_.powers[p];
     // A toggle switches off for free.
     if (d.sustain > 0) {
@@ -70,24 +71,31 @@ bool World::beginCast(Unit& u, DefId p, UnitId target, Vec3 pos, int spend) {
             else prev = i;
             i = nx;
         }
-        if (off) return true;
+        if (off) return kSwitchedOff;
     }
     spend = std::clamp(spend, 0, int(u.charges) - d.charges);
     float level = powerLevel(u.id, p);
     // One missing level can be forced with a surge charge.
     if (level < 0 && level + 1 >= 0 && spend == 0 && u.charges > d.charges) spend = 1;
     level += float(spend);
-    if (level < 0) return false;
+    if (level < 0) return kRefused;
     float cost = powerCost(u.id, p);
     u.charges = uint8_t(u.charges - spend - d.charges);
     u.exertion = std::min(db_.rules.exertion_max, u.exertion + cost);
     if (u.linkCount)
         forNear(u.pos, 60, [&](Unit& h) { if (h.linkLeader == u.id) h.exertion = std::min(db_.rules.exertion_max, h.exertion + cost); });
+    u.lastAct = tick_;
+    return level;
+}
+bool World::beginCast(Unit& u, DefId p, UnitId target, Vec3 pos, int spend) {
+    float level = pay(u, p, spend);
+    if (level == kSwitchedOff) return true;
+    if (level < 0) return false;
+    const PowerDef& d = db_.powers[p];
     u.casting = p;
     u.castTarget = target;
     u.castPos = pos;
     u.castLevel = level;
-    u.lastAct = tick_;
     if (target != u.id && (pos.x != u.pos.x || pos.y != u.pos.y)) u.facing = std::atan2(pos.y - u.pos.y, pos.x - u.pos.x);
     u.busyUntil = tick_ + uint32_t(d.cast * float(tps_) * 100 / float(std::max(25, 100 + st(u)[Stat::CastHaste])));
     emit(EventType::CastStart, u.id, target, d.cast, pos, p, d.element);
@@ -129,15 +137,20 @@ void World::release(Unit& u) {
     emit(EventType::CastDone, u.id, u.castTarget, u.castLevel, pos, p, d.element, d.radius.at(u.castLevel));
     u.nextAttack = std::max(u.nextAttack, tick_ + uint32_t(tps_ / 5));
     UnitId id = u.id;
-    for (int32_t prev = -1, i = u.firstStatus; i >= 0;) {
-        int32_t nx = statuses_[i].next;
-        if (db_.statuses[statuses_[i].def].breaksOnAct && d.target == Targeting::Enemy) { removeStatusAt(u, prev, i, false); emit(EventType::Reveal, id, 0, 0, u.pos); }
-        else prev = i;
-        i = nx;
-    }
+    if (d.target == Targeting::Enemy) reveal(u);
     deliver(u, p, u.castTarget, pos, u.castLevel);
     Unit* me = find(id);
     if (me && usable(*me) && (me->triggerMask & 1u << int(Trigger::Cast))) fire(Trigger::Cast, *me, 0, me->pos);
+}
+
+// Attacking gives you away.
+void World::reveal(Unit& u) {
+    for (int32_t prev = -1, i = u.firstStatus; i >= 0;) {
+        int32_t nx = statuses_[i].next;
+        if (db_.statuses[statuses_[i].def].breaksOnAct) { removeStatusAt(u, prev, i, false); emit(EventType::Reveal, u.id, 0, 0, u.pos); }
+        else prev = i;
+        i = nx;
+    }
 }
 
 bool World::wants(const PowerDef& p, const Unit* u, uint8_t team, const Unit& t) const {
@@ -155,13 +168,13 @@ bool World::wants(const PowerDef& p, const Unit* u, uint8_t team, const Unit& t)
 static bool placed(Op op) { return op == Op::Summon || op == Op::Raise || op == Op::MakeField || op == Op::Structure || op == Op::BeginScene; }
 
 // Everything a power does to one victim.
-void World::hitWith(Unit* u, const PowerDef& p, UnitId target, Vec3 pos, float level, uint8_t team) {
+void World::hitWith(Unit* u, const PowerDef& p, UnitId target, Vec3 pos, float level, uint8_t team, float scale) {
     UnitId uid = u ? u->id : 0;
     for (auto& e : p.effects) {
         if (e.onSelf || placed(e.op) || e.op == Op::Blink) continue;
         Unit* src = find(uid);
         if (p.sustain > 0 && e.op == Op::ApplyStatus) { if (Unit* t = find(target)) addStatus(*t, e.ref, -1, level, uid, true); continue; }
-        apply(e, src, target, pos, level, team);
+        apply(e, src, target, pos, level, team, scale);
     }
 }
 // A power arriving at a place: area victims, fields, rubble.
@@ -186,6 +199,24 @@ void World::land(Unit* u, uint8_t team, DefId pid, UnitId target, Vec3 pos, floa
             if (e.op == Op::Damage) { emit(EventType::Structure, uid, 0, e.amount.at(level) * db_.rules.structure_scale, pos, pid, p.element, std::max(0.6f, r)); break; }
 }
 
+void World::selfEffects(Unit& u, const PowerDef& p, float level) {
+    for (auto& e : p.effects) {
+        if (!e.onSelf || e.op == Op::Blink || (contact_ && e.op == Op::Structure)) continue;
+        if (p.sustain > 0 && e.op == Op::ApplyStatus) addStatus(u, e.ref, -1, level, u.id, true);
+        else if (placed(e.op)) { Effect x = e; x.onSelf = false; apply(x, &u, u.id, u.pos, level, u.team); }
+        else apply(e, &u, u.id, u.pos, level, u.team);
+    }
+}
+// A melee roll for hand-delivered powers.
+bool World::swingAt(Unit& u, Unit& v, const PowerDef& p, DefId pid) {
+    if (!hostileTo(u, v)) return true;
+    int a = st(u)[Stat::Fight] + p.aim + 3 - fatigued(u, 20) + (contact_ && contact_->surprise ? 6 : 0);
+    int d = evadeScore(v) + std::max(0, st(u)[Stat::Size] - st(v)[Stat::Size] - 2);
+    if (a + rng_.swing() > d + rng_.swing()) return true;
+    emit(EventType::Miss, u.id, v.id, 0, v.pos, pid);
+    return false;
+}
+
 void World::deliver(Unit& u, DefId pid, UnitId target, Vec3 pos, float level) {
     const PowerDef& p = db_.powers[pid];
     UnitId uid = u.id;
@@ -194,28 +225,15 @@ void World::deliver(Unit& u, DefId pid, UnitId target, Vec3 pos, float level) {
     int count = std::max(1, int(p.count.at(level)));
     Unit* t = find(target);
     // Blinks and self effects first, so a dive-bomb lands where you end up.
-    for (auto& e : p.effects) {
-        if (e.op == Op::Blink) apply(e, &u, uid, pos, level, team);
-        else if (e.onSelf) {
-            if (p.sustain > 0 && e.op == Op::ApplyStatus) addStatus(u, e.ref, -1, level, uid, true);
-            else if (placed(e.op)) { Effect x = e; x.onSelf = false; apply(x, &u, uid, u.pos, level, team); }
-            else apply(e, &u, uid, u.pos, level, team);
-        }
-    }
-    auto swingAt = [&](Unit& v) {  // a melee roll for hand-delivered powers
-        if (!hostileTo(u, v)) return true;
-        int a = st(u)[Stat::Fight] + p.aim + 3 - fatigued(u, 20), d = evadeScore(v) + std::max(0, st(u)[Stat::Size] - st(v)[Stat::Size] - 2);
-        if (a + rng_.swing() > d + rng_.swing()) return true;
-        emit(EventType::Miss, uid, v.id, 0, v.pos, pid);
-        return false;
-    };
+    for (auto& e : p.effects) if (e.op == Op::Blink) apply(e, &u, uid, pos, level, team);
+    selfEffects(u, p, level);
     switch (p.delivery) {
     case Delivery::Self: land(&u, team, pid, uid, u.pos, level); break;
     case Delivery::Touch: case Delivery::Strike:
         for (int i = 0; i < count; ++i) {
             t = find(target);
             if (!t || t->life == Life::Dead) break;
-            if (t->life == Life::Active && !swingAt(*t)) continue;
+            if (t->life == Life::Active && !swingAt(u, *t, p, pid)) continue;
             land(find(uid), team, pid, target, t->pos, level);
         }
         break;
@@ -234,7 +252,7 @@ void World::deliver(Unit& u, DefId pid, UnitId target, Vec3 pos, float level) {
         u.pos = to;
         u.wish = to;
         for (UnitId v : ids) hitWith(find(uid), p, v, from, level, team);
-        if (t && swingAt(*t)) land(find(uid), team, pid, target, t->pos, level);
+        if (t && swingAt(u, *t, p, pid)) land(find(uid), team, pid, target, t->pos, level);
         else if (!t) land(find(uid), team, pid, 0, pos, level);
         break;
     }
@@ -254,7 +272,16 @@ void World::deliver(Unit& u, DefId pid, UnitId target, Vec3 pos, float level) {
                 }
             }
             emit(EventType::Projectile, uid, aimed, float(i), from, pid, p.element, p.speed, to);
-            launch({from, to, uid, aimed, pid, kNone, level, p.speed, team, 0});
+            Projectile shot;
+            shot.pos = from;
+            shot.target = to;
+            shot.source = uid;
+            shot.aimed = aimed;
+            shot.power = pid;
+            shot.level = level;
+            shot.speed = p.speed;
+            shot.team = team;
+            launch(shot);
         }
         break;
     case Delivery::Beam: {
@@ -358,6 +385,69 @@ void World::deliver(Unit& u, DefId pid, UnitId target, Vec3 pos, float level) {
     }
 }
 
+// ---------------------------------------------------------------- contact
+// Powers whose whole effect is on the person using them.
+static bool onlySelf(const PowerDef& p) { return p.target == Targeting::Self || (p.delivery == Delivery::Self && p.radius.base <= 0 && p.radius.per <= 0); }
+
+bool World::canUsePower(UnitId id, DefId p) const {
+    const Unit* u = find(id);
+    if (!u || p >= db_.powers.size()) return false;
+    stats(id);  // freshens the numbers if they are stale
+    float lv = powerLevel(id, p);
+    return ready(*u, p) && (lv >= 0 || (lv >= -1 && u->charges > db_.powers[p].charges));
+}
+float World::payForPower(UnitId id, DefId p, int spend) {
+    Unit* u = find(id);
+    if (!u || p >= db_.powers.size()) return kRefused;
+    float level = pay(*u, p, spend);
+    if (level < 0) return level;
+    const PowerDef& d = db_.powers[p];
+    cooldowns_[slot(*u) * kMaxPowers + uint32_t(powerSlot(*u, p))] = tick_ + uint32_t(d.cooldown * float(tps_));
+    emit(EventType::CastDone, id, 0, level, u->pos, p, d.element, d.radius.at(level));
+    if (d.target == Targeting::Enemy) reveal(*u);
+    Contact c{u->pos, 1, false};
+    contact_ = &c;
+    selfEffects(*u, d, level);
+    if (onlySelf(d)) hitWith(find(id), d, id, u->pos, level, u->team);
+    contact_ = nullptr;
+    u = find(id);
+    if (u && usable(*u) && (u->triggerMask & 1u << int(Trigger::Cast))) fire(Trigger::Cast, *u, 0, u->pos);
+    return level;
+}
+bool World::powerHits(UnitId who, DefId pid, UnitId target, Vec3 from, float level, float scale, bool surprise) {
+    Unit *u = find(who), *t = find(target);
+    if (!u || !t || pid >= db_.powers.size() || scale <= 0) return false;
+    const PowerDef& p = db_.powers[pid];
+    if (who == target && onlySelf(p)) return false;  // payForPower did it
+    if (!wants(p, u, u->team, *t)) return false;
+    if (u->dirty) refresh(*u);
+    if (t->dirty) refresh(*t);
+    Contact c{from, scale, surprise};
+    contact_ = &c;
+    bool hit = true;
+    switch (p.delivery) {
+    case Delivery::Touch: case Delivery::Strike: case Delivery::Charge: hit = swingAt(*u, *t, p, pid); break;
+    case Delivery::Bolt: case Delivery::Beam:
+        // Nobody sidesteps a blast that is already going off around them.
+        if (p.delivery == Delivery::Bolt && p.radius.at(level) > 0) break;
+        hit = !hostileTo(*u, *t) || rangedRoll(*u, *t, p.aim + (p.delivery == Delivery::Bolt ? 4 : 6), 0, false);
+        if (!hit) emit(EventType::Miss, who, target, 0, t->pos, pid);
+        break;
+    default: break;
+    }
+    if (hit) hitWith(u, p, target, t->pos, level, u->team, scale);
+    contact_ = nullptr;
+    return hit;
+}
+void World::powerLands(UnitId who, DefId pid, Vec3 pos, float level) {
+    Unit* u = find(who);
+    if (pid >= db_.powers.size()) return;
+    const PowerDef& p = db_.powers[pid];
+    uint8_t team = u ? u->team : uint8_t(31);
+    for (auto& e : p.effects) if (!e.onSelf && placed(e.op) && e.op != Op::Structure) apply(e, find(who), 0, pos, level, team);
+    reactFields(find(who), pos, std::max(p.radius.at(level), 0.5f), p.element, level);
+}
+
 // Call right after emitting the event that announces the shot.
 uint32_t World::launch(Projectile s) {
     s.id = nextShot_++;
@@ -369,6 +459,7 @@ void World::finishShot(const Projectile& s) {
     emit(EventType::ProjectileHit, s.source, s.aimed, 0, s.target, s.power != kNone ? s.power : s.weapon);
     if (cfg_.emitEvents && !events_.empty()) events_.back().shot = s.id;
     Unit* src = find(s.source);
+    if (s.prop.material != kNone) { landProp(s); return; }
     if (s.power != kNone) {
         Vec3 at = s.target;
         if (Unit* t = find(s.aimed)) at = t->pos;
@@ -391,6 +482,18 @@ void World::stepShots(float dt) {
     if (!cfg_.flyShots) return;
     for (size_t i = 0; i < shots_.size();) {
         Projectile& s = shots_[i];
+        if (s.weapon != kNone && s.power == kNone) {
+            bool gone = !guards_.empty() && (tick_ + s.id) % 3 == 0 && tryIntercept(s.pos, s.team, s.weapon);
+            bool guided = db_.weapons[s.weapon].homing > 0;
+            if (gone || (guided && guide(s, dt))) {
+                Projectile done = s;
+                shots_[i] = shots_.back();
+                shots_.pop_back();
+                if (!gone) finishShot(done);
+                continue;
+            }
+            if (guided) { ++i; continue; }
+        }
         if (Unit* t = find(s.aimed)) { s.target = t->pos; s.target.z += t->height * 0.6f; }
         Vec3 d = s.target - s.pos;
         float l = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z), step = s.speed * dt;

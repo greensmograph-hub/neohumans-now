@@ -1,0 +1,172 @@
+# What factions sell, trade and ask for. Any faction can offer any [deal]: list it under deals in its [faction]
+# block. Shared by every scale and every preset, like campaign.txt. Played by src/campaign/relations.cpp.
+#
+# [deal]    nights    how long it lasts; 0 for at once and done        effects   once, when it is struck
+#           nightly   every night it lasts, such as funds -4. Miss a payment, and the deal is off and remembered
+#           regard    what they have to think of you first (-100 to 100; usually -30)
+#           scandal   the chance in % that it gets out and costs you the trust of your people
+#   effects besides those in campaign.txt:
+#     lend N      so many of their squads come to your home, until the deal ends        lendhero 1   and one of their heroes
+#     sell N      so many of the squads they have change sides for good, best first
+#     clues N     towards whoever runs the gangs                                       strike N     so many squads gone from the
+#     sabotage N  walls down there, and so many nights without an attack                            place that hurts your enemies most
+# While a deal lasts, neither side attacks the other.
+[deal squads]
+name = Hired hands
+text = Two of their squads, at your door by morning.
+nights = 6
+effects = funds -16, lend 2
+nightly = funds -3
+[deal recruits]
+name = Buy them out
+text = Two of their best squads, with what they carry, work for you from now on. No end date, no refunds.
+effects = funds -30, sell 2
+[deal guard]
+name = Bodyguards
+text = They send a squad home with you and calm your streets while they are at it.
+nights = 5
+effects = funds -10, lend 1, unrest_all -12
+nightly = funds -2
+[deal champion]
+name = One of their best
+text = A neohuman with a price list stands with you until the money or the time runs out.
+nights = 5
+regard = -10
+effects = funds -28, lendhero 1
+nightly = funds -5
+[deal secrets]
+name = Buy a secret
+text = Somebody knows who pays the gangs. They would like to be paid as well.
+effects = funds -18, clues 3, scan 1
+scandal = 10
+[deal sabotage]
+name = An accident
+text = Walls come down and engines do not start, in the place that hurts your enemies most.
+effects = funds -22, sabotage 3
+scandal = 25
+[deal strike]
+name = Make them disappear
+text = Three of your worst enemies' squads are not there in the morning. Nobody asks where they went. Yet.
+regard = 0
+effects = funds -36, strike 3
+scandal = 45
+[deal buy_sparks]
+name = Buy sparks
+text = Found in the crater. Found in somebody's pocket. Does it matter?
+effects = funds -24, sparks 7
+[deal sell_sparks]
+name = Sell sparks
+text = They always have a buyer. They will not say who.
+effects = sparks -6, funds 26
+scandal = 15
+[deal repairs]
+name = Clear the rubble
+text = Cranes, and very good manners. Your districts breathe out.
+effects = funds -14, unrest_all -25
+[deal patrols]
+name = Joint patrols
+text = Two sirens, one route. One of their squads walks with yours, and people like to see it.
+nights = 8
+regard = 10
+effects = lend 1, influence_all 1
+nightly = funds -2
+[deal teamup]
+name = Team-up
+text = One of their heroes moves into your spare room.
+nights = 6
+regard = 35
+effects = sparks -4, lendhero 1
+[deal supplies]
+name = Keep them supplied
+text = They need what fell from the sky more than money. Feed them sparks, and they will fight for you.
+nights = 6
+regard = -25
+effects = lend 3
+nightly = sparks -2
+[deal feed]
+name = Feed them
+text = By the truckload, every night, and no questions about what it is for. They do not forget who did.
+nights = 7
+regard = -30
+effects = funds -8, lend 3
+nightly = funds -4
+
+# Jobs for a team, away from the fight over the map. Two or so are on offer at a time; any hero can go, from anywhere.
+# [mission]  foes      who is there: gang, rival (anybody who is not your friend) or none (only the dice, and who you send)
+#            strength  of those there, or how hard it is       nights   how long the offer stands     from   the first night
+#            win, lose effects   good, bad   the news of it
+[mission hostages]
+title = ELEVEN PEOPLE IN A VAULT
+text = A robbery went wrong, and then it went worse. They are asking for you by name.
+foes = gang
+strength = 16
+nights = 3
+win = influence_all 1, funds 15
+lose = influence_all -1
+good = Eleven people walked out, and told everybody they know.
+bad = It ended badly. The whole street was watching.
+[mission shipment]
+title = THE MIDNIGHT SHIPMENT
+text = A convoy full of something that glows leaves after dark. It could leave without the cargo.
+foes = rival
+strength = 24
+nights = 3
+from = 4
+win = sparks 8
+lose = funds -8
+good = The convoy arrived on time, and empty.
+bad = The convoy got through, and the repairs are on you.
+[mission new_neohuman]
+title = SOMEBODY WOKE UP GLOWING
+text = A kid lifted a bus this morning, and has been hiding in the station ever since. So is everybody who wants to use them.
+foes = rival
+strength = 20
+nights = 2
+from = 3
+win = sparks 5, influence_all 1
+lose = unrest_all 10
+good = They had cocoa at {us}, and asked if there is a spare bed.
+bad = Somebody else got to them first.
+[mission witness]
+title = A WITNESS WHO WANTS TO LIVE
+text = An accountant has copied a ledger, and has until morning. Get them across town.
+foes = gang
+strength = 20
+nights = 2
+from = 2
+win = clues 4
+lose = clues 1
+good = The ledger is on your kitchen table. It makes excellent reading.
+bad = The accountant is safe. The ledger is ashes.
+[mission wildfire]
+title = THE HILLS ARE BURNING
+text = Nobody started it, for once. Nobody else can stop it, either.
+foes = none
+strength = 20
+nights = 2
+win = influence_all 2, unrest_all -10
+lose = unrest_all 12
+good = The fire stopped at the last fence. Someone has painted your sign on it.
+bad = You saved most of it. Most is a terrible word.
+[mission satellite]
+title = SOMETHING IS FALLING
+text = Nine tonnes of satellite come down tonight, and the sums say here. Somebody has to be under it, pushing.
+foes = none
+strength = 32
+nights = 1
+from = 6
+win = sparks 6, influence_all 1
+lose = unrest_all 20
+good = It fell into the sea, slowly, like something being put down.
+bad = It missed the school. It didn't miss much else.
+[mission arsenal]
+title = THE OTHER WAREHOUSE
+text = There is always another warehouse. This one has a guard roster, and tonight it has a hole in it.
+foes = rival
+strength = 32
+nights = 3
+from = 7
+win = funds 35, sabotage 2
+lose = funds -10
+good = The warehouse is yours. So are the forklifts.
+bad = The hole in the roster was there on purpose.

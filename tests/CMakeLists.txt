@@ -1,0 +1,7 @@
+add_executable(neo_tests main.cpp core_test.cpp voxel_test.cpp nav_test.cpp world_test.cpp game_test.cpp carry_test.cpp machine_test.cpp travel_test.cpp water_test.cpp wilds_test.cpp audio_test.cpp layering_test.cpp effects_test.cpp creator_test.cpp beast_test.cpp speed_test.cpp story_test.cpp team_test.cpp city_test.cpp campaign_test.cpp army_test.cpp training_test.cpp rebuild_test.cpp institution_test.cpp relations_test.cpp peoples_test.cpp escape_test.cpp habitat_test.cpp lab_test.cpp motor_test.cpp)
+target_link_libraries(neo_tests PRIVATE neo_client neo_creator neo_beast neo_motor neo_campaign neo_audio neo_speedtest)
+target_compile_definitions(neo_tests PRIVATE NEO_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+if(MINGW)
+  target_link_options(neo_tests PRIVATE -static)
+endif()
+add_test(NAME neo_tests COMMAND neo_tests)

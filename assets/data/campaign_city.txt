@@ -1,0 +1,237 @@
+# The campaign at the scale of a city: Saltgate, district by district. docs/CAMPAIGN.md explains the keys.
+[campaign city]
+order = 1
+scale = City
+blurb = One city, a handful of gangs, and the two people who run them. Where to begin.
+name = THE LONG NIGHT
+city = Saltgate
+look = city
+landmarks = 6
+takeover = 9
+chains = 1
+clues = 9
+patience = 12
+text = Eleven years ago a light fell on Saltgate, and some of the people who saw it changed. Most of them only want to get on with their lives. {Us} was opened to help them do it. The gangs have noticed that some of them can be used.
+
+[faction watch]
+home = watch_house
+[faction syndicate]
+home = counting_house
+[faction strake]
+home = works
+[faction choir]
+home = terrace
+[faction wake]
+home = saltmarsh
+[faction thicket]
+home = hartwood
+
+# ------------------------------------------------------------------ the districts of Saltgate
+#   x, y   place on the map, 0 to 100 east and 0 to 64 south      near    the districts next door
+#   map    what a battle there looks like       guards   who holds it at first when nobody owns it
+#   shape  how the landmark is built: see WarMap::landmark in src/warmap/model.cpp       size   how far the ground reaches
+[district coldwater]
+name = Coldwater Peaks
+text = Ski lifts, closed for the season since the season stopped ending.
+x = 15
+y = 8
+map = mountains
+income = 5
+sparks = 1
+near = signal_ridge, redstone, uptown
+guards = strays, looters
+[district signal_ridge]
+name = Signal Ridge
+text = Every call in the city goes over this hill. Somebody up here has been listening.
+x = 42
+y = 6
+map = mountains
+income = 6
+sparks = 1
+near = coldwater, pinewatch, uptown, terrace
+landmark = The Old Array
+shape = dishes
+landmarkText = Forty dishes, all pointed at the bay. Nobody turned them.
+guards = holdouts, looters
+[district pinewatch]
+name = Pinewatch
+text = Summer cabins. The owners left the lights on, and something has been turning them off.
+x = 66
+y = 7
+map = forest
+income = 6
+near = signal_ridge, hartwood, terrace, works
+guards = strays, strays
+[district hartwood]
+name = The Hartwood
+text = The county park. It was forty acres last spring.
+x = 88
+y = 13
+map = forest
+income = 8
+sparks = 2
+near = pinewatch, works, eastgate
+landmark = The First Tree
+shape = tree
+landmarkText = The oldest tree in the county. It owed somebody a favor.
+guards = strays, holdouts
+[district redstone]
+name = Redstone Flats
+text = Desert, scrap and a drive-in that still shows one film.
+x = 9
+y = 24
+map = desert
+income = 7
+near = coldwater, uptown, old_market, glass_basin
+guards = looters, looters
+[district uptown]
+name = Uptown
+text = Doormen, awnings, and the best private security that money was paying until Friday.
+x = 30
+y = 19
+income = 13
+near = coldwater, signal_ridge, redstone, terrace, old_market, downtown
+guards = holdouts, holdouts
+[district terrace]
+name = University Terrace
+text = The lecture halls are full at three in the morning. Nobody is teaching.
+x = 53
+y = 20
+income = 11
+sparks = 1
+near = signal_ridge, pinewatch, uptown, downtown, greenline, works
+landmark = The Great Hall
+shape = hall
+landmarkText = One lectern and two thousand seats. They hum.
+guards = holdouts, looters
+[district works]
+name = The Works
+text = Foundries, freight yards, and a fence that is always new.
+x = 73
+y = 23
+income = 12
+sparks = 1
+near = pinewatch, hartwood, terrace, greenline, eastgate
+landmark = Strake Foundry
+shape = works
+landmarkText = It has not stopped once since 1961. Ask the man who fell in the vat.
+guards = holdouts, holdouts
+[district old_market]
+name = Old Market
+text = Six hundred stalls under one leaking roof. If it exists, somebody here is asking too much for it.
+x = 22
+y = 34
+income = 11
+near = redstone, uptown, downtown, glass_basin, powerworks
+guards = looters, looters
+[district downtown]
+name = Downtown
+text = City Hall, three banks, and the plaza where every parade and every riot ends.
+x = 42
+y = 33
+income = 15
+near = uptown, terrace, old_market, greenline, powerworks, watch_house
+landmark = City Hall
+shape = dome
+landmarkText = The mayor left the door open and a note that says sorry.
+guards = holdouts, holdouts, looters
+[district greenline]
+name = The Greenline
+text = The elevated railway and everyone who lives under it.
+x = 61
+y = 36
+income = 10
+near = terrace, works, downtown, eastgate, watch_house, harbor
+guards = looters, looters
+[district eastgate]
+name = Eastgate
+text = Pawn shops, loan offices, and a clock on every corner. All of them agree.
+x = 83
+y = 34
+income = 10
+near = hartwood, works, greenline, harbor, counting_house
+guards = looters, holdouts
+[district counting_house]
+name = The Counting House
+text = The Syndicate's own block. The ticking is louder indoors.
+x = 91
+y = 47
+income = 12
+sparks = 1
+near = eastgate, harbor, breakwater
+landmark = The Mainspring
+shape = clock
+landmarkText = Nine floors down, something the size of a church is being kept wound.
+guards = holdouts, looters
+[district glass_basin]
+name = Glass Basin
+text = Where the light came down before it went into the bay. The sand here is still warm.
+x = 8
+y = 42
+map = desert
+income = 5
+sparks = 3
+near = redstone, old_market, powerworks, saltmarsh
+landmark = The Impact
+shape = glass
+landmarkText = A bowl of green glass a mile across. Compasses point at the middle.
+guards = strays, holdouts
+[district powerworks]
+name = Powerworks
+text = The station that lights the city, run by eleven engineers who have not been home.
+x = 29
+y = 47
+income = 12
+sparks = 1
+near = old_market, downtown, glass_basin, watch_house, saltmarsh
+landmark = Station Nine
+shape = works
+landmarkText = Whoever holds the switch holds the evening.
+guards = holdouts, looters
+[district watch_house]
+name = {base}
+text = A fire station with a pole, a kitchen, and your names on the lockers.
+x = 48
+y = 47
+income = 12
+sparks = 2
+near = downtown, greenline, powerworks, harbor
+landmark = The Siren
+shape = tower
+landmarkText = When it goes, people look up. Lately they have started to smile first.
+guards = looters
+[district harbor]
+coast = true
+name = The Harbor
+text = Cranes, containers, and fishermen who have stopped going out.
+x = 67
+y = 51
+income = 12
+near = greenline, eastgate, counting_house, watch_house, breakwater
+guards = looters, holdouts
+[district breakwater]
+name = The Breakwater
+text = A mile of stone with a lighthouse on the end. People leave offerings, and will not say what for.
+x = 84
+y = 58
+map = coast
+income = 6
+sparks = 1
+near = counting_house, harbor
+landmark = The Light
+shape = lighthouse
+landmarkText = It was switched off in 1988. It has been on every night since the bay lit up.
+guards = strays, looters
+[district saltmarsh]
+name = Saltmarsh
+text = The old cemetery drains badly. It is emptier than it was.
+x = 14
+y = 57
+map = coast
+income = 8
+sparks = 2
+near = glass_basin, powerworks
+landmark = The Family Plot
+shape = graves
+landmarkText = Sixteen decades of the best people, and every stone has been moved from the inside.
+guards = strays, strays

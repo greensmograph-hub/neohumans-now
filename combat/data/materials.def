@@ -1,0 +1,64 @@
+# What the scenery is made of, for when somebody picks it up. Weight, length
+# and the thrower's muscle set most of the damage; this is the rest.
+[material glass]
+name = Glass
+element = slash
+damage = 2
+toughness = 8
+effect = status bleeding chance=60
+[material timber]
+name = Timber
+damage = 2
+toughness = 30
+[material brick]
+name = Brick
+damage = 4
+toughness = 42
+[material concrete]
+name = Concrete
+damage = 6
+toughness = 60
+[material rock]
+name = Rock
+damage = 6
+toughness = 65
+[material earth]
+name = Earth
+toughness = 15
+effect = status blinded for=1 chance=30 save=evade
+[material steel]
+name = Steel
+damage = 9
+toughness = 110
+[material vehicle]
+name = Car
+damage = 5
+toughness = 55
+burst = damage 16 fire radius=4 chance=60
+burst = field flames for=5 radius=2.5 chance=60
+[material fuel]
+name = Fuel tank
+damage = 2
+toughness = 14
+burst = damage 40 fire radius=7
+burst = knock 26 radius=7
+burst = structure 75 radius=5
+burst = field flames for=8 radius=5
+[material power_line]
+name = Power line
+element = shock
+damage = 10
+toughness = 25
+effect = status charged
+effect = status stunned for=1 save=might
+[material water_tank]
+name = Water tank
+toughness = 20
+burst = status soaked radius=6
+burst = field water_pool radius=5
+[material ice]
+name = Ice
+element = cold
+damage = 3
+toughness = 25
+effect = status chilled

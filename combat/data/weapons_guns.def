@@ -1,0 +1,843 @@
+# Firearms, cannons, rockets and missiles.
+# structure is on the engine's wall scale: glass 4, timber 18, brick 42,
+# concrete 60, steel 110. A round breaks what its number exceeds.
+# shots = rounds per trigger pull, rate = seconds between pulls.
+# The keys are explained in docs/EXTENDING.md.
+
+# ---------------------------------------------------------------- sidearms
+[weapon pistol]
+name = Pistol
+damage = 11
+element = pierce
+range = 35
+rate = 0.7
+magazine = 14
+reload = 1.2
+spread = 1.6
+speed = 340
+structure = 5
+suppress = 6
+[weapon silenced_pistol : pistol]
+name = Silenced Pistol
+damage = 10
+aim = 1
+range = 28
+quiet = yes
+suppress = 0
+precise = yes
+[weapon heavy_pistol : pistol]
+name = Hand Cannon
+damage = 19
+rate = 0.9
+magazine = 7
+reload = 1.5
+knock = 6
+structure = 12
+suppress = 12
+[weapon revolver : pistol]
+name = Long Revolver
+damage = 16
+aim = 2
+rate = 0.5
+magazine = 6
+reload = 1.8
+precise = yes
+structure = 8
+[weapon twin_automatics : pistol]
+name = Paired Automatics
+shots = 4
+rate = 0.8
+recoil = 1
+burst_gap = 0.1
+magazine = 32
+hands = 2
+
+# ---------------------------------------------------------------- automatic weapons
+[weapon smg]
+name = Submachine Gun
+damage = 9
+element = pierce
+range = 30
+shots = 4
+aim = -1
+rate = 0.9
+recoil = 1
+burst_gap = 0.07
+magazine = 32
+reload = 1.5
+spread = 3
+speed = 360
+structure = 5
+suppress = 7
+[weapon rifle]
+name = Assault Rifle
+damage = 13
+element = pierce
+range = 60
+shots = 3
+aim = 1
+hands = 2
+rate = 1.1
+recoil = 1
+burst_gap = 0.09
+magazine = 30
+reload = 1.6
+spread = 1.2
+speed = 480
+structure = 10
+suppress = 10
+[weapon battle_rifle : rifle]
+name = Battle Rifle
+damage = 19
+shots = 1
+aim = 3
+range = 80
+rate = 0.6
+magazine = 20
+spread = 0.7
+structure = 16
+precise = yes
+[weapon light_mg : rifle]
+name = Squad Machine Gun
+damage = 14
+shots = 6
+aim = 0
+range = 70
+rate = 1
+recoil = 0.7
+burst_gap = 0.08
+magazine = 100
+reload = 3.5
+spread = 2.2
+structure = 14
+suppress = 20
+jam = 1
+[weapon heavy_mg]
+name = Heavy Machine Gun
+damage = 18
+element = pierce
+range = 80
+shots = 4
+aim = 0
+rate = 1
+recoil = 0.5
+burst_gap = 0.1
+magazine = 120
+reload = 4
+spread = 1.5
+speed = 520
+pierce = 1
+structure = 24
+suppress = 22
+hands = 0
+[weapon minigun : heavy_mg]
+name = Rotary Cannon
+damage = 15
+shots = 10
+rate = 1
+aim = -1
+recoil = 0.2
+burst_gap = 0.04
+magazine = 300
+reload = 5
+spread = 3
+pierce = 0
+suppress = 16
+strain = 2
+[weapon carried_minigun : minigun]
+name = Carried Rotary Gun
+hands = 2
+strain = 4
+
+# ---------------------------------------------------------------- shotguns and marksmen
+[weapon shotgun]
+name = Shotgun
+damage = 26
+element = pierce
+range = 20
+aim = 4
+hands = 2
+rate = 1
+knock = 12
+falloff = 0.65
+magazine = 8
+reload = 2
+spread = 6
+speed = 320
+structure = 14
+suppress = 14
+look = pellets
+[weapon auto_shotgun : shotgun]
+name = Street Sweeper
+damage = 22
+shots = 2
+rate = 0.9
+recoil = 2
+burst_gap = 0.25
+magazine = 16
+reload = 2.6
+[weapon breaching_shotgun : shotgun]
+name = Breaching Gun
+armour = half
+structure = 50
+magazine = 4
+[weapon sniper_rifle]
+name = Anti-Cape Rifle
+damage = 34
+element = pierce
+armour = half
+range = 120
+aim = 7
+hands = 2
+rate = 2.6
+magazine = 5
+reload = 2.5
+precise = yes
+pierce = 1
+spread = 0.15
+speed = 850
+structure = 30
+suppress = 30
+[weapon quiet_rifle : sniper_rifle]
+name = Whisper Rifle
+damage = 26
+range = 90
+quiet = yes
+suppress = 0
+[weapon antimateriel_rifle : sniper_rifle]
+name = Anti-Materiel Rifle
+damage = 52
+range = 160
+rate = 3.5
+pierce = 3
+knock = 18
+structure = 70
+heavy = yes
+[weapon rail_rifle : sniper_rifle]
+name = Rail Rifle
+damage = 62
+element = pierce
+armour = ignore
+range = 180
+rate = 4
+magazine = 1
+reload = 3.5
+pierce = 6
+speed = 2500
+knock = 20
+structure = 115
+strain = 6
+look = bolt
+
+# ---------------------------------------------------------------- less lethal
+[weapon tranq_gun]
+name = Tranquilliser Rifle
+damage = 6
+element = pierce
+range = 45
+aim = 3
+rate = 2
+magazine = 3
+reload = 2
+quiet = yes
+speed = 120
+spread = 0.8
+look = dart
+effect = status asleep for=6 save=might
+[weapon net_gun]
+name = Net Launcher
+damage = 1
+range = 25
+speed = 35
+aim = 3
+rate = 3
+gravity = 0.4
+look = net
+effect = status webbed for=3 save=evade
+[weapon beanbag_gun : shotgun]
+name = Riot Gun
+element = blunt
+damage = 12
+falloff = 0.3
+knock = 16
+structure = 5
+effect = status staggered for=1.5
+[weapon taser]
+name = Stun Darts
+damage = 6
+element = shock
+range = 12
+aim = 4
+rate = 1.8
+magazine = 2
+reload = 1.5
+speed = 60
+look = dart
+effect = status stunned for=1.2 save=might
+
+# ---------------------------------------------------------------- energy and strange guns
+[weapon laser_rifle]
+name = Laser Rifle
+damage = 15
+element = fire
+range = 60
+aim = 3
+hands = 2
+rate = 0.9
+magazine = 20
+reload = 1.8
+spread = 0.3
+suppress = 8
+structure = 16
+look = laser
+[weapon plasma_rifle]
+name = Plasma Rifle
+damage = 24
+element = fire
+armour = half
+range = 50
+speed = 70
+aim = 2
+hands = 2
+rate = 1.2
+magazine = 10
+reload = 2.4
+blast = 1
+structure = 45
+look = bolt
+effect = status burning chance=50
+[weapon arc_gun]
+name = Arc Thrower
+damage = 15
+element = shock
+range = 24
+aim = 4
+hands = 2
+rate = 1
+bounces = 3
+magazine = 12
+reload = 2
+look = bolt
+effect = status charged
+[weapon freeze_gun]
+name = Cryo Projector
+damage = 9
+element = cold
+range = 22
+aim = 4
+rate = 0.8
+magazine = 20
+reload = 2
+look = flame
+effect = status chilled for=4
+[weapon flamethrower]
+name = Flamethrower
+damage = 10
+element = fire
+range = 14
+aim = 5
+blast = 2
+hands = 2
+rate = 0.7
+magazine = 20
+reload = 3
+structure = 6
+suppress = 25
+look = flame
+effect = status burning chance=60
+effect = field flames for=3 radius=1.5 chance=15
+[weapon sonic_cannon]
+name = Sonic Cannon
+damage = 14
+element = sonic
+range = 30
+aim = 3
+blast = 1.5
+hands = 2
+rate = 1.4
+knock = 10
+structure = 30
+suppress = 20
+look = bolt
+[weapon graviton_gun]
+name = Graviton Gun
+damage = 12
+element = cosmic
+range = 35
+aim = 3
+hands = 2
+rate = 2.2
+magazine = 4
+reload = 3
+look = bolt
+effect = status pinned_gravity for=2 save=might
+effect = launch 16
+[weapon emp_gun]
+name = Breaker Gun
+damage = 12
+element = shock
+range = 40
+aim = 4
+hands = 2
+rate = 2
+magazine = 4
+reload = 2.5
+look = bolt
+effect = damage 30 shock ap only=machine
+effect = status stunned for=2 only=machine
+
+# ---------------------------------------------------------------- grenades and mortars
+[weapon grenade]
+name = Grenades
+damage = 20
+element = blunt
+range = 25
+speed = 18
+blast = 4
+rate = 4
+knock = 14
+structure = 45
+gravity = 1
+fuse = 1
+suppress = 30
+anti_air = no
+look = grenade
+[weapon flashbang : grenade]
+name = Flash Grenades
+damage = 2
+structure = 5
+knock = 0
+element = radiant
+effect = status blinded for=2 save=evade
+effect = status stunned for=0.8 save=might
+[weapon smoke_grenade : grenade]
+name = Smoke Grenades
+damage = 1
+knock = 0
+structure = 0
+suppress = 0
+blast = 1
+rate = 12
+effect = field smoke
+[weapon fire_bottle : grenade]
+name = Petrol Bombs
+damage = 10
+element = fire
+blast = 2.5
+knock = 0
+structure = 5
+fuse = 0
+effect = status burning
+effect = field flames for=6 radius=2.5
+[weapon grenade_launcher : grenade]
+name = Grenade Launcher
+damage = 24
+range = 45
+speed = 45
+hands = 2
+rate = 1.4
+magazine = 6
+reload = 3
+gravity = 0.7
+fuse = 0
+aim = 2
+[weapon mortar]
+name = Mortar
+damage = 38
+element = blunt
+range = 170
+min_range = 25
+speed = 50
+blast = 6
+aim = 1
+rate = 3
+hands = 2
+knock = 20
+structure = 75
+gravity = 1
+indirect = yes
+spread = 2.5
+suppress = 50
+anti_air = no
+look = shell
+
+# ---------------------------------------------------------------- rockets and guided missiles
+[weapon rocket_launcher]
+name = Rocket Launcher
+damage = 42
+element = blunt
+armour = half
+range = 90
+speed = 60
+blast = 4
+aim = 2
+hands = 2
+rate = 1.5
+magazine = 1
+reload = 3.2
+knock = 24
+structure = 95
+gravity = 0.1
+spread = 1
+suppress = 40
+look = rocket
+effect = field flames for=3 radius=1.5 chance=30
+[weapon tank_killer : rocket_launcher]
+name = Tank-Killer Missile
+damage = 105
+range = 160
+speed = 90
+blast = 2.5
+aim = 6
+reload = 5
+lock = 1.2
+homing = 90
+gravity = 0
+top_attack = yes
+heavy = yes
+structure = 130
+look = missile
+[weapon sky_lance]
+name = Shoulder SAM
+damage = 46
+element = blunt
+armour = half
+range = 220
+speed = 170
+blast = 4
+aim = 6
+hands = 2
+rate = 1.5
+magazine = 1
+reload = 4
+lock = 1
+homing = 110
+knock = 26
+structure = 70
+anti_ground = no
+look = missile
+[weapon sam_battery : sky_lance]
+name = SAM Battery
+damage = 60
+range = 320
+speed = 210
+blast = 6
+rate = 1.2
+magazine = 4
+reload = 7
+hands = 0
+[weapon air_missile]
+name = Homing Missiles
+damage = 36
+element = blunt
+armour = half
+range = 220
+speed = 180
+blast = 4
+aim = 8
+rate = 2
+magazine = 4
+reload = 9
+lock = 0.6
+homing = 100
+knock = 24
+structure = 80
+heavy = yes
+hands = 0
+look = missile
+[weapon swarm_missiles]
+name = Swarm Missiles
+damage = 18
+element = blunt
+range = 110
+speed = 75
+blast = 2
+aim = 4
+shots = 6
+rate = 2
+magazine = 12
+reload = 6
+lock = 0.4
+homing = 160
+burst_gap = 0.08
+spread = 12
+knock = 10
+structure = 45
+hands = 0
+look = missile
+[weapon rocket_pods : rocket_launcher]
+name = Rocket Pods
+damage = 30
+shots = 4
+rate = 2
+magazine = 16
+reload = 7
+recoil = 0.5
+burst_gap = 0.12
+spread = 2.5
+blast = 3
+hands = 0
+[weapon rocket_artillery : rocket_launcher]
+name = Rocket Battery
+damage = 44
+shots = 8
+range = 300
+min_range = 50
+speed = 80
+rate = 4
+magazine = 16
+reload = 14
+burst_gap = 0.2
+blast = 6
+spread = 4
+gravity = 0.6
+indirect = yes
+hands = 0
+aim = 0
+anti_air = no
+[weapon cruise_missile]
+name = Cruise Missile
+damage = 150
+element = blunt
+armour = half
+range = 500
+min_range = 60
+speed = 120
+blast = 11
+aim = 8
+rate = 4
+magazine = 1
+reload = 20
+lock = 2
+homing = 60
+indirect = yes
+heavy = yes
+knock = 45
+structure = 260
+hands = 0
+anti_air = no
+underwater = yes
+look = missile
+effect = field flames for=8 radius=5
+[weapon hammerhead_missile : tank_killer]
+name = Anti-Tank Missiles
+magazine = 4
+rate = 2.5
+reload = 8
+hands = 0
+
+# ---------------------------------------------------------------- cannons
+[weapon autocannon]
+name = Autocannon
+damage = 26
+element = pierce
+armour = half
+range = 110
+shots = 3
+aim = 2
+rate = 1.2
+recoil = 0.5
+burst_gap = 0.14
+magazine = 60
+reload = 4
+blast = 1.2
+spread = 0.8
+speed = 600
+structure = 48
+suppress = 25
+hands = 0
+look = shell
+[weapon flak_cannon]
+name = Flak Cannon
+damage = 20
+element = pierce
+range = 180
+shots = 4
+aim = 5
+rate = 1
+burst_gap = 0.12
+magazine = 40
+reload = 4
+blast = 5
+spread = 2
+speed = 400
+structure = 30
+hands = 0
+anti_ground = no
+look = shell
+[weapon point_defence]
+name = Point Defence Gun
+damage = 14
+element = pierce
+range = 80
+shots = 6
+aim = 7
+rate = 0.35
+burst_gap = 0.03
+magazine = 240
+reload = 4
+spread = 1.5
+speed = 500
+structure = 12
+suppress = 14
+intercepts = yes
+hands = 0
+[weapon tank_cannon]
+name = 120 mm Cannon
+damage = 70
+element = pierce
+armour = half
+range = 150
+speed = 420
+blast = 3
+aim = 4
+rate = 3.5
+knock = 30
+structure = 140
+spread = 0.3
+suppress = 60
+heavy = yes
+anti_air = no
+hands = 0
+look = shell
+[weapon siege_cannon : tank_cannon]
+name = Siege Mortar
+damage = 110
+element = blunt
+speed = 90
+blast = 8
+range = 90
+rate = 7
+knock = 45
+structure = 320
+gravity = 0.8
+[weapon howitzer]
+name = Howitzer
+damage = 75
+element = blunt
+armour = half
+range = 400
+min_range = 45
+speed = 110
+blast = 8
+aim = 2
+rate = 5
+knock = 34
+structure = 160
+gravity = 1
+spread = 1.5
+indirect = yes
+suppress = 80
+anti_air = no
+hands = 0
+look = shell
+[weapon naval_gun : howitzer]
+name = Naval Gun
+shots = 2
+burst_gap = 0.3
+damage = 90
+range = 450
+structure = 220
+[weapon strafing_cannon]
+name = Nose Cannon
+damage = 18
+element = pierce
+armour = half
+range = 120
+shots = 5
+aim = 3
+rate = 0.8
+recoil = 0.3
+burst_gap = 0.05
+magazine = 200
+reload = 4
+spread = 1.5
+speed = 600
+structure = 30
+suppress = 25
+hands = 0
+[weapon railgun]
+name = Railgun
+damage = 130
+element = pierce
+armour = ignore
+range = 300
+aim = 6
+rate = 6
+pierce = 10
+speed = 3000
+knock = 45
+structure = 400
+heavy = yes
+hands = 0
+look = bolt
+[weapon kaiju_lance]
+name = Titan-Breaker Beam
+damage = 95
+element = cosmic
+range = 200
+aim = 6
+rate = 5
+pierce = 3
+structure = 200
+heavy = yes
+hands = 0
+look = laser
+
+# ---------------------------------------------------------------- dropped and under water
+[weapon bombs]
+name = Bomb Bay
+damage = 80
+element = blunt
+range = 30
+speed = 30
+blast = 9
+aim = 4
+rate = 1
+magazine = 4
+reload = 10
+knock = 30
+structure = 200
+gravity = 1
+suppress = 80
+anti_air = no
+hands = 0
+look = bomb
+[weapon depth_charge : bombs]
+name = Depth Charges
+damage = 60
+underwater = yes
+range = 25
+speed = 12
+blast = 8
+[weapon torpedo]
+name = Torpedoes
+damage = 65
+element = blunt
+armour = half
+range = 150
+speed = 30
+blast = 5
+aim = 4
+rate = 2
+magazine = 2
+reload = 8
+homing = 40
+knock = 24
+structure = 150
+underwater = yes
+anti_air = no
+hands = 0
+look = torpedo
+[weapon harpoon]
+name = Harpoon Gun
+damage = 20
+element = pierce
+range = 40
+speed = 50
+aim = 3
+rate = 1.6
+underwater = yes
+structure = 16
+look = dart
+effect = pull 12

@@ -1,0 +1,186 @@
+# Ways of crossing the city. A character uses the first one on its `travel =` list that works where it
+# stands, by itself, whenever it has far to go; a double right-click asks for it over any distance.
+#   motion    leap, flip, swing, surf, teleport, sprint or jet (src/game/travel.h)
+#   rule      a [travel] in combat/data: what it costs, and the trait or gear it needs
+#   speed, accel    for a person; size stretches them by itself (src/game/scale.h)
+#   range     one bound, one blink, or the longest line
+#   min_trip  nearer than this it walks
+#   height    leap: tenths of the distance. flip: tallest wall it runs up. surf, jet: metres up
+#   burst     also used to close the last metres on a target
+#   fx        what trails behind: streak, spark, water, ice, light or flame
+#   start, land    an [effect] to play
+
+[style leap]
+name = Leaping
+motion = leap
+rule = leap
+speed = 42
+range = 28
+height = 2.6
+min_trip = 15
+burst = true
+color = #b0a890
+start = travel_leap_start
+land = travel_leap_end
+
+[style flip]
+name = Free Running
+motion = flip
+rule = flip
+speed = 19
+accel = 70
+height = 30
+min_trip = 10
+burst = true
+color = #e8e0c8
+land = travel_flip_end
+
+[style swing]
+name = Line Swinging
+motion = swing
+rule = swing
+speed = 30
+accel = 26
+range = 30
+min_trip = 18
+color = #f0ead8
+land = travel_swing_end
+
+[style surf]
+name = Wave Riding
+motion = surf
+rule = surf
+speed = 31
+accel = 26
+height = 1.5
+turn = 3.2
+min_trip = 14
+fx = water
+color = #78c8e0
+start = travel_surf_start
+land = travel_surf_end
+
+[style ice_slide]
+name = Ice Slide
+motion = surf
+rule = surf
+speed = 33
+accel = 26
+height = 2.2
+turn = 2.8
+min_trip = 14
+fx = ice
+color = #b8ecff
+
+[style blink]
+name = Teleporting
+motion = teleport
+rule = teleport
+range = 30
+min_trip = 12
+burst = true
+color = #a070ff
+fx = spark
+start = travel_teleport_start
+land = travel_teleport_end
+
+[style arc_jump]
+name = Arc Jump
+motion = teleport
+rule = teleport
+range = 24
+min_trip = 12
+burst = true
+color = #a0c8ff
+fx = spark
+start = lightning
+land = lightning
+
+[style super_speed]
+name = Super Speed
+motion = sprint
+rule = sprint
+speed = 62
+accel = 130
+min_trip = 9
+burst = true
+fx = streak
+color = #c8fff0
+start = travel_sprint_start
+land = travel_sprint_end
+
+# A short rush on foot for anyone quick. Needs nothing from the rules.
+[style dash]
+name = Dash
+motion = sprint
+speed = 30
+accel = 110
+min_trip = 9
+burst = true
+color = #fff0c0
+
+[style suit_jets]
+name = Suit Thrusters
+motion = jet
+rule = thrust
+speed = 46
+accel = 46
+height = 16
+turn = 2.6
+min_trip = 16
+fx = flame
+color = #ffb060
+start = travel_thrust_start
+land = travel_thrust_end
+
+[style boot_jets]
+name = Boot Jets
+motion = jet
+rule = thrust
+speed = 32
+accel = 40
+height = 9
+turn = 3.4
+min_trip = 12
+fx = flame
+color = #70b8ff
+start = travel_thrust_start
+land = travel_thrust_end
+
+[style hover]
+name = Levitation
+motion = hover
+rule = hover
+speed = 28
+accel = 42
+height = 3.2
+turn = 4.5
+min_trip = 8
+fx = hover
+color = #c878ff
+start = travel_hover_start
+
+[style burrow]
+name = Burrowing
+motion = burrow
+rule = burrow
+speed = 26
+accel = 80
+min_trip = 10
+burst = true
+fx = earth
+color = #8c6c4a
+start = travel_burrow_start
+
+[style spin_roll]
+name = Spin Roll
+motion = roll
+rule = roll
+speed = 46
+accel = 135
+min_trip = 8
+burst = true
+fx = roll
+color = #58a8ff
+start = travel_roll_start
+

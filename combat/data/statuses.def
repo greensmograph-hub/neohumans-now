@@ -439,3 +439,94 @@ seconds = 8
 boon = yes
 stacks = 3
 mods = might +2, lifesteal +10
+
+# --- under fire, tied up, on the move
+[status suppressed]
+name = Under fire
+seconds = 1.3
+tags = nerve
+mods = aim -4, fight -1, speed_pct -35
+[status pinned_down]
+name = Pinned down
+text = Not moving until that gun stops.
+seconds = 1.3
+tags = nerve
+flags = no_move
+mods = aim -4, evade +3, haste -40
+[status tethered]
+name = On the line
+seconds = 4
+tags = bind, rope
+immune = spirit
+flags = no_fly
+mods = speed_pct -60, evade -3, fight -2
+[status legs_bound]
+name = Legs tangled
+seconds = 4
+tags = bind, rope
+immune = spirit
+flags = no_move
+mods = evade -5, fight -2
+[status hogtied]
+name = Tied up
+text = Gift-wrapped for the authorities.
+seconds = 12
+tags = bind, rope
+immune = spirit, kaiju
+flags = no_act, no_move, no_fly, helpless
+[status in_the_swing]
+name = In the swing
+seconds = 1.5
+boon = yes
+mods = fight +3, might +5
+[status poised]
+name = Poised
+seconds = 1.2
+boon = yes
+mods = fight +3, parry +3
+[status from_nowhere]
+name = From nowhere
+text = The next blow lands before they know you moved.
+seconds = 0.8
+boon = yes
+flags = hidden
+breaks_on_act = yes
+[status flameout]
+name = Flameout
+text = The tank is empty or the nozzles are glowing. Gravity has noticed.
+seconds = 2
+tags = tech
+flags = no_fly
+removes = thruster
+
+# --- tech. What one of these starts, an element finishes: see "machine people" in reactions.def.
+[status magnetised]
+name = Magnetised
+seconds = 7
+tags = tech
+mods = evade -4, speed_pct -15
+[status shorted]
+name = Shorted Out
+seconds = 4
+tags = tech, shock
+flags = no_powers
+mods = haste -20, resist_shock -4
+[status nanite_swarm]
+name = Infested
+seconds = 6
+stacks = 3
+tags = tech
+mods = armor -3, head_armor -3
+on_round = damage 3+0.3L acid an self
+[status overdriven]
+name = Overdrive
+seconds = 8
+boon = yes
+mods = haste +30, cast_haste +30, speed_pct +25, might +5
+on_expire = status overheated for=3 self
+[status hard_light]
+name = Hard Light
+seconds = 9
+boon = yes
+mods = soak +5, ward +10, parry +4
+on_struck = damage 5+0.5L radiant ap

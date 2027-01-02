@@ -32,10 +32,36 @@ mods = swim_speed +30
 name = Super Speed
 cost = 20
 mods = speed +130, evade +3, haste +25, crowd_sense +2
+flags = speedster
 [trait leaper]
 name = Leaper
 cost = 4
 powers = leap
+flags = leaper
+[trait line_swinger]
+name = Line Swinger
+text = Crosses a city one cable at a time.
+cost = 6
+flags = swinger
+mods = evade +1
+powers = swing_kick
+[trait acrobat]
+name = Acrobat
+cost = 5
+flags = acrobat
+mods = evade +2
+powers = tumble_strike
+[trait surfer]
+name = Surfer
+text = Ice, water or light: if it slides, they ride it.
+cost = 7
+flags = surfer
+powers = carve
+[trait teleporter]
+name = Teleporter
+cost = 10
+flags = teleporter
+powers = blindside
 [trait wall_crawler]
 name = Wall-Crawler
 cost = 6
@@ -101,6 +127,15 @@ name = Martial Artist
 cost = 10
 mods = fight +3, parry +2
 on_dodge = damage 14 blunt chance=35
+[trait gunslinger]
+name = Gunslinger
+cost = 8
+mods = aim +3, reload_haste +40, steady +3
+powers = trick_shot, fan_the_hammer
+[trait steady_hands]
+name = Steady Hands
+cost = 3
+mods = steady +3, aim +1
 [trait weapon_master]
 name = Weapon Master
 cost = 10
@@ -333,3 +368,110 @@ mods = resolve +5
 [trait photosynthetic]
 name = Photosynthetic
 mods = recover +3, resist_radiant +10
+[trait thrusters]
+name = Suit Thrusters
+text = Hovers on a whisper, leaves on a roar. Burns fuel.
+cost = 15
+flags = flyer, thruster
+powers = afterburner_blast
+[trait boot_jets]
+name = Boot Jets
+text = Short, loud hops over anything in the way.
+cost = 6
+flags = thruster
+powers = afterburner_blast
+
+# --- machine people: part machine, all machine, or wearing one. Systems go into any of them, and a
+# flaw in the wiring pays for the rest. Statuses and reactions for them: see "tech" in statuses.def.
+[trait cyborg]
+name = Cyborg
+text = Part machine. Still bleeds, still heals, but Kill Switch stays a stranger's problem.
+cost = 9
+mods = machine +1, armor +3, might +3, toughness +30, resist_poison +5, resist_shock -3
+excludes = android
+[trait titan_frame]
+name = Mecha Frame
+text = A walking war machine with a mind of its own. Shrugs off gas and hypnosis, hates lightning.
+cost = 16
+flags = machine, trample
+mods = machine +1, armor +7, head_armor +5, stability +12, resist_poison +40, resist_mind +10, resist_shock -5, evade -1
+excludes = android, cyborg, healing_factor, hyper_regeneration
+[trait servo_limbs]
+name = Servo Limbs
+text = Hydraulics where the biceps were. Lifts cars, opens vaults.
+cost = 8
+mods = might +7, stability +3
+[trait reactor_heart]
+name = Reactor Heart
+text = Energy that never quite runs out. Mind the housing.
+cost = 10
+mods = recover +5, resist_radiant +6
+on_down = damage 16 radiant ap radius=4
+on_down = knock 12 radius=4
+[trait nanite_repair]
+name = Nanite Repair
+text = A million tiny mechanics. Mends flesh and metal alike.
+cost = 12
+mods = toughness +30
+on_round = heal 3 self
+on_round = repair 3 self
+excludes = healing_factor, hyper_regeneration
+[trait targeting_core]
+name = Targeting Core
+text = Every shot is worked out before it is fired.
+cost = 7
+mods = aim +4, perceive +3, steady +2
+[trait hardened_circuits]
+name = Hardened Circuits
+text = Built for the day somebody brings an EMP.
+cost = 5
+mods = resist_shock +9, status_resist +15
+[trait heat_sinks]
+name = Heat Sinks
+text = Powers cost less effort, and fire has somewhere to go.
+cost = 7
+mods = strain -1, resist_fire +6, recover +1
+[trait overdrive_governor]
+name = Overdrive
+text = When things look bad, the limiter comes off.
+cost = 8
+on_low_health = status overdriven self
+on_low_health = repair 25 self
+[trait reactive_plating]
+name = Reactive Plating
+text = The armor hits back.
+cost = 9
+mods = soak +2
+on_struck = damage 7 blunt ap chance=40
+on_struck = knock 9 chance=40
+[trait dead_mans_switch]
+name = Dead Man's Switch
+text = Go down, and everybody near goes with you.
+cost = 4
+on_down = damage 26 fire ap radius=5
+on_down = knock 20 radius=5
+on_down = structure 60 radius=5
+[trait unshielded_wiring]
+name = Unshielded Wiring
+text = Do not stand near the substation.
+cost = -5
+mods = resist_shock -9
+excludes = hardened_circuits
+[trait runs_hot]
+name = Runs Hot
+text = One power in four boils the coolant.
+cost = -5
+mods = resist_cold +3
+on_cast = status overheated for=3 self chance=25
+excludes = heat_sinks
+[trait standing_orders]
+name = Standing Orders
+text = Somebody else wrote the first line of code. They can still read it back.
+cost = -4
+mods = will -4, resist_mind -5
+[trait power_hungry]
+name = Power Hungry
+text = Batteries not included.
+cost = -5
+mods = recover -3
+excludes = reactor_heart

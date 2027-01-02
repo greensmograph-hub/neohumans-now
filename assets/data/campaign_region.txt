@@ -1,0 +1,295 @@
+# The campaign at the scale of a region: the Long Coast, town by town. Saltgate is one place on it.
+# Everything not named here comes from campaign.txt.
+[campaign region]
+order = 2
+scale = Region
+blurb = Nineteen towns, gangs with a head start, and a mastermind with an army. For a team that knows its way around.
+name = THE LONG COAST
+city = The Long Coast
+place = town
+area = the coast
+look = region
+landmarks = 7
+takeover = 9
+chains = 1
+clues = 12
+patience = 12
+grade = 1
+ahead = 2
+guards = 1
+riches = 1.1
+heroes = 10
+funds = 20
+sparks = 4
+text = Saltgate has had a good year, and the whole coast saw it on the news. So did somebody who had been waiting for a team worth beating. In nineteen towns, on the same night, the gangs stopped fighting each other.
+
+# ------------------------------------------------------------------ what wakes up
+# ------------------------------------------------------------------ more to fight with
+[troop armored_column]
+name = Armored Column
+faction = watch
+units = tank police_officer police_officer field_medic tank police_officer
+text = Borrowed from an army that would rather not ask.
+cost = 44
+strength = 15
+needs = listening_post
+[troop scrapjack]
+name = Scrapjack
+faction = syndicate
+units = scrapjack enforcer gunner enforcer gunner
+cost = 48
+strength = 19
+from = 9
+champion = true
+[operation broadcast]
+name = Speak to the Coast
+text = Your voice from every window in one town: 4 influence, and calmer streets.
+[project whole_city]
+name = The Whole Coast Shows Up
+
+[faction watch]
+home = saltgate
+[faction syndicate]
+home = brasshaven
+[faction strake]
+home = port_strake
+[faction choir]
+home = belweather
+[faction wake]
+home = mournwater
+[faction thicket]
+home = deep_hartwood
+
+# ------------------------------------------------------------------ the towns. The keys are explained in campaign_city.txt
+[district highpass]
+name = Highpass
+text = One road in, and the plows gave up on it in October.
+x = 14
+y = 8
+map = mountains
+income = 6
+sparks = 1
+near = sawtooth, dry_county, brasshaven
+size = 11
+guards = strays, holdouts
+[district sawtooth]
+name = The Sawtooths
+text = Three peaks and a weather station that has only ever forecast one thing.
+x = 34
+y = 7
+map = mountains
+income = 7
+sparks = 1
+near = highpass, brasshaven, larkfield
+landmark = The Weather Station
+landmarkText = It says LIGHT, FROM THE SEA. It has said so for eleven years.
+shape = dishes
+size = 11
+guards = holdouts, holdouts
+[district larkfield]
+name = Larkfield
+text = Orchards and dairies. The cows all face the same way in the evening.
+x = 54
+y = 9
+map = forest
+income = 9
+near = sawtooth, deep_hartwood, interchange, saltgate
+size = 11
+guards = looters, holdouts
+[district deep_hartwood]
+name = The Deep Hartwood
+text = The maps show a state forest. The maps are from last year.
+x = 76
+y = 9
+map = forest
+income = 9
+sparks = 2
+near = larkfield, timberline, interchange, port_strake
+landmark = The Mother Root
+landmarkText = Cut it and bells ring in four counties.
+shape = tree
+size = 11
+guards = strays, strays, holdouts
+[district timberline]
+name = Timberline
+text = Sawmills. The blades have been taken down and buried.
+x = 93
+y = 16
+map = forest
+income = 8
+near = deep_hartwood, port_strake
+size = 11
+guards = strays, holdouts
+[district dry_county]
+name = Dry County
+text = Gas, food, and lodging, if you do not ask who else is staying.
+x = 8
+y = 23
+map = desert
+income = 7
+near = highpass, brasshaven, glasslands
+size = 11
+guards = looters, strays
+[district brasshaven]
+name = Brasshaven
+text = The money lives here. It has started keeping its own hours.
+x = 27
+y = 21
+income = 14
+sparks = 1
+near = highpass, sawtooth, dry_county, lockport, saltgate
+landmark = The Exchange
+landmarkText = The bell rings when somebody, somewhere, can no longer pay.
+shape = clock
+size = 11
+guards = holdouts, holdouts, looters
+[district interchange]
+name = The Interchange
+text = Four highways and a truck stop the size of a town. Everything passes through.
+x = 62
+y = 23
+income = 12
+near = larkfield, deep_hartwood, saltgate, port_strake, causeway
+size = 11
+guards = looters, holdouts
+[district port_strake]
+coast = true
+name = Port Strake
+text = A company town. The company has just bought the word "town".
+x = 84
+y = 29
+income = 13
+sparks = 1
+near = deep_hartwood, timberline, interchange, belweather
+landmark = Yard One
+landmarkText = Whatever they are building, it needs a taller shed every month.
+shape = works
+size = 11
+guards = holdouts, holdouts
+[district glasslands]
+name = The Glasslands
+text = A second light came down here, and nobody told the city.
+x = 10
+y = 38
+map = desert
+income = 6
+sparks = 3
+near = dry_county, lockport, mournwater
+landmark = The Second Light
+landmarkText = Still burning. It is smaller than the one in the bay, and angrier.
+shape = glass
+size = 11
+guards = strays, holdouts, holdouts
+[district lockport]
+name = Lockport
+text = Canals, barges, and eleven locks. Somebody is opening them at night.
+x = 28
+y = 36
+income = 11
+near = brasshaven, glasslands, saltgate, nine_mile, mournwater
+size = 11
+guards = looters, looters, holdouts
+[district saltgate]
+coast = true
+name = Saltgate
+text = Home. It is quiet now, which is how you know everyone else has heard.
+x = 46
+y = 31
+income = 16
+sparks = 2
+near = larkfield, brasshaven, interchange, lockport, nine_mile, lamplight
+landmark = The Siren
+landmarkText = When it goes, people look up. Now the next town does too.
+shape = tower
+size = 11
+guards = looters
+[district causeway]
+name = The Causeway
+text = Six miles of bridge over open water, and one toll booth nobody admits to owning.
+x = 66
+y = 38
+map = coast
+income = 8
+sparks = 1
+near = interchange, belweather, lamplight, rigs
+size = 8
+guards = looters, strays
+[district belweather]
+name = Belweather
+text = A college town. Attendance is perfect.
+x = 87
+y = 45
+income = 12
+sparks = 1
+near = port_strake, causeway, rigs, sunset_pier
+landmark = The Belfry
+landmarkText = Nobody pulls the rope. They take turns standing under it.
+shape = hall
+size = 11
+guards = holdouts, looters
+[district mournwater]
+name = Mournwater
+text = A lake with a town at the bottom of it. The ferries still stop there.
+x = 15
+y = 54
+map = coast
+income = 9
+sparks = 2
+near = glasslands, lockport, nine_mile
+landmark = The Lower Town
+landmarkText = On still days you can see the streetlights come on.
+shape = graves
+size = 11
+guards = strays, strays
+[district nine_mile]
+name = Nine Mile Dam
+text = It holds back a river and lights half the coast. It hums a half-tone lower than it did.
+x = 34
+y = 50
+map = mountains
+income = 11
+sparks = 1
+near = lockport, saltgate, mournwater, lamplight
+landmark = The Spillway
+landmarkText = Somebody has written HOLD across it in letters forty feet high.
+shape = works
+size = 11
+guards = holdouts, looters
+[district lamplight]
+name = Lamplight Island
+text = Thirty lighthouses on one island. They were built facing inward.
+x = 53
+y = 53
+map = coast
+income = 8
+sparks = 2
+near = saltgate, causeway, nine_mile, rigs
+landmark = The Ring of Lamps
+landmarkText = Whatever they were meant to watch, they are watching it again.
+shape = lighthouse
+size = 8.5
+guards = strays, holdouts
+[district rigs]
+name = The Rigs
+text = Oil platforms, until they hit something that was not oil.
+x = 72
+y = 57
+map = coast
+income = 12
+sparks = 1
+near = causeway, belweather, lamplight, sunset_pier
+landmark = Rig Eleven
+landmarkText = The drill came up warm, and bitten.
+shape = rig
+size = 8.5
+guards = holdouts, holdouts
+[district sunset_pier]
+name = Sunset Pier
+text = A boardwalk, a wheel, and a fortune teller who has closed early every night this week.
+x = 92
+y = 60
+map = coast
+income = 9
+near = belweather, rigs
+size = 8.5
+guards = looters, looters

@@ -1,0 +1,2345 @@
+# Everything the hero creator offers that is not a rule. Rules, powers and prices live in combat/data.
+# [style x]: choices for one costume key. The body shader (kBodyFS) goes by the order, so add new
+# ones at the end, with a case in the shader. Saved heroes go by the name.
+
+[style mask]
+names = none, domino, cowl, helmet, visor, bandana, featureless, skull, half mask, goggles, hood, full mask
+[style pattern]
+names = plain, side panels, center stripe, split, plates, chevrons, yoke, harness, circuit, scales, tiger, camouflage, fade, hex weave, flames, sculpted, pinstripe, hoops, chequers, spots, starfield, cracks, tide lines, slag, brocade, dune folds, chain links, frost facets, relay grid, harlequin, motion trails, strata
+[style cut]
+names = crew neck, open collar, bare midriff, strapless, one shoulder, bare chest, high neck, window, open back, braces
+[style belt]
+names = none, plain, buckle, pouches, V belt, sash
+[style backing]
+names = none, disc, diamond, square, shield, triangle, ring
+[style glove_style]
+names = trimmed, plain, fingerless, pointed, wraps, plated, zigzag
+[style boot_style]
+names = trimmed, plain, wraps, pointed, plated, knee guards
+[style skirt_style]
+names = plain, pleated, open coat, tattered, tabard, tartan
+[style brow]
+names = none, soft, stern, angry, heavy
+[style beard]
+names = none, stubble, moustache, goatee, full, sideburns
+[style marks]
+names = none, war stripe, half face, eye bars, brow line, painted eyes, scar, tiger, patches, panel seams, metal half
+[style finish]
+names = cloth, satin, gloss, metal, glowing
+[style cape_style]
+names = none, long, short, tattered, split, scarf, pennant, shell, fork, streamers, petals, sail, stole, icicles, swallowtail, comet
+
+[style cape_weave]
+names = plain, piping, checks, chevrons, sunrise, diamonds, lattice, bars, ombre, stars, steps
+
+[style power_fx]
+names = as_power, fire, ice, lightning, toxic, void, ki, psychic, cosmic, sonic, tech
+
+[style aura]
+names = none, flames, frost, toxic, void, ki, lightning, cosmic, radiant
+
+[palette skin]
+colors = #f6dcc8, #f0c8a8, #e0b090, #d09a74, #c08460, #a86c48, #8a5434, #6e4028, #543020, #3c2218, #2c1810, #8fa8c8, #7098b0, #5a9a60, #88b050, #b04a3c, #c89030, #9070b0, #c8d0d8, #6c7478
+[palette hair]
+colors = #0c0a0a, #1c1410, #30201a, #4c3020, #6e4424, #946034, #b88848, #dcc080, #f0e4c0, #a03818, #d06020, #7c7c80, #c8c8cc, #f4f4f4, #b02840, #d050a0, #7040b0, #2858b0, #28a0b0, #38a050
+[palette eyes]
+colors = #3a2414, #6a4424, #8a7430, #4a6a3a, #3a7a5a, #4a7a9a, #2a5ab0, #7a8a94, #8050c0, #c03030, #f0a020, #60f0f0, #f0f0ff
+[palette cloth]
+colors = #f2f0e8, #c4c6c8, #808488, #44484e, #1c1e22, #5a1018, #a01c20, #d83028, #f05a28, #f08a20, #f4b820, #f8e060, #b8c838, #5ca030, #1e6a38, #104838, #18a088, #30c8c8, #58a8e8, #2464c8, #183c88, #141e48, #4c2c98, #7c40c0, #b04cc8, #e058a8, #f098b0, #802050, #6a4428, #a87c4c, #d8b888, #3c3424
+
+# What kind of thing the character is. rules is the body the combat rules use. A form with a rig is
+# made of voxel parts and has no body, face or costume to edit, only colors.
+[form human]
+name = Human
+rules = humanoid
+text = A person of any build, wearing anything.
+[form mecha]
+name = War machine
+rules = humanoid
+rig = mecha
+text = A walking machine. Two colors and a lot of rivets.
+[form champion]
+name = Mecha
+rules = humanoid
+rig = champion
+text = Long legs, a fin on the brow and a light in the chest. Size makes it three meters tall or ten.
+[form walker]
+name = Walker
+rules = humanoid
+rig = strider
+text = Hunched, clawed and armored. Looks best with the paint coming off.
+[form kaiju]
+name = Beast
+rules = beast
+rig = kaiju
+text = A scaled monster with a tail. Any size, from lap lizard to giant.
+
+# Ways of crossing the city, slow to fast. engine lists travel styles for units.txt, best first: the
+# first that works where the hero stands is used (assets/data/travel.txt). Any one trait or piece of gear in the lists lets a
+# hero use the style, and choosing it buys the first one. Styles whose traits do not exist are hidden.
+[travel run]
+name = Run
+engine = run
+text = On foot, fast. Costs nothing.
+[travel flip]
+name = Acrobatics
+engine = flip
+traits = acrobat
+text = Flips, vaults and wall runs. Hard to pin down.
+[travel surf]
+name = Surf
+engine = surf
+traits = surfer
+gear = hover_board
+text = Rides a rolling wave that comes along wherever they go.
+[travel ice]
+name = Ice slide
+engine = ice_slide
+traits = surfer
+gear = hover_board
+text = Lays a ribbon of ice in the air and slides along it.
+[travel leap]
+name = Leap
+engine = leap
+traits = leaper
+gear = spring_boots
+text = Jumps over buildings in one bound.
+[travel swing]
+name = Swing
+engine = swing, flip
+traits = line_swinger
+gear = line_launcher
+text = Crosses a city one line at a time.
+[travel dash]
+name = Super speed
+engine = super_speed
+traits = super_speed
+text = A blur at street level that knocks people flying.
+[travel teleport]
+name = Teleport
+engine = blink
+traits = teleporter
+gear = jump_belt
+text = Here, then there, with nothing in between.
+[travel arc]
+name = Arc jump
+engine = arc_jump
+traits = teleporter
+gear = jump_belt
+text = Jumps with the lightning, and lands like it.
+[travel boots]
+name = Boot jets
+engine = boot_jets
+traits = boot_jets
+text = Skims the rooftops on two small rockets, then lands to fight.
+[travel fly]
+name = Fly
+engine = fly
+flies = true
+traits = flight, jet_flight
+gear = glider_wings
+text = Takes to the air and fights from there.
+[travel thrust]
+name = Thrusters
+engine = suit_jets
+flies = true
+traits = thrusters
+gear = jetpack, battlesuit
+text = Boot jets and a back pack. Loud, hot and very fast.
+[travel hover]
+name = Hover
+engine = hover
+flies = true
+traits = flight
+text = Upright psychic or magnetic levitation, gliding smoothly above the ground.
+[travel burrow]
+name = Burrow
+engine = burrow
+traits = leaper
+text = Dives underground and tunnels beneath the street, bursting out at the target.
+[travel roll]
+name = Spin roll
+engine = spin_roll
+traits = acrobat
+text = Curls into a high-speed spinning ball and tears across the streets.
+
+# How strong a hero may be, in creator points.
+[level street]
+name = Street
+points = 100
+[level city]
+name = City
+points = 150
+[level world]
+name = World
+points = 220
+[level cosmic]
+name = Cosmic
+points = 320
+
+# What random heroes of each power source tend to wear. colors: main, second, trim.
+[theme blaze]
+colors = #d83028 #5a1018 #f4b820, #f05a28 #1c1e22 #f8e060, #f4b820 #a01c20 #f2f0e8
+outfits = flame, classic, speed
+emblems = flame, sun, bolt
+[theme storm]
+colors = #2464c8 #141e48 #f8e060, #c4c6c8 #2464c8 #f4b820, #141e48 #1c1e22 #58a8e8
+outfits = classic, speed, mystic
+emblems = bolt, spiral, eye
+[theme tide]
+colors = #18a088 #141e48 #f2f0e8, #2464c8 #30c8c8 #c4c6c8, #58a8e8 #f2f0e8 #183c88
+outfits = classic, alien, gladiator
+emblems = drop, snowflake, trident
+[theme stone]
+colors = #a87c4c #6a4428 #44484e, #808488 #44484e #f08a20, #6a4428 #1c1e22 #f4b820
+outfits = brawler, gladiator, street
+emblems = hexagon, fist, diamond
+[theme cosmos]
+colors = #4c2c98 #141e48 #f098b0, #1c1e22 #7c40c0 #30c8c8, #f2f0e8 #4c2c98 #f4b820
+outfits = alien, mystic, classic
+emblems = four star, moon, atom
+[theme grave]
+colors = #1c1e22 #44484e #b8c838, #44484e #5a1018 #f2f0e8, #802050 #1c1e22 #c4c6c8
+outfits = night, mystic, agent
+emblems = skull, hourglass, moon
+[theme wild]
+colors = #1e6a38 #6a4428 #f4b820, #5ca030 #104838 #f05a28, #a87c4c #1e6a38 #f2f0e8
+outfits = primal, brawler, gladiator
+emblems = paw, leaf, claws
+[theme mirage]
+colors = #e058a8 #7c40c0 #f2f0e8, #7c40c0 #18a088 #f4b820, #f2f0e8 #1c1e22 #e058a8
+outfits = agent, classic, mystic
+emblems = mask, eye, diamond
+[theme blood]
+colors = #a01c20 #1c1e22 #c4c6c8, #5a1018 #f2f0e8 #d83028, #1c1e22 #a01c20 #f4b820
+outfits = night, mystic, gladiator
+emblems = drop, heart, tooth
+[theme beacon]
+colors = #f2f0e8 #f4b820 #2464c8, #f4b820 #f2f0e8 #d83028, #2464c8 #d83028 #f2f0e8
+outfits = classic, gladiator, mystic
+emblems = sun, star, wings
+[theme machine]
+colors = #d83028 #f4b820 #c4c6c8, #808488 #183c88 #30c8c8, #f08a20 #44484e #f2f0e8
+outfits = armour, battlesuit, android, cyborg, agent
+emblems = gear, atom, ring
+[theme psyche]
+colors = #b04cc8 #141e48 #f2f0e8, #18a088 #4c2c98 #f8e060, #f098b0 #802050 #f2f0e8
+outfits = classic, alien, agent
+emblems = eye, spiral, crown
+
+# What the numbers mean, shown while pointing at them.
+[hint hp]
+text = How much punishment the hero can take.
+[hint might]
+text = Strength. Adds to melee damage, lifting and throwing.
+[hint fight]
+text = Skill in close combat: how often blows land.
+[hint evade]
+text = Dodging blows and, by half, shots.
+[hint armor]
+text = Takes the edge off every hit to the body.
+[hint head_armor]
+text = The same for the head, which flyers and giants aim at.
+[hint hide]
+text = Tough skin. Counts even where armor does not.
+[hint resolve]
+text = Nerve. Keeps fighting when things look bad.
+[hint will]
+text = Resists mind control, fear and many power effects.
+[hint aim]
+text = Accuracy with bolts, beams and guns.
+[hint speed]
+text = Ground speed, in tenths of a meter a second.
+[hint recover]
+text = How fast exertion drains away between powers.
+[hint perceive]
+text = Spots hidden enemies and sees further.
+[hint stealth]
+text = Harder to notice.
+[hint lead]
+text = Steadies the allies nearby.
+[hint blaze]
+text = Fire, heat and light. Burns, blasts and rocket dashes.
+[hint storm]
+text = Lightning and wind. Chains, stuns and lift.
+[hint tide]
+text = Water and ice. Freezes, floods and heals.
+[hint stone]
+text = Earth and metal. Walls, tremors and hard skin.
+[hint cosmos]
+text = Gravity, space and time. Strange and expensive.
+[hint grave]
+text = Death and shadow. Drains, dread and the risen.
+[hint wild]
+text = Beasts, plants and changing size.
+[hint mirage]
+text = Illusion and luck. Decoys, smoke and invisibility.
+[hint blood]
+text = Power paid for in health.
+[hint beacon]
+text = Hope and light. Shields, heals and rallies.
+[hint machine]
+text = Gadgets, drones, beams, magnets and hacking.
+[hint psyche]
+text = Mind over matter, and over minds.
+[hint force]
+text = Damage and healing, 20% a step.
+[hint reach]
+text = Range, 25% a step.
+[hint spread]
+text = Size of the area, 25% a step.
+[hint ease]
+text = Less exertion, 15% a step.
+[hint tempo]
+text = Ready again sooner, 15% a step.
+[hint impact]
+text = Knocks the target back.
+[hint element]
+text = Swaps the kind of damage, and with it who shrugs it off and what it sets off.
+[hint rider]
+text = A 35% chance of one more effect on every hit.
+
+# Starting points for a body. "detail = crowd" draws it with fewer triangles in battle.
+[body heroic_m]
+name = Hero
+sex = 1
+muscle = 1
+weight = 0.5
+proportion = 1
+[body heroic_f]
+name = Heroine
+sex = 0
+muscle = 0.85
+weight = 0.5
+proportion = 1
+bust = 0.55
+[body brute]
+name = Brute
+sex = 1
+muscle = 1.1
+weight = 1
+proportion = 1
+[body average_m]
+name = Average man
+sex = 1
+muscle = 0.5
+weight = 0.5
+proportion = 0.5
+detail = crowd
+[body average_f]
+name = Average woman
+sex = 0
+muscle = 0.5
+weight = 0.5
+proportion = 0.5
+detail = crowd
+[body lean]
+name = Acrobat
+sex = 0.5
+muscle = 0.7
+weight = 0.15
+proportion = 1
+leg_length = 0.4
+waist = -0.3
+[body titan_f]
+name = Powerhouse
+sex = 0.15
+muscle = 1.2
+weight = 0.85
+proportion = 1
+bust = 0.4
+shoulders = 0.8
+upper_arms = 0.7
+taper = 0.4
+thighs = 0.5
+[body slab]
+name = Man mountain
+sex = 1
+muscle = 1.25
+weight = 1.15
+proportion = 1
+shoulders = 1
+neck = 1
+upper_arms = 1
+forearms = 1
+hands = 0.8
+head_width = -0.2
+[body elder]
+name = Old master
+sex = 0.9
+age = 0.9
+muscle = 0.45
+weight = 0.3
+proportion = 0.6
+[body heavy]
+name = Heavyweight
+sex = 0.7
+muscle = 0.7
+weight = 1.15
+proportion = 0.5
+belly = 0.5
+[body curvy]
+name = Bombshell
+sex = 0
+muscle = 0.6
+weight = 0.62
+proportion = 1
+bust = 0.8
+waist = -0.5
+hips = 0.5
+[body stretch]
+name = Long and thin
+sex = 0.6
+muscle = 0.55
+weight = 0.05
+proportion = 0.7
+arm_length = 0.9
+leg_length = 0.9
+neck_length = 0.5
+shoulders = -0.3
+
+# Whole outfits. Colours are left alone unless given.
+[outfit classic]
+name = Classic cape
+mask_style = none
+pattern = plain
+cut = crew neck
+belt = buckle
+trunks = true
+backing = shield
+cape_style = long
+boot_style = pointed
+glove_style = trimmed
+glove_start = 2
+boot_start = 0.56
+[outfit night]
+name = Night watch
+mask_style = cowl
+pattern = sculpted
+belt = pouches
+cape_style = tattered
+glove_style = zigzag
+glove_start = 0.56
+boot_style = plated
+boot_start = 0.5
+ears = spikes
+finish_torso = satin
+[outfit armour]
+name = Powered armor
+mask_style = helmet
+pattern = plates
+leg_pattern = plates
+arm_pattern = plates
+glove_style = plated
+glove_start = 0.5
+boot_style = plated
+boot_start = 0.5
+shoulders_part = pauldrons
+back_part = jetpack
+belt = plain
+finish_torso = metal
+finish_legs = metal
+finish_gloves = metal
+finish_boots = metal
+finish_mask = metal
+glow_eyes = true
+glow_trim = true
+[outfit battlesuit]
+name = Battlesuit
+mask_style = helmet
+pattern = plates
+leg_pattern = plates
+arm_pattern = plates
+glove_style = plated
+glove_start = 0.42
+boot_style = plated
+boot_start = 0.42
+shoulders_part = suit plates
+wrist_part = repulsor gauntlets
+shin_part = jet greaves
+back_part = reactor pack
+belt = plain
+finish_torso = metal
+finish_legs = metal
+finish_gloves = metal
+finish_boots = metal
+finish_mask = metal
+emblem = disc
+emblem_size = 0.022
+glow_emblem = true
+glow_eyes = true
+[outfit android]
+name = Android shell
+mask_style = none
+hair_style = bald
+marks = panel seams
+pattern = relay grid
+leg_pattern = side panels
+arm_pattern = relay grid
+cut = high neck
+belt = none
+finish_torso = gloss
+finish_legs = gloss
+finish_gloves = gloss
+finish_boots = gloss
+headgear = antennae
+glow_eyes = true
+glow_trim = true
+[outfit cyborg]
+name = Cyborg
+mask_style = none
+marks = metal half
+headgear = implant
+pattern = harness
+cut = open collar
+leg_pattern = circuit
+shoulders_part = machine arm
+wrist_part = machine forearm
+belt = pouches
+boot_style = plated
+boot_start = 0.56
+finish_boots = metal
+[outfit speed]
+name = Speedster
+mask_style = cowl
+pattern = chevrons
+leg_pattern = side panels
+arm_pattern = plain
+belt = none
+glove_style = plain
+glove_start = 0.78
+boot_style = trimmed
+boot_start = 0.66
+finish_torso = gloss
+finish_legs = gloss
+headgear = head fins
+[outfit mystic]
+name = Mystic
+mask_style = hood
+pattern = yoke
+belt = sash
+skirt_style = open coat
+skirt_length = 0.95
+cape_style = none
+glove_style = wraps
+glove_start = 0.55
+boot_style = wraps
+boot_start = 0.6
+glow_eyes = true
+glow_emblem = true
+[outfit street]
+name = Street
+mask_style = bandana
+pattern = plain
+cut = crew neck
+sleeves = 0.28
+belt = plain
+glove_style = fingerless
+glove_start = 0.8
+boot_style = trimmed
+boot_start = 0.8
+leg_pattern = camouflage
+[outfit brawler]
+name = Brawler
+mask_style = none
+cut = bare chest
+belt = buckle
+sleeves = 0
+glove_style = wraps
+glove_start = 0.62
+boot_style = plain
+boot_start = 0.68
+trunks = true
+leg_cover = 0
+[outfit gladiator]
+name = Gladiator
+mask_style = none
+cut = braces
+belt = buckle
+sleeves = 0
+skirt_style = tabard
+skirt_length = 0.5
+leg_cover = 0
+glove_style = plated
+boot_style = wraps
+boot_start = 0.52
+shoulders_part = spikes
+headgear = crest
+finish_gloves = metal
+[outfit agent]
+name = Agent
+mask_style = goggles
+pattern = harness
+belt = pouches
+arm_pattern = side panels
+leg_pattern = plain
+glove_style = plain
+glove_start = 0.78
+boot_style = knee guards
+boot_start = 0.66
+cut = high neck
+[outfit alien]
+name = Star visitor
+mask_style = none
+pattern = starfield
+leg_pattern = starfield
+arm_pattern = plain
+cut = window
+belt = none
+glove_style = pointed
+boot_style = pointed
+headgear = antennae
+glow_eyes = true
+finish_torso = gloss
+[outfit primal]
+name = Primal
+mask_style = none
+marks = war stripe
+cut = one shoulder
+pattern = tiger
+skirt_style = tattered
+skirt_length = 0.45
+leg_cover = 0
+sleeves = 0
+glove_style = wraps
+boot_style = wraps
+shoulders_part = fur
+tail_part = cat
+[outfit flame]
+name = Living flame
+mask_style = featureless
+pattern = flames
+leg_pattern = flames
+arm_pattern = flames
+hair_style = fire
+belt = none
+glove_style = plain
+glove_start = 2
+boot_style = plain
+boot_start = 2
+glow_eyes = true
+glow_trim = true
+
+# What gear looks like when worn.
+[worn hand_cannon]
+weapon = pistol
+[worn long_revolver]
+weapon = pistol
+[worn paired_automatics]
+weapon = pistol
+[worn silenced_pistol]
+weapon = pistol
+[worn stun_darts]
+weapon = pistol
+[worn assault_rifle]
+weapon = rifle
+[worn battle_rifle]
+weapon = rifle
+[worn antimateriel_rifle]
+weapon = rifle
+[worn laser_rifle]
+weapon = rifle
+[worn plasma_rifle]
+weapon = rifle
+[worn rail_rifle]
+weapon = rifle
+[worn whisper_rifle]
+weapon = rifle
+[worn tranquilliser]
+weapon = rifle
+[worn submachine_gun]
+weapon = rifle
+[worn squad_machine_gun]
+weapon = rifle
+[worn shotgun]
+weapon = rifle
+[worn street_sweeper]
+weapon = rifle
+[worn breaching_gun]
+weapon = rifle
+[worn arc_thrower]
+weapon = rifle
+[worn breaker_gun]
+weapon = rifle
+[worn rocket_launcher]
+weapon = launcher
+[worn tank_killer]
+weapon = launcher
+[worn shoulder_sam]
+weapon = launcher
+[worn grenade_launcher]
+weapon = launcher
+[worn rotary_gun]
+weapon = launcher
+[worn sonic_cannon]
+weapon = launcher
+[worn graviton_gun]
+weapon = launcher
+[worn flamethrower]
+weapon = launcher
+[worn boomerang]
+weapon = boomerang
+[worn great_boomerang]
+weapon = boomerang
+[worn razor_boomerang]
+weapon = boomerang
+[worn thunderclap_boomerang]
+weapon = boomerang
+[worn ricochet_disc]
+weapon = disc
+[worn blast_disc]
+weapon = disc
+[worn coil_disc]
+weapon = disc
+[worn saw_disc]
+weapon = disc
+[worn star_steel_disc]
+weapon = disc
+[worn lasso]
+weapon = rope
+[worn bolas]
+weapon = rope
+[worn hook_line]
+weapon = rope
+[worn rope_dart]
+weapon = rope
+[worn burning_lash]
+weapon = rope
+[worn chain_and_weight]
+weapon = rope
+[worn monofilament_whip]
+weapon = rope
+[worn glider_wings]
+back_part = tech wings
+[worn energy_blade]
+weapon = energy blade
+[worn war_hammer]
+weapon = hammer
+[worn bo_staff]
+weapon = staff
+[worn twin_pistols]
+weapon = pistol
+[worn cryo_projector]
+weapon = launcher
+[worn long_rifle]
+weapon = rifle
+[worn net_launcher]
+weapon = launcher
+[worn tower_shield]
+offhand = shield
+[worn jetpack]
+back_part = jetpack
+[worn battlesuit]
+shoulders_part = suit plates
+wrist_part = repulsor gauntlets
+shin_part = jet greaves
+back_part = reactor pack
+[worn siege_suit]
+shoulders_part = missile pods
+wrist_part = arm cannons
+shin_part = greaves
+back_part = reactor pack
+[worn palm_repulsors]
+wrist_part = repulsor gauntlets
+[worn plasma_edge]
+weapon = energy blade
+[worn cyborg]
+shoulders_part = machine arm
+wrist_part = machine forearm
+[worn servo_limbs]
+wrist_part = machine forearm
+
+# 16 by 16 pictures for the chest. Players can draw over them in the creator.
+[emblem disc]
+row = ................
+row = ................
+row = .....xxxxxx.....
+row = ...xxxxxxxxxx...
+row = ...xxxxxxxxxx...
+row = ..xxxxxxxxxxxx..
+row = ..xxxxxxxxxxxx..
+row = ..xxxxxxxxxxxx..
+row = ..xxxxxxxxxxxx..
+row = ..xxxxxxxxxxxx..
+row = ..xxxxxxxxxxxx..
+row = ...xxxxxxxxxx...
+row = ...xxxxxxxxxx...
+row = .....xxxxxx.....
+row = ................
+row = ................
+
+[emblem chevron]
+row = ................
+row = ................
+row = ................
+row = ................
+row = .......xx.......
+row = ......xxxx......
+row = .....xxxxxx.....
+row = ...xxxxxxxxxx...
+row = ..xxxxxxxxxxxx..
+row = .xxxxxx..xxxxxx.
+row = xxxxxx....xxxxxx
+row = xxxxx......xxxxx
+row = xxxx........xxxx
+row = xxx..........xxx
+row = x..............x
+row = ................
+
+[emblem bolt]
+row = .........xxx....
+row = ........xxx.....
+row = .......xxxx.....
+row = .......xxx......
+row = ......xxxx......
+row = .....xxxx.......
+row = ....xxxxxxxx....
+row = ....xxxxxxxx....
+row = ...xxxxxxxxx....
+row = .......xxxx.....
+row = .......xxx......
+row = .......xx.......
+row = ......xx........
+row = ......xx........
+row = ......x.........
+row = ................
+
+[emblem star]
+row = ................
+row = .......xx.......
+row = .......xx.......
+row = .......xx.......
+row = ......xxxx......
+row = .xxxxxxxxxxxxxx.
+row = ..xxxxxxxxxxxx..
+row = ...xxxxxxxxxx...
+row = ....xxxxxxxx....
+row = .....xxxxxx.....
+row = ....xxxxxxxx....
+row = ....xxxxxxxx....
+row = ....xx....xx....
+row = ....x......x....
+row = ................
+row = ................
+
+[emblem ring]
+row = .......xx.......
+row = ....xxxxxxxx....
+row = ...xxxxxxxxxx...
+row = ..xxxxxxxxxxxx..
+row = .xxxx......xxxx.
+row = .xxx........xxx.
+row = .xxx........xxx.
+row = xxxx........xxxx
+row = xxxx........xxxx
+row = .xxx........xxx.
+row = .xxx........xxx.
+row = .xxxx......xxxx.
+row = ..xxxxxxxxxxxx..
+row = ...xxxxxxxxxx...
+row = ....xxxxxxxx....
+row = .......xx.......
+
+[emblem double chevron]
+row = ................
+row = ................
+row = .......xx.......
+row = ......xxxx......
+row = .....xxxxxx.....
+row = ....xxxxxxxx....
+row = ..xxxx....xxxx..
+row = .xxxx......xxxx.
+row = .xxx...xx...xxx.
+row = .xx...xxxx...xx.
+row = ....xxxxxxxx....
+row = ...xxxx..xxxx...
+row = ..xxxx....xxxx..
+row = .xxxx......xxxx.
+row = .xx..........xx.
+row = .x............x.
+
+[emblem flame]
+row = ................
+row = ........x.......
+row = ........x.......
+row = .......xxx......
+row = .......xxx.x....
+row = .......xxxxx....
+row = ....xxxxxxxx....
+row = ....xxxxxxxx....
+row = ...xxxx..xxx....
+row = ...xxxx..xxxx...
+row = ...xxxx..xxxx...
+row = ...xxx....xxx...
+row = ....xx....xx....
+row = ....xx....xx....
+row = .....x....x.....
+row = ......xxxx......
+
+[emblem skull]
+row = .......xx.......
+row = ....xxxxxxxx....
+row = ...xxxxxxxxxx...
+row = ...xxxxxxxxxx...
+row = ..xxxxxxxxxxxx..
+row = ..xxxxxxxxxxxx..
+row = ..xx...xx...xx..
+row = ..xx...xx...xx..
+row = ..xx..xxxx..xx..
+row = ...xxxx..xxxx...
+row = ...xxxx..xxxx...
+row = ....xxxxxxxx....
+row = ....xxxxxxxx....
+row = ....xx.xx.xx....
+row = ....xx.xx.xx....
+row = ................
+
+[emblem eye]
+row = ................
+row = ................
+row = ................
+row = ................
+row = ......xxxx......
+row = ...xxxxxxxxxx...
+row = ..xxx.xxxx.xxx..
+row = .xx...xxxx...xx.
+row = .xx...xxxx...xx.
+row = ..xxx.xxxx.xxx..
+row = ...xxxxxxxxxx...
+row = ......xxxx......
+row = ................
+row = ................
+row = ................
+row = ................
+
+[emblem wings]
+row = ................
+row = ................
+row = ................
+row = xx............xx
+row = xx............xx
+row = .xx....xx....xx.
+row = xxxx...xx...xxxx
+row = .xxxx..xx..xxxx.
+row = .xxxxx.xx.xxxxx.
+row = .xxxxxxxxxxxxxx.
+row = ...xxxxxxxxxx...
+row = ..xxx..xx..xxx..
+row = .......xx.......
+row = ................
+row = ................
+row = ................
+
+[emblem sun]
+row = .......xx.......
+row = .......xx.......
+row = ..xx...xx...xx..
+row = ..xxx......xxx..
+row = ...xx..xx..xx...
+row = .....xxxxxx.....
+row = .....xxxxxx.....
+row = xxx.xxxxxxxx.xxx
+row = xxx.xxxxxxxx.xxx
+row = .....xxxxxx.....
+row = .....xxxxxx.....
+row = ...xx..xx..xx...
+row = ..xxx......xxx..
+row = ..xx...xx...xx..
+row = .......xx.......
+row = .......xx.......
+
+[emblem moon]
+row = ................
+row = ....xxxxx.......
+row = ...xxxx.........
+row = ..xxxx..........
+row = .xxxxx..........
+row = .xxxxx..........
+row = .xxxxx..........
+row = .xxxxx..........
+row = .xxxxx..........
+row = .xxxxx..........
+row = .xxxxxx.........
+row = .xxxxxxx........
+row = ..xxxxxxxx...x..
+row = ...xxxxxxxxxx...
+row = ....xxxxxxxx....
+row = ................
+
+[emblem atom]
+row = ......xxxx......
+row = ......xxxx......
+row = .....xx..xx.....
+row = xxxxxxx..xxxxxxx
+row = xxx..xxxxxx..xxx
+row = xx...xxxxxx...xx
+row = .xx.xx....xx.xx.
+row = ..xxxx.xx.xxxx..
+row = ..xxxx.xx.xxxx..
+row = .xx.xx....xx.xx.
+row = xx...xxxxxx...xx
+row = xxx..xxxxxx..xxx
+row = xxxxxxx..xxxxxxx
+row = .....xx..xx.....
+row = ......xxxx......
+row = ......xxxx......
+
+[emblem crown]
+row = ................
+row = ................
+row = .......xx.......
+row = .......xx.......
+row = x.....xxxx.....x
+row = xx....xxxx....xx
+row = xxx..xxxxxx..xxx
+row = xxxx.xxxxxx.xxxx
+row = .xxxxxxxxxxxxxx.
+row = .xxxxxxxxxxxxxx.
+row = ................
+row = .xxxxxxxxxxxxxx.
+row = .xxxxxxxxxxxxxx.
+row = ................
+row = ................
+row = ................
+
+[emblem fist]
+row = ................
+row = ...xx.xx.xx.....
+row = ..xxxxxxxxxxx...
+row = ..xx.xx.xx.xxx..
+row = ..xx.xx.xx.xxx..
+row = ..xx.xx.xx.xxx..
+row = ..xxxxxxxxxxxx..
+row = ..xxxxxxxxxxxx..
+row = ..x......xxxxx..
+row = ..xxxxxx.xxxxx..
+row = ..xxxxxxxxxxxx..
+row = ...xxxxxxxxxx...
+row = ....xxxxxxxx....
+row = ....xxxxxxxx....
+row = ....xxxxxxxx....
+row = ....xxxxxxxx....
+
+[emblem paw]
+row = ................
+row = ................
+row = ....xxx..xxx....
+row = ....xxx..xxx....
+row = ....xxx..xxx....
+row = ..x..x....x..x..
+row = .xxx........xxx.
+row = .xxx........xxx.
+row = .xx...xxxx...xx.
+row = ....xxxxxxxx....
+row = ....xxxxxxxx....
+row = ....xxxxxxxx....
+row = ....xxxxxxxx....
+row = .....xxxxxx.....
+row = ................
+row = ................
+
+[emblem claws]
+row = .....x...x...x..
+row = .....xx..xx..xx.
+row = ....xx..xx..xx..
+row = ....xx..xx..xx..
+row = ....xx..xx..xx..
+row = ...xxx.xxx.xxx..
+row = ...xxx.xxx.xxx..
+row = ...xxx.xxx.xxx..
+row = ..xxx.xxx.xxx...
+row = ..xxx.xxx.xxx...
+row = ..xxx.xxx.xxx...
+row = ..xx..xx..xx....
+row = ..xx..xx..xx....
+row = ..xx..xx..xx....
+row = .xx..xx..xx.....
+row = ..x...x...x.....
+
+[emblem diamond]
+row = ................
+row = .......xx.......
+row = ......xxxx......
+row = .....xxxxxx.....
+row = .....xx..xx.....
+row = ....xx.xx.xx....
+row = ...xxxxxxxxxx...
+row = ..xxx.xxxx.xxx..
+row = ..xxx.xxxx.xxx..
+row = ...xxxxxxxxxx...
+row = ....xx.xx.xx....
+row = .....xx..xx.....
+row = .....xxxxxx.....
+row = ......xxxx......
+row = .......xx.......
+row = ................
+
+[emblem hexagon]
+row = .......xx.......
+row = .....xxxxxx.....
+row = ....xxxxxxxx....
+row = ..xxxxx..xxxxx..
+row = .xxxx......xxxx.
+row = .xxx........xxx.
+row = .xxx...xx...xxx.
+row = .xxx..xxxx..xxx.
+row = .xxx..xxxx..xxx.
+row = .xxx...xx...xxx.
+row = .xxx........xxx.
+row = .xxxx......xxxx.
+row = ..xxxxx..xxxxx..
+row = ....xxxxxxxx....
+row = .....xxxxxx.....
+row = .......xx.......
+
+[emblem spiral]
+row = ................
+row = ......xxx.......
+row = ...xxxxxxxx.....
+row = ..xxxx...xxx....
+row = ..xx.......xx...
+row = .xx...xxx..xx...
+row = .xx..xxxxx..xx..
+row = xx..xx..xx..xx..
+row = xx..xx..xx..xx..
+row = xx..xx.....xx...
+row = .xx..xx...xxx...
+row = .xx..xxxxxxx....
+row = ..xx...xxx......
+row = ...xx.......x...
+row = ....xxx...xx....
+row = ......xxxx......
+
+[emblem anchor]
+row = .......xx.......
+row = ......x..x......
+row = ......x..x......
+row = ......xxxx......
+row = .......xx.......
+row = .....xxxxxx.....
+row = .....xxxxxx.....
+row = .......xx.......
+row = .......xx.......
+row = .xx....xx....xx.
+row = xxxx...xx...xxxx
+row = xxxx...xx...xxxx
+row = ..xxx..xx..xxx..
+row = ...xxx.xx.xxx...
+row = ....xxxxxxxx....
+row = ......xxxx......
+
+[emblem gear]
+row = ................
+row = ....xxx..xxx....
+row = ....xxx..xxx....
+row = .....xxxxxx.....
+row = .xx.xxxxxxxx.xx.
+row = .xxxxxx..xxxxxx.
+row = .xxxxx....xxxxx.
+row = ...xx......xx...
+row = ...xx......xx...
+row = .xxxxx....xxxxx.
+row = .xxxxxx..xxxxxx.
+row = .xx.xxxxxxxx.xx.
+row = .....xxxxxx.....
+row = ....xxx..xxx....
+row = ....xxx..xxx....
+row = ................
+
+[emblem leaf]
+row = ................
+row = ................
+row = ................
+row = ..........xx....
+row = ........xxx.x...
+row = ......xxxx.xx...
+row = .....xxxx.xx....
+row = .....xxx.xxx....
+row = ....xxx.xxx.....
+row = ....xx.xxxx.....
+row = ...xxxxxxx......
+row = ...xxxxx........
+row = ..xxxx..........
+row = .xxx............
+row = xxx.............
+row = xx..............
+
+[emblem snowflake]
+row = ................
+row = .......xx.......
+row = ......xxxx......
+row = ....x.xxxx.x....
+row = .xxxx..xx..xxxx.
+row = ..xxxx.xx.xxxx..
+row = ..xxxxxxxxxxxx..
+row = .....xxxxxx.....
+row = .....xxxxxx.....
+row = ..xxxxxxxxxxxx..
+row = ..xxxx.xx.xxxx..
+row = .xxxx..xx..xxxx.
+row = ....x.xxxx.x....
+row = ......xxxx......
+row = .......xx.......
+row = ................
+
+[emblem drop]
+row = ................
+row = .......xx.......
+row = .......xx.......
+row = ......xxxx......
+row = ......xxxx......
+row = .....xxxxxx.....
+row = .....xxxxxx.....
+row = ....xxxxxxxx....
+row = ....xxxxxxxx....
+row = ...xxxxxxxxxx...
+row = ...xxxxxxxxxx...
+row = ...xx.xxxxxxx...
+row = ....x..xxxxx....
+row = ....xxxxxxxx....
+row = .....xxxxxx.....
+row = ................
+
+[emblem cross]
+row = ................
+row = ......xxxx......
+row = ......xxxx......
+row = ......xxxx......
+row = ......xxxx......
+row = ......xxxx......
+row = .xxxxxxxxxxxxxx.
+row = .xxxxxxxxxxxxxx.
+row = .xxxxxxxxxxxxxx.
+row = .xxxxxxxxxxxxxx.
+row = ......xxxx......
+row = ......xxxx......
+row = ......xxxx......
+row = ......xxxx......
+row = ......xxxx......
+row = ................
+
+[emblem arrow]
+row = ................
+row = .......xx.......
+row = ......xxxx......
+row = .....xxxxxx.....
+row = ....xxxxxxxx....
+row = ...xxxxxxxxxx...
+row = ..xxxxxxxxxxxx..
+row = .....xxxxxx.....
+row = .....xxxxxx.....
+row = .....xxxxxx.....
+row = .....xxxxxx.....
+row = .....xxxxxx.....
+row = .....xxxxxx.....
+row = .....xxxxxx.....
+row = .....xxxxxx.....
+row = ......xxxx......
+
+[emblem heart]
+row = ................
+row = ...xxx....xxx...
+row = ..xxxxxxxxxxxx..
+row = .xxxxxxxxxxxxxx.
+row = .xxxxxxxxxxxxxx.
+row = .xxxxxxxxxxxxxx.
+row = .xxxxxxxxxxxxxx.
+row = .xxxxxxxxxxxxxx.
+row = ..xxxxxxxxxxxx..
+row = ...xxxxxxxxxx...
+row = ....xxxxxxxx....
+row = .....xxxxxx.....
+row = .....xxxxxx.....
+row = ......xxxx......
+row = .......xx.......
+row = ................
+
+[emblem four star]
+row = ................
+row = ................
+row = ................
+row = .......xx.......
+row = .......xx.......
+row = ......xxxx......
+row = .....xxxxxx.....
+row = ...xxxxxxxxxx...
+row = ...xxxxxxxxxx...
+row = .....xxxxxx.....
+row = ......xxxx......
+row = .......xx.......
+row = .......xx.......
+row = ................
+row = ................
+row = ................
+
+[emblem trident]
+row = .......xx.......
+row = ..xx...xx...xx..
+row = ..xxx.xxxx.xxx..
+row = ..xx...xx...xx..
+row = ..xx...xx...xx..
+row = ..xx...xx...xx..
+row = ..xx...xx...xx..
+row = ..xxxxxxxxxxxx..
+row = ...xxxxxxxxxx...
+row = .......xx.......
+row = .......xx.......
+row = .......xx.......
+row = .......xx.......
+row = .......xx.......
+row = .......xx.......
+row = .......xx.......
+
+[emblem hourglass]
+row = ................
+row = ...xxxxxxxxxx...
+row = ...xxxxxxxxxx...
+row = ....xxxxxxxx....
+row = .....xxxxxx.....
+row = ......xxxx......
+row = ......xxxx......
+row = .......xx.......
+row = .......xx.......
+row = ......xxxx......
+row = ......xxxx......
+row = .....xxxxxx.....
+row = ....xxxxxxxx....
+row = ...xxxxxxxxxx...
+row = ...xxxxxxxxxx...
+row = ................
+
+[emblem mask]
+row = ................
+row = ................
+row = ................
+row = ................
+row = ....xxxxxxxx....
+row = ..xxxxxxxxxxxx..
+row = .xxxxxxxxxxxxxx.
+row = xxx...xxxx...xxx
+row = xxx...xxxx...xxx
+row = .xxxxxxxxxxxxxx.
+row = ..xxxxx..xxxxx..
+row = ....xxx..xxx....
+row = ................
+row = ................
+row = ................
+row = ................
+
+[emblem tooth]
+row = ................
+row = ................
+row = xxxxxxxxxxxxxxxx
+row = xxxxxxxxxxxxxxxx
+row = .xxxxxxxxxxxxxx.
+row = .xxx.xx..xx.xxx.
+row = ..x..xx..xx..x..
+row = ..x..xx..xx..x..
+row = .....xx..xx.....
+row = .....xx..xx.....
+row = ................
+row = ................
+row = ................
+row = ................
+row = ................
+row = ................
+
+
+[outfit Daybreak]
+collection = skyline
+headgear = sun diadem
+shoulders_part = ray mantle
+wrist_part = sun discs
+waist_part = sun clasp
+shin_part = ray guards
+back_part = sun wheel
+mask_style = domino
+pattern = yoke
+cape_style = none
+emblem = none
+sleeves = 1
+torso = #9a3647
+legs = #451b39
+gloves = #451b39
+boots = #451b39
+mask = #451b39
+second = #451b39
+accent = #ffe08a
+shoulders_color = #9a3647
+wrist_color = #9a3647
+shin_color = #9a3647
+back_color = #9a3647
+
+[outfit Deep Orbit]
+collection = skyline
+headgear = bubble helm
+shoulders_part = orbit shells
+wrist_part = gravity rings
+waist_part = orbit belt
+shin_part = thruster boots
+back_part = twin tanks
+mask_style = full mask
+pattern = circuit
+cape_style = none
+emblem = none
+sleeves = 1
+torso = #dce6ed
+legs = #152a49
+gloves = #152a49
+boots = #152a49
+mask = #152a49
+second = #152a49
+accent = #44eedd
+shoulders_color = #dce6ed
+wrist_color = #dce6ed
+shin_color = #dce6ed
+back_color = #dce6ed
+
+[outfit Switchyard]
+collection = skyline
+headgear = comms mask
+shoulders_part = rail plates
+wrist_part = line launchers
+waist_part = tool rig
+shin_part = track guards
+back_part = cable reels
+mask_style = half mask
+pattern = harness
+cape_style = none
+emblem = none
+sleeves = 1
+torso = #704599
+legs = #222332
+gloves = #222332
+boots = #222332
+mask = #222332
+second = #222332
+accent = #ff863e
+shoulders_color = #704599
+wrist_color = #704599
+shin_color = #704599
+back_color = #704599
+
+[outfit Night Garden]
+collection = skyline
+headgear = petal mask
+shoulders_part = thorn petals
+wrist_part = vine wraps
+waist_part = leaf sash
+shin_part = thorn boots
+back_part = petal fan
+mask_style = cowl
+pattern = scales
+cape_style = none
+emblem = none
+sleeves = 1
+torso = #167669
+legs = #122f35
+gloves = #122f35
+boots = #122f35
+mask = #122f35
+second = #122f35
+accent = #f0a4cc
+shoulders_color = #167669
+wrist_color = #167669
+shin_color = #167669
+back_color = #167669
+
+[outfit Breakwater]
+collection = crossroads
+headgear = dive seal
+shoulders_part = reef shells
+back_part = sonar mast
+weapon = tuning fork
+backing = disc
+emblem_size = 0.066
+offhand = dive gauge
+mask_style = cowl
+pattern = tide lines
+arm_pattern = tide lines
+leg_pattern = tide lines
+sleeves = 1
+cape_style = none
+emblem = soundings
+torso = #138994
+legs = #0e3647
+gloves = #0e3647
+boots = #0e3647
+second = #0e3647
+mask = #0e3647
+shoulders_color = #138994
+back_color = #138994
+weapon_color = #138994
+offhand_color = #138994
+accent = #ffcc65
+
+[outfit Kiln Guard]
+collection = crossroads
+headgear = kiln hood
+shoulders_part = forge slabs
+back_part = flue pair
+weapon = slag maul
+backing = disc
+emblem_size = 0.066
+offhand = heat shield
+mask_style = full mask
+pattern = slag
+arm_pattern = slag
+leg_pattern = slag
+sleeves = 1
+cape_style = none
+emblem = crucible
+torso = #914230
+legs = #332834
+gloves = #332834
+boots = #332834
+second = #332834
+mask = #332834
+shoulders_color = #914230
+back_color = #914230
+weapon_color = #914230
+offhand_color = #914230
+accent = #ffb452
+
+[outfit Vesper Court]
+collection = crossroads
+headgear = lace mask
+shoulders_part = gilt fringe
+back_part = court collar
+weapon = bell wand
+backing = disc
+emblem_size = 0.066
+offhand = fold fan
+mask_style = domino
+pattern = brocade
+arm_pattern = brocade
+leg_pattern = brocade
+sleeves = 1
+cape_style = none
+emblem = arch bloom
+torso = #844066
+legs = #31163c
+gloves = #31163c
+boots = #31163c
+second = #31163c
+mask = #31163c
+shoulders_color = #844066
+back_color = #844066
+weapon_color = #844066
+offhand_color = #844066
+accent = #f8d698
+
+[outfit Dust Courier]
+collection = crossroads
+headgear = trail wrap
+shoulders_part = field rolls
+back_part = mail tubes
+weapon = trail hook
+backing = disc
+emblem_size = 0.066
+offhand = map case
+mask_style = half mask
+pattern = dune folds
+arm_pattern = dune folds
+leg_pattern = dune folds
+sleeves = 1
+cape_style = none
+emblem = trail mark
+torso = #ae7845
+legs = #402f31
+gloves = #402f31
+boots = #402f31
+second = #402f31
+mask = #402f31
+shoulders_color = #ae7845
+back_color = #ae7845
+weapon_color = #ae7845
+offhand_color = #ae7845
+accent = #92dfd7
+
+[outfit Ashen Order]
+collection = crossroads
+headgear = gate helm
+shoulders_part = scale lames
+back_part = watch pennant
+weapon = cleaver
+backing = disc
+emblem_size = 0.066
+offhand = gate shield
+mask_style = cowl
+pattern = chain links
+arm_pattern = chain links
+leg_pattern = chain links
+sleeves = 1
+cape_style = none
+emblem = keyway
+torso = #596678
+legs = #232841
+gloves = #232841
+boots = #232841
+second = #232841
+mask = #232841
+shoulders_color = #596678
+back_color = #596678
+weapon_color = #596678
+offhand_color = #596678
+accent = #e4ac5a
+
+[outfit Cold Front]
+collection = crossroads
+headgear = snow lens
+shoulders_part = ice drifts
+back_part = ice cluster
+weapon = frost pick
+backing = disc
+emblem_size = 0.066
+offhand = facet shield
+mask_style = hood
+pattern = frost facets
+arm_pattern = frost facets
+leg_pattern = frost facets
+sleeves = 1
+cape_style = none
+emblem = glacier
+torso = #5e98bb
+legs = #173061
+gloves = #173061
+boots = #173061
+second = #173061
+mask = #173061
+shoulders_color = #5e98bb
+back_color = #5e98bb
+weapon_color = #5e98bb
+offhand_color = #5e98bb
+accent = #c6fffa
+
+[outfit Signal Crew]
+collection = crossroads
+headgear = array band
+shoulders_part = relay boxes
+back_part = radio array
+weapon = pulse meter
+backing = disc
+emblem_size = 0.066
+offhand = wrist scope
+mask_style = none
+pattern = relay grid
+arm_pattern = relay grid
+leg_pattern = relay grid
+sleeves = 1
+cape_style = none
+emblem = beacon
+torso = #557635
+legs = #273835
+gloves = #273835
+boots = #273835
+second = #273835
+mask = #273835
+shoulders_color = #557635
+back_color = #557635
+weapon_color = #557635
+offhand_color = #557635
+accent = #d0ff6d
+
+[outfit Red Circus]
+collection = crossroads
+headgear = stage mask
+shoulders_part = ruff fans
+back_part = silk loops
+weapon = ring baton
+backing = disc
+emblem_size = 0.066
+offhand = triple rings
+mask_style = domino
+pattern = harlequin
+arm_pattern = harlequin
+leg_pattern = harlequin
+sleeves = 1
+cape_style = none
+emblem = rosette
+torso = #ce4146
+legs = #451a32
+gloves = #451a32
+boots = #451a32
+second = #451a32
+mask = #451a32
+shoulders_color = #ce4146
+back_color = #ce4146
+weapon_color = #ce4146
+offhand_color = #ce4146
+accent = #ffe494
+
+[outfit Afterimage]
+collection = crossroads
+headgear = slip visor
+shoulders_part = slip fins
+back_part = tail vanes
+weapon = arc rod
+backing = disc
+emblem_size = 0.066
+offhand = vector buckler
+mask_style = cowl
+pattern = motion trails
+arm_pattern = motion trails
+leg_pattern = motion trails
+sleeves = 1
+cape_style = none
+emblem = slipstream
+torso = #625be0
+legs = #202243
+gloves = #202243
+boots = #202243
+second = #202243
+mask = #202243
+shoulders_color = #625be0
+back_color = #625be0
+weapon_color = #625be0
+offhand_color = #625be0
+accent = #64fff1
+
+[outfit Stone Choir]
+collection = crossroads
+headgear = stone brow
+shoulders_part = basalt caps
+back_part = monoliths
+weapon = stone chisel
+backing = disc
+emblem_size = 0.066
+offhand = geode
+mask_style = featureless
+pattern = strata
+arm_pattern = strata
+leg_pattern = strata
+sleeves = 1
+cape_style = none
+emblem = cairn
+torso = #96786f
+legs = #423c44
+gloves = #423c44
+boots = #423c44
+second = #423c44
+mask = #423c44
+shoulders_color = #96786f
+back_color = #96786f
+weapon_color = #96786f
+offhand_color = #96786f
+accent = #efb9a0
+
+[emblem soundings]
+row = ......xxxx......
+row = ......xxxx......
+row = ....xxxxxxxx....
+row = ....xxxxxxxx....
+row = ......xxxx......
+row = ......xxxx......
+row = ......xxxx......
+row = ......xxxx......
+row = ..xx..xxxx..xx..
+row = ..xx..xxxx..xx..
+row = ..xxxxxxxxxxxx..
+row = ..xxxxxxxxxxxx..
+row = ....xxxxxxxx....
+row = ....xxxxxxxx....
+row = ......xxxx......
+row = ......xxxx......
+
+[emblem crucible]
+row = ....xx....xx....
+row = ....xx....xx....
+row = ..xx..xxxx..xx..
+row = ..xx..xxxx..xx..
+row = ......xxxx......
+row = ......xxxx......
+row = ..xx........xx..
+row = ..xx........xx..
+row = ..xxxxxxxxxxxx..
+row = ..xxxxxxxxxxxx..
+row = ....xxxxxxxx....
+row = ....xxxxxxxx....
+row = ......xxxx......
+row = ......xxxx......
+row = ......xxxx......
+row = ......xxxx......
+
+[emblem arch bloom]
+row = ......xxxx......
+row = ......xxxx......
+row = ..xx..xxxx..xx..
+row = ..xx..xxxx..xx..
+row = ..xxxxxxxxxxxx..
+row = ..xxxxxxxxxxxx..
+row = ....xxxxxxxx....
+row = ....xxxxxxxx....
+row = ......xxxx......
+row = ......xxxx......
+row = ....xxxxxxxx....
+row = ....xxxxxxxx....
+row = ....xx....xx....
+row = ....xx....xx....
+row = ......xxxx......
+row = ......xxxx......
+
+[emblem trail mark]
+row = ..........xxxx..
+row = ..........xxxx..
+row = ........xxxxxx..
+row = ........xxxxxx..
+row = ......xxxxxx....
+row = ......xxxxxx....
+row = ....xxxxxx......
+row = ....xxxxxx......
+row = ..xxxxxx........
+row = ..xxxxxx........
+row = xxxxxx..........
+row = xxxxxx..........
+row = ..xxxxxxxxxxxx..
+row = ..xxxxxxxxxxxx..
+row = ......xxxx......
+row = ......xxxx......
+
+[emblem keyway]
+row = ....xxxxxxxx....
+row = ....xxxxxxxx....
+row = ..xxxx....xxxx..
+row = ..xxxx....xxxx..
+row = ..xx........xx..
+row = ..xx........xx..
+row = ..xxxx....xxxx..
+row = ..xxxx....xxxx..
+row = ....xxxxxxxx....
+row = ....xxxxxxxx....
+row = ......xxxx......
+row = ......xxxx......
+row = ....xxxxxxxx....
+row = ....xxxxxxxx....
+row = ......xxxx......
+row = ......xxxx......
+
+[emblem glacier]
+row = ......xxxx......
+row = ......xxxx......
+row = ..xx........xx..
+row = ..xx........xx..
+row = ..xx..xxxx..xx..
+row = ..xx..xxxx..xx..
+row = ....xxxxxxxx....
+row = ....xxxxxxxx....
+row = ..xxxxxxxxxxxx..
+row = ..xxxxxxxxxxxx..
+row = ....xx....xx....
+row = ....xx....xx....
+row = ......xxxx......
+row = ......xxxx......
+row = ................
+row = ................
+
+[emblem beacon]
+row = ....xxxxxxxx....
+row = ....xxxxxxxx....
+row = ..xx........xx..
+row = ..xx........xx..
+row = xx............xx
+row = xx............xx
+row = ..xx..xxxx..xx..
+row = ..xx..xxxx..xx..
+row = ......xxxx......
+row = ......xxxx......
+row = ......xxxx......
+row = ......xxxx......
+row = ....xx....xx....
+row = ....xx....xx....
+row = ..xx........xx..
+row = ..xx........xx..
+
+[emblem rosette]
+row = ....xxxxxxxx....
+row = ....xxxxxxxx....
+row = ..xx..xxxx..xx..
+row = ..xx..xxxx..xx..
+row = xx..xx....xx..xx
+row = xx..xx....xx..xx
+row = xx............xx
+row = xx............xx
+row = xx............xx
+row = xx............xx
+row = xx..xx....xx..xx
+row = xx..xx....xx..xx
+row = ..xx..xxxx..xx..
+row = ..xx..xxxx..xx..
+row = ....xxxxxxxx....
+row = ....xxxxxxxx....
+
+[emblem slipstream]
+row = ................
+row = ................
+row = ........xxxxxxxx
+row = ........xxxxxxxx
+row = ......xxxxxxxx..
+row = ......xxxxxxxx..
+row = ..xxxxxxxx......
+row = ..xxxxxxxx......
+row = xxxxxxxx........
+row = xxxxxxxx........
+row = ......xxxxxxxx..
+row = ......xxxxxxxx..
+row = ..xxxxxxxx......
+row = ..xxxxxxxx......
+row = ................
+row = ................
+
+[emblem cairn]
+row = ......xxxx......
+row = ......xxxx......
+row = ....xxxxxxxx....
+row = ....xxxxxxxx....
+row = ................
+row = ................
+row = ..xxxxxxxxxxxx..
+row = ..xxxxxxxxxxxx..
+row = ....xxxxxxxx....
+row = ....xxxxxxxx....
+row = ................
+row = ................
+row = xxxxxxxxxxxxxxxx
+row = xxxxxxxxxxxxxxxx
+row = ..xxxxxxxxxxxx..
+row = ..xxxxxxxxxxxx..
+
+[outfit Spire Guard]
+collection = mantles
+headgear = gate helm
+shoulders_part = gilt fringe
+back_part = none
+weapon = reed sabre
+offhand = spire shield
+backing = disc
+emblem_size = 0.066
+mask_style = cowl
+pattern = brocade
+arm_pattern = brocade
+leg_pattern = brocade
+sleeves = 1
+cape_style = pennant
+cape_weave = piping
+emblem = keyway
+torso = #44348a
+legs = #1a1641
+gloves = #1a1641
+boots = #1a1641
+second = #1a1641
+mask = #1a1641
+shoulders_color = #44348a
+weapon_color = #44348a
+offhand_color = #44348a
+cape = #44348a
+cape_lining = #1a1641
+accent = #ffd764
+
+[outfit Pit Marshal]
+collection = mantles
+headgear = slip visor
+shoulders_part = relay boxes
+back_part = none
+weapon = signal paddle
+offhand = lap clock
+backing = disc
+emblem_size = 0.066
+mask_style = cowl
+pattern = motion trails
+arm_pattern = motion trails
+leg_pattern = motion trails
+sleeves = 1
+cape_style = shell
+cape_weave = checks
+emblem = slipstream
+torso = #a02624
+legs = #211526
+gloves = #211526
+boots = #211526
+second = #211526
+mask = #211526
+shoulders_color = #a02624
+weapon_color = #a02624
+offhand_color = #a02624
+cape = #a02624
+cape_lining = #211526
+accent = #fff0c4
+
+[outfit Rift Diver]
+collection = mantles
+headgear = dive seal
+shoulders_part = scale lames
+back_part = none
+weapon = split lance
+offhand = vent plate
+backing = disc
+emblem_size = 0.066
+mask_style = cowl
+pattern = tide lines
+arm_pattern = tide lines
+leg_pattern = tide lines
+sleeves = 1
+cape_style = fork
+cape_weave = chevrons
+emblem = soundings
+torso = #164760
+legs = #09152b
+gloves = #09152b
+boots = #09152b
+second = #09152b
+mask = #09152b
+shoulders_color = #164760
+weapon_color = #164760
+offhand_color = #164760
+cape = #164760
+cape_lining = #09152b
+accent = #49ffcd
+
+[outfit Lantern Keep]
+collection = mantles
+headgear = trail wrap
+shoulders_part = forge slabs
+back_part = none
+weapon = beacon staff
+offhand = cage lamp
+backing = disc
+emblem_size = 0.066
+mask_style = cowl
+pattern = slag
+arm_pattern = slag
+leg_pattern = slag
+sleeves = 1
+cape_style = streamers
+cape_weave = sunrise
+emblem = beacon
+torso = #aa4b18
+legs = #43162a
+gloves = #43162a
+boots = #43162a
+second = #43162a
+mask = #43162a
+shoulders_color = #aa4b18
+weapon_color = #aa4b18
+offhand_color = #aa4b18
+cape = #aa4b18
+cape_lining = #43162a
+accent = #ffff85
+
+[outfit Orchid Veil]
+collection = mantles
+headgear = lace mask
+shoulders_part = ruff fans
+back_part = none
+weapon = bud wand
+offhand = petal guard
+backing = disc
+emblem_size = 0.066
+mask_style = cowl
+pattern = harlequin
+arm_pattern = harlequin
+leg_pattern = harlequin
+sleeves = 1
+cape_style = petals
+cape_weave = diamonds
+emblem = arch bloom
+torso = #91265b
+legs = #320c47
+gloves = #320c47
+boots = #320c47
+second = #320c47
+mask = #320c47
+shoulders_color = #91265b
+weapon_color = #91265b
+offhand_color = #91265b
+cape = #91265b
+cape_lining = #320c47
+accent = #ffb6d6
+
+[outfit Wind Survey]
+collection = mantles
+headgear = array band
+shoulders_part = field rolls
+back_part = none
+weapon = weather vane
+offhand = wind rose
+backing = disc
+emblem_size = 0.066
+mask_style = cowl
+pattern = dune folds
+arm_pattern = dune folds
+leg_pattern = dune folds
+sleeves = 1
+cape_style = sail
+cape_weave = lattice
+emblem = trail mark
+torso = #137975
+legs = #143040
+gloves = #143040
+boots = #143040
+second = #143040
+mask = #143040
+shoulders_color = #137975
+weapon_color = #137975
+offhand_color = #137975
+cape = #137975
+cape_lining = #143040
+accent = #f9d367
+
+[outfit Vault Reader]
+collection = mantles
+headgear = stone brow
+shoulders_part = basalt caps
+back_part = none
+weapon = vault key
+offhand = ledger
+backing = disc
+emblem_size = 0.066
+mask_style = cowl
+pattern = chain links
+arm_pattern = chain links
+leg_pattern = chain links
+sleeves = 1
+cape_style = stole
+cape_weave = bars
+emblem = cairn
+torso = #294466
+legs = #111524
+gloves = #111524
+boots = #111524
+second = #111524
+mask = #111524
+shoulders_color = #294466
+weapon_color = #294466
+offhand_color = #294466
+cape = #294466
+cape_lining = #111524
+accent = #d4b283
+
+[outfit Glassfall]
+collection = mantles
+headgear = snow lens
+shoulders_part = slip fins
+back_part = none
+weapon = prism pike
+offhand = shard bank
+backing = disc
+emblem_size = 0.066
+mask_style = cowl
+pattern = frost facets
+arm_pattern = frost facets
+leg_pattern = frost facets
+sleeves = 1
+cape_style = icicles
+cape_weave = ombre
+emblem = glacier
+torso = #335dde
+legs = #111642
+gloves = #111642
+boots = #111642
+second = #111642
+mask = #111642
+shoulders_color = #335dde
+weapon_color = #335dde
+offhand_color = #335dde
+cape = #335dde
+cape_lining = #111642
+accent = #93fffc
+
+[outfit Night Orchard]
+collection = mantles
+headgear = bud crown
+shoulders_part = seed pods
+wrist_part = vine cuffs
+waist_part = berry band
+shin_part = leaf greaves
+back_part = none
+weapon = crescent crook
+offhand = orbit ring
+backing = disc
+emblem_size = 0.066
+mask_style = cowl
+pattern = strata
+arm_pattern = strata
+leg_pattern = strata
+sleeves = 1
+cape_style = swallowtail
+cape_weave = stars
+emblem = rosette
+torso = #401762
+legs = #161323
+gloves = #161323
+boots = #161323
+second = #161323
+mask = #161323
+shoulders_color = #401762
+weapon_color = #401762
+offhand_color = #401762
+cape = #401762
+cape_lining = #161323
+accent = #f8a45e
+
+[outfit Jet Kiln]
+collection = mantles
+headgear = furnace helm
+shoulders_part = fan housings
+wrist_part = vent cuffs
+waist_part = flywheel
+shin_part = ram boots
+back_part = none
+weapon = flare torch
+offhand = exhaust coil
+backing = disc
+emblem_size = 0.066
+mask_style = cowl
+pattern = relay grid
+arm_pattern = relay grid
+leg_pattern = relay grid
+sleeves = 1
+cape_style = comet
+cape_weave = steps
+emblem = crucible
+torso = #862219
+legs = #231617
+gloves = #231617
+boots = #231617
+second = #231617
+mask = #231617
+shoulders_color = #862219
+weapon_color = #862219
+offhand_color = #862219
+cape = #862219
+cape_lining = #231617
+accent = #ffa42e
+
+[outfit Night Shift]
+collection = streetwear
+headgear = balaclava
+weapon = crowbar
+offhand = flashlight
+back_part = canvas pack
+mask_style = none
+pattern = plain
+cut = high neck
+glove_style = plain
+glove_start = 0.8
+boot_style = plain
+boot_start = 0.79
+belt = pouches
+sleeves = 1
+
+[outfit Underpass]
+collection = streetwear
+headgear = half mask
+weapon = knife
+offhand = baton
+back_part = none
+mask_style = none
+pattern = harness
+cut = crew neck
+glove_style = fingerless
+glove_start = 0.8
+boot_style = plain
+boot_start = 0.79
+belt = plain
+sleeves = 0.5
+
+[outfit Road Crew]
+collection = streetwear
+headgear = biker helmet
+weapon = taped bat
+offhand = none
+back_part = none
+mask_style = none
+pattern = side panels
+cut = high neck
+glove_style = plain
+glove_start = 0.8
+boot_style = plain
+boot_start = 0.79
+belt = buckle
+sleeves = 1
+
+[outfit Iron Works]
+collection = streetwear
+headgear = welding mask
+weapon = pipe wrench
+offhand = none
+back_part = none
+mask_style = none
+pattern = harness
+cut = crew neck
+glove_style = plain
+glove_start = 0.8
+boot_style = plain
+boot_start = 0.79
+belt = pouches
+sleeves = 0.35
+
+[outfit Penalty Box]
+collection = streetwear
+headgear = hockey mask
+weapon = machete
+offhand = none
+back_part = none
+mask_style = none
+pattern = yoke
+cut = crew neck
+glove_style = wraps
+glove_start = 0.8
+boot_style = plain
+boot_start = 0.79
+belt = buckle
+sleeves = 0.55
+
+[outfit Dock Guard]
+collection = streetwear
+headgear = watch cap
+weapon = broadsword
+offhand = none
+back_part = none
+mask_style = none
+pattern = plain
+cut = open collar
+glove_style = wraps
+glove_start = 0.8
+boot_style = plain
+boot_start = 0.79
+belt = plain
+sleeves = 1
+
+[outfit Scrap Yard]
+collection = streetwear
+headgear = respirator
+weapon = claw
+offhand = claw
+back_part = none
+mask_style = none
+pattern = side panels
+cut = crew neck
+glove_style = fingerless
+glove_start = 0.8
+boot_style = plain
+boot_start = 0.79
+belt = pouches
+sleeves = 0.25
+
+[outfit Courier]
+collection = streetwear
+headgear = safety glasses
+weapon = baton
+offhand = flashlight
+back_part = canvas pack
+mask_style = none
+pattern = yoke
+cut = open collar
+glove_style = fingerless
+glove_start = 0.8
+boot_style = plain
+boot_start = 0.79
+belt = plain
+sleeves = 0.3
+
+[theme streetwear]
+colors = #303940 #171b20 #a45735, #505848 #262825 #cab88d, #502c30 #21242a #afa599
+outfits = Night Shift, Underpass, Road Crew, Iron Works, Penalty Box, Dock Guard, Scrap Yard, Courier
+emblems = star, gear, ring

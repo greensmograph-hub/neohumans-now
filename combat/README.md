@@ -54,6 +54,21 @@ When the engine owns movement, each tick it should:
    `resolveShot` when it meets someone or something.
 4. Carve the world from `Structure` events: `pos`, `radius`, and force in `value`.
 
+An engine that works out for itself who a fist, beam or blast physically touches
+can leave units on `Stance::HoldFire` with `setManualPowers` on, and use the
+contact calls instead: `canUsePower`, `payForPower`, then `powerHits` for each
+person touched and `powerLands` once where it landed; `weaponHits` and
+`weaponLands` do the same for weapons. They judge that one contact and nothing
+else, so the engine keeps targeting, flight and broken walls to itself. Around them:
+
+| For | Calls |
+|---|---|
+| Pulling a trigger | `canFire`, `fired` (returns rounds to send), `scatter`, `aimAt` for lock-on, `caught` |
+| Rounds in the air | `nearMiss`, `decoyed`, `tryIntercept` |
+| Getting about | `canTravel`, `startTravel`, `endTravel`, `motionOf`, `rushHits` |
+| Picking things up | `grip`, `hold`, `drop`, `propHits`, `propLands` |
+| The interface | `gun` (rounds, reload), `Unit::fuel`, `Unit::flares` |
+
 Coordinates are metres with z up. `height` and `radius` on a unit are live;
 characters grow and shrink.
 
