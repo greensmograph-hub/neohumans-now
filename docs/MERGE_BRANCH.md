@@ -11,6 +11,7 @@ Before you open a pull request, or merge one:
 
 - Pull first, merge rather than rebase, and never force-push: others push here too.
 - Follow [CLAUDE.md](../CLAUDE.md), above all no outside libraries, and operating-system calls only in `src/platform`.
+- See [CAMPAIGN_OVERHAUL.md](CAMPAIGN_OVERHAUL.md) for who is building which part of the campaign, so that nobody does it twice.
 - Run the tests, and update your row in the table below.
 - Add a plain-language line for what you bring in to [CHANGELOG.md](../CHANGELOG.md), ending with your name, such as
   "(from Antigravity)". Put it under the first heading if that says "not handed out yet"; otherwise start a new heading

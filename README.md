@@ -27,6 +27,7 @@ cmake --build build -j4
 ## For anyone working on it
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the modules, the rules between them, and how to add things
+- [docs/CAMPAIGN_OVERHAUL.md](docs/CAMPAIGN_OVERHAUL.md): where the campaign is going, and who is building which part
 - [CHANGELOG.md](CHANGELOG.md): what is new in each version, and where the version number comes from
 - [docs/ART_PIPELINE.md](docs/ART_PIPELINE.md): bodies, costumes, voxel models and effects
 

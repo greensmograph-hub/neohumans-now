@@ -1,4 +1,5 @@
-Read docs/ARCHITECTURE.md before changing code. In short:
+Read docs/ARCHITECTURE.md before changing code, and docs/CAMPAIGN_OVERHAUL.md before working on the campaign, factions,
+armies or city: it says what is decided and who is building which part. In short:
 
 - No libraries. Operating-system APIs only, and only inside `src/platform`.
 - A module may include only the modules in its `DEPS` (tests/layering_test.cpp checks).
