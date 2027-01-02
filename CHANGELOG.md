@@ -4,6 +4,9 @@ The newest version comes first. The game and the Windows download take their num
 
 ## 0.5.1 (not handed out yet)
 
+- Downed heroes now show a 30-second countdown timer (over their body and on their hero card) before being knocked out
+  for good: healing/repair powers revive them immediately, or any nearby ally (2× faster with a field medic) can stand
+  beside them for 2.5 seconds to bring them back up (from Antigravity)
 - Fixed held weapons floating beside the wrist: weapons in the character's hand now anchor to the actual palm center of
   each body shape (from Antigravity)
 
