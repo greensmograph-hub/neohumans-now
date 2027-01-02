@@ -5,8 +5,25 @@
 
 namespace neo {
 namespace {
-const char* const kTabNames[] = {"General", "Mouse & Camera", "Controls", "Difficulty"};
+const char* const kTabNames[] = {"General", "Mouse & Camera", "Controls", "Difficulty", "Saves"};
 }  // namespace
+
+void Options::open(bool savesTab) {
+  rebind_ = -1;
+  scroll_ = 0;
+  confirmDelete_.clear();
+  confirmOverwrite_.clear();
+  renameId_.clear();
+  status_.clear();
+  statusAge_ = 99;
+  if (savesTab) tab_ = Saves;
+  refreshSaves();
+  newSaveName_ = saves_.defaultName(client_);
+}
+
+void Options::refreshSaves() {
+  slots_ = saves_.list();
+}
 
 void Options::heading(Rows& rows, const std::string& s) {
   rows.push_back({16, [this, s](Rect r) {
@@ -164,9 +181,152 @@ void Options::difficultyRows(Rows& rows) {
   sliderRow(rows, "XP gain", d.xpScale, 0.50f, 3.0f, 1.0f, "Scales how quickly heroes earn experience and level up.");
 }
 
+void Options::savesRows(Rows& rows) {
+  heading(rows, "Create New Save");
+  rows.push_back({18, [this](Rect r) {
+    const float btnW = 64;
+    ui_.field({r.x + 2, r.y + 1, r.w - btnW - 8, 14}, "new_save_name", newSaveName_, 32, "Save name...");
+    const Rect b{r.x + r.w - btnW - 2, r.y + 1, btnW, 14};
+    if (ui_.hover(b)) ui_.tip("Saves your current story progress, team careers, perks, reputation, and formation settings.");
+    if (ui_.button(b, "Save New", true)) {
+      std::string id, err;
+      const std::string name = newSaveName_.empty() ? saves_.defaultName(client_) : newSaveName_;
+      if (saves_.saveNew(name, client_, roster_.team, id, err)) {
+        refreshSaves();
+        newSaveName_ = saves_.defaultName(client_);
+        confirmDelete_.clear(); confirmOverwrite_.clear(); renameId_.clear();
+        say("Saved '" + name + "'.");
+      } else {
+        say(err, true);
+      }
+    }
+  }});
+
+  heading(rows, "Saved Games (" + std::to_string(slots_.size()) + ")");
+  if (slots_.empty()) {
+    rows.push_back({22, [this](Rect r) {
+      ui_.textIn({r.x + 4, r.y + 4, r.w - 8, 14}, "No saved games yet. Type a name above and click Save New.", ink::Dim);
+    }});
+    return;
+  }
+
+  for (size_t i = 0; i < slots_.size(); i++) {
+    const SaveSlot slot = slots_[i];
+    const bool renaming = renameId_ == slot.id;
+    rows.push_back({renaming ? 58.f : 44.f, [this, slot, renaming](Rect r) {
+      const Rect card{r.x + 2, r.y + 1, r.w - 4, r.h - 3};
+      ui_.rect(card, ink::Field);
+      ui_.frame(card, slot.autosave ? ink::Gold : ink::Edge);
+
+      // Line 1: Save name (+ Auto tag) and timestamp.
+      const std::string title = slot.autosave ? slot.name + "  [Auto]" : slot.name;
+      ui_.textIn({card.x + 5, card.y + 2, card.w - 92, 11}, title, slot.autosave ? ink::Gold : ink::Text);
+      ui_.textIn({card.x + card.w - 86, card.y + 2, 82, 11}, slot.savedAt, ink::Dim, 1);
+
+      // Line 2: Story chapter, play time, reputation, rescues.
+      std::string meta;
+      if (slot.chapter >= 0) {
+        const int mins = int(slot.seconds) / 60, secs = int(slot.seconds) % 60;
+        meta = "Ch " + std::to_string(slot.chapter + 1);
+        if (!slot.chapterTitle.empty()) meta += ": " + slot.chapterTitle;
+        meta += " (" + std::to_string(mins) + "m " + std::to_string(secs) + "s)";
+      } else {
+        meta = "Free Play";
+      }
+      meta += "  |  Rep " + std::to_string(int(std::lround(slot.reputation)));
+      if (slot.savedCivilians > 0) meta += "  |  Saved " + std::to_string(slot.savedCivilians);
+      ui_.textIn({card.x + 5, card.y + 13, card.w - 10, 10}, meta, ink::Dim);
+
+      // Optional inline rename row.
+      float by = card.y + 25;
+      if (renaming) {
+        ui_.field({card.x + 5, by, card.w - 92, 13}, "rename_" + slot.id, renameBuf_, 32, "New name...");
+        if (ui_.button({card.x + card.w - 84, by, 38, 13}, "Apply", true)) {
+          std::string err;
+          if (saves_.rename(slot.id, renameBuf_, err)) {
+            refreshSaves();
+            renameId_.clear();
+            say("Renamed save.");
+          } else say(err, true);
+        }
+        if (ui_.button({card.x + card.w - 43, by, 38, 13}, "Cancel")) renameId_.clear();
+        by += 15;
+      }
+
+      // Action buttons: Load | Play (if story) | Overwrite | Rename | Copy | Delete.
+      float bx = card.x + 5;
+      auto actBtn = [&](const std::string& lbl, float w, bool hi, const char* tip) {
+        const Rect b{bx, by, w, 13};
+        bx += w + 3;
+        if (tip && ui_.hover(b)) ui_.tip(tip);
+        return ui_.button(b, lbl, hi);
+      };
+      if (actBtn("Load", 34, true, "Load this save's team, careers, reputation, and story checkpoint.")) {
+        std::vector<std::string> loadedTeam;
+        SaveSlot loadedMeta;
+        std::string err;
+        if (saves_.load(slot.id, client_, loadedTeam, loadedMeta, err)) {
+          if (!loadedTeam.empty()) { roster_.team = loadedTeam; roster_.saveTeam(); }
+          wantSyncLegacy = true;
+          confirmDelete_.clear(); confirmOverwrite_.clear(); renameId_.clear();
+          say("Loaded '" + loadedMeta.name + "'.");
+        } else say(err, true);
+      }
+      if (slot.chapter >= 0 && actBtn("Play", 34, false, "Load this save and jump straight into its story chapter.")) {
+        std::vector<std::string> loadedTeam;
+        SaveSlot loadedMeta;
+        std::string err;
+        if (saves_.load(slot.id, client_, loadedTeam, loadedMeta, err)) {
+          if (!loadedTeam.empty()) { roster_.team = loadedTeam; roster_.saveTeam(); }
+          wantSyncLegacy = true;
+          wantStartStory = true;
+          wantClose = true;
+          say("Launching '" + loadedMeta.name + "'...");
+        } else say(err, true);
+      }
+      const bool askOver = confirmOverwrite_ == slot.id;
+      if (actBtn(askOver ? "Sure?" : "Overwrite", askOver ? 42.f : 56.f, askOver, "Overwrite this slot with your current progress.")) {
+        if (!askOver) { confirmOverwrite_ = slot.id; confirmDelete_.clear(); }
+        else {
+          std::string err;
+          if (saves_.save(slot.id, slot.name, client_, roster_.team, err, slot.autosave)) {
+            refreshSaves();
+            confirmOverwrite_.clear();
+            say("Overwrote '" + slot.name + "'.");
+          } else say(err, true);
+        }
+      }
+      if (actBtn("Rename", 44, renaming, "Rename this save slot.")) {
+        if (renaming) renameId_.clear();
+        else { renameId_ = slot.id; renameBuf_ = slot.name; confirmDelete_.clear(); confirmOverwrite_.clear(); }
+      }
+      if (actBtn("Copy", 34, false, "Duplicate this save into a new slot.")) {
+        std::string copyId, err;
+        if (saves_.duplicate(slot.id, copyId, err)) {
+          refreshSaves();
+          say("Copied '" + slot.name + "'.");
+        } else say(err, true);
+      }
+      const bool askDel = confirmDelete_ == slot.id;
+      if (actBtn(askDel ? "Sure?" : "Delete", askDel ? 42.f : 42.f, askDel, "Permanently delete this save file.")) {
+        if (!askDel) { confirmDelete_ = slot.id; confirmOverwrite_.clear(); }
+        else {
+          std::string err;
+          if (saves_.remove(slot.id, err)) {
+            refreshSaves();
+            confirmDelete_.clear();
+            say("Deleted '" + slot.name + "'.");
+          } else say(err, true);
+        }
+      }
+    }});
+  }
+}
+
 void Options::frame(float dt, int fbW, int fbH) {
   dt = std::min(dt, .1f);
   time_ += dt;
+  statusAge_ += dt;
   ui_.begin(fbW, fbH, dt);
 
   // Dark studio backdrop.
@@ -197,16 +357,19 @@ void Options::frame(float dt, int fbW, int fbH) {
   const float W = ui_.width(), H = ui_.height();
   ui_.rect({0, 0, W, H}, rgb(0x0c1116, 235));
 
-  const float pw = std::min(380.f, W - 24.f), ph = std::min(316.f, H - 24.f);
+  const float pw = std::min(410.f, W - 24.f), ph = std::min(324.f, H - 24.f);
   const Rect box{(W - pw) * .5f, (H - ph) * .5f, pw, ph};
   ui_.panel(box);
 
   // Header & tabs.
   ui_.text(box.x + 10, box.y + 8, "OPTIONS", ink::Gold);
-  const float tw = (pw - 24) / float(kTabs);
+  const float tw = (pw - 28) / float(kTabs);
   for (int i = 0; i < kTabs; i++) {
     const Rect tb{box.x + 10 + float(i) * (tw + 2), box.y + 22, tw, 14};
-    if (ui_.button(tb, kTabNames[i], int(tab_) == i)) { tab_ = Tab(i); scroll_ = 0; rebind_ = -1; }
+    if (ui_.button(tb, kTabNames[i], int(tab_) == i)) {
+      tab_ = Tab(i); scroll_ = 0; rebind_ = -1;
+      if (tab_ == Saves) { refreshSaves(); newSaveName_ = saves_.defaultName(client_); }
+    }
   }
 
   // Body.
@@ -214,30 +377,39 @@ void Options::frame(float dt, int fbW, int fbH) {
   if (tab_ == General) generalRows(rows);
   else if (tab_ == Mouse) mouseRows(rows);
   else if (tab_ == Controls) controlRows(rows);
-  else difficultyRows(rows);
+  else if (tab_ == Difficulty) difficultyRows(rows);
+  else savesRows(rows);
   ui_.column({box.x + 10, box.y + 42, pw - 20, ph - 72}, scroll_, rows);
 
   // Footer.
   const float fy = box.y + ph - 24;
   ui_.rect({box.x + 8, fy - 4, pw - 16, .5f}, ink::Edge);
-  const Rect resetBtn{box.x + 10, fy, 92, 15};
-  if (ui_.hover(resetBtn)) ui_.tip(tab_ == General ? "Reset volume, speed and quality to defaults." : tab_ == Mouse ? "Reset all mouse and camera settings." : tab_ == Controls ? "Reset all keybindings to defaults." : "Reset all difficulty tuners to 1.0.");
-  if (ui_.button(resetBtn, "Reset defaults")) {
-    rebind_ = -1;
-    if (tab_ == General) {
-      client_.setQuality(kQualities - 1, true);
-      client_.setSpeed(1.0f);
-      client_.setMuted(false);
-      client_.audio().setVolume(0.85f);
-      client_.showPerf = false;
-      client_.cityLife = 2;
-      client_.formationConfig.reset();
-    } else if (tab_ == Mouse) {
-      client_.controls.resetMouse();
-    } else if (tab_ == Controls) {
-      client_.controls.resetKeys();
+  if (tab_ == Saves) {
+    if (statusAge_ < 5.f && !status_.empty()) {
+      ui_.textIn({box.x + 10, fy + 2, pw - 96, 12}, status_, statusBad_ ? ink::Bad : ink::Good);
     } else {
-      client_.difficulty.reset();
+      ui_.textIn({box.x + 10, fy + 2, pw - 96, 12}, "Saves stored in your user saves folder.", ink::Dim);
+    }
+  } else {
+    const Rect resetBtn{box.x + 10, fy, 92, 15};
+    if (ui_.hover(resetBtn)) ui_.tip(tab_ == General ? "Reset volume, speed, quality, and formations to defaults." : tab_ == Mouse ? "Reset all mouse and camera settings." : tab_ == Controls ? "Reset all keybindings to defaults." : "Reset all difficulty tuners to 1.0.");
+    if (ui_.button(resetBtn, "Reset defaults")) {
+      rebind_ = -1;
+      if (tab_ == General) {
+        client_.setQuality(kQualities - 1, true);
+        client_.setSpeed(1.0f);
+        client_.setMuted(false);
+        client_.audio().setVolume(0.85f);
+        client_.showPerf = false;
+        client_.cityLife = 2;
+        client_.formationConfig.reset();
+      } else if (tab_ == Mouse) {
+        client_.controls.resetMouse();
+      } else if (tab_ == Controls) {
+        client_.controls.resetKeys();
+      } else {
+        client_.difficulty.reset();
+      }
     }
   }
 
