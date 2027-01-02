@@ -3,6 +3,21 @@
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
+## 0.9.8 (2027-01-02)
+
+Factions that are not human (from Claude):
+
+- **Four new peoples**, each with its own army, leader, home and rules. They turn up as rivals, as somebody to trade
+  with, or as the army behind a mastermind
+  - **Beasts** breed their army for nothing and do best in forests and mountains. The Grey Speaker leads them
+  - **Aliens** are a cheap, fast swarm with one mind. Beat the queen in her nest and they fall apart for ten nights
+  - **Machines** turn wreckage into money and get some of their lost squads back. Electricity hurts them badly
+  - **Sea folk** attack from any shore to any other, strong by the sea and weaker inland
+- **The land changes under them.** A district gets Overgrown, Flooded, Rewired or turned into Hive, a step at a time. You
+  see it grow on the map and in the battles there. Take the place back and it fades
+- **Feed them:** pay a people every night and its squads fight for you
+- Six new creatures in the lair, among them the Hive Queen, and six new fighters
+
 ## 0.9.7 (2027-01-02)
 
 Open-ended campaigns (from Claude):

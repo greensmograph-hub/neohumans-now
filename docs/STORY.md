@@ -23,6 +23,7 @@ If one ladder, or one rival, holds enough landmarks, you have 6 nights (Calm), 4
 |---|---|
 | `assets/data/saga.txt` | the book: word lists, `[gang]`s, `[captain]`s, `[lieutenant]`s, `[mastermind]`s, `[army]`s, `[plot]`s, `[finale]`s, `[issue]`s and the mission's `[scene]`s. Each section explains its keys |
 | `assets/data/saga_factions.txt` | the same book for everybody off the ladder: `[team]`s, `[hero]`es, `[hireling]`s and `[flashpoint]`s |
+| `assets/data/peoples.txt` | the same book for peoples that are not human: `[nation]`s and two more `[army]`s |
 | `src/saga` | `Writer` fills gaps, `castCampaign` and `castMission` turn the book into ordinary data blocks |
 | `src/campaign/series.cpp` | what happens on the ladder: clues, reveals, lairs, marches, turns, and which issue is told |
 | `src/warmap/comic.cpp` | the comic pages, the ladder under Rivals, and the line that says what you are after |

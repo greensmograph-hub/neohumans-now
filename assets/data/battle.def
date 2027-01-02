@@ -1214,3 +1214,44 @@ aim = 13
 resolve = 17
 !weapons =
 weapons = carried_minigun
+
+# ---------------------------------------------------------------- peoples that are not human (peoples.txt)
+# A machine collective: hard to hurt, and electricity goes straight through it.
+[unit nation_walker : clockwork_man]
+name = Walker
+hp = 62
+mods = resist_shock -10
+[unit nation_hauler : loader_bot]
+name = Hauler
+hp = 170
+mods = resist_shock -10
+[unit nation_mind : saga_bruiser]
+name = Overseer
+flags = villain, fearless, machine
+hp = 1500
+armor = 10
+traits = android
+mods = resist_shock -12
+!powers =
+powers = drone_swarm, rail_shot, magnet_pull
+# A kingdom under the sea.
+[unit nation_tide : crew_watch]
+name = Tide Spear
+flags = swimmer, gills
+hp = 58
+mods = resist_cold +6, resist_shock -4
+!weapons =
+weapons = harpoon, claws
+[unit nation_singer : crew_watch]
+name = Undertow
+flags = swimmer, gills
+hp = 64
+mods = resist_cold +6, resist_shock -4
+powers = pressure_jet
+[unit nation_regent : saga_bruiser]
+name = Regent
+flags = villain, fearless, swimmer, gills
+hp = 1500
+mods = resist_cold +8, resist_shock -4
+!powers =
+powers = tidal_wave, drown_grip, ice_shards

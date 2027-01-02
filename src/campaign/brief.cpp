@@ -10,6 +10,14 @@ std::string builtBy(const Campaign& c, int district) {
   return "";
 }
 
+// A people that changes the land does it slowly, and it stays for a while after they have gone.
+std::string heldBy(const Campaign& c, int district) {
+  const DistrictState& d = c.s.districts[size_t(district)];
+  if (d.mark >= 2 && d.marker > 0) return c.rules.factions[size_t(d.marker)].habitat;
+  const People* p = c.people(d.owner);
+  return d.owner > 0 && !(p && p->spread > 0) ? c.rules.factions[size_t(d.owner)].habitat : "";
+}
+
 namespace {
 // The streets as they are: the same ones all campaign long, with what was built and broken there.
 void dress(const Campaign& c, int at, Briefing& out) {
@@ -27,7 +35,7 @@ void dress(const Campaign& c, int at, Briefing& out) {
   if (at == c.home() && !s.lots.empty()) { s.lots[0].shape = "hq"; for (auto& w : c.house().wings) s.lots[0].shape += " " + w; }
   if (const Stand* x = c.standing()) s.feared = x->feared;
   // Who built it shows for good; who merely holds it shows on top of what was there.
-  const std::string built = builtBy(c, at), held = d.owner > 0 ? c.rules.factions[size_t(d.owner)].habitat : "";
+  const std::string built = builtBy(c, at), held = heldBy(c, at);
   out.map.home = !built.empty(); out.map.habitat = out.map.home ? built : held;
 }
 }  // namespace

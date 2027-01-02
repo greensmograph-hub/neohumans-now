@@ -83,6 +83,13 @@ nights = 6
 regard = -25
 effects = lend 3
 nightly = sparks -2
+[deal feed]
+name = Feed them
+text = By the truckload, every night, and no questions about what it is for. They do not forget who did.
+nights = 7
+regard = -30
+effects = funds -8, lend 3
+nightly = funds -4
 
 # Jobs for a team, away from the fight over the map. Two or so are on offer at a time; any hero can go, from anywhere.
 # [mission]  foes      who is there: gang, rival (anybody who is not your friend) or none (only the dice, and who you send)

@@ -64,6 +64,17 @@ A hero who goes down, or whose side loses, is away for a night or two. At most s
 | The Long Wake | A third of its lost squads get up again |
 | The Thicket | Squads cost a fifth less, and it is quick to attack |
 
+**Peoples that are not human.** About half the campaigns have one or more, as a gang of their own, as somebody who sells
+to you, or as the army behind a mastermind. They change the land they hold: the mark grows a step at a time up to five,
+shows on the map, makes them stronger there, and costs you income until it fades. The battles there look like it too.
+
+| People | What to expect |
+|---|---|
+| Beasts | Breed their army for nothing and do best in the wild. Their districts are Overgrown |
+| Aliens | Cheap swarms that breed fast. Beat the queen in their nest and they fight at about half strength, until there is another in ten nights |
+| Machines | Turn every lost squad into money where they win, and get some of their own back. Electricity hurts them badly |
+| Sea folk | Attack from any shore to any other. Strong by the sea, weaker inland. Their districts are Flooded |
+
 **Hero institutions** are another team each, with a belief: the future, their own kind, order, or simply people. They
 build and mend as you do. What they think of you runs from -100 to 100, under Rivals. Every night it drifts with how far
 apart your beliefs are and how much people trust you. Winning against villains, good deeds, deals you keep and answers they
@@ -135,19 +146,32 @@ squad. Put `SCALE=region` or `SCALE=world` in front for the other scales, `PRESE
 
 `chains`, `clues`, `patience`, `takeover` and `finale` in the `[campaign]` block shape the villains' ladder.
 
-Measured for 0.9.7 on 2027-01-02: 40 campaigns each, by a simple player that lets the dice decide, stopped after 90 nights.
+Measured on 2027-01-02, the first three rows for 0.9.8 and the others for 0.9.7: 40 campaigns each, by a simple player that lets the dice decide, stopped after 90 nights.
 
 | Scale | Calm | Tense | Grim |
 |---|---|---|---|
-| City | won 40, lost 0 | won 38, lost 2 | won 30, lost 10 |
-| Region | won 40, lost 0 | won 37, lost 3 | won 19, lost 21 |
-| World | won 40, lost 0 | won 32, lost 8 | won 15, lost 25 |
+| City | won 40, lost 0 | won 37, lost 3 | won 23, lost 17 |
+| Region | won 39, lost 1 | won 34, lost 6 | won 17, lost 23 |
+| World | won 40, lost 0 | won 30, lost 9 | won 15, lost 24 |
 | City, Hero War | won 30, lost 0 | won 17, lost 1 | won 16, lost 4 |
 | City, an army | won 40, lost 0 | won 37, lost 3 | won 22, lost 18 |
 | Region, an army | won 40, lost 0 | won 33, lost 7 | won 21, lost 19 |
 | City, Hero War, an army | won 28, lost 0 | won 25, lost 0 | won 28, lost 2 |
 
 With the battles really fought, a team does better than the dice, and fights with a villain take one to two minutes.
+
+## Peoples
+
+`src/campaign/peoples.cpp` has the rules and `assets/data/peoples.txt` the content. No code asks which people it is.
+
+- **`[people]`** is a handful of numbers: where it does well, whether it breeds, upkeep, salvage, a queen, the sea, and its
+  mark. Any faction belongs to one with `people = ID`, also one written by hand in `campaign.txt`.
+- **`[nation]`** is who can turn up: names, squads, colors, deals, and the chance that it is neutral. `nations` in a preset
+  sets how many there are; left out, each of up to three outfits has a 55% chance to be one.
+- **`[army]`** with a `people` can stand behind a mastermind that names it in saga.txt.
+- Kits in army.txt with `for = ID` of a people are its own; it uses no others.
+- A district keeps `mark` and `marker`. `coast = true` on a district makes it a shore when its map is not `coast`.
+- `campaigns nations 1 8` sends the usual four against every squad of every nation.
 
 ## Armies and workers
 

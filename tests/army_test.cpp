@@ -31,6 +31,7 @@ TEST(every_faction_has_workers_and_arms_its_squads) {
   int armed = 0, crews = 0;
   for (uint32_t seed = 1; seed < 8; seed++) { Campaign d = army(seed, 0); for (int n = 0; n < 16 && d.s.phase == Phase::Orders; n++) { planNight(d); d.endNight(); while (d.s.phase == Phase::Battle) d.settle(); }
     for (auto& x : d.s.districts) if (x.owner > kPlayer) { crews += x.crews; for (auto& q : x.squads) armed += q.find('+') != std::string::npos; } }
+  if (armed <= 3 || crews <= 3) std::printf("  %d armed, %d crews\n", armed, crews);
   CHECK(armed > 3 && crews > 3);
 }
 TEST(squads_march_without_a_hero) {

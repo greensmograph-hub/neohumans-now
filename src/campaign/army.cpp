@@ -90,7 +90,9 @@ bool CampaignRules::fits(const Kit& k, const std::string& squad, int f) const {
   const Troop* t = troop(p[0]);
   if (!t || f < 0 || t->champion || !t->villain.empty() || holds(p, k.id) || (t->rides && k.slot == Kit::Vehicle)) return false;
   const Faction& who = factions[size_t(f)];
-  if (!holds(k.who, who.id) && !(f == 0 && holds(k.who, std::string("player"))) && !(who.street && holds(k.who, std::string("street"))) && !(who.hidden && holds(k.who, std::string("hidden")))) return false;
+  // A people that is not human has things of its own, and no use for anybody else's.
+  const std::string kind = f == 0 ? "player" : !who.people.empty() ? who.people : who.hidden ? "hidden" : who.street ? "street" : who.id;
+  if (!holds(k.who, kind) && !holds(k.who, who.id)) return false;
   return k.swap.empty() || std::any_of(t->units.begin(), t->units.end(), [&](auto& u) { return holds(k.of, u); });
 }
 

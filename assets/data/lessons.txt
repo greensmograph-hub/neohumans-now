@@ -168,7 +168,7 @@ part = campaign
 title = WIN THEM OVER
 text = People who believe in you tell you things, and that leads to the villains. Heroes told to Rally bring them round, even in a rival's district. Search finds what a district hides, and Rest heals.
 text = Landmarks, marked with a star, count once their people believe in you. Hold enough to draw the mastermind out, and never let the gangs hold too many.
-text = Sparks pay for operations and for new heroes, under Team. Rivals shows who works for whom, what everybody thinks of you, and what they sell. Where the map says "needs heroes" there is a job.
+text = Sparks pay for operations and for new heroes, under Team. Rivals shows who works for whom, what everybody thinks of you, and what they sell. Peoples that are not human change the land they hold, and each has a weakness. Where the map says "needs heroes" there is a job.
 
 [lesson good_luck]
 part = campaign

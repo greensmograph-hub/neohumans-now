@@ -1,6 +1,7 @@
 // The campaign's screen: the city, coast or world as a small model, and the panels round it.
 // Draws and asks; every rule is in src/campaign. Uses the hero creator's controls (creator/ui.h).
 #pragma once
+#include <array>
 #include <map>
 #include "campaign/brief.h"
 #include "client/client.h"
@@ -39,6 +40,7 @@ class WarMap {
   enum class Sheet { None, Projects, Operations, Rivals, Team, News, New, Headquarters, Comic };
   // model.cpp: the city on the table
   void build();                                        // the board of the scale being shown
+  void grown();
   void landmark(Volume& v, const District& d, int half, Rng& r);
   void drawMap(float dt, int fbW, int fbH);
   void drawHeroes(float dt);
@@ -161,6 +163,7 @@ class WarMap {
   std::vector<Board> boards_;
   const Board& board() const { return boards_[scale_]; }
   ModelId flag_ = -1, pawn_ = -1, tower_ = -1;
+  std::map<std::string, std::array<ModelId, 2>> growth_;   // what a people's mark looks like on the board, by habitat
   struct Walker { Vec3 at; bool fresh = true; float yaw = 0, stride = 0; Pose pose; BeastMotion beast; };
   std::vector<Walker> walkers_;
   std::vector<Walker> beasts_, villains_;              // one for each threat, and for each ladder

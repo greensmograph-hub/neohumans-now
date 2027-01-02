@@ -34,11 +34,11 @@ float Campaign::has(const std::string& what) const {
 float Campaign::incomeOf(int at) const {
   const DistrictState& d = s.districts[size_t(at)];
   const float people = d.believer == kNobody || d.owner == kNobody ? 0 : d.believer == d.owner ? .03f : -.03f;
-  return float(crewWork(at, Job::Earn)) * 2 * (1 - float(d.unrest) / 100) + rules.districts[size_t(at)].income * (1 - float(d.unrest) / 100) * (1 + people * float(d.influence)) * (d.owner < 0 ? 1 : rules.factions[size_t(d.owner)].greed) * wear(at);
+  return float(crewWork(at, Job::Earn)) * 2 * (1 - float(d.unrest) / 100) + rules.districts[size_t(at)].income * (1 - float(d.unrest) / 100) * (1 + people * float(d.influence)) * (d.owner < 0 ? 1 : rules.factions[size_t(d.owner)].greed) * wear(at) * yield(at);
 }
 float Campaign::income(int f) const {
   float v = f == kPlayer ? has("funds") : f > 0 ? built("funds", f) : 0;
-  const float more = f == kPlayer ? supply() : 1;
+  const float more = f == kPlayer ? supply() : people(f) ? people(f)->upkeep : 1;
   for (size_t i = 0; i < s.districts.size(); i++) if (s.districts[i].owner == f) v += incomeOf(int(i)) - upkeepOf(s.districts[i].squads) * more;
   return v - upkeep(f);
 }
@@ -52,7 +52,7 @@ float Campaign::workPerNight() const { return 2 + has("work") + std::floor(float
 float Campaign::strength(const std::vector<std::string>& squads, int f, int at) const {
   float v = 0;
   for (auto& id : squads) if (const Troop* t = rules.troop(id)) v += t->strength;
-  if (f >= 0) v *= rules.factions[size_t(f)].grit;
+  if (f >= 0) v *= rules.factions[size_t(f)].grit * nature(f, at);
   if (f == kPlayer) v *= 1 + (has("strength") + 6 * has("drill")) / 100;
   if (at >= 0) { const DistrictState& d = s.districts[size_t(at)]; if (d.believer != kNobody) v *= 1 + (d.believer == f ? .03f : f == kNobody ? 0 : -.015f) * float(d.influence); }
   return v;
@@ -147,6 +147,7 @@ void Campaign::begin(uint32_t seed, int rivals, int daring, const std::vector<He
     d.owner = d.believer = f; d.influence = 7; d.unrest = 0; d.fort = 1;
     d.squads.assign(f == kPlayer ? 2 : 3, first);
     d.crews = 1;
+    for (auto& t : rules.troops) if (t.queen && t.faction == rules.factions[size_t(f)].id) { d.squads.insert(d.squads.begin(), t.id); me.champions.push_back(t.id); }
     if (const Way* w = f == kPlayer ? way() : nullptr) { d.squads = w->squads; d.crews = w->crews; me.funds += w->funds; s.done = w->done; }
   };
   settle(kPlayer);
@@ -434,7 +435,7 @@ void Campaign::planRivals(Rng& r) {
     // Squads with nobody to fight go where there is somebody.
     for (int at : mine) if (exposed(at, f) <= 0) {
       auto& from = s.districts[size_t(at)].squads;
-      for (int n : rules.links[size_t(at)]) while (!from.empty() && s.districts[size_t(n)].owner == f && s.districts[size_t(n)].squads.size() < size_t(kMostSquads)) { s.districts[size_t(n)].squads.push_back(from.back()); from.pop_back(); }
+      for (int n : rules.links[size_t(at)]) while (!from.empty() && !rules.troop(from.back())->queen && s.districts[size_t(n)].owner == f && s.districts[size_t(n)].squads.size() < size_t(kMostSquads)) { s.districts[size_t(n)].squads.push_back(from.back()); from.pop_back(); }
     }
     // Hiring: where the line is thinnest, or to build up for an attack.
     for (int tries = 0; tries < 6; tries++) {
@@ -466,7 +467,7 @@ void Campaign::planRivals(Rng& r) {
         const DistrictState& d = s.districts[size_t(at)];
         if (d.squads.size() < 2) continue;
         const float all = strength(d.squads, f, -1);
-        for (int t : rules.links[size_t(at)]) {
+        for (int t : doors(at, f)) {
           const DistrictState& x = s.districts[size_t(t)];
           if (x.owner == f || std::any_of(s.pending.begin(), s.pending.end(), [&](const Attack& a) { return a.to == t && a.faction == f; })) continue;
           if (threatAt(t) >= 0 || allied(x.owner, f)) continue;
@@ -487,7 +488,7 @@ void Campaign::planRivals(Rng& r) {
       auto& squads = s.districts[size_t(from)].squads;
       // A villain leads only the attacks on you, and a mastermind sends others.
       const bool ours = s.districts[size_t(to)].owner == kPlayer;
-      auto stays = [&](const std::string& q) { const Troop* t = rules.troop(q); return !t->villain.empty() && (!ours || std::any_of(rules.chainsIn.begin(), rules.chainsIn.end(), [&](auto& k) { return k.mastermind == t->villain; })); };
+      auto stays = [&](const std::string& q) { const Troop* t = rules.troop(q); return t->queen || (!t->villain.empty() && (!ours || std::any_of(rules.chainsIn.begin(), rules.chainsIn.end(), [&](auto& k) { return k.mastermind == t->villain; }))); };
       std::stable_sort(squads.begin(), squads.end(), [&](auto& p, auto& q) { const bool a = stays(p), b = stays(q); return a != b ? b : rules.troop(p)->strength > rules.troop(q)->strength; });
       const float enough = guard(to, f) * 1.9f + 5;
       while (squads.size() > 1 && !stays(squads.front()) && (a.squads.empty() || strength(a.squads, f, -1) < enough)) { a.squads.push_back(squads.front()); squads.erase(squads.begin()); }
@@ -597,7 +598,9 @@ bool Campaign::clash(const Attack& a) {
       auto fate = [&](size_t n, bool winner) { std::vector<bool> up; for (size_t i = 0; i < n; i++) up.push_back(r.chance(winner ? 1 - .6f * close * close : .3f)); return up; };
       const std::vector<std::string> attackers = a.squads, holders = d.squads;
       const int owner = d.owner;
+      const auto fell = [](const std::vector<bool>& up) { return int(std::count(up.begin(), up.end(), false)); };
       const auto upA = fate(attackers.size(), won), upB = fate(holders.size(), !won);
+      scavenge(won ? a.faction : owner, fell(upA) + fell(upB));
       if (won) {
         d.squads.clear();
         const auto stay = left(attackers, upA, a.faction, r), flee = left(holders, upB, owner, r);
@@ -749,6 +752,7 @@ void Campaign::apply(const Battle& b, const Result& x) {
   } else {
     auto theirs = left(b.theirs, x.theirsLeft, them, r);
     season(theirs, them, r);
+    scavenge(them, int(std::count(x.oursLeft.begin(), x.oursLeft.end(), false)));
     if (b.defending()) take(b.at, b.attacker, theirs); else d.squads = theirs;
   }
   say(b.defending() ? "You lost " + place + " to " + other + "." : who(b) + " drove you out of " + place + ".", -1, b.at);
@@ -803,6 +807,7 @@ void Campaign::dawn() {
     if (!may.empty()) d.squads.push_back(may[d.owner == kPlayer ? 0 : size_t(r.range(0, int(may.size()) - 1))]->id);
   }
   workCrews(r);
+  grow(r);
   const int word = int(has("influence"));
   for (size_t i = 0; i < s.districts.size(); i++) {
     DistrictState& d = s.districts[i];

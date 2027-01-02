@@ -5,10 +5,10 @@ The human city is the absence of one. All of them are blocks in `assets/data/hab
 
 | id | whose | used in the campaign by |
 |---|---|---|
-| `jungle` | beast clans and the green | the Thicket |
-| `hive` | aliens with one mind | nobody yet |
-| `machine` | a collective of machines | nobody yet |
-| `reef` | the sea folk | nobody yet |
+| `jungle` | beast clans and the green | the Thicket, the beast nations |
+| `hive` | aliens with one mind | the alien nations and the mastermind's swarm |
+| `machine` | a collective of machines | the machine nations and the mastermind's factory |
+| `reef` | the sea folk | the sea nations |
 | `grave` | the dead and those who keep them | the Choir, the Long Wake |
 
 ## Home and held

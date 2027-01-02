@@ -1,0 +1,170 @@
+# Peoples that are not human, and how they live. Played by src/campaign/peoples.cpp.
+#
+# [people]  any faction can belong to one, with people = ID. Every number does nothing if it is left out:
+#   likes, liked, elsewhere    kinds of map, income there, and income everywhere else
+#   brood, nest     the chance each night that a district raises its simplest squad for nothing, and up to how many
+#   upkeep          what a squad costs each night, 1 for the usual
+#   salvage         funds for every squad that was lost where it won, on either side
+#   orphan, heir    strength once its queen is gone (a squad marked queen), and nights until there is another
+#   shore, inland, swims    strength by the sea and away from it; swims: attacks from any shore to any other
+#   spread          the chance each night that a district it holds changes one step further, five at most
+#   hold, sour      for each step: strength of its own there, and income lost for anybody else who takes it
+#   marked          what such a district is called
+[people clan]
+name = Beasts
+likes = forest, mountains
+liked = 1.35
+elsewhere = .75
+brood = .1
+nest = 3
+upkeep = .6
+spread = .3
+hold = .05
+sour = .05
+marked = Overgrown
+[people swarm]
+name = Aliens
+elsewhere = .8
+brood = .18
+nest = 3
+upkeep = .4
+orphan = .55
+heir = 10
+spread = .35
+hold = .05
+sour = .08
+marked = Hive
+[people collective]
+name = Machines
+salvage = 4
+upkeep = .8
+spread = .25
+hold = .04
+sour = .04
+marked = Rewired
+[people deep]
+name = Sea folk
+likes = coast
+liked = 1.4
+elsewhere = .85
+shore = 1.25
+inland = .85
+swims = true
+spread = .35
+hold = .03
+sour = .08
+marked = Flooded
+
+# ------------------------------------------------------------------ who they are
+# [nation]  cast for a campaign like a gang is, in place of one of the old outfits. lives: where it starts, if there is room.
+#   squad     name | units | cost | strength | from night | champion, queen or nothing | text
+#   neutral   the chance in % that it sells to anybody and attacks nobody who leaves it alone
+#   deals     see deals.txt       the rest is the same as in a [faction]
+[nation beasts]
+people = clan
+habitat = jungle
+lives = forest mountains
+name = the Court of <animal>
+name = the Old Hunt
+name = the <metal> Pack
+motto = We were here. We waited.
+motto = Every street is a dry river.
+text = The animals of four counties have stopped running from each other. They hold a court at dusk, they remember faces, and they have begun to move the fences.
+trait = Breeds its army for nothing, lives well in the wild, and lets a district grow over.
+pick = #b87838 | #8c9c40 | #a05830
+deals = supplies feed
+neutral = 35
+daring = 1.1
+thrift = .85
+squad = Runners | beast:wolf beast:wolf beast:wolf beast:wolf beast:wolf beast:wolf beast:wolf | 10 | 5 | 0 | |
+squad = Hunters | beast:panther beast:raptor beast:panther beast:raptor beast:panther | 18 | 8 | 3 | |
+squad = The Heavy Ones | beast:bear beast:gorilla beast:rhino beast:bear beast:gorilla | 28 | 12 | 6 | |
+squad = The Grey Speaker | beast:grey_speaker beast:bear beast:wolf beast:wolf beast:bear | 42 | 17 | 7 | champion | It speaks for all of them. It learned from the radio.
+[nation hive]
+people = swarm
+habitat = hive
+lives = desert mountains forest
+name = the Ninth Brood
+name = the <thing> Brood
+name = the Quiet Swarm
+motto = WE ARE PLEASED TO MEET US.
+motto = THERE IS ROOM FOR YOU IN HERE.
+text = They came down with the sparks eleven years ago, as something the size of a fist. It has been digging ever since. It has one mind, and it is curious about yours.
+trait = One mind in many bodies. It breeds fast and costs little, but without its queen it falls apart.
+pick = #c060e0 | #a050c8 | #d070b8
+deals = feed buy_sparks
+neutral = 25
+daring = 1.15
+preach = .6
+thrift = .8
+squad = Skitters | beast:hive_skitter beast:hive_skitter beast:hive_skitter beast:hive_skitter beast:hive_skitter beast:hive_skitter beast:hive_skitter beast:hive_skitter beast:hive_skitter | 9 | 5 | 0 | |
+squad = Reapers | beast:hive_reaper beast:hive_skitter beast:hive_skitter beast:hive_reaper beast:hive_skitter beast:hive_skitter beast:hive_reaper | 18 | 8 | 3 | |
+squad = Breakers | beast:hive_breaker beast:hive_reaper beast:hive_skitter beast:hive_skitter beast:hive_reaper beast:hive_breaker | 29 | 13 | 7 | |
+squad = The Queen | beast:hive_queen beast:hive_reaper beast:hive_skitter beast:hive_skitter beast:hive_skitter beast:hive_reaper | 60 | 15 | 0 | queen | She never leaves the nest. Everything out here is one of her thoughts.
+[nation machines]
+people = collective
+habitat = machine
+lives = desert city
+name = the <thing> Process
+name = the Maintenance
+name = Unit Zero and Others
+motto = Downtime is a disease.
+motto = We have scheduled you.
+text = A parking garage woke up and hired a car wash. They do not sleep, or hate anybody. They have looked at how the city is run and found a great deal of slack in it.
+trait = Turns every wreck it wins into money. Hard to break, and helpless against electricity.
+pick = #48c8d8 | #90a8b0 | #50d8b0
+deals = squads recruits repairs
+neutral = 45
+bids = 15
+grit = 1.1
+preach = .7
+mend = .25
+squad = Walkers | collective_walker collective_walker collective_walker collective_walker collective_walker | 13 | 6 | 0 | |
+squad = Haulers | collective_hauler collective_walker collective_walker collective_walker collective_hauler | 22 | 10 | 4 | |
+squad = Heavy Haulers | collective_hauler collective_hauler collective_walker collective_hauler collective_walker collective_hauler | 32 | 14 | 8 | |
+squad = The Overseer | collective_overseer collective_hauler collective_walker collective_walker collective_hauler | 48 | 19 | 8 | champion | The others stop talking when it does. They were not talking.
+[nation tide]
+people = deep
+habitat = reef
+lives = coast
+name = the Drowned Court
+name = the Kingdom of the Shelf
+name = the <metal> Tide
+motto = The sea gives back. It adds interest.
+motto = You built on our beach.
+text = Older than the harbor, and tired of what comes out of it. They sent letters for forty years, in bottles. Nobody answered, so they are coming up to talk.
+trait = Strikes from any shore to any other, strong by the sea and weaker inland. Floods what it takes.
+pick = #2890a8 | #3878c0 | #30a890
+deals = guard feed buy_sparks
+neutral = 35
+squad = Tide Spears | tide_spear tide_spear tide_spear tide_spear tide_spear tide_spear | 11 | 5 | 0 | |
+squad = Crab Guard | beast:reef_crab tide_spear tide_spear beast:reef_crab tide_spear tide_spear beast:reef_crab | 19 | 9 | 3 | |
+squad = The Undertow | tide_singer beast:snapper tide_singer tide_spear tide_spear beast:reef_crab tide_singer beast:snapper | 29 | 13 | 7 | |
+squad = The Regent | tide_regent beast:reef_crab tide_singer tide_spear beast:reef_crab | 46 | 18 | 8 | champion | Seven hundred years on the throne, and the first one to leave the water.
+
+# ------------------------------------------------------------------ behind a mastermind
+# More armies for saga.txt: a mastermind may have found soldiers who were never people.
+[army swarm]
+people = swarm
+habitat = hive
+name = the Borrowed Swarm
+motto = WE WERE PROMISED A PLANET.
+text = Somebody taught the hive to take orders. Nobody has asked yet what it was promised.
+trait = Stands behind the lieutenant, and behind somebody worse.
+like = beast:hive_skitter
+elite = beast:hive_reaper
+linename = Skitter
+elitename = Reaper
+pick = #4a2c60 #2c2040 #d070e0
+[army collective]
+people = collective
+habitat = machine
+name = the <thing> Engine
+motto = Instructions received.
+text = A factory that builds the next factory, and soldiers in between. It was given one goal and no weekends.
+trait = Stands behind the lieutenant, and behind somebody worse.
+like = collective_walker
+elite = collective_hauler
+linename = Walker
+elitename = Hauler
+pick = #30383c #20262a #60f0ff | #4c3030 #241c1c #ff7050

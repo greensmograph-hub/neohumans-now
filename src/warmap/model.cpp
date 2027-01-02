@@ -121,6 +121,26 @@ void WarMap::build() {
   tower.box(0, 0, 0, 6, 6, 6, mat::Concrete); for (int k = 0; k < 7; k += 2) for (int z : {0, 6}) { tower.set(k, 7, z, mat::Concrete); tower.set(z, 7, k, mat::Concrete); }
   tower.box(2, 0, 6, 4, 3, 6, mat::TintA);
   tower_ = r_.addModel(tower, .3f, {3.5f, 0, 3.5f});
+  grown();
+}
+
+// What a people's mark looks like from above. A new habitat is one more line here; without one it gets the first.
+void WarMap::grown() {
+  auto add = [&](const char* id, auto&& tall, auto&& low) {
+    Volume a(11, 16, 11), b(11, 8, 11);
+    tall(a); low(b);
+    growth_[id] = {r_.addModel(a, .3f, {5.5f, 0, 5.5f}), r_.addModel(b, .3f, {5.5f, 0, 5.5f})};
+  };
+  add("jungle", [](Volume& v) { v.box(5, 0, 5, 5, 7, 5, mat::Trunk); v.ellipsoid({5.5f, 10, 5.5f}, {5, 4, 5}, mat::LeafDark, 3, .3f); v.ellipsoid({4, 12, 6}, {3, 3, 3}, mat::Leaf, 5, .3f); },
+      [](Volume& v) { v.ellipsoid({4, 1, 5}, {4, 3, 4}, mat::Leaf, 7, .3f); v.ellipsoid({8, 1, 7}, {3, 2, 3}, mat::LeafDark, 9, .3f); });
+  add("hive", [](Volume& v) { for (int y = 0; y < 15; y++) { const int w = (15 - y) / 4; v.box(5 - w, y, 5 - w, 5 + w, y, 5 + w, y == 7 ? mat::HiveGlow : y % 3 ? mat::Chitin : mat::Resin); } },
+      [](Volume& v) { v.ellipsoid({5.5f, 0, 5.5f}, {5, 5, 5}, mat::Chitin, 3, .2f); v.ellipsoid({5.5f, 5, 5.5f}, {1.2f, 1.5f, 1.2f}, mat::HiveGlow); });
+  add("machine", [](Volume& v) { v.box(2, 0, 2, 8, 2, 8, mat::PlateDark); v.box(4, 3, 4, 6, 12, 6, mat::PlateLight); v.box(4, 9, 4, 6, 10, 6, mat::HotGlow); v.box(5, 13, 5, 5, 15, 5, mat::Chrome); },
+      [](Volume& v) { v.box(1, 0, 2, 9, 3, 8, mat::PlateLight); v.box(2, 4, 3, 4, 6, 5, mat::PlateRust); v.box(6, 4, 3, 8, 4, 7, mat::HotGlow); });
+  add("reef", [](Volume& v) { v.box(5, 0, 5, 5, 6, 5, mat::CoralRed); v.box(1, 6, 5, 9, 6, 5, mat::CoralRed); for (int x : {1, 5, 9}) v.box(x, 6, 5, x, 10 + x % 4, 5, mat::CoralRed); v.box(5, 4, 2, 5, 4, 8, mat::CoralViolet); for (int z : {2, 8}) v.box(5, 4, z, 5, 9, z, mat::CoralViolet); },
+      [](Volume& v) { v.ellipsoid({5.5f, 0, 5.5f}, {5.5f, 1.4f, 5.5f}, mat::SeaGlass); v.ellipsoid({4, 1, 4}, {2, 3, 2}, mat::CoralGold, 3, .2f); v.box(8, 0, 8, 8, 6, 8, mat::Kelp); });
+  add("grave", [](Volume& v) { v.box(3, 0, 4, 7, 9, 6, mat::GraveStone); v.box(4, 10, 4, 6, 11, 6, mat::GraveStone); v.box(5, 5, 7, 5, 7, 7, mat::GhostGlow); },
+      [](Volume& v) { v.box(1, 0, 4, 3, 4, 5, mat::GraveStone); v.box(6, 0, 3, 8, 3, 4, mat::GraveStone); });
 }
 
 // Landmarks stand up behind the middle. A new shape is one more line here, and its name in the data.
@@ -229,6 +249,19 @@ void WarMap::drawMap(float dt, int fbW, int fbH) {
     r_.model(m);
     if (!on) continue;
     const Vec3 at = spot(int(i));
+    // Two rings of whatever grows there, outside the pieces; each step of the mark adds five.
+    if (const int mark = known ? s0.districts[i].mark : 0; mark > 0 && !growth_.empty()) {
+      const auto found = growth_.find(c_.rules.factions[size_t(s0.districts[i].marker)].habitat);
+      const auto& grows = found == growth_.end() ? growth_.begin()->second : found->second;
+      for (int k = 0; k < mark * 5; k++) {
+        const float a = float(k) * 2.4f + float(i), far = (5.8f + float(hash2(int(i), k, 11) % 100) * .06f) * std::sqrt(c_.rules.districts[i].size / 12.5f);
+        const Vec3 p = at + Vec3{std::cos(a) * far, 0, std::sin(a) * far * .9f};
+        const int x = int(std::floor((p.x - kTable.x) / kCell)) + 4, z = int(std::floor((p.z - kTable.z) / kCell)) + 6;
+        if (x < 0 || z < 0 || x >= kCellsX || z >= kCellsZ || board().land[size_t(z * kCellsX + x)] != i) continue;
+        ModelInstance g; g.model = grows[size_t(k % 2)]; g.xform = makeTransform(p, Quat{}, Vec3{1, 1, 1} * (1.3f + float(hash2(k, int(i), 3) % 50) * .01f)); g.fixed = true;
+        r_.model(g);
+      }
+    }
     if (owner != kNobody) { ModelInstance f; f.model = flag_; f.xform = makeTransform(at + Vec3{-4.6f, 0, -1.5f}, Quat{}, Vec3{1.6f, 1.6f, 1.6f}); f.tintA = colorOf(owner); f.tintB = mix(f.tintA, rgb(0xffffff), .6f); r_.model(f); }
     const auto& squads = known ? s0.districts[i].squads : s0.districts[i].remembered;
     for (size_t q = 0; q < squads.size(); q++) {

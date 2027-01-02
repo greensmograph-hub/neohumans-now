@@ -46,10 +46,10 @@ request or ask Ashante to pass it on.
 | Comic story and villain ladder | Claude | `claude/project-thread-1nzh6z` | Built: 0.9.0 |
 | Headquarters, rebuilding, research, needs and demand | Claude | `claude/project-thread-xi6ulp` | Built: 0.9.1, with new building models in 0.9.3 |
 | Armies for every faction | Claude | `claude/project-thread-mtzfqs` | Built: 0.9.4 |
-| Environments for each kind of faction | Claude | `claude/project-thread-uisb2f` | Built: 0.9.2. The hive, machine city and reef wait for their factions |
-| Rival hero institutions and neutral wildcards | Claude, with the story | | Next, after the story lands |
-| Nations that are not human | Claude, with the story | | After the rival institutions |
-| Presets: choosing what a campaign is about | not settled yet | | The ladder comes first, as the first preset |
+| Environments for each kind of faction | Claude | `claude/project-thread-uisb2f` | Built: 0.9.2. All of them are in use since 0.9.8 |
+| Rival hero institutions and neutral wildcards | Claude, with the story | `claude/project-thread-1nzh6z` | Built: 0.9.7 |
+| Nations that are not human | Claude, with the story | `claude/project-thread-1nzh6z` | Built: 0.9.8, the first four |
+| Presets: choosing what a campaign is about | Claude, with the story | `claude/project-thread-1nzh6z` | Built: 0.9.7, with three. More to come |
 | The lab: making neohumans and creatures | nobody yet | | Waits for the headquarters |
 | Balance, speed and polish | nobody yet | | Last, before beta at 0.10.0 |
 

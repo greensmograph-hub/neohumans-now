@@ -93,7 +93,7 @@ CampaignRules readRules(std::vector<DataBlock> raw, std::vector<std::string>& er
   for (auto& b : data) {
     auto known = [&](std::initializer_list<const char*> keys) { for (auto& kv : b.values) if (std::none_of(keys.begin(), keys.end(), [&](const char* k) { return kv.first == k; })) errors.push_back(b.where + ": unknown key '" + kv.first + "'"); };
     const std::string name = b.str("name", b.id), text = b.str("text");
-    if (readArmy(b, r, errors)) continue;
+    if (readArmy(b, r, errors) || readPeople(b, r, errors)) continue;
     if (b.type == "campaign") {
       known({"name", "scale", "blurb", "city", "place", "places", "area", "look", "order", "landmarks", "text", "grade", "ahead", "guards", "riches", "heroes", "funds", "sparks", "chains", "finale", "clues", "patience", "takeover"});
       r.id = b.id; r.name = name; r.text = text; r.scale = b.str("scale", r.scale); r.blurb = b.str("blurb"); r.look = b.str("look", r.look); r.order = b.integer("order", 1);
@@ -107,8 +107,9 @@ CampaignRules readRules(std::vector<DataBlock> raw, std::vector<std::string>& er
       t.strength = std::max(1.f, b.num("strength", t.strength)); t.reward = b.num("reward", t.reward); t.grade = b.integer("grade"); t.grows = b.integer("grows"); t.height = b.num("height", t.height); t.glow = b.color("glow", t.glow);
       r.threats.push_back(std::move(t));
     } else if (b.type == "faction") {
-      known({"name", "motto", "text", "trait", "home", "color", "greed", "daring", "preach", "thrift", "grit", "mend", "street", "hidden", "role", "house", "belief", "deals", "bids", "habitat"});
+      known({"name", "motto", "text", "trait", "home", "color", "greed", "daring", "preach", "thrift", "grit", "mend", "street", "hidden", "role", "house", "belief", "deals", "bids", "habitat", "people"});
       Faction f;
+      f.people = b.str("people");
       f.id = b.id; f.name = name; f.text = text; f.motto = b.str("motto"); f.trait = b.str("trait"); f.home = b.str("home"); f.color = b.color("color", rgb(0x808080)); f.street = b.flag("street"); f.hidden = b.flag("hidden"); f.habitat = b.str("habitat");
       f.greed = b.num("greed", 1); f.daring = b.num("daring", 1); f.preach = b.num("preach", 1); f.thrift = b.num("thrift", 1); f.grit = b.num("grit", 1); f.mend = b.num("mend");
       f.role = b.str("role"); f.house = b.flag("house"); f.belief = pathFrom(b.str("belief")); f.deals = cut(b.str("deals"), ' '); f.bids = std::clamp(b.integer("bids"), 0, 100);
@@ -120,18 +121,18 @@ CampaignRules readRules(std::vector<DataBlock> raw, std::vector<std::string>& er
       known({"title", "text", "foes", "strength", "nights", "from", "win", "lose", "good", "bad"});
       r.missions.push_back({b.id, b.str("title"), text, b.str("foes", "none"), b.str("good"), b.str("bad"), std::max(1.f, b.num("strength", 20)), std::max(1, b.integer("nights", 2)), b.integer("from", 1), readEffects(b.str("win"), b.where, errors), readEffects(b.str("lose"), b.where, errors)});
     } else if (b.type == "preset") {
-      known({"name", "text", "goal", "chains", "finale", "teams", "hirelings", "takeover", "friction", "rivals"});
+      known({"name", "text", "goal", "chains", "finale", "teams", "hirelings", "nations", "takeover", "friction", "rivals"});
       Preset q;
       q.id = b.id; q.name = name; q.text = text;
       const std::string goal = b.str("goal", "ladders");
       if (goal == "unity") q.goal = Preset::Unity; else if (goal == "none") q.goal = Preset::None; else if (goal != "ladders") errors.push_back(b.where + ": unknown goal '" + goal + "'");
-      q.chains = std::clamp(b.integer("chains", -1), -1, 4); q.finale = b.find("finale") ? b.flag("finale") : -1; q.teams = b.integer("teams", -1); q.hirelings = b.integer("hirelings", -1);
+      q.chains = std::clamp(b.integer("chains", -1), -1, 4); q.finale = b.find("finale") ? b.flag("finale") : -1; q.teams = b.integer("teams", -1); q.hirelings = b.integer("hirelings", -1); q.nations = b.integer("nations", -1);
       q.takeover = b.flag("takeover", true); q.friction = std::max(.1f, b.num("friction", 1)); q.rivals = std::max(1, b.integer("rivals", 1));
       r.presets.push_back(q);
     } else if (b.type == "troop") {
-      known({"name", "text", "faction", "units", "cost", "strength", "from", "needs", "champion", "villain", "rides"});
+      known({"name", "text", "faction", "units", "cost", "strength", "from", "needs", "champion", "villain", "rides", "queen"});
       r.troops.push_back({b.id, name, text, b.str("faction"), cut(b.str("units"), ' '), b.num("cost", 10), b.num("strength", 5), b.integer("from"), b.str("needs"), b.flag("champion"), b.str("villain"), b.flag("rides")});
-      if (r.troops.back().units.empty()) errors.push_back(b.where + ": a squad needs units");
+      if ((r.troops.back().queen = b.flag("queen"), r.troops.back().champion |= r.troops.back().queen, r.troops.back().units.empty())) errors.push_back(b.where + ": a squad needs units");
     } else if (b.type == "villain") {
       Villain v;
       v.id = b.id; v.name = name; v.unit = b.str("unit"); v.title = b.str("title");
@@ -148,10 +149,10 @@ CampaignRules readRules(std::vector<DataBlock> raw, std::vector<std::string>& er
     else if (b.type == "side") continue;
     else if (b.type == "unit") continue;   // for the game, see enlist()
     else if (b.type == "district") {
-      known({"name", "text", "map", "x", "y", "income", "sparks", "near", "landmark", "landmarkText", "guards", "shape", "size", "snow", "habitat"});
+      known({"name", "text", "map", "x", "y", "income", "sparks", "near", "landmark", "landmarkText", "guards", "shape", "size", "snow", "habitat", "coast"});
       District d;
       d.id = b.id; d.name = name; d.text = text; d.map = b.str("map", "city"); d.x = b.num("x"); d.y = b.num("y"); d.income = b.num("income", 8); d.sparks = b.num("sparks");
-      d.near = b.list("near"); d.landmark = b.str("landmark"); d.landmarkText = b.str("landmarkText"); d.guards = b.str("guards"); d.shape = b.str("shape"); d.size = std::max(1.f, b.num("size", d.size)); d.snow = b.flag("snow"); d.habitat = b.str("habitat");
+      d.near = b.list("near"); d.landmark = b.str("landmark"); d.landmarkText = b.str("landmarkText"); d.guards = b.str("guards"); d.shape = b.str("shape"); d.size = std::max(1.f, b.num("size", d.size)); d.snow = b.flag("snow"); d.habitat = b.str("habitat"); d.coast = b.flag("coast");
       r.districts.push_back(std::move(d));
     } else if (b.type == "site") { known({"name", "text", "effects"}); r.sites.push_back({b.id, name, text, readEffects(b.str("effects"), b.where, errors)}); }
     else if (b.type == "project") { known({"name", "text", "school", "level", "cost", "effects", "wing", "path", "needs"}); r.projects.push_back({b.id, name, text, b.str("school"), b.integer("level", 1), b.num("cost", 10), readEffects(b.str("effects"), b.where, errors), b.str("wing"), pathFrom(b.str("path")), b.integer("needs")}); }
@@ -172,6 +173,7 @@ CampaignRules readRules(std::vector<DataBlock> raw, std::vector<std::string>& er
   checkArmy(r, errors);
   auto bad = [&](const std::string& who, const std::string& what, const std::string& id) { errors.push_back("campaign, " + who + ": there is no " + what + " '" + id + "'"); };
   for (auto& f : r.factions) if (!f.hidden && r.district(f.home) < 0) bad(f.id, "district", f.home);
+  for (auto& f : r.factions) if (!f.people.empty() && !r.people(f.people)) bad(f.id, "people", f.people);
   for (auto& f : r.factions) for (auto& d : f.deals) if (!r.deal(d)) bad(f.id, "deal", d);
   for (auto& h : r.happenings) if (!h.team.empty() && r.faction(h.team) < 1) bad(h.id, "faction", h.team);
   for (auto& f : r.cast) if (r.faction(f) < 1) bad("cast", "faction", f);
@@ -222,7 +224,8 @@ CampaignRules withPreset(CampaignRules r, const std::string& id) {
 CampaignRules castRules(const CampaignRules& plain, uint32_t seed, int rivals, std::vector<std::string>& errors, const std::string& preset, const Side& side) {
   const CampaignRules scale = withPreset(plain, preset.empty() ? plain.preset.id : preset);
   Casting c;
-  c.seed = seed; c.rivals = std::max({rivals, scale.chains, scale.preset.rivals}); c.teams = scale.preset.teams; c.hirelings = scale.preset.hirelings; c.chains = scale.chains; c.finale = scale.finale;
+  c.seed = seed; c.rivals = std::max({rivals, scale.chains, scale.preset.rivals}); c.teams = scale.preset.teams; c.hirelings = scale.preset.hirelings; c.chains = scale.chains; c.finale = scale.finale; c.nations = scale.preset.nations;
+  for (auto& d : scale.districts) c.lands[d.id] = d.map;
   Side us = side;
   us.tidy();
   c.words = {{"city", scale.city}, {"us", us.us()}, {"base", us.base}, {"place", scale.place}, {"area", scale.area}};
@@ -255,7 +258,7 @@ bool enlist(Defs& defs, const CampaignRules& rules, std::vector<std::string>& er
 
 std::vector<CampaignRules> readCampaigns(const std::string& folder, std::vector<std::string>& errors) {
   auto shared = loadData(folder + "/campaign.txt", errors), book = loadData(folder + "/saga.txt", errors);
-  for (const char* more : {"/needs.txt", "/institution.txt", "/army.txt", "/deals.txt", "/presets.txt"}) for (auto& b : loadData(folder + more, errors)) (b.type == "words" ? book : shared).push_back(std::move(b));
+  for (const char* more : {"/needs.txt", "/institution.txt", "/army.txt", "/deals.txt", "/presets.txt", "/peoples.txt"}) for (auto& b : loadData(folder + more, errors)) (b.type == "words" || b.type == "nation" || b.type == "army" ? book : shared).push_back(std::move(b));
   for (auto& b : loadData(folder + "/saga_factions.txt", errors)) book.push_back(std::move(b));
   std::vector<std::string> files;
   std::error_code e;
@@ -301,7 +304,7 @@ std::string saveCampaign(const CampaignState& s, const CampaignRules& r) {
   for (size_t i = 0; i < s.factions.size(); i++) {
     const FactionState& x = s.factions[i];
     o += "\n[side " + r.factions[i].id + "]\n";
-    n("in", x.in); f("funds", x.funds); f("sparks", x.sparks); n("truce", x.truce); n("grudge", x.grudge); n("asleep", x.asleep); put("champions", join(x.champions)); n("chain", x.chain); n("known", x.known); f("regard", x.regard); n("until", x.until);
+    n("in", x.in); f("funds", x.funds); f("sparks", x.sparks); n("truce", x.truce); n("grudge", x.grudge); n("asleep", x.asleep); put("champions", join(x.champions)); n("chain", x.chain); n("known", x.known); f("regard", x.regard); n("until", x.until); if (x.mourning) n("mourning", x.mourning);
     const House& h = x.house;
     put("wings", join(h.wings)); put("wing", h.wing); put("stand", h.stand); put("path", h.path); put("belief", h.belief);
     if (h.sway[0] || h.sway[1] || h.sway[2]) { n("sway_future", h.sway[0]); n("sway_kin", h.sway[1]); n("sway_rule", h.sway[2]); }
@@ -321,6 +324,7 @@ std::string saveCampaign(const CampaignState& s, const CampaignRules& r) {
     for (int g : x.ground) lots += (lots.empty() ? "" : ", ") + std::to_string(g);
     if (!lots.empty()) put("ground", lots);
     n("people", x.people); if (x.lot) n("lot", x.lot); if (x.waited) n("waited", x.waited);
+    if (x.mark) { n("mark", x.mark); n("marker", x.marker); }
   }
   for (auto& h : s.heroes) {
     o += "\n[hero " + h.unit + "]\n";
@@ -399,7 +403,7 @@ bool loadCampaign(const CampaignRules& scale, const std::vector<DataBlock>& data
       for (auto& w : h.wings) ok = ok && r.wing(w);
       ok = ok && (h.wing.empty() || r.wing(h.wing)) && (h.path.empty() || pathFrom(h.path) != Path::None);
       h.sway[0] = within(b.integer("sway_future"), 0, 99); h.sway[1] = within(b.integer("sway_kin"), 0, 99); h.sway[2] = within(b.integer("sway_rule"), 0, 99);
-      s.factions[size_t(i)] = {h, b.flag("in"), b.num("funds"), b.num("sparks"), b.integer("truce"), b.integer("grudge"), b.integer("asleep"), b.list("champions"), within(b.integer("chain", -1), -1, int(r.chainsIn.size()) - 1), b.flag("known"), std::clamp(b.num("regard"), -100.f, 100.f), std::max(0, b.integer("until"))};
+      s.factions[size_t(i)] = {h, b.flag("in"), b.num("funds"), b.num("sparks"), b.integer("truce"), b.integer("grudge"), b.integer("asleep"), b.integer("mourning"), b.list("champions"), within(b.integer("chain", -1), -1, int(r.chainsIn.size()) - 1), b.flag("known"), std::clamp(b.num("regard"), -100.f, 100.f), std::max(0, b.integer("until"))};
     } else if (b.type == "place") {
       const int i = r.district(b.id);
       if (i < 0) { ok = false; continue; }
@@ -415,6 +419,7 @@ bool loadCampaign(const CampaignRules& scale, const std::vector<DataBlock>& data
       for (auto& g : b.list("ground")) d.ground.push_back(std::atoi(g.c_str()));
       ok = ok && int(d.lots.size()) <= kMostLots;
       d.lot = within(b.integer("lot"), 0, int(d.lots.size()) - 1); d.people = within(b.integer("people", 50), 0, 100); d.waited = within(b.integer("waited"), 0, 9999);
+        d.mark = within(b.integer("mark"), 0, kDeepest); d.marker = d.mark ? within(b.integer("marker"), 1, nf - 1) : kNobody;
       ok = ok && (d.plan.empty() || r.work(d.plan));
     } else if (b.type == "treaty") { s.deals.push_back({b.id, within(b.integer("faction", 1), 1, nf - 1), b.integer("until"), within(b.integer("kept"), 0, 999)}); ok = ok && r.deal(b.id); }
     else if (b.type == "job") { s.missions.push_back({b.id, within(b.integer("at"), 0, nd - 1), b.integer("until"), squads(b, "squads")}); ok = ok && r.mission(b.id); }

@@ -201,6 +201,7 @@ shape = tower
 landmarkText = When it goes, people look up. Lately they have started to smile first.
 guards = looters
 [district harbor]
+coast = true
 name = The Harbor
 text = Cranes, containers, and fishermen who have stopped going out.
 x = 67

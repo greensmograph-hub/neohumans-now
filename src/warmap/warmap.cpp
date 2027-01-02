@@ -347,6 +347,11 @@ void WarMap::districtPanel(Rect r) {
   if (d.sparks > 0) line("Sparks", num(d.sparks), rgb(0x90e0ff), "A little of what fell eleven years ago, every night.");
   line(s.believer > 0 ? "Belief" : "Believes in", s.believer < 0 ? "nobody" : (s.believer == kPlayer ? "you" : c_.nameOf(s.believer)) + " " + std::to_string(s.influence), s.believer == kPlayer ? ink::Good : s.believer < 0 ? ink::Dim : colorOf(s.believer), words("Influence, 0 to 10. People fight harder for those they believe in. An undefended district goes over at 8."));
   line("Unrest", std::to_string(s.unrest) + "%", s.unrest > 50 ? ink::Bad : s.unrest > 25 ? ink::Gold : ink::Text, "That share of the income is lost. Guards, squads and influence bring it down; battles and broken buildings bring it up.");
+  if (const People* p = seen && s.mark > 0 ? c_.people(s.marker) : nullptr) {
+    const bool theirs = s.owner == s.marker;
+    const int step = int(float(s.mark) * (theirs ? p->hold : p->sour) * 100 + .5f);
+    line(p->marked, std::to_string(s.mark) + " of " + std::to_string(kDeepest), theirs ? ink::Bad : ink::Gold, c_.nameOf(s.marker) + (theirs ? " have changed this place, and fight " + std::to_string(step) + "% better in it. It gets deeper the longer they stay." : " have left their mark. Income is " + std::to_string(step) + "% lower until it fades."));
+  }
   const bool troops = mine && c_.s.heroes.empty();   // led by squads: those first, the buildings below
   if (!troops) cityWorks(rows, col, orders);
   if (s.fort) line("Stronghold", s.fort > 1 ? "II" : "I", ink::Text, "Whoever defends here fights better. It loses a level when it is taken.");
@@ -626,6 +631,9 @@ void WarMap::rivals(Rows& rows) {
     note(rows, "\"" + x.motto + "\"", mix(x.color, rgb(0xffffff), .4f), sheetW_);
     note(rows, x.text, ink::Dim, sheetW_);
     note(rows, x.trait, ink::Text, sheetW_);
+    if (const People* p = c_.people(f); p && s.in && f != kPlayer) {
+      if (const std::string now = c_.condition(f); !now.empty()) note(rows, now, ink::Gold, sheetW_);
+    }
     if (s.known && s.chain >= 0 && !x.hidden) note(rows, "Takes orders. No truce will hold with them.", ink::Bad, sheetW_);
     if (f != kPlayer && s.in && !x.hidden) dealings(rows, f);
     if (f != kPlayer && s.in && !x.hidden && !(c_.outsider(f) && !s.hostile())) rows.push_back({17, [this, f, &s](Rect q) {

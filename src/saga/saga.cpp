@@ -72,7 +72,7 @@ struct Maker {
   }
 };
 
-const char* const kCopied[] = {"greed", "daring", "preach", "thrift", "grit", "mend", "habitat"};
+const char* const kCopied[] = {"greed", "daring", "preach", "thrift", "grit", "mend", "habitat", "people"};
 
 struct Gang { std::string id, name, captain, captainUnit; Words people; };
 
@@ -153,6 +153,36 @@ void makeOutfit(Maker& m, const char* kind, const std::string& id) {
   }
 }
 
+// The squads of a people, one to a line: name | units | cost | strength | from | champion or queen, or nothing | text
+void squads(Maker& m, const DataBlock& from, const std::string& id, const Words& words) {
+  int n = 0;
+  for (auto& kv : from.values) if (kv.first == "squad") {
+    auto p = cut(kv.second, '|');
+    p.resize(7);
+    DataBlock& t = m.troop(id + "_s" + std::to_string(n++), m.w.fill(p[0], words), id, p[1], std::atoi(p[2].c_str()), std::atoi(p[3].c_str()), std::atoi(p[4].c_str()), p[5] == "champion", p[6]);
+    if (p[5] == "queen") t.values.push_back({"queen", "true"});
+  }
+}
+// A people that is not human. Most keep to themselves; some will deal with anybody.
+void makeNation(Maker& m, const DataBlock& from, const std::string& id) {
+  Writer& w = m.w;
+  const std::string name = w.fill(w.one(from, "name"), {});
+  DataBlock f{"faction", id, "saga faction " + id, {}};
+  f.values = {{"name", capital(name)}, {"motto", w.one(from, "motto")}, {"text", w.one(from, "text")}, {"trait", from.str("trait")}, {"color", w.choice(from.str("pick"))}};
+  if (const std::string* v = from.find("deals")) f.values.push_back({"deals", *v});
+  for (const char* k : kCopied) if (const std::string* v = from.find(k)) f.values.push_back({k, *v});
+  if (w.rng.chance(from.num("neutral") * .01f)) { f.values.push_back({"role", "hireling"}); f.values.push_back({"bids", from.str("bids", "10")}); }
+  m.out.push_back(f);
+  squads(m, from, id, {{"gang", name}});
+}
+
+// One of the armies a mastermind may have, out of those in this book: the mission's has only people in it.
+const DataBlock& armyOf(Writer& w, const DataBlock& boss) {
+  std::vector<const DataBlock*> all;
+  for (auto& id : cut(boss.str("army"), '|')) if (const DataBlock* b = w.block("army", id)) all.push_back(b);
+  return all.empty() ? w.any("army") : *all[size_t(w.rng.range(0, int(all.size()) - 1))];
+}
+
 struct Boss { std::string unit, name, title; const DataBlock* from = nullptr; };
 
 // The soldiers of a mastermind. Their people are {line} and {elite}.
@@ -161,10 +191,13 @@ Words makeArmy(Maker& m, const DataBlock& army, const std::string& id, std::stri
   Words words, people;
   name = w.fill(w.one(army, "name"), {});
   m.colors(w.choice(army.str("pick")), words);
-  people["line"] = m.extra(army.str("like"), id + "_line", army.str("linename"), words, "");
-  people["elite"] = m.extra(army.str("elite"), id + "_elite", army.str("elitename"), words, "helmet");
+  // Either people in uniform, or creatures as they are.
+  auto one = [&](const char* k, const char* tag, const char* called, const char* mask) { const std::string u = army.str(k); return u.find(':') != std::string::npos ? u : m.extra(u, id + tag, army.str(called), words, mask); };
+  people["line"] = one("like", "_line", "linename", "");
+  people["elite"] = one("elite", "_elite", "elitename", "helmet");
   DataBlock f{"faction", id, "saga faction " + id, {}};
   f.values = {{"name", capital(name)}, {"motto", army.str("motto")}, {"text", army.str("text")}, {"trait", army.str("trait")}, {"color", words["c3"]}, {"hidden", "true"}, {"grit", "1.05"}};
+  for (const char* k : {"habitat", "people"}) if (const std::string* v = army.find(k)) f.values.push_back({k, *v});
   m.out.push_back(f);
   const std::string line = army.str("linename"), elite = army.str("elitename");
   m.troop(id + "_line", line + " Platoon", id, w.fill("{line} {line} {line} {line} {line} {line} {line}", people), 20, 9, 0, false, "");
@@ -294,6 +327,26 @@ std::vector<DataBlock> castCampaign(const std::vector<DataBlock>& book, const Ca
   std::vector<std::string> pool = c.outfits;
   int secret = chains && (outfits > 1 || (outfits && w.rng.chance(.4f))) ? 1 : 0;
   if (chains > 1 && outfits > 2) secret = 2;
+  int nations = c.nations >= 0 ? c.nations : 0;
+  if (c.nations < 0) for (int i = 0; i < std::min(outfits, 3); i++) nations += w.rng.chance(.55f);
+  for (int i = 0; outfits > 0 && i < nations && !w.all("nation").empty(); i++, outfits--) {
+    const DataBlock& from = w.any("nation");
+    const std::string id = "nation" + std::to_string(i), lives = from.str("lives");
+    makeNation(m, from, id);
+    int side = i % sides;
+    // At home in its own kind of country, if any is left.
+    std::vector<std::pair<int, std::string>> fit;
+    for (int k = 0; k < sides; k++) for (auto& h : homes[size_t(k)]) if (const auto l = c.lands.find(h); l != c.lands.end() && (" " + lives + " ").find(" " + l->second + " ") != std::string::npos) fit.push_back({k, h});
+    if (!fit.empty()) {
+      const auto& [k, h] = fit[size_t(w.rng.range(0, int(fit.size()) - 1))];
+      side = k;
+      for (auto& f : m.out) if (f.type == "faction" && f.id == id) Maker::set(f, "home", h);
+      const std::string home = h;
+      for (auto& list : homes) list.erase(std::remove(list.begin(), list.end(), home), list.end());
+    } else settle(id, side);
+    in.push_back(id);
+    if (secret > 0) members[--secret % sides].push_back(id);
+  }
   for (; outfits > 0 && !pool.empty(); outfits--) {
     const size_t k = size_t(w.rng.range(0, int(pool.size()) - 1));
     in.push_back(pool[k]);
@@ -304,7 +357,7 @@ std::vector<DataBlock> castCampaign(const std::vector<DataBlock>& book, const Ca
     const std::string n = std::to_string(i), army = "army" + n;
     const Boss boss = makeBoss(m, "mastermind", "boss" + n, c.words), lt = makeBoss(m, "lieutenant", "lt" + n, c.words);
     std::string armyName;
-    const Words people = makeArmy(m, *w.block("army", boss.from->str("army")), army, armyName);
+    const Words people = makeArmy(m, armyOf(w, *boss.from), army, armyName);
     m.troop("lt" + n, lt.name, army, lt.unit + w.fill(" {elite} {line} {line} {line} {line} {elite}", people), 60, 24, 9999, true, "").values.push_back({"villain", "lt" + n});
     m.troop("boss" + n, boss.name, army, boss.unit + w.fill(" {elite} {elite} {line} {line} {line} {elite} {elite}", people), 90, 34, 9999, true, "").values.push_back({"villain", "boss" + n});
     sayings(m, m.add("villain", "lt" + n), lt);
@@ -349,7 +402,7 @@ std::vector<DataBlock> castMission(const std::vector<DataBlock>& book, uint32_t 
   const Gang one = makeGang(m, "one"), two = makeGang(m, "two");
   const Boss boss = makeBoss(m, "mastermind", "boss", {}), lt = makeBoss(m, "lieutenant", "lt", {});
   std::string armyName;
-  const Words people = makeArmy(m, *w.block("army", boss.from->str("army")), "army", armyName);
+  const Words people = makeArmy(m, armyOf(w, *boss.from), "army", armyName);
   m.out.erase(std::remove_if(m.out.begin(), m.out.end(), [](auto& b) { return b.type != "unit"; }), m.out.end());
   const auto plots = boss.from->list("plots");
   const DataBlock& plot = *w.block("plot", plots[size_t(w.rng.range(0, int(plots.size()) - 1))]);

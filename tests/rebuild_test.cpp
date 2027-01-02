@@ -157,7 +157,7 @@ TEST(a_district_keeps_its_buildings_when_it_changes_hands) {
   int peoples = 0;
   for (size_t f = 1; f < c.rules.factions.size(); f++) {
     if (c.rules.factions[f].habitat.empty()) continue;
-    d.owner = int(f);
+    d.owner = d.marker = int(f); d.mark = 2;   // long enough to show
     const Briefing b = briefRebuild(c, at);
     CHECK(b.seed == ours.seed && !b.map.habitat.empty() && !b.map.home);
     auto o = newGame(b.seed, b.map);

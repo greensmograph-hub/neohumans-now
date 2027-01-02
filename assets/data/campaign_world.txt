@@ -105,6 +105,7 @@ near = polar_array, kestrel, saltgate
 size = 8
 guards = looters, strays, holdouts
 [district saltgate]
+coast = true
 name = Saltgate
 text = Home. The flag on the fire station is on the news in places you cannot pronounce.
 x = 28
@@ -275,6 +276,7 @@ shape = dome
 size = 8
 guards = holdouts, holdouts, holdouts
 [district hoshi_bay]
+coast = true
 name = Hoshi Bay
 text = They have had giants before. There are drills, and a siren you would recognize.
 x = 94
@@ -288,6 +290,7 @@ shape = lighthouse
 size = 7
 guards = holdouts, looters
 [district thousand_isles]
+coast = true
 name = The Thousand Isles
 text = Somebody counted again, and there is one more.
 x = 86

@@ -42,6 +42,8 @@ struct Casting {
   uint32_t seed = 1;
   int rivals = 4, chains = 1;                        // no chains: gangs, but nobody behind them
   int teams = -1, hirelings = -1;                    // hero institutions and neutrals among the rivals; -1 for as many as fit
+  int nations = -1;                                  // peoples that are not human among the outfits; -1 for a chance of them
+  std::map<std::string, std::string> lands;          // the kind of map of each district, so that a people can settle where it belongs
   bool finale = false;
   std::vector<std::string> outfits;                  // ids of the factions that are always the same
   std::vector<std::vector<std::string>> homes;       // for each chain, districts where its gangs may start

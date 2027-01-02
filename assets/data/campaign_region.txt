@@ -153,6 +153,7 @@ near = larkfield, deep_hartwood, saltgate, port_strake, causeway
 size = 11
 guards = looters, holdouts
 [district port_strake]
+coast = true
 name = Port Strake
 text = A company town. The company has just bought the word "town".
 x = 84
@@ -189,6 +190,7 @@ near = brasshaven, glasslands, saltgate, nine_mile, mournwater
 size = 11
 guards = looters, looters, holdouts
 [district saltgate]
+coast = true
 name = Saltgate
 text = Home. It is quiet now, which is how you know everyone else has heard.
 x = 46

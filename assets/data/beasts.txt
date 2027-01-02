@@ -860,3 +860,139 @@ base=#181420
 belly=#ff60c0
 glow=#ff60c0
 glowing=0.6
+
+# ---- Who leads the beasts ----
+[beast grey_speaker]
+name = Grey Speaker
+text = It learned to speak from a radio, and mostly knows the weather.
+size = 2.9
+hp = 1700
+might = 24
+hide = 9
+temper = fierce
+spine = -0.8 0.75 0.03, -0.55 0.9 0.08, -0.32 1.05 0.1, -0.18 1.08 0.2, -0.02 1.32 0.2 1.1, 0.14 1.62 0.28 1.25, 0.3 1.86 0.17, 0.42 1.98 0.12
+head = jaws size=0.13 snout=1.7 wide=1 jaw=0.9 pitch=0.15 teeth=1.1 eye_size=0.16 eye_side=0.35 ears=point ear_size=1.4
+limb = leg at=0.39 side=0.4 out=0.08 fwd=0.06 thick=0.16 taper=0.32 muscle=0.7 bend=0.24 end=claw end_size=0.19
+limb = arm at=0.74 side=0.62 length=1.0 out=0.45 fwd=0.45 up=-0.8 thick=0.1 taper=0.6 muscle=0.7 bend=0.16 knee=-1 joints=2 end=claw end_size=0.16
+part = mane at=0.52 to=0.97 size=0.12 count=12
+base=#8c9094
+belly=#c8ccd0
+mark=#585c64
+horn=#e8e0cc
+eye=#80f0ff
+pattern=saddle
+surface=fur
+gifts = healing_factor, leaper
+
+# ---- From further away: the hive ----
+[beast hive_skitter]
+name=Skitter
+size=0.95
+temper = fierce
+spine = -0.85 0.52 0.06, -0.66 0.6 0.28, -0.36 0.58 0.31, -0.08 0.48 0.12, 0.1 0.46 0.17 1.2, 0.28 0.46 0.14 1.1
+head = mandibles size=0.12 snout=0.5 wide=1 jaw=1 pitch=0.1 eyes=8 eye_size=0.2 eye_side=0.3
+limb = leg at=0.78 side=0.5 out=0.62 fwd=-0.5 thick=0.05 taper=0.3 bend=0.3 arch=1.1 joints=3 end=point end_size=0.07
+limb = leg at=0.85 side=0.5 out=0.75 fwd=-0.18 thick=0.05 taper=0.3 bend=0.3 arch=1.1 joints=3 end=point end_size=0.07
+limb = leg at=0.91 side=0.5 out=0.75 fwd=0.18 thick=0.05 taper=0.3 bend=0.3 arch=1.1 joints=3 end=point end_size=0.07
+limb = leg at=0.97 side=0.5 out=0.62 fwd=0.52 thick=0.05 taper=0.3 bend=0.3 arch=1.1 joints=3 end=point end_size=0.07
+base=#3a2448
+belly=#7a4a80
+mark=#d05ce0
+horn=#20142c
+eye=#90ffd0
+pattern=patches
+pattern_strength=0.7
+surface=chitin
+gloss=0.7
+gifts=
+text=Small, quick and never the only one.
+
+[beast hive_reaper]
+name=Reaper
+size=2.1
+temper = fierce
+spine = -1.3 0.75 0.05, -1 0.8 0.15, -0.55 0.86 0.17, -0.15 0.92 0.11, 0.15 1.05 0.08, 0.45 1.45 0.07, 0.55 1.66 0.06
+head = mandibles size=0.11 snout=0.3 wide=1.6 tall=0.9 jaw=0.7 pitch=0.3 eyes=2 eye_size=0.42 eye_side=0.8
+limb = leg at=0.43 side=0.35 out=0.5 fwd=-0.45 thick=0.045 taper=0.4 bend=0.25 arch=0.9 end=point end_size=0.08
+limb = leg at=0.59 side=0.35 out=0.55 fwd=0.15 thick=0.045 taper=0.4 bend=0.25 arch=0.9 end=point end_size=0.08
+limb = arm at=0.83 side=0.25 length=0.85 out=0.15 fwd=0.8 up=0.1 thick=0.065 taper=0.6 bend=0.35 knee=-1 joints=2 end=blade end_size=0.17
+limb = wing at=0.55 side=0.85 length=1.2 chord=0.36 out=0.5 up=0.1 fwd=-0.9 style=insect thick=0.02
+base=#4a2c60
+belly=#a070a8
+mark=#e070f0
+horn=#d8c8ff
+eye=#90ffd0
+pattern=bands
+pattern_strength=0.35
+surface=chitin
+gloss=0.7
+text=It was grown for one thing, and is good at it.
+
+[beast hive_breaker]
+name=Breaker
+size=2.7
+temper = fierce
+spine = -1.5 0.9 0.15, -1.1 1.1 0.55 1.2, -0.3 1.2 0.75 1.25, 0.5 1.1 0.6 1.2, 0.9 1 0.42 1.1, 1.15 0.95 0.32 1.1
+head = mandibles size=0.33 snout=1 wide=1.1 tall=0.8 jaw=1.2 pitch=0.15 eyes=2 eye_size=0.16 eye_side=0.9
+limb = leg at=0.31 side=0.3 out=0.9 fwd=-0.5 thick=0.13 taper=0.5 bend=0.25 arch=0.7 end=claw end_size=0.24
+limb = leg at=0.56 side=0.3 out=1.05 fwd=0 thick=0.13 taper=0.5 bend=0.25 arch=0.7 end=claw end_size=0.24
+limb = leg at=0.79 side=0.3 out=0.9 fwd=0.5 thick=0.13 taper=0.5 bend=0.25 arch=0.7 end=claw end_size=0.24
+part = shell at=0.04 to=0.77 size=0.12
+part = nose_horn size=1.1 count=1 curl=-0.6
+base=#2c2040
+belly=#584060
+mark=#b050d0
+horn=#e0d0ff
+eye=#90ffd0
+pattern=plain
+surface=chitin
+gloss=0.8
+gifts = dense_body
+text=A living battering ram. Walls are its idea of a door.
+
+[beast hive_queen]
+name=Hive Queen
+size=4.6
+hp = 2400
+might = 26
+hide = 12
+temper = fierce
+spine = -0.85 0.52 0.06, -0.66 0.6 0.28, -0.36 0.58 0.31, -0.08 0.48 0.12, 0.1 0.46 0.17 1.2, 0.28 0.46 0.14 1.1
+head = mandibles size=0.12 snout=0.5 wide=1 jaw=1 pitch=0.1 eyes=8 eye_size=0.2 eye_side=0.3
+limb = leg at=0.78 side=0.5 out=0.62 fwd=-0.5 thick=0.05 taper=0.3 bend=0.3 arch=1.1 joints=3 end=point end_size=0.07
+limb = leg at=0.85 side=0.5 out=0.75 fwd=-0.18 thick=0.05 taper=0.3 bend=0.3 arch=1.1 joints=3 end=point end_size=0.07
+limb = leg at=0.91 side=0.5 out=0.75 fwd=0.18 thick=0.05 taper=0.3 bend=0.3 arch=1.1 joints=3 end=point end_size=0.07
+limb = leg at=0.97 side=0.5 out=0.62 fwd=0.52 thick=0.05 taper=0.3 bend=0.3 arch=1.1 joints=3 end=point end_size=0.07
+base=#54306c
+belly=#d890c8
+mark=#ffb0ff
+horn=#f0e0ff
+eye=#a0ffe0
+pattern=patches
+pattern_strength=0.7
+surface=chitin
+gloss=0.8
+gifts=venom, dense_body
+text=Everything else here is one of her thoughts.
+
+# ---- From below ----
+[beast reef_crab]
+name=Reef Crab
+size=1.5
+temper = fierce
+spine = -0.75 0.5 0.2, -0.45 0.62 0.42 1.5, 0 0.66 0.5 1.7, 0.38 0.58 0.36 1.5, 0.55 0.52 0.24 1.4
+head = mandibles size=0.14 snout=0.2 wide=1.3 tall=0.8 jaw=0.8 pitch=0 eyes=4 eye_size=0.14 eye_side=0.3
+limb = leg at=0.67 side=0.4 out=0.55 fwd=-0.45 thick=0.05 taper=0.4 bend=0.28 arch=0.9 end=point end_size=0.07
+limb = leg at=0.77 side=0.4 out=0.65 fwd=-0.12 thick=0.05 taper=0.4 bend=0.28 arch=0.9 end=point end_size=0.07
+limb = leg at=0.87 side=0.4 out=0.65 fwd=0.15 thick=0.05 taper=0.4 bend=0.28 arch=0.9 end=point end_size=0.07
+limb = arm at=0.96 side=0.35 length=0.95 out=0.45 fwd=0.8 up=0.12 thick=0.085 taper=0.9 bend=0.25 knee=-1 arch=0.4 joints=2 end=pincer end_size=0.28
+base=#b04830
+belly=#e8c090
+mark=#f0d8a0
+horn=#f0e0c0
+eye=#102020
+pattern=bands
+surface=chitin
+gloss=0.5
+gifts=dense_body
+text=It keeps its house on its back and its opinions in its claws.

@@ -95,6 +95,26 @@ int main(int argc, char** argv) {
     std::printf("tick %.2f ms average, %.1f ms worst\n", sum / double(std::max(ticks, 1L)), worst);
     return 0;
   }
+  if (what == "nations") {   // the squads of every people that is not human, against the usual four
+    const int from = argc > 2 ? std::atoi(argv[2]) : 1;
+    for (int s = from; s < from + (argc > 3 ? std::atoi(argv[3]) : 4); s++) {
+      rules = castRules(*found, uint32_t(s), 5, errors);
+      enlist(defs, rules, errors);
+      for (auto& e : errors) std::printf("%s\n", e.c_str());
+      for (auto& f : rules.factions) if (!f.people.empty() && !f.hidden) for (auto& t : rules.troops) if (t.faction == f.id) {
+        Briefing b;
+        b.seed = uint32_t(s); b.fight.title = t.name; b.fight.objective = "x"; b.fight.heroes = usual; b.fight.place = s;
+        for (int k = 0; k < (t.champion ? 1 : 3); k++) b.fight.theirs.push_back({t.name, t.units});
+        record = {{}, {}, "none"};
+        for (auto& u : b.fight.heroes) record.careers[u].xp = 300;
+        float len = 0;
+        const auto r = fight(b, len);
+        std::printf("seed %d, %-11s %-22s strength %2.0f  %s in %3.0f s, %d heroes down\n", s, f.people.c_str(), t.name.c_str(), double(t.strength), r.won ? "won " : "LOST", double(len), count(r.heroDown));
+        std::fflush(stdout);
+      }
+    }
+    return 0;
+  }
   if (what == "villains") {
     const int grade = std::getenv("GRADE") ? std::atoi(std::getenv("GRADE")) : 0, from = argc > 2 ? std::atoi(argv[2]) : 1;
     for (int s = from; s < from + (argc > 3 ? std::atoi(argv[3]) : 4); s++) {

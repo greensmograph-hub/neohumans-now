@@ -1476,3 +1476,88 @@ name = Gunship
 crew = army_rifle
 torso = #34506a
 accent = #80d8ff
+
+# ---- Peoples that are not human (peoples.txt) ----
+[unit collective_walker]
+like = clockwork_man
+rules = nation_walker
+name = Walker
+role = One of many, and the same one
+torso = #30383c
+legs = #20262a
+gloves = #48c8d8
+boots = #20262a
+accent = #60f0ff
+skin = #8c989c
+mask = #30383c
+
+[unit collective_hauler]
+like = loader
+rules = nation_hauler
+name = Hauler
+role = Takes wreckage home
+torso = #3c484c
+accent = #60f0ff
+legs = #20262a
+
+[unit collective_overseer]
+like = strake_heavy
+rules = nation_mind
+name = Overseer
+role = Where the thinking is done
+speed = 5.6
+torso = #20282c
+legs = #181e20
+gloves = #60f0ff
+boots = #181e20
+accent = #60f0ff
+mask = #c8d8dc
+
+[unit tide_spear]
+like = thug
+rules = nation_tide
+name = Tide Spear
+role = Soldier of the shelf
+basic =
+sight = 26
+skin = #4c98a0
+hair = #1c4850
+torso = #1c5460
+legs = #143c48
+gloves = #4c98a0
+boots = #143c48
+accent = #f0b860
+mask_style = none
+pattern = camouflage
+
+[unit tide_singer]
+like = thug
+rules = nation_singer
+name = Undertow
+role = Throws the sea at you
+basic =
+sight = 28
+skin = #68b0b8
+hair = #d0f0e8
+torso = #2c6c8c
+legs = #1c4860
+gloves = #68b0b8
+boots = #1c4860
+accent = #b0fff0
+mask_style = none
+
+[unit tide_regent]
+like = enforcer
+rules = nation_regent
+name = Regent of the Shelf
+role = Rules what is below
+basic =
+speed = 6.5
+skin = #3c8890
+torso = #c89840
+legs = #143c48
+gloves = #c89840
+boots = #c89840
+accent = #b0fff0
+mask = #c89840
+mask_style = helmet
