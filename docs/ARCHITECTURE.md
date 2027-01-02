@@ -60,6 +60,8 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 
 **A faction, district, squad, project or event for the campaign:** a block in `assets/data/campaign.txt`, or in `campaign_city.txt`, `campaign_region.txt` or `campaign_world.txt` when only that scale has it. A new scale is a new `campaign_*.txt`. See [CAMPAIGN.md](CAMPAIGN.md).
 
+**A building, wing or name for the player's institution:** a block in `assets/data/institution.txt`; what it looks like is a function in `world/works.cpp`. See [HEADQUARTERS.md](HEADQUARTERS.md).
+
 **Something for the hero creator:** see [HERO_CREATOR.md](HERO_CREATOR.md). Nearly all of it is data in `assets/data/creator.txt`.
 
 **A screen:** a value in `enum class Screen` in `app/main.cpp` and a case in its switch. `creator/ui.h` has the buttons, sliders and lists.

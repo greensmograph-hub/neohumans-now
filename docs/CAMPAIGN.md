@@ -29,6 +29,7 @@ joined up by your own districts, or one district beyond; those who fly or run go
 | Rally | wins people over: 2 influence, more with levels |
 | Search | looks for the hidden place here. There are eight on the map, somewhere else each time |
 | Rest | heals injuries |
+| Rebuild | mends what the fighting broke, and helps with what is going up. Or go down and do it yourself: [HEADQUARTERS.md](HEADQUARTERS.md) |
 
 A hero who goes down, or whose side loses, is away for a night or two. At most six fight in one place. Levels, perks, injuries and friendships are the same ones as in all other battles.
 
