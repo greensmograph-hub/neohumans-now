@@ -84,8 +84,8 @@ CampaignRules readRules(std::vector<DataBlock> data, std::vector<std::string>& e
     } else if (b.type == "faction") {
       known({"name", "motto", "text", "trait", "home", "color", "greed", "daring", "preach", "thrift", "grit", "mend", "street", "hidden", "house", "belief", "habitat"});
       Faction f;
-      f.id = b.id; f.name = name; f.text = text; f.motto = b.str("motto"); f.trait = b.str("trait"); f.home = b.str("home"); f.color = b.color("color", rgb(0x808080)); f.street = b.flag("street"); f.hidden = b.flag("hidden");
-      f.greed = b.num("greed", 1); f.daring = b.num("daring", 1); f.preach = b.num("preach", 1); f.thrift = b.num("thrift", 1); f.grit = b.num("grit", 1); f.mend = b.num("mend"); f.house = b.flag("house"); f.belief = pathFrom(b.str("belief")); f.habitat = b.str("habitat");
+      f.id = b.id; f.name = name; f.text = text; f.motto = b.str("motto"); f.trait = b.str("trait"); f.home = b.str("home"); f.color = b.color("color", rgb(0x808080)); f.street = b.flag("street"); f.hidden = b.flag("hidden"); f.habitat = b.str("habitat");
+      f.greed = b.num("greed", 1); f.daring = b.num("daring", 1); f.preach = b.num("preach", 1); f.thrift = b.num("thrift", 1); f.grit = b.num("grit", 1); f.mend = b.num("mend"); f.house = b.flag("house"); f.belief = pathFrom(b.str("belief"));
       r.factions.push_back(std::move(f));
     } else if (b.type == "troop") {
       known({"name", "text", "faction", "units", "cost", "strength", "from", "needs", "champion", "villain"});

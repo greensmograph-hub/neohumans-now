@@ -15,7 +15,6 @@ bool mendable(const Building& b) { for (const char* k : {"house", "shop", "apart
 int solid(const World& w, const Building& b) { int n = 0; for (int y = b.lo.y; y <= b.hi.y; y++) for (int z = b.lo.z; z <= b.hi.z; z++) for (int x = b.lo.x; x <= b.hi.x; x++) n += w.voxels.get(x, y, z) != 0; return n; }
 Vec3 middleOf(const Building& b) { return Vec3{float(b.lo.x + b.hi.x + 1), float(b.lo.y) * 2, float(b.lo.z + b.hi.z + 1)} * (.5f * kVoxel); }
 bool lights(uint8_t m) { return m == mat::GlassLit || m == mat::LampGlow || m == mat::CyanGlow || m == mat::RedGlow; }
-std::string dwellingName(std::string s) { s[0] = char(s[0] - 32); for (char& c : s) if (c == '_') c = ' '; return s; }
 std::string called(const std::string& kind) { return kind == "house" ? "Family house" : kind == "shop" ? "Corner shop" : kind == "apartment" ? "Apartments" : kind == "office" ? "Office block" : kind == "bank" ? "The bank" : kind == "warehouse" ? "Warehouse" : kind == "cabin" ? "Cabin" : kind == "watchtower" ? "Lookout" : kind == "tent" ? "Field tent" : isDwelling(kind) ? dwellingName(kind) : "Our building"; }
 }  // namespace
 

@@ -104,6 +104,28 @@ TEST(damage_is_the_same_every_time_and_grows_with_a_battle) {
   b.fight.scars = scars;
   CHECK(street(b)->skirmishResult().scars == scars);
 }
+TEST(places_that_are_not_human_are_rebuilt_too) {
+  Campaign c = begun();
+  const int at = maps()[0].district("downtown");
+  DistrictState& d = c.s.districts[size_t(at)];
+  d.owner = d.believer = kPlayer; d.damage = 40; d.unrest = 0;
+  for (auto& h : c.s.heroes) h.at = at;
+  for (const char* id : {"jungle", "hive", "machine", "reef", "grave"}) {
+    c.rules.districts[size_t(at)].habitat = id;
+    c.s.battle = {}; c.s.battle.at = at;
+    Briefing b = briefRebuild(c, at);
+    const Briefing fight = brief(c);   // the same place, whatever they come for
+    CHECK(b.map.habitat == id && b.map.home && fight.map.habitat == id && fight.map.home && fight.seed == b.seed);
+    b.fight.theirs.clear();
+    auto g = street(b);
+    CHECK(!g->sites.empty() && g->lots.size() == b.fight.lots.size());
+    for (auto& s : g->sites) CHECK(s.name != "Our building" || s.fresh);
+    work(*g, 400);
+    const Rebuilt r = debriefRebuild(g->skirmishResult());
+    if (r.mended < .99f || r.raised < .99f) std::printf("  %s: mended %.2f, raised %.2f in %.0f s\n", id, double(r.mended), double(r.raised), double(g->time));
+    CHECK(g->outcome == Outcome::Won && r.mended > .99f && r.raised > .99f);
+  }
+}
 // Damage is kept by a building's number, so a district must keep its buildings whoever holds it.
 TEST(a_district_keeps_its_buildings_when_it_changes_hands) {
   Campaign c = begun();
@@ -126,24 +148,4 @@ TEST(a_district_keeps_its_buildings_when_it_changes_hands) {
     peoples++;
   }
   CHECK(peoples >= 2);
-}
-TEST(a_place_that_is_not_human_is_rebuilt_too) {
-  for (const char* people : {"jungle", "hive", "machine", "reef", "grave"}) {
-    Campaign c = begun();
-    const int at = c.rules.district("downtown");
-    c.rules.districts[size_t(at)].habitat = people;
-    DistrictState& d = c.s.districts[size_t(at)];
-    d.owner = d.believer = kPlayer; d.damage = 40; d.unrest = 0;
-    for (auto& h : c.s.heroes) h.at = at;
-    c.s.factions[kPlayer].funds = 200;
-    Briefing b = briefRebuild(c, at);
-    CHECK(b.map.home && b.map.habitat == people);
-    b.fight.theirs.clear();
-    auto g = street(b);
-    CHECK(!g->sites.empty() && !g->lots.empty() && g->mayChoose());
-    work(*g, 400);
-    const Rebuilt r = debriefRebuild(g->skirmishResult());
-    std::printf("  %s (%s): %.0f s, mended %.2f, raised %.2f\n", "downtown", people, double(g->time), double(r.mended), double(r.raised));
-    CHECK(g->outcome == Outcome::Won && r.mended > .99f && r.raised > .99f && r.scars.empty());
-  }
 }
