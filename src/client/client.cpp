@@ -366,13 +366,15 @@ void Client::takeFx() {
         if (!fxName.empty()) fx_.power(fxName, Moment::Hit, f.pos, std::min(f.size, 7.f), dir, col);
         else fx_.play(f.size > 1.4f ? "impact_heavy" : "impact", f.pos, std::min(f.size, 7.f), dir, col);
         const std::string tag = themeTag(fxName);
+        const bool attackHit = !f.text.empty() || length(f.to) > .1f;
         const char* impSfx = (tag == "fire") ? "fire_hit"
             : (tag == "ice" || tag == "cold" || tag == "frost") ? "ice"
             : (tag == "lightning") ? "lightning"
             : (tag == "poison" || tag == "acid") ? "splash"
             : (tag == "grave" || tag == "psychic" || tag == "cosmic") ? "mystic_cast"
             : (tag == "energy") ? "circuit_zap"
-            : (f.size > 1.4f ? "thud" : "impact");
+            : !attackHit ? "thud"
+            : (f.size > 1.4f ? "heavy_hit" : "impact");
         audio_.play(impSfx, f.pos, std::clamp(0.5f + f.size * 0.28f, 0.45f, 1.4f), std::clamp(1.15f - f.size * 0.12f, 0.6f, 1.15f), spatialFor(f.pos));
         if (f.size > 1.4f) { shake_ = std::max(shake_, .25f * near); holdBreath(.03f * near); }
         break;
