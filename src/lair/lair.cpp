@@ -340,7 +340,6 @@ void Lair::frame(float dt, int fbW, int fbH) {
   };
   if (rbtn("Options", 48, "Options & Settings (F10)")) wantOptions = true;
   if (rbtn("Saves", 38, "Manage Save Games")) wantSaves = true;
-  if (rbtn("Heroes", 46, "Switch to Hero Studio")) wantHeroes = true;
 
   const Rect left{4, kTop, kLeft - 4, H - kTop - kBottom - 2}, right{W - kRight, kTop, kRight - 4, H - kTop - kBottom - 2};
   const float px = left.x + left.w + 4, room = right.x - 4 - px, bw = std::floor((room - 7 * 2) / 8);
