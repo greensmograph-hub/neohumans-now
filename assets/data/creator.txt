@@ -23,7 +23,7 @@ names = none, soft, stern, angry, heavy
 [style beard]
 names = none, stubble, moustache, goatee, full, sideburns
 [style marks]
-names = none, war stripe, half face, eye bars, brow line, painted eyes, scar, tiger, patches
+names = none, war stripe, half face, eye bars, brow line, painted eyes, scar, tiger, patches, panel seams, metal half
 [style finish]
 names = cloth, satin, gloss, metal, glowing
 [style cape_style]
@@ -48,10 +48,20 @@ name = Human
 rules = humanoid
 text = A person of any build, wearing anything.
 [form mecha]
-name = Robot
+name = War machine
 rules = humanoid
 rig = mecha
 text = A walking machine. Two colors and a lot of rivets.
+[form champion]
+name = Mecha
+rules = humanoid
+rig = champion
+text = Long legs, a fin on the brow and a light in the chest. Size makes it three meters tall or ten.
+[form walker]
+name = Walker
+rules = humanoid
+rig = strider
+text = Hunched, clawed and armored. Looks best with the paint coming off.
 [form kaiju]
 name = Beast
 rules = beast
@@ -128,7 +138,7 @@ name = Thrusters
 engine = suit_jets
 flies = true
 traits = thrusters
-gear = jetpack
+gear = jetpack, battlesuit
 text = Boot jets and a back pack. Loud, hot and very fast.
 
 # How strong a hero may be, in creator points.
@@ -188,7 +198,7 @@ outfits = classic, gladiator, mystic
 emblems = sun, star, wings
 [theme machine]
 colors = #d83028 #f4b820 #c4c6c8, #808488 #183c88 #30c8c8, #f08a20 #44484e #f2f0e8
-outfits = armour, agent, speed
+outfits = armour, battlesuit, android, cyborg, agent
 emblems = gear, atom, ring
 [theme psyche]
 colors = #b04cc8 #141e48 #f2f0e8, #18a088 #4c2c98 #f8e060, #f098b0 #802050 #f2f0e8
@@ -247,7 +257,7 @@ text = Power paid for in health.
 [hint beacon]
 text = Hope and light. Shields, heals and rallies.
 [hint machine]
-text = Gadgets, drones and hacking.
+text = Gadgets, drones, beams, magnets and hacking.
 [hint psyche]
 text = Mind over matter, and over minds.
 [hint force]
@@ -412,6 +422,61 @@ finish_boots = metal
 finish_mask = metal
 glow_eyes = true
 glow_trim = true
+[outfit battlesuit]
+name = Battlesuit
+mask_style = helmet
+pattern = plates
+leg_pattern = plates
+arm_pattern = plates
+glove_style = plated
+glove_start = 0.42
+boot_style = plated
+boot_start = 0.42
+shoulders_part = suit plates
+wrist_part = repulsor gauntlets
+shin_part = jet greaves
+back_part = reactor pack
+belt = plain
+finish_torso = metal
+finish_legs = metal
+finish_gloves = metal
+finish_boots = metal
+finish_mask = metal
+emblem = disc
+emblem_size = 0.022
+glow_emblem = true
+glow_eyes = true
+[outfit android]
+name = Android shell
+mask_style = none
+hair_style = bald
+marks = panel seams
+pattern = relay grid
+leg_pattern = side panels
+arm_pattern = relay grid
+cut = high neck
+belt = none
+finish_torso = gloss
+finish_legs = gloss
+finish_gloves = gloss
+finish_boots = gloss
+headgear = antennae
+glow_eyes = true
+glow_trim = true
+[outfit cyborg]
+name = Cyborg
+mask_style = none
+marks = metal half
+headgear = implant
+pattern = harness
+cut = open collar
+leg_pattern = circuit
+shoulders_part = machine arm
+wrist_part = machine forearm
+belt = pouches
+boot_style = plated
+boot_start = 0.56
+finish_boots = metal
 [outfit speed]
 name = Speedster
 mask_style = cowl
@@ -642,6 +707,25 @@ weapon = launcher
 offhand = shield
 [worn jetpack]
 back_part = jetpack
+[worn battlesuit]
+shoulders_part = suit plates
+wrist_part = repulsor gauntlets
+shin_part = jet greaves
+back_part = reactor pack
+[worn siege_suit]
+shoulders_part = missile pods
+wrist_part = arm cannons
+shin_part = greaves
+back_part = reactor pack
+[worn palm_repulsors]
+wrist_part = repulsor gauntlets
+[worn plasma_edge]
+weapon = energy blade
+[worn cyborg]
+shoulders_part = machine arm
+wrist_part = machine forearm
+[worn servo_limbs]
+wrist_part = machine forearm
 
 # 16 by 16 pictures for the chest. Players can draw over them in the creator.
 [emblem disc]

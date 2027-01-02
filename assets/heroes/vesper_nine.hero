@@ -28,6 +28,7 @@ shape=1.83 0.5 0.5 0.35 0.5 0.5
 x.form=human
 x.body=lean
 x.travel=leap
+x.personality=loner
 x.look.mask_style=hood
 x.look.pattern=sculpted
 x.look.belt=plain

@@ -504,3 +504,47 @@ name = Displacement Belt
 slot = trinket
 cost = 10
 flags = teleporter
+
+# --- battlesuits and their parts
+[gear battlesuit]
+name = Reactor Battlesuit
+text = Plate, servos, boot jets and a reactor. Needs somebody inside who can take a punch anyway.
+slot = body
+cost = 27
+flags = flyer, thruster
+mods = machine +1, armor +12, head_armor +11, might +6, recover +2, resist_shock -4, fly_speed +40
+[gear siege_suit]
+name = Siege Suit
+text = Does not fly. Does not need to.
+slot = body
+cost = 24
+mods = machine +1, armor +17, head_armor +14, might +11, stability +10, evade -3, speed -12, resist_shock -4
+[gear stealth_suit]
+name = Ghost Suit
+text = Bends light, swallows sound, itches.
+slot = body
+cost = 15
+mods = armor +6, head_armor +5, stealth +7, blur +3, evade +1
+[gear palm_repulsors]
+name = Palm Repulsors
+slot = hand
+weapon = palm_repulsor
+cost = 8
+[gear plasma_edge]
+name = Plasma Edge
+slot = hand
+weapon = plasma_edge
+cost = 11
+[gear combat_os]
+name = Combat Processor
+text = Tells you where the punch will be. Has opinions about your footwork.
+slot = head
+cost = 8
+mods = fight +2, aim +2, evade +1, perceive +2, resist_mind -3
+[gear reactor_cell]
+name = Spare Reactor
+slot = trinket
+cost = 9
+mods = recover +3
+on_low_health = refresh 60 self
+on_low_health = status overdriven self

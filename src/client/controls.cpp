@@ -53,7 +53,8 @@ const char* actionId(Action a) {
       "rotate_left", "rotate_right",
       "speed_down", "speed_up",
       "mute", "vol_down", "vol_up",
-      "help", "options"};
+      "help", "options",
+      "minions", "call_minions", "level_up", "board"};
   return kIds[int(a)];
 }
 
@@ -67,7 +68,8 @@ const char* actionLabel(Action a) {
       "Rotate camera left", "Rotate camera right",
       "Slower speed", "Faster speed",
       "Mute sound", "Volume down", "Volume up",
-      "Toggle help", "Options menu"};
+      "Toggle help", "Options menu",
+      "Select minions", "Call minions back", "Choose a perk", "Get in / Get out"};
   return kLabels[int(a)];
 }
 
@@ -95,7 +97,12 @@ UnitId Client::unitAt(float x, float y, bool enemiesOnly, bool heroesOnly) const
     const Vec2 m{x, y}, ab = head - feet;
     const float t = clamp01(dot(m - feet, ab) / std::max(dot(ab, ab), 1.f));
     const float body = u.radius() * zoom_ * float(r_->stats().pixelScale);
-    const float d = length(m - (feet + ab * t)) - body;
+    float d = length(m - (feet + ab * t)) - body;
+    if (u.drives()) {   // anywhere along it
+      const Vec3 half = yawDir(u.yaw) * (u.def->length * .35f), mid = u.pos + Vec3{0, u.height * .5f, 0};
+      const Vec2 a = r_->project(mid - half), along = r_->project(mid + half) - a;
+      d = std::min(d, length(m - (a + along * clamp01(dot(m - a, along) / std::max(dot(along, along), 1.f)))) - body);
+    }
     if (d < 7 * ui_ && d < bd) { bd = d; best = u.id; }
   }
   return best;
@@ -141,6 +148,15 @@ void Client::grabOrThrow(bool queue) {
     o.pos = g;
   } else {
     o.type = Order::Grab;
+    if (const UnitId m = machineAt(mx_, my_); m >= 0 && m != who->id) {   // a whole machine, whoever is in it
+      o.target = m; o.pos = game_->units[size_t(m)].pos;
+      if (!game_->canLift(*who, game_->units[size_t(m)])) for (UnitId id : selected_) if (Unit* u = game_->unit(id); u && !game_->held(*u) && game_->canLift(*u, game_->units[size_t(m)])) { who = u; break; }
+      Command c;
+      c.units = {who->id}; c.order = o; c.queue = queue;
+      game_->command(c);
+      pings_.push_back({o.pos, rgb(0xffe080), 0});
+      return;
+    }
     o.prop = propUnder(mx_, my_);
     if (o.prop < 0 && !ground) return;
     o.pos = o.prop >= 0 ? game_->world.props[size_t(o.prop)].pos : g;
@@ -162,7 +178,7 @@ void Client::give(Order o, bool queue) {
   c.queue = queue;
   game_->command(c);
   const Unit* t = game_->unit(o.target);
-  const bool friendly = o.type == Order::Move || o.type == Order::TravelTo;
+  const bool friendly = o.type == Order::Move || o.type == Order::Board || o.type == Order::TravelTo;
   pings_.push_back({t ? t->pos : o.pos, friendly ? rgb(0x80ffb0) : rgb(0xff6048), 0});
   audio_.playUi(friendly ? "ui_order_move" : "ui_order_attack");
 }
@@ -197,7 +213,10 @@ void Client::keyDown(const InputEvent& e) {
   auto group = [&](int n) {
     if (e.ctrl) { groups_[n] = selected_; return; }
     std::vector<UnitId> alive;
-    for (UnitId id : groups_[n]) if (Unit* u = game_->unit(id); u && !u->down) alive.push_back(id);
+    for (UnitId id : groups_[n]) {
+      if (const Unit& who = game_->units[size_t(id)]; who.aboard >= 0) id = who.aboard;   // the one they are driving
+      if (const Unit* u = game_->unit(id); u && !u->down && !u->empty() && std::find(alive.begin(), alive.end(), id) == alive.end()) alive.push_back(id);
+    }
     if (alive.empty()) return;
     if (e.shift) { for (UnitId id : alive) if (std::find(selected_.begin(), selected_.end(), id) == selected_.end()) selected_.push_back(id); return; }
     if (alive == selected_) wantFocus_ = game_->unit(alive[0])->pos;  // second press jumps there
@@ -207,11 +226,16 @@ void Client::keyDown(const InputEvent& e) {
   auto simple = [&](Command::Type t, bool on = true) { Command c; c.type = t; c.units = selected_; c.on = on; game_->command(c); };
   auto is = [&](Action a) { return e.key != Key::None && e.key == controls.key[int(a)]; };
 
+  if (perkFor_ >= 0) {
+    if (e.key >= Key::Num1 && e.key <= Key::Num3) choosePerk(int(e.key) - int(Key::Num1));
+    else if (e.key == Key::Escape || is(Action::LevelUp)) closePerks();
+    return;
+  }
   if (e.key == Key::Enter && game_->outcome != Outcome::Playing) { playAgain(); return; }
   const bool queue = e.shift && e.key != Key::Shift;
   if (is(Action::SelectAll) || (e.ctrl && e.key == Key::A)) {
     selected_.clear();
-    for (auto& u : game_->units) if (u.team == Team::Heroes && !u.down) selected_.push_back(u.id);
+    for (auto& u : game_->units) if (u.active && u.team == Team::Heroes && !u.down && !u.minion) selected_.push_back(u.id);
     active_ = 0;
     if (!selected_.empty()) audio_.playUi("ui_select");
     return;
@@ -223,6 +247,7 @@ void Client::keyDown(const InputEvent& e) {
   if (is(Action::AttackMove)) { mode_ = Mode::AttackMove; return; }
   if (is(Action::ForceFire)) { mode_ = Mode::ForceFire; return; }
   if (is(Action::GrabThrow)) { grabOrThrow(queue); return; }
+  if (is(Action::Board)) { boardOrLeave(queue); return; }
   if (is(Action::PutDown)) { simple(Command::PutDown); return; }
   if (is(Action::Stop)) { simple(Command::Stop); return; }
   if (is(Action::Hold)) { simple(Command::Hold); return; }
@@ -264,6 +289,9 @@ void Client::keyDown(const InputEvent& e) {
   if (is(Action::ToggleMap)) { wantZoom_ = wantZoom_ < 4 ? 10.f : 2.1f; return; }
   if (is(Action::SpeedDown)) { changeSpeed(-.1f); return; }
   if (is(Action::SpeedUp)) { changeSpeed(.1f); return; }
+  if (is(Action::Minions)) { selectMinions(); return; }
+  if (is(Action::CallMinions)) { callMinions(); return; }
+  if (is(Action::LevelUp)) { openPerks(); return; }
   if (is(Action::Help)) { showHelp = !showHelp; return; }
   if (is(Action::Options)) { wantOptions = true; return; }
 
@@ -305,12 +333,15 @@ void Client::leftUp(const InputEvent& e) {
   std::vector<UnitId> got;
   if (dragging_) {
     for (auto& u : game_->units) if (u.active && !u.down && u.team == Team::Heroes) { const Vec2 p = r_->project(u.chest()); if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1) got.push_back(u.id); }
+    // A box round a fight means the heroes in it. Only a box with no hero in it takes minions.
+    auto minion = [&](UnitId id) { return game_->unit(id)->minion; };
+    if (!std::all_of(got.begin(), got.end(), minion)) got.erase(std::remove_if(got.begin(), got.end(), minion), got.end());
   } else {
     UnitId id = unitAt(e.x, e.y, false, true);   // a hero in a crowd wins over whoever stands in front
     const Unit* u = game_->unit(id);
     if (u && u->team == Team::Heroes) {
       got = {id};
-      if (e.clicks >= 2) { got.clear(); for (auto& o : game_->units) if (o.active && !o.down && o.team == Team::Heroes && (o.def == u->def || u->def->hero) && r_->visible(o.pos, 0)) got.push_back(o.id); }
+      if (e.clicks >= 2) { got.clear(); for (auto& o : game_->units) if (o.active && !o.down && o.team == Team::Heroes && o.minion == u->minion && r_->visible(o.pos, 0)) got.push_back(o.id); }
     }
   }
   if (e.shift) {
@@ -330,6 +361,8 @@ void Client::rightDown(const InputEvent& e) {
     give(o, e.shift);
     return;
   }
+  // An empty machine is for getting into. One with an enemy in it is for fighting.
+  if (const UnitId m = enemy < 0 ? machineAt(e.x, e.y) : -1; m >= 0 && std::find(selected_.begin(), selected_.end(), m) == selected_.end()) { o.type = Order::Board; o.target = m; o.pos = game_->units[size_t(m)].pos; give(o, e.shift); return; }
   if (enemy >= 0) { o.type = Order::Attack; o.target = enemy; give(o, e.shift); return; }
   if (!onGround) return;
   const bool twice = time_ - lastRight_ < .32f && length(lastRightAt_ - Vec2{e.x, e.y}) < 14 * ui_;
@@ -415,6 +448,8 @@ void Client::input(const InputState& in, float dt, int fbW, int fbH, float uiSca
   clampCamera();
   hover_ = unitAt(mx_, my_, true);
   const Unit* a = lead();
+  Order ride;
+  rideHint_ = a && !a->machine() && !strategic() && rideUnder(mx_, my_, ride) && (ride.prop >= 0 || game_->units[size_t(ride.target)].riders.empty() || game_->freeSeats(game_->units[size_t(ride.target)]) > 0 || hostile(Team::Heroes, game_->units[size_t(ride.target)].team));
   hoverProp_ = a && hover_ < 0 && !strategic() && !game_->held(*a) ? propUnder(mx_, my_) : -1;
   if (hoverProp_ >= 0 && !game_->canLift(*a, game_->world.props[size_t(hoverProp_)])) hoverProp_ = -1;
 }

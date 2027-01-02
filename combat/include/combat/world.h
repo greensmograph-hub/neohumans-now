@@ -210,6 +210,9 @@ public:
     bool setDiving(UnitId, bool);  // go under, if it can breathe there
     bool board(UnitId who, UnitId vehicle);
     void leaveVehicle(UnitId who);
+    // One heave at the hatch. Above 0 the pilot is losing; the caller decides how many it takes.
+    int wrest(UnitId who, UnitId vehicle);
+    void setTeam(UnitId, int team);  // for good: an empty machine belongs to nobody
     bool hurlObject(UnitId who, UnitId target, Vec3 pos, float massTonnes);  // some rock
     bool hurl(UnitId who, const Prop&, UnitId target, Vec3 pos);
 
@@ -305,6 +308,7 @@ public:
     // --- direct effects, for scripts and missions
     bool applyStatus(UnitId target, DefId status, float seconds, float level = 0, UnitId source = 0);
     void removeStatus(UnitId target, DefId status);
+    void restore(UnitId);          // works out their statistics afresh and heals them whole
     void runEffects(const std::vector<Effect>&, UnitId source, UnitId target, Vec3 pos, float level);
     void beginScene(DefId scene, UnitId source, int team, float level, float seconds);
 

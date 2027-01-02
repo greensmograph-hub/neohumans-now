@@ -50,6 +50,10 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 
 **A boat, submarine or sea creature:** a `[unit]` with water keys (`hull`, `aquatic`, `length`, `beam`, `draught`, `dive`, `swim_*`, `spine`; see `game/defs.h`) and a model in `client/sea.cpp`. `gunboat`, `brass_pike` and `mother_eel` are the ones to copy.
 
+**A vehicle or a mecha to pilot:** a `[unit]` in `units.txt` with `seats`, and in `battle.def` its rules unit, based on `road_machine` or `battle_frame`. `drive = wheels` or `tracks` makes it steer like a car (`turn_circle`, `grip`, `length`, `beam`); without `drive` it walks or flies like anybody else. `crew` is who brings it to a fight, `open` shows who is inside at `seat`, and `parked = sedan` lets people get into that prop. Its model is a rig in `client/machines.cpp`: a turret goes on the `Chest` bone, a main rotor on `Head`. `game/machines.cpp` is the rest: `Order::Board`, `climbIn`, `stepOut`, `heave` (pulling the crew out), `crash` and `wreck`. A machine nobody is in belongs to nobody (`Team::Civilians`). Somebody aboard is a unit with `aboard` set that is not `here()`, so loops over people who can be seen or hit ask `here()`. See them all with `neohumans --machines`.
+
+**An android, cyborg, battlesuit or mecha hero:** nothing in C++. Traits, suits and machine powers are in `combat/data`; `flags = machine` is what Repair, Kill Switch and Short Circuit look for. The `champion` rig in `client/machines.cpp` is the tall mecha.
+
 **An animal, monster or kaiju:** a `[beast id]` block in `assets/data/beasts.txt`, or make it in the game. See [CREATURES_GUIDE.md](CREATURES_GUIDE.md).
 
 **Something for the hero creator:** see [HERO_CREATOR.md](HERO_CREATOR.md). Nearly all of it is data in `assets/data/creator.txt`.
@@ -67,6 +71,8 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 **A rock formation or a hut:** a function in `world/formations.cpp`, placed with `rocks` or `place` in `wilds.cpp`. It is a building like any other, so it breaks and falls by itself.
 
 **A story chapter:** a `[chapter id]` block in `assets/data/story.txt`, whose first lines explain the keys: a goal (clear, destroy, hold or stop), who is there, waves, radio lines. `game/story.cpp` plays them in order, and a saved game is just the chapter's number, so each chapter must work started on its own (`neohumans --story 5`; `tests/story_test.cpp` tries them all). `build/tools/balance/balance story 1 12` plays the whole story. A new kind of goal is a value in `StoryChapter::Goal` and a case in `tickStory`.
+
+**A perk, an injury, a personality, a talk between two heroes or a crew of minions:** a block in `assets/data/team.txt`, whose headings explain the keys. What it does in a fight is a status in `battle.def`, named by `rule`; one marked `lasting` stays through healing and being knocked out. `game/team.cpp` plays them. A `TeamRecord` is all that is kept between battles: give it to `Game::record` before `start...()`, and when `Game::settled` goes up, `absorb()` it back. The client saves it as `career.txt`, apart from the story. Code that counts heroes must leave out `Unit::minion`. `build/tools/balance/balance story 1 8 5 medics 6` tries a level, a crew and a friendship.
 
 **A single battle:** `game/mission.cpp`, `wilds.cpp` and `harbour.cpp`.
 
@@ -103,4 +109,4 @@ The scene is drawn at about 360 lines and enlarged with hard pixel edges, so a w
 
 ## Testing
 
-`neo_tests` checks each module and plays whole battles with no window. `neohumans --demo --skip 20 --shot 30:a.png` saves a picture of any moment. `--creator PAGE` does the same for the hero creator, and `--lair PAGE` for the creature creator. `--click F:X,Y` presses a button there and `--drag` pulls something.
+`neo_tests` checks each module and plays whole battles with no window. `neohumans --demo --skip 20 --shot 30:a.png` saves a picture of any moment. `--creator PAGE` does the same for the hero creator, and `--lair PAGE` for the creature creator. `--press F:KEY` presses a key on frame F, `--click F:X,Y` a button there and `--drag` pulls something.

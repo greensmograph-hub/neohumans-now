@@ -30,6 +30,12 @@ void Game::startMission(const std::vector<std::string>& heroes) {
   group(bank + Vec3{8, 0, 0}, {"gunner", "thug", "gunner", "enforcer", "thug", "thug", "gunner"}, 0);
   group(bank + Vec3{0, 0, -6}, {"enforcer", "rocketeer", "thug", "enforcer", "gunner", "hornet"}, 0);
 
+  // Machines stand about for whoever wants them, and the Syndicate came in one.
+  spawn("long_bonnet", Team::Civilians, {sx + 4, 0, sz + 13}, kPi);
+  spawn("sunday", Team::Civilians, {sx - 5, 0, 120}, kPi / 2);
+  spawn("police_cruiser", Team::Civilians, {132, 0, 109}, kPi / 2);
+  group({108, 0, Layout::streetZ[2]}, {"gun_truck"}, -kPi / 2);
+
   for (int i = 0; i < 26; i++) {
     const int s = rng.range(0, 3);
     Vec3 p{rng.range(30.f, 220.f), 0, Layout::streetZ[s] + (rng.chance(.5f) ? 5.7f : -5.7f)};
@@ -38,6 +44,7 @@ void Game::startMission(const std::vector<std::string>& heroes) {
     UnitId id = spawn(rng.chance(.5f) ? "civilian_m" : "civilian_f", Team::Civilians, p, yaw);
     if (Unit* u = unit(id)) u->sinceSeen = 99;
   }
+  muster();
   objective = "Stop the Clockwork Syndicate at the bank";
   emit({Fx::Message, {}, {}, 1, {}, "THE BANK JOB"});
 }
@@ -50,7 +57,7 @@ void Game::tickMission() {
   if (harbour_) { tickHarbour(); return; }
   if (wilds_) { tickWilds(); return; }
   int heroes = 0, villains = 0, monsters = 0;
-  for (auto& u : units) if (u.active && !u.down) { heroes += u.team == Team::Heroes; villains += u.team == Team::Villains; monsters += u.team == Team::Monsters; }
+  for (auto& u : units) if (u.active && !u.down) { heroes += u.team == Team::Heroes && !u.minion; villains += u.team == Team::Villains; monsters += u.team == Team::Monsters; }
   if (!heroes) { outcome = Outcome::Lost; emit({Fx::Message, {}, {}, 1, {}, "THE CITY FALLS"}); return; }
   auto wake = [&](UnitId id) { if (Unit* u = unit(id)) { u->alert = Alert::Fighting; u->target = nearestEnemy(*u, 500, false); } };
   if (stage == 0 && villains <= 4) {
@@ -58,8 +65,9 @@ void Game::tickMission() {
     // It was waiting in the warehouse, and it does not use the door.
     UnitId id = spawn("scrapjack", Team::Villains, {190, 0, 80}, -kPi / 2);
     wake(id);
-    static const char* const crew[] = {"thug", "gunner", "enforcer", "rocketeer", "thug", "grenadier", "enforcer", "hornet"};
+    static const char* const crew[] = {"thug", "gunner", "enforcer", "rocketeer", "thug", "grenadier", "clockwork_man", "clockwork_man"};
     for (int i = 0; i < 8; i++) wake(spawn(crew[i % 8], Team::Villains, {172 + float(i / 6) * 2.5f, 0, 94 + float(i % 6) * 2.4f}, -kPi / 2));
+    wake(spawn("strider", Team::Villains, {178, 0, 108}, -kPi / 2));
     objective = "Scrap the Syndicate's war machine";
     emit({Fx::Message, {}, {}, 1, {}, "SCRAPJACK IS LOOSE"});
   } else if (stage == 1 && villains == 0) {
@@ -115,6 +123,8 @@ void Game::startCustom(const std::vector<std::string>& heroes, const std::vector
     spawn(team[size_t(i)], Team::Heroes, heroOrigin + off, heroYaw);
   }
 
+  muster();
+
   auto findWaterNear = [&](Vec3 nearPos, float minDepth) {
     Vec3 bestPos = nearPos;
     float bestCost = 1e9f;
@@ -166,7 +176,7 @@ void Game::tickCustom() {
   int heroes = 0, enemies = 0;
   for (auto& u : units) {
     if (!u.active || u.down) continue;
-    if (u.team == Team::Heroes) heroes++;
+    if (u.team == Team::Heroes) heroes += !u.minion;
     else if (hostile(Team::Heroes, u.team)) enemies++;
   }
   if (!heroes) { outcome = Outcome::Lost; emit({Fx::Message, {}, {}, 1, {}, "DEFEAT"}); return; }

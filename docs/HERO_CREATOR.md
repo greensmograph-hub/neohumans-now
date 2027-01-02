@@ -23,6 +23,7 @@ All in `assets/data/creator.txt`:
 
 - `[body]` a preset body, `[form]` a kind of hero (human, robot, beast), `[level]` a points budget, `[theme]` a starting costume.
 - `[travel]` a way of getting about. `engine` lists movement styles, best first, and the first one the engine has is used. `traits` and `gear` are what grants it.
+- `[form]` with a `rig` is drawn from voxel parts instead of a body: War machine, Mecha and Walker. Any size works.
 - `[worn]` what a piece of gear or a trait looks like on the hero.
 - A new wearable part is a row in `src/client/parts.cpp`. It then shows up in the creator.
 

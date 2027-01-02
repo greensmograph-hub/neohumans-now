@@ -498,3 +498,35 @@ seconds = 2
 tags = tech
 flags = no_fly
 removes = thruster
+
+# --- tech. What one of these starts, an element finishes: see "machine people" in reactions.def.
+[status magnetised]
+name = Magnetised
+seconds = 7
+tags = tech
+mods = evade -4, speed_pct -15
+[status shorted]
+name = Shorted Out
+seconds = 4
+tags = tech, shock
+flags = no_powers
+mods = haste -20, resist_shock -4
+[status nanite_swarm]
+name = Infested
+seconds = 6
+stacks = 3
+tags = tech
+mods = armor -3, head_armor -3
+on_round = damage 3+0.3L acid an self
+[status overdriven]
+name = Overdrive
+seconds = 8
+boon = yes
+mods = haste +30, cast_haste +30, speed_pct +25, might +5
+on_expire = status overheated for=3 self
+[status hard_light]
+name = Hard Light
+seconds = 9
+boon = yes
+mods = soak +5, ward +10, parry +4
+on_struck = damage 5+0.5L radiant ap

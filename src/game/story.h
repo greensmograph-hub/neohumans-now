@@ -25,7 +25,7 @@ struct StoryChapter {
   std::string march;                        // Stop: the unit that walks to `at`
   Vec3 marchFrom;
   std::vector<PropType> targets;            // Destroy: what has to go, within radius of `at`
-  std::vector<Group> groups;
+  std::vector<Group> groups, parked;        // parked: empty machines
   std::vector<Wave> waves;
   std::vector<Line> lines;
   std::vector<Crowd> crowds;

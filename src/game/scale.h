@@ -38,4 +38,8 @@ inline ScaleRules scaleFor(float height, float density = 1) {
   return s;
 }
 
+// Who fits into what. A sedan takes a man of 2.4 m with his knees round his ears; nobody of seven
+// metres drives one. What is open only has to bear them.
+inline bool fitsInside(float who, float machine, bool open) { return who < machine * (open ? 2.1f : 1.7f); }
+
 }  // namespace neo

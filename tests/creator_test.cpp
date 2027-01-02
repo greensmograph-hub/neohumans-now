@@ -211,3 +211,28 @@ TEST(bodies_have_all_their_skin) {
     CHECK(area > 1 && area < 4);   // square metres; a real person has about 1.8
   }
 }
+
+// What a machine hero is made of shows, costs points and works: the suit flies, the arm is drawn, the mecha is tall.
+TEST(machine_people_can_be_made_in_the_creator) {
+  Rulebook r = world().book();
+  Roster roster;
+  roster.load(r, scratch("none"), kStarters);
+  auto unitOf = [&](const char* id, Defs& defs) -> const UnitDef* {
+    const auto* e = roster.find(id);
+    std::string error;
+    if (!e) { std::printf("  no %s\n", id); return nullptr; }
+    const UnitDef* d = defs.find(enlist(r, defs, e->hero, error));
+    if (!d) std::printf("  %s: %s\n", id, error.c_str());
+    return d;
+  };
+  Defs defs;
+  auto rules = [&](const UnitDef& d) -> const nh::combat::UnitDef& { return r.combat.units[r.combat.units.find(d.rules)]; };
+  using namespace nh::combat;
+  const neo::UnitDef *suit = unitOf("starter_last_call", defs), *cyborg = unitOf("starter_spare_parts", defs), *android = unitOf("starter_ampersand", defs), *mecha = unitOf("starter_tall_order", defs);
+  CHECK(suit && cyborg && android && mecha);
+  if (!suit || !cyborg || !android || !mecha) return;
+  CHECK(suit->flies && (rules(*suit).baked & bit(Flag::Flyer)));
+  CHECK(!(rules(*cyborg).baked & bit(Flag::Machine)) && cyborg->look.str("shoulders_part") == "machine arm");
+  CHECK((rules(*android).baked & bit(Flag::Machine)) && (rules(*mecha).baked & bit(Flag::Machine)));
+  CHECK(mecha->body == "champion" && mecha->height > 3.5f);
+}

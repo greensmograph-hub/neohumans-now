@@ -83,6 +83,9 @@ effect lands on the other person involved.
 
 Damage over time is a status with `on_round = damage 3 fire an self`.
 
+A status with `lasting = yes` is part of who someone is, such as a perk: falling
+or being stripped does not remove it. `quiet = yes` comes and goes unannounced.
+
 ## A character
 
 ```

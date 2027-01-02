@@ -178,7 +178,9 @@ the fight, and the worse the single blow, the likelier and nastier they are.
 A vehicle or mecha is a unit with seats. The first one in is the pilot, whose
 fighting, aim, nerve and **power sources** flow into the machine, so a storm hero
 in a mecha can fire its storm weapons. Without a pilot it is dead metal that
-anyone can steal. Armour depends on facing. Injuries are blown tracks, smashed
+anyone can steal. With one, a thief has to win the hatch: fight and might plus a
+swing against the pilot's, two more for each crew member and a quarter of the
+hull's armour (`World::wrest`). Armour depends on facing. Injuries are blown tracks, smashed
 sensors, jammed guns and engine fires. Heat is exertion.
 
 ## The mood of the district

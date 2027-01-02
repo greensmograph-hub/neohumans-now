@@ -227,3 +227,24 @@ speed = 28
 knock = 18
 structure = 50
 hands = 0
+[weapon palm_repulsor]
+name = Palm Repulsors
+damage = 13
+element = sonic
+range = 36
+rate = 0.45
+speed = 120
+aim = 2
+knock = 7
+structure = 14
+look = laser
+[weapon plasma_edge]
+name = Plasma Edge
+damage = 13
+element = fire
+armour = half
+fight = 1
+parry = 2
+rate = 0.55
+reach = 1.8
+effect = status burning for=3 chance=25

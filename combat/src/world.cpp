@@ -509,6 +509,26 @@ void World::leaveVehicle(UnitId who) {
         else if (cfg_.flingBodies) u->tumbling = true;
     }
 }
+int World::wrest(UnitId who, UnitId vid) {
+    Unit *u = find(who), *v = find(vid);
+    if (!u || !v || !canAct(*u) || v->life != Life::Active) return -99;
+    Unit* p = find(v->pilot);
+    if (!p) return 99;
+    int crew = 0;
+    for (Unit* c = find(p->nextCrew); c; c = find(c->nextCrew)) ++crew;
+    const StatBlock &a = st(*u), &b = st(*p);
+    // Strength opens the door, skill wins the seat, and a thick hull is hard to get into.
+    int attack = a[Stat::Fight] + a[Stat::Might] - fatigued(*u, 20) + rng_.swing();
+    int defence = b[Stat::Fight] + b[Stat::Might] + 2 * crew + def(*v).stats[Stat::Armor] / 4 + rng_.swing();
+    return attack - defence;
+}
+void World::setTeam(UnitId id, int team) {
+    Unit* u = find(id);
+    if (!u) return;
+    u->team = u->homeTeam = uint8_t(team & 31);
+    u->target = 0;
+    u->dirty = true;
+}
 void World::eject(Unit& v) {
     while (Unit* c = find(v.pilot)) {
         UnitId id = c->id;

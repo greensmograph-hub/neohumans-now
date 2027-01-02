@@ -103,6 +103,14 @@ class CombatRules {
   virtual Vitals vitals(CombatId id) const = 0;
   virtual std::vector<std::string> conditions(CombatId id) const = 0;   // names of statuses and injuries
   virtual std::vector<std::string> statuses(CombatId id) const = 0;     // ids, which the effects are named after
+  virtual std::vector<std::string> injuries(CombatId id) const = 0;     // ids of lasting harm
+  virtual std::string statusName(const std::string& status) const = 0;
+  virtual bool canSuffer(CombatId id, const std::string& injury) const = 0;
+  // Puts a status or injury on someone standing, or takes it off. seconds 0 is as long as it says; stacks add up.
+  virtual bool give(CombatId id, const std::string& status, float seconds = 0, int stacks = 1) = 0;
+  virtual void take(CombatId id, const std::string& status) = 0;
+  virtual void restore(CombatId id) = 0;                                // full health, after a give that changed how much that is
+  virtual int worth(CombatId id) const = 0;                             // what beating them is worth
   virtual std::vector<FieldView> fields() const = 0;
   virtual std::vector<std::string> scenes() const = 0;                  // ids of what hangs over the whole battlefield
 
@@ -141,6 +149,12 @@ class CombatRules {
   // One contact with something swung (or thrown, at speed).
   virtual void lumpHits(CombatId source, CombatId target, const Lump& l, Vec3 from, float speed, bool thrown, float strength, bool surprise) = 0;
   virtual void lumpLands(CombatId source, const Lump& l, Vec3 at) = 0;  // once, where it breaks: burning petrol and so on
+  // Machines: units with seats. The first aboard drives, and lends the machine their skill and nerve;
+  // an empty one does nothing. Who is where, and how they got there, is game/machines.cpp.
+  virtual bool board(CombatId who, CombatId machine) = 0;
+  virtual void leave(CombatId who) = 0;
+  virtual int wrest(CombatId who, CombatId machine) = 0;                // one heave at the hatch; above 0 the thief is winning
+  virtual void setTeam(CombatId id, int team) = 0;
   // Ways of getting about: [travel] in the rules' data. Once per journey; a TravelCut event means a
   // blow, a hold, exhaustion or an empty tank ended it.
   virtual bool startTravel(CombatId id, const std::string& travel) = 0;

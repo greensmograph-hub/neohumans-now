@@ -18,7 +18,7 @@ static Vec3 turned(Vec3 vel, Vec3 want, float angle) {
 
 void Game::fireRound(Unit& u, const PowerDef& p, UnitId target, Vec3 at, int round) {
   const Unit* t = unit(target);
-  const Vec3 from = u.chest() + yawDir(u.yaw) * (u.radius() + .25f * u.scale.ratio);
+  const Vec3 from = u.chest() + yawDir(u.drives() ? u.turret : u.yaw) * (u.radius() + .25f * u.scale.ratio) + Vec3{0, u.drives() ? u.height * .3f : 0, 0};
   Projectile b;
   b.power = &p; b.owner = u.id; b.team = u.team; b.target = target;
   b.pos = b.prev = from;

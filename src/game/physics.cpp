@@ -5,7 +5,7 @@ namespace neo {
 
 void Game::noise(Vec3 pos, float radius, UnitId by) {
   for (auto& u : units) {
-    if (!u.active || u.down || u.team == Team::Heroes || u.id == by || distXZ(u.pos, pos) > radius) continue;
+    if (!u.active || u.down || u.team == Team::Heroes || u.id == by || u.empty() || distXZ(u.pos, pos) > radius) continue;
     if (u.alert == Alert::Calm) { u.alert = Alert::Curious; u.suspicion = std::max(u.suspicion, .6f); emit({Fx::Alerted, u.chest() + Vec3{0, u.height * .6f, 0}, {}, 1, {}, "?", u.id}); }
     u.lastSeen = pos;
     u.sinceSeen = 0;
@@ -40,9 +40,9 @@ void Game::explode(Vec3 c, float radius, float force, const BlastOptions& o) {
   blastWater(c, radius, force);
   noise(c, radius * 6 + 10, o.source);
   for (auto& u : units) {
-    if (!u.active || u.down || u.id == o.source) continue;
+    if (!u.active || u.down || u.id == o.source || (o.with && o.with->machine == u.id)) continue;
     if (!o.hurtsAll && src && !hostile(o.team, u.team)) continue;
-    const Vec3 d = (u.def->aquatic ? u.nearest(c) : u.chest()) - c;
+    const Vec3 d = (u.def->length > 0 ? u.nearest(c) : u.chest()) - c;
     const float reachR = radius + u.radius(), l = std::max(0.f, length(d) - u.height * .3f);
     if (l > reachR) continue;
     const float k = (1 - .6f * l / reachR) * o.strength;

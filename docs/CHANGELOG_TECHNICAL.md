@@ -5,6 +5,9 @@ What changed in the code, by branch. The plain-language list with version number
 ## [Unreleased] — `merge/integration`
 
 ### Added
+- **Mid-Air Ragdoll Juggling & Hero Card Jump (`src/game/powers.cpp`, `src/game/orders.cpp`, `src/game/physics.cpp`, `src/client/hud.cpp`)**:
+  - Hitting an airborne `Move::Thrown` enemy in `Game::hitUnit()` now applies an upward juggle impulse (`3–9.5 m/s` scaled by `knockScale` and force), with expanded melee vertical reach (`1.6x` hero height in `Game::engage()`) and projectile hit radius (`1.35x` in `Game::tickProjectiles()`) against mid-air targets.
+  - Double-clicking a HUD hero card now immediately solos that hero (`selected_ = {id}`) and jumps `wantFocus_` to their position on the map.
 - **Ranged Fire-on-the-Move, Queued Attack Chaining & Select-All Hotkey (`src/game/orders.cpp`, `src/game/game.cpp`, `src/client/client.*`, `src/client/controls.cpp`, `src/creator/options.cpp`)**:
   - Added `Game::fireOnTheMove()` so non-crouched ranged units (`range >= 6 m`) shoot valid targets in range/LOS while executing `Move`, `Patrol`, and `TravelTo` orders without stopping.
   - Upgraded Shift-queued `Order::Attack` in `Game::command()` and `Game::runOrders()` to preserve the currently engaged target when queueing a second target, skip duplicate back-to-back targets, immediately advance past downed targets on the same tick, and draw red target rings on queued enemies in `Client::drawGroundMarks()`.

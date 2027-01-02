@@ -4,7 +4,7 @@
 namespace neo {
 
 void Game::faceTowards(Unit& u, Vec3 p, float rate) {
-  if (u.def->aquatic) return;   // steers, see water.cpp
+  if (u.def->aquatic || u.drives()) return;   // steers, see water.cpp and machines.cpp
   Vec3 d = p - u.pos;
   if (d.x * d.x + d.z * d.z < 1e-4f) return;
   float diff = wrapAngle(dirYaw(d) - u.yaw), step = u.def->turn * rate * kTick / std::sqrt(std::max(u.scale.ratio, .5f));
@@ -12,6 +12,9 @@ void Game::faceTowards(Unit& u, Vec3 p, float rate) {
 }
 
 void Game::launch(Unit& u, Vec3 v) {
+  if (u.gripped >= 0) return;   // goes where whoever has it takes it
+  u.clinging = -1;
+  if (u.drives() && u.move == Move::Ground && !u.down && length(v) < 7) { u.vel += Vec3{v.x, 0, v.z} * .6f; return; }   // rocks on its springs
   if (u.def->hull && u.move == Move::Water) { u.vel += v * .3f; return; }   // rocks, and stays in the water
   u.vel = v;
   u.hardThrown = length(v) > 6;
@@ -38,6 +41,7 @@ bool Game::steerTo(Unit& u, Vec3 goal, float closeEnough) {
     if ((u.move == Move::Ground || u.move == Move::Water) && d > closeEnough + 3) { setMove(u, Move::Air); u.vel.y = 9; emit({Fx::Dashed, u.pos, {}, 1, rgb(0xd8d0c0), {}, u.id}); }
     if (u.move == Move::Air) { u.pathGoal = goal; return d < closeEnough + 1.5f; }
   }
+  if (u.drives()) return driveTo(u, goal, closeEnough);
   if (d <= closeEnough) { u.path.clear(); moveGround(u, {}); return true; }
   Vec3 next = goal;
   if (u.barge > 0 && u.move == Move::Ground) {
@@ -79,6 +83,7 @@ bool Game::steerTo(Unit& u, Vec3 goal, float closeEnough) {
 }
 
 void Game::moveUnit(Unit& u) {
+  if (u.gripped >= 0 || u.clinging >= 0) return;   // carried along: see tickObjects and tickMachines
   switch (u.move) {
     case Move::Ground: {
       float floor = world.floorHeight(u.pos.x, u.pos.y, u.pos.z, u.scale.stepUp);
@@ -96,6 +101,7 @@ void Game::moveUnit(Unit& u) {
       if (!u.down && u.def->swims && surface - floor > u.height * .6f && world.waterDepth(u.pos.x, u.pos.z) > .02f) {   // depth as well: on dry land the surface is a coarser copy of the ground
         setMove(u, Move::Water); break; }
       u.pos.y = approach(u.pos.y, floor, 7 * u.scale.ratio * kTick);
+      if (u.drives()) { u.dazed = std::max(0.f, u.dazed - kTick); drive(u); break; }
       if (u.down) { u.vel = {}; break; }
       if (u.dazed > 0) { u.dazed -= kTick; u.vel = {}; if (u.dazed <= 0) startAct(u, Act::GetUp, .28f, u.pos); break; }
       if (!u.scale.usesPaths) treadThrough(u);
@@ -113,6 +119,7 @@ void Game::moveUnit(Unit& u) {
 }
 
 void Game::moveGround(Unit& u, Vec3 wish) {
+  if (u.drives()) { u.wheel = wish; return; }
   if (u.move == Move::Water) { moveWater(u, wish); return; }
   if (u.move != Move::Ground || u.dazed > 0) return;
   // Rooted for the beat of an attack.
@@ -377,7 +384,7 @@ void Game::moveDash(Unit& u) {
   u.stridePhase += stepLen / u.scale.stride * .5f;
   if (blocked || left < .4f || u.moveTime > 1.6f) {
     u.moving = nullptr;
-    u.vel = dir * (blocked ? 0.f : 5.f);
+    u.vel = dir * (blocked ? 0.f : u.drives() ? speed * .55f : 5.f);
     setMove(u, u.def->flies ? Move::Air : Move::Ground);
     u.pathGoal = u.pos;
     if (p) { startAct(u, Act::Strike, .25f, u.pos + dir); rules->landed(u.combat, *p, u.pos); }
@@ -391,7 +398,7 @@ void Game::separate() {
   cellHead_.assign(kCells * kCells, -1);
   cellNext_.assign(units.size(), -1);
   auto cellOf = [](Vec3 p) { return std::clamp(int(p.x / kCell), 0, kCells - 1) + kCells * std::clamp(int(p.z / kCell), 0, kCells - 1); };
-  for (auto& u : units) if (u.active && !u.down && (u.move == Move::Ground || u.move == Move::Air || u.move == Move::Water)) { int c = cellOf(u.pos); cellNext_[size_t(u.id)] = cellHead_[size_t(c)]; cellHead_[size_t(c)] = u.id; }
+  for (auto& u : units) if (u.active && !u.down && u.gripped < 0 && u.clinging < 0 && (u.move == Move::Ground || u.move == Move::Air || u.move == Move::Water)) { int c = cellOf(u.pos); cellNext_[size_t(u.id)] = cellHead_[size_t(c)]; cellHead_[size_t(c)] = u.id; }
   for (int c = 0; c < kCells * kCells; c++)
     for (int i = cellHead_[size_t(c)]; i >= 0; i = cellNext_[size_t(i)])
       for (int dz = 0; dz <= 1; dz++)

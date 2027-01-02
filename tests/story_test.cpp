@@ -13,7 +13,7 @@ static void playTo(Game& g, float until, bool helped) {
   }
 }
 TEST(story_is_read_whole) {
-  CHECK(defs().story.size() == 8);
+  CHECK(defs().story.size() == 9);
   for (auto& c : defs().story) CHECK(!c.title.empty() && !c.objective.empty() && !c.lines.empty() && c.start.x > 0);
 }
 TEST(every_story_chapter_can_be_won_from_a_save) {

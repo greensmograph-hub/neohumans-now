@@ -55,6 +55,10 @@ StoryChapter readChapter(const DataBlock& b, std::vector<std::string>& errors) {
       StoryChapter::Group g;
       if (part.size() != 2 || !spot(part[0], g.at)) bad("group needs x, z | units");
       else { g.who = names(part[1]); c.groups.push_back(g); }
+    } else if (key == "parked") {
+      StoryChapter::Group g;
+      if (part.size() != 2 || !spot(part[0], g.at)) bad("parked needs x, z | machines");
+      else { g.who = names(part[1]); c.parked.push_back(g); }
     } else if (key == "patrol") {
       StoryChapter::Group g;
       Vec3 to;
@@ -90,15 +94,31 @@ void Game::startStory(const std::vector<std::string>& heroes, int chapter, float
 
 // A new chapter finds the team rested: patched up, back on their feet, powers ready.
 void Game::restHeroes() {
+  // Whoever was in a machine is put back in it afterwards, and it is patched up as well.
+  std::vector<std::pair<UnitId, UnitId>> seats;
+  for (auto& m : units) if (m.active && !m.down && m.machine() && m.team == Team::Heroes) {
+    for (UnitId r : m.riders) if (!units[size_t(r)].minion) seats.push_back({r, m.id});
+    m.vel = {};
+    everyoneOut(m);
+    rules->restore(m.combat);
+  }
   for (auto& u : units) {
-    if (!u.active || u.team != Team::Heroes) continue;
+    if (!u.active || u.team != Team::Heroes || u.minion) continue;
     letGo(u);
     rules->renew(u.combat, {u.def->rules, int(u.team), u.pos});
     u.vitals = rules->vitals(u.combat);
+    applyCareer(u);
     u.down = false; u.dazed = 0; u.pending = nullptr; u.act = Act::None; u.target = -1;
     u.orders.clear(); u.path.clear();
     setHeight(u, u.def->height);
   }
+  for (auto& [who, in] : seats) climbIn(units[size_t(who)], units[size_t(in)]);
+}
+
+// The crew of a machine counts from the start, for when they get out.
+void Game::countFoe(UnitId id) {
+  chapterFoes_.push_back(id);
+  for (UnitId r : units[size_t(id)].riders) chapterFoes_.push_back(r);
 }
 
 void Game::openChapter(int n) {
@@ -111,6 +131,8 @@ void Game::openChapter(int n) {
   radio.clear(); radioAge = 0; progress.clear();
   if (n >= int(defs.story.size())) return;
   const StoryChapter& c = defs.story[size_t(n)];
+  muster();
+  talkIn_ = 9; challenge_ = -1;
   objective = c.objective;
   emit({Fx::Message, {}, {}, 1, {}, c.title});
   for (auto& g : c.groups) {
@@ -118,16 +140,17 @@ void Game::openChapter(int n) {
     for (int i = 0; i < int(g.who.size()); i++) {
       const Vec3 off{float(i % 3) * 2.2f - 2.2f, 0, float(i / 3) * 2.2f};
       const UnitId id = spawn(g.who[size_t(i)], Team::Villains, g.at + off, yaw + rng.range(-.6f, .6f));
-      if (Unit* u = unit(id)) { for (auto& r : g.route) u->patrol.push_back(r + off); chapterFoes_.push_back(id); }
+      if (Unit* u = unit(id)) { for (auto& r : g.route) u->patrol.push_back(r + off); countFoe(id); }
     }
   }
+  for (auto& g : c.parked) for (size_t i = 0; i < g.who.size(); i++) spawn(g.who[i], Team::Civilians, g.at + Vec3{0, 0, float(i) * 7}, 0);
   if (!c.march.empty()) {
     const UnitDef* d = defs.find(c.march);
     const Team side = d && d->body.rfind("creature:", 0) == 0 ? Team::Monsters : Team::Villains;
     quarry = spawn(c.march, side, c.marchFrom, dirYaw(c.at - c.marchFrom));
     if (Unit* u = unit(quarry)) {
       u->marching = true; u->march = c.at; u->alert = Alert::Fighting;
-      chapterFoes_.push_back(quarry);
+      countFoe(quarry);
       emit({Fx::Roar, u->chest(), {}, u->scale.ratio, {}, {}, u->id});
     }
   }
@@ -148,7 +171,7 @@ void Game::tickStory() {
   const StoryChapter& c = defs.story[size_t(stage)];
   storyTime += kTick;
   radioAge += kTick;
-  if (std::none_of(units.begin(), units.end(), [](const Unit& u) { return u.active && !u.down && u.team == Team::Heroes; })) { lose("Your whole team is down."); return; }
+  if (!standing()) { lose("Your whole team is down."); return; }
 
   if (doneFor_ >= 0) {   // won: a moment to look at what is left, then on
     if ((doneFor_ += kTick) >= kInterlude) { restHeroes(); openChapter(stage + 1); }
@@ -172,7 +195,7 @@ void Game::tickStory() {
     for (int i = 0; i < int(w.who.size()); i++) {
       const UnitId id = spawn(w.who[size_t(i)], Team::Villains, w.at + Vec3{float(i % 3) * 2.2f - 2.2f, 0, float(i / 3) * 2.2f}, dirYaw(c.at - w.at));
       if (Unit* u = unit(id)) {
-        chapterFoes_.push_back(id);
+        countFoe(id);
         u->alert = Alert::Fighting;
         if (c.goal == StoryChapter::Hold) { u->marching = true; u->march = c.at; }
         else u->target = nearestEnemy(*u, 500, false);
@@ -223,6 +246,11 @@ void Game::tickStory() {
       break;
     }
     case StoryChapter::Stop: {
+      // Stopped the car? Then whoever was at the wheel goes on, on foot.
+      if (const Unit& car = units[size_t(std::max(quarry, 0))]; quarry >= 0 && car.machine() && (car.down || car.riders.empty() || car.team == Team::Heroes)) if (Unit* d = car.lastDriver >= 0 ? unit(car.lastDriver) : nullptr; d && !d->down && hostile(Team::Heroes, d->team)) {
+        quarry = d->id;
+        d->marching = true; d->march = c.at; d->alert = Alert::Fighting;
+      }
       const Unit* q = unit(quarry);
       const bool standing = q && !q->down;
       done = !standing && waveAt_ == c.waves.size() && int(foes.size()) <= c.left;
@@ -250,6 +278,7 @@ void Game::tickStory() {
     return;
   }
   doneFor_ = 0;
+  settle(true);
   objective = "Chapter clear";
   emit({Fx::Message, {}, {}, 1, {}, "CHAPTER CLEAR"});
 }

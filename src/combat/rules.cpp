@@ -87,7 +87,7 @@ class Rules final : public CombatRules {
     const nh::Unit* u = world_.get(b.unit);
     v.maxHealth = b.maxHealth;
     v.team = b.team;
-    if (!u || u->life != nh::Life::Active) { v.down = true; return v; }
+    if (!u || (u->life != nh::Life::Active && u->life != nh::Life::Aboard)) { v.down = true; return v; }
     const nh::StatBlock &now = world_.stats(b.unit), &fresh = db_.units[u->originalDef].stats;
     v.health = std::max(u->hp, 0.f);
     v.maxHealth = std::max(float(now[Stat::Hp]), 1.f);
@@ -113,6 +113,29 @@ class Rules final : public CombatRules {
     for (auto& s : world_.statusesOf(bodies_[size_t(id)].unit)) ids.push_back(db_.statuses[s.def].id);
     return ids;
   }
+  std::vector<std::string> injuries(CombatId id) const override {
+    std::vector<std::string> ids;
+    for (auto& s : world_.statusesOf(bodies_[size_t(id)].unit)) if (db_.statuses[s.def].injury) ids.push_back(db_.statuses[s.def].id);
+    return ids;
+  }
+  std::string statusName(const std::string& s) const override { const nh::DefId d = db_.statuses.find(s); return d == nh::kNone ? s : db_.statuses[d].name; }
+  bool canSuffer(CombatId id, const std::string& injury) const override {
+    const nh::DefId d = db_.statuses.find(injury);
+    const nh::Unit* u = world_.get(unitOf(id));
+    if (d == nh::kNone || !u) return false;
+    const nh::Flags f = db_.units[u->originalDef].baked;
+    return !(f & db_.statuses[d].immuneFlags) && (!db_.statuses[d].only || (f & db_.statuses[d].only));
+  }
+  bool give(CombatId id, const std::string& status, float seconds, int stacks) override {
+    const nh::DefId d = db_.statuses.find(status);
+    bool on = d != nh::kNone;
+    for (int i = 0; i < stacks && on; i++) on = world_.applyStatus(unitOf(id), d, seconds);
+    collect();
+    return on;
+  }
+  void take(CombatId id, const std::string& status) override { if (const nh::DefId d = db_.statuses.find(status); d != nh::kNone) { world_.removeStatus(unitOf(id), d); collect(); } }
+  void restore(CombatId id) override { world_.restore(unitOf(id)); }
+  int worth(CombatId id) const override { const nh::Unit* u = world_.get(unitOf(id)); return u ? db_.units[u->originalDef].value : 0; }
   std::vector<std::string> scenes() const override {
     std::vector<std::string> ids;
     for (auto& s : world_.scenes()) ids.push_back(db_.scenes[s.def].id);
@@ -200,6 +223,17 @@ class Rules final : public CombatRules {
   void drop(CombatId id) override { world_.drop(unitOf(id)); }
   void lumpHits(CombatId src, CombatId dst, const Lump& l, Vec3 from, float speed, bool thrown, float strength, bool surprise) override { world_.propHits(unitOf(src), prop(l), unitOf(dst), out(from), speed, thrown, strength, surprise); collect(); }
   void lumpLands(CombatId src, const Lump& l, Vec3 at) override { world_.propLands(unitOf(src), prop(l), out(at)); collect(); }
+  bool board(CombatId who, CombatId machine) override {
+    const nh::Unit* m = world_.get(unitOf(machine));
+    if (!m) return false;
+    world_.setPosition(unitOf(who), m->pos, m->facing);   // the engine has seen to it that they are close enough
+    const bool ok = world_.board(unitOf(who), unitOf(machine));
+    collect();
+    return ok;
+  }
+  void leave(CombatId who) override { world_.leaveVehicle(unitOf(who)); collect(); }
+  int wrest(CombatId who, CombatId machine) override { return world_.wrest(unitOf(who), unitOf(machine)); }
+  void setTeam(CombatId id, int team) override { world_.setTeam(unitOf(id), team); }
   bool startTravel(CombatId id, const std::string& travel) override {
     const nh::DefId t = db_.travels.find(travel);
     const bool ok = t != nh::kNone && world_.startTravel(unitOf(id), t);

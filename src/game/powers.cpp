@@ -16,8 +16,9 @@ void Game::hitUnit(Unit* src, Unit& t, const PowerDef& p, Vec3 from, float stren
   t.sinceHit = 0;
   // Mid-air juggle: hitting an airborne thrown enemy pops them back up so combos and ranged fire can juggle them.
   if (!t.down && t.move == Move::Thrown && t.pos.y > world.floorHeight(t.pos.x, t.pos.y, t.pos.z) + .35f) {
-    const float lift = std::clamp((5.5f + p.force * .08f) * std::min(t.scale.knockScale, 1.f), 3.f, 9.5f);
-    t.vel.y = std::max(t.vel.y * .25f, 0.f) + lift;
+    // Each pop is weaker, so that quick guns cannot keep anyone up there, and heavy bodies hardly rise.
+    const float lift = std::min((5.5f + p.force * .08f) * std::min(t.scale.knockScale, 1.f), 9.5f) * std::pow(.6f, float(t.juggles++));
+    if (lift > 1) t.vel.y = std::max(t.vel.y, std::max(t.vel.y * .25f, 0.f) + lift);
     t.hardThrown = true;
   }
   if (t.alert != Alert::Fighting && src) { t.alert = Alert::Fighting; t.lastSeen = src->pos; t.target = src->id; }
@@ -138,6 +139,7 @@ void Game::releasePower(Unit& u) {
     case PowerShape::Dash: {
       const float d = distXZ(u.pos, at);
       Vec3 flat = normalize(Vec3{at.x - u.pos.x, 0, at.z - u.pos.z});
+      if (u.drives()) flat = yawDir(u.yaw + std::clamp(wrapAngle(dirYaw(flat) - u.yaw), -.6f, .6f));   // it has to point that way first
       u.leapTo = u.pos + flat * std::min(std::max(d + 2.5f, 6.f), p.range + 2);   // carry on past the target
       u.leapTo.y = u.def->flies ? std::max(at.y - .6f, world.groundHeight(u.leapTo.x, u.leapTo.z) + .3f) : u.pos.y;
       u.moving = &p;
@@ -216,7 +218,7 @@ void Game::applyCombatEvents() {
           summoned_[e.text] = d;
         }
         const UnitId id = spawn(known ? known->id : e.text, Team(rules->vitals(e.target).team), e.vec, 0, e.target);
-        if (Unit* u = unit(id)) { u->alert = Alert::Fighting; emit({Fx::Ring, u->pos, {}, u->height, rgb(0xd0c0ff), {}, id}); }
+        if (Unit* u = unit(id)) { u->alert = Alert::Fighting; if (u->team == Team::Heroes) { const Unit* by = fighter(e.source); u->minion = true; u->rank = id % 8; if (by) u->leader = by->id; } emit({Fx::Ring, u->pos, {}, u->height, rgb(0xd0c0ff), {}, id}); }
         continue;
       }
       if (e.type == CombatEvent::Reaction) { emit({Fx::Reaction, e.vec, {}, e.amount, {}, e.text}); continue; }
@@ -247,6 +249,12 @@ void Game::applyCombatEvents() {
           t->pending = nullptr;
           t->act = Act::None;
           emit({Fx::Down, t->pos, {}, t->scale.ratio, {}, t->def->name, t->id});
+          if (t->team == Team::Heroes && t->def->hero && !t->minion) { t->scars = rules->injuries(t->combat); mourn(*t); }
+          else if (hostile(Team::Heroes, t->team)) {
+            shareExperience(*t);
+            if (const Unit* by = driver(unit(t->lastHitBy)); by && by->team == Team::Heroes) say(*by, "kill", t->def->boss ? 1.f : .12f);
+          }
+          if (t->machine()) { wreck(*t); break; }
           if (!e.text.empty()) { emit({Fx::Note, over, {}, 1, rgb(0xffe080), e.text, t->id}); break; }
           if (t->def->boss) explode(t->chest(), t->height * .8f, 70, {nullptr, -1, Team::Civilians, true, 30});
           else if (t->move != Move::Thrown) launch(*t, Vec3{t->vel.x * .5f, 5, t->vel.z * .5f} + yawDir(t->yaw) * -3.f);

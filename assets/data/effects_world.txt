@@ -1122,3 +1122,61 @@ layers = weld_sparks*2, chips*0.5, step_dust
 layers = collapse_cloud*2, collapse_grit*2, dust_wave, cracks
 ring = 1.4, 0.6
 shake = 0.6
+
+# ---- tech: what it looks like, and what it does when an element meets it ----
+[effect status_magnetised]
+layers = s_ring*1.2, s_orbit*0.8, s_sparks*0.3
+palette = gravity
+[effect status_shorted]
+layers = s_sparks*1.6, s_smoke*0.6
+palette = storm
+light = 1.2, 0.6
+[effect status_nanite_swarm]
+layers = s_motes*2, s_orbit, s_smoke*0.4
+palette = acid
+[effect status_overdriven]
+layers = s_sparks, s_icon_bolt, s_smoke*0.5, s_motes
+palette = heat_metal
+light = 1.3, 0.8
+[effect status_hard_light]
+layers = s_dome, s_icon_shield*0.7
+palette = tech
+light = 1.2, 0.6
+[effect react_rail_line]
+layers = hit_star*1.4, hoops_out, energy_sparks
+palette = gravity
+light = 2.4, 1.2
+[effect react_polarity]
+layers = implode, hoops_out@0.15, energy_sparks*2, ground_arcs
+arcs = 6
+light = 3.2, 2.2
+shake = 0.3
+palette = gravity
+[effect react_cascade]
+layers = flare, energy_core, energy_sparks*3, ground_arcs, weld_sparks*2
+arcs = 9
+light = 3.5, 2.6
+shake = 0.35
+palette = storm
+[effect react_thermal_crack]
+layers = mist*3, ice_shatter, chips*2, flash
+shake = 0.3
+palette = frost
+[effect react_meltdown]
+layers = flash, fireball, flames, black_smoke, weld_sparks*2
+light = 3.4, 2.6
+shake = 0.4
+palette = fire
+[effect react_swarm_burn]
+layers = flash, flames*1.5, embers*2, motes*2
+light = 2.8, 2
+palette = fire
+[effect react_swarm_fry]
+layers = energy_sparks*2, motes*3, ground_arcs, mist
+arcs = 5
+light = 2.8, 1.8
+palette = storm
+[effect react_water_in_the_works]
+layers = spray, weld_sparks*2, energy_sparks, mist
+light = 2.2, 1.2
+palette = water
