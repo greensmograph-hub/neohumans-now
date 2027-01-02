@@ -4,6 +4,10 @@ The newest version comes first. The game and the Windows download take their num
 
 ## 0.3.2 (not handed out yet)
 
+- Launched/ragdolling enemies can now be juggled in mid-air: hitting an airborne thrown enemy pops them back up with
+  more generous melee vertical reach and projectile hitboxes (from Antigravity)
+- Double-clicking a hero card on the HUD now both solos that hero and immediately jumps the camera to them (from
+  Antigravity)
 - Ranged units can now fire while moving along movement/travel/patrol waypoints (unless sneaking), opening up flanking
   and kiting with queued moves (from Antigravity)
 - Improved Shift+click attack target queueing: preserves the current target when queueing the next one, skips fallen
