@@ -338,16 +338,22 @@ void Game::spawnBattleWave() {
     }
   };
 
-  const int groups = std::min(3, 1 + brWave_ / 3);
+  // Spread enemies across 3..5 distinct flanks around the squad at varied distances and angles.
+  const int groups = std::clamp(3 + brWave_ / 3, 3, 5);
+  float flankAngles[5]{};
+  for (int g = 0; g < groups; g++) {
+    flankAngles[g] = baseAngle + float(g) * (kTau / float(groups)) + rng.range(-.45f, .45f);
+  }
   for (int i = 0; i < totalCount; i++) {
-    const int g = i % groups;
-    const float ang = baseAngle + float(g) * (kTau / float(groups)) + rng.range(-.25f, .25f);
-    const Vec3 spot = pickSpot(ang, rng.range(34.f, 52.f));
-    const Vec3 jitter{rng.range(-4.f, 4.f), 0, rng.range(-4.f, 4.f)};
+    const int g = int(rng.next() % uint32_t(groups));
+    const float ang = flankAngles[g] + rng.range(-.35f, .35f);
+    const float dist = rng.range(28.f, 64.f);
+    const Vec3 spot = pickSpot(ang, dist);
+    const Vec3 jitter{rng.range(-9.f, 9.f), 0, rng.range(-9.f, 9.f)};
     const auto& pool = (i < heavyCount && !heavy.empty()) ? heavy : light;
     if (!pool.empty()) {
       const std::string& id = pool[size_t(rng.next() % pool.size())];
-      bring(id, {std::clamp(spot.x + jitter.x, 12.f, kWorldSize - 12.f), 0, std::clamp(spot.z + jitter.z, 12.f, kWorldSize - 12.f)});
+      bring(id, openGround({std::clamp(spot.x + jitter.x, 12.f, kWorldSize - 12.f), 0, std::clamp(spot.z + jitter.z, 12.f, kWorldSize - 12.f)}));
     }
   }
 
@@ -368,7 +374,7 @@ void Game::spawnBattleWave() {
   if (bossPool && !bossPool->empty()) {
     for (int b = 0; b < numBosses; b++) {
       const std::string& id = (*bossPool)[size_t(rng.next() % bossPool->size())];
-      const Vec3 spot = pickSpot(baseAngle + float(b) * 1.6f, 46.f);
+      const Vec3 spot = pickSpot(rng.range(0.f, kTau), rng.range(42.f, 66.f));
       bring(id, spot);
     }
   }
@@ -379,11 +385,12 @@ void Game::spawnBattleWave() {
 void Game::placeRaceCheckpoints() {
   brCheckpoints_.clear();
   Vec3 cur = brOrigin_;
+  const float rot = rng.range(0.f, kTau);
   const float angles[5] = {0.4f, 1.55f, 2.75f, 4.05f, 5.25f};
   for (int i = 0; i < 5; i++) {
     Vec3 best = cur;
     for (int tries = 0; tries < 12; tries++) {
-      const float a = angles[i] + float(tries) * 0.45f + rng.range(-.2f, .2f);
+      const float a = rot + angles[i] + float(tries) * 0.45f + rng.range(-.35f, .35f);
       const float dist = rng.range(48.f, 78.f);
       Vec3 cand{std::clamp(cur.x + std::sin(a) * dist, 24.f, kWorldSize - 24.f), 0,
                 std::clamp(cur.z + std::cos(a) * dist, 24.f, kWorldSize - 24.f)};
