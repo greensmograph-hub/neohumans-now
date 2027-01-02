@@ -46,6 +46,7 @@ struct Citizen {
   bool turning = false;
   float push = 0;               // seconds of going first, after two cars have waited for each other
   float left = 0;               // seconds since its driver ran for it
+  bool retired = false;         // off the map, and free to come back
 };
 
 // What one battle did to the city, for the screen and the front page.

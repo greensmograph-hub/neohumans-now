@@ -509,6 +509,8 @@ class Game {
   void thinkPatrol(Unit& u);
   bool strollTo(Unit& u, Vec3 to, float speed);
   int nextCorner(Unit& u, bool away);
+  void retire(Unit& u);                          // off the map, to come back as somebody new
+  UnitId enter(const UnitDef& d, Vec3 pos, float yaw);
   UnitId spawnWalker(Vec3 clear, float gap);
   UnitId spawnCar(Vec3 clear, float gap);
   float roomAhead(const Unit& u, Vec3 way, float look, UnitId& who);   // metres of free road, and who ends it

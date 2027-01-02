@@ -88,8 +88,41 @@ Vec3 Game::cornerAt(int c) {
 
 // ------------------------------------------------------------------ filling the streets
 
+void Game::retire(Unit& u) {
+  u.active = false;
+  u.citizen = {};
+  u.citizen.retired = true;
+}
+
+// Somebody who left the map comes back elsewhere, if there is one like that; else somebody new.
+UnitId Game::enter(const UnitDef& d, Vec3 pos, float yaw) {
+  for (auto& u : units) {
+    if (!u.citizen.retired || u.active || u.def != &d) continue;
+    u.active = true;
+    u.citizen = {};
+    if (d.civilian) { u.citizen.role = Civic::Walker; u.citizen.aside = rng.range(-.55f, .55f); }
+    rules->renew(u.combat, {d.rules, int(Team::Civilians), pos});
+    u.vitals = rules->vitals(u.combat);
+    u.team = Team::Civilians;
+    u.pos = {pos.x, world.floorHeight(pos.x, kCityLevel + .5f, pos.z), pos.z};
+    u.prevPos = u.home = u.pos;
+    u.yaw = u.prevYaw = yaw;
+    u.vel = u.wheel = {};
+    u.move = Move::Ground;
+    u.stuck = u.dazed = 0;
+    u.lastHitBy = u.lastDriver = -1;
+    u.sinceHit = u.sinceSeen = 99;
+    u.path.clear(); u.orders.clear();
+    return u.id;
+  }
+  if (citySpawned_ >= kMostSpawned) return -1;
+  const UnitId id = spawn(d.id, Team::Civilians, pos, yaw);
+  if (Unit* u = unit(id)) { u->sinceSeen = 99; citySpawned_++; }
+  return id;
+}
+
 UnitId Game::spawnWalker(Vec3 clear, float gap) {
-  if (walkers_.empty() || citySpawned_ >= kMostSpawned) return -1;
+  if (walkers_.empty()) return -1;
   for (int tries = 0; tries < 12; tries++) {
     const int c = rng.range(0, kCorners - 1), axis = rng.range(0, 1);
     const float along = rng.range(0.f, 38.f);
@@ -98,15 +131,13 @@ UnitId Game::spawnWalker(Vec3 clear, float gap) {
     if (!world.inBounds(p, 8) || distXZ(p, clear) < gap || !world.nav.walkable(p, .4f) || world.groundHeight(p.x, p.z) < kCityLevel - .6f) continue;
     if (std::any_of(units.begin(), units.end(), [&](const Unit& u) { return u.active && !u.down && (distXZ(u.pos, p) < 2 || (hostile(Team::Heroes, u.team) && distXZ(u.pos, p) < 14)); })) continue;
     const float yaw = rng.range(-kPi, kPi);
-    const UnitId id = spawn(walkers_[size_t(rng.range(0, int(walkers_.size()) - 1))]->id, Team::Civilians, p, yaw);
-    if (Unit* u = unit(id)) { u->sinceSeen = 99; citySpawned_++; }
-    return id;
+    return enter(*walkers_[size_t(rng.range(0, int(walkers_.size()) - 1))], p, yaw);
   }
   return -1;
 }
 
 UnitId Game::spawnCar(Vec3 clear, float gap) {
-  if (motors_.empty() || walkers_.empty() || citySpawned_ + 2 > kMostSpawned) return -1;
+  if (motors_.empty() || walkers_.empty()) return -1;
   for (int tries = 0; tries < 12; tries++) {
     const int i = rng.range(0, kAcross - 1), j = rng.range(0, kDown - 1), heading = rng.range(0, 3);
     if (!roadOn(i, j, (heading + 2) % 4)) continue;   // it has to be coming from somewhere
@@ -115,9 +146,8 @@ UnitId Game::spawnCar(Vec3 clear, float gap) {
     if (std::any_of(units.begin(), units.end(), [&](const Unit& u) { return u.active && distXZ(u.pos, p) < (u.machine() ? 11 : 5); })) continue;
     const UnitDef& d = *motors_[size_t(rng.range(0, int(motors_.size()) - 1))];
     const UnitDef& who = *walkers_[size_t(rng.range(0, int(walkers_.size()) - 1))];
-    const UnitId id = spawn(d.id, Team::Civilians, p, dirYaw(f)), at = spawn(who.id, Team::Civilians, p, 0);
-    if (id < 0 || at < 0) return -1;
-    citySpawned_ += 2;
+    const UnitId at = enter(who, p, 0), id = at < 0 ? -1 : enter(d, p, dirYaw(f));
+    if (id < 0) { if (at >= 0) retire(units[size_t(at)]); return -1; }
     Unit& car = units[size_t(id)];
     units[size_t(at)].sinceSeen = 99;
     climbIn(units[size_t(at)], car);
@@ -391,8 +421,8 @@ void Game::thinkCar(Unit& u) {
     for (auto& h : units) seen |= h.active && h.team == Team::Heroes && !h.minion && distXZ(h.pos, u.pos) < 60;
     if (seen && queue && c.wait < 40) { u.wheel = {}; return; }
     if (seen) { c.danger = u.pos + f * 8.f; bailOut(u); return; }
-    for (UnitId id : std::vector<UnitId>(u.riders)) { stepOut(units[size_t(id)]); units[size_t(id)].active = false; }
-    u.active = false;
+    for (UnitId id : std::vector<UnitId>(u.riders)) { stepOut(units[size_t(id)]); retire(units[size_t(id)]); }
+    retire(u);
     return;
   }
   u.wheel = way * want;
@@ -644,7 +674,7 @@ void Game::tickCity() {
   // Cars left standing are towed once nobody is about.
   for (auto& u : units) {
     if (!u.active || u.citizen.left <= 0 || !u.empty() || u.down || u.gripped >= 0) continue;
-    if ((u.citizen.left += .5f) > 30 && std::none_of(units.begin(), units.end(), [&](const Unit& h) { return h.active && h.team == Team::Heroes && distXZ(h.pos, u.pos) < 45; })) u.active = false;
+    if ((u.citizen.left += .5f) > 30 && std::none_of(units.begin(), units.end(), [&](const Unit& h) { return h.active && h.team == Team::Heroes && distXZ(h.pos, u.pos) < 45; })) retire(u);
   }
   bool fight = false;
   for (auto& u : units) if (u.active && !u.down && u.sinceHit < 2 && hostile(Team::Heroes, u.team) && u.team != Team::Hunters) { fight = true; scene_ = u.pos; }
@@ -666,6 +696,13 @@ void Game::tickCity() {
   if (!heroes) return;
   mid = mid * (1 / float(heroes));
   if (people < w.walkers * 3 / 4) spawnWalker(mid, 55);
+  // A long story gathers a crowd. Those far from everything go home.
+  for (auto& u : units) {
+    if (people <= w.walkers * 5 / 4) break;
+    if (!u.active || u.down || u.citizen.role != Civic::Walker || distXZ(u.pos, mid) < 60) continue;
+    retire(u);
+    people--;
+  }
   if (cars < w.cars) spawnCar(mid, 70);
 }
 
