@@ -23,7 +23,7 @@
 name = {Us}
 motto = Somebody has to. We have the beds.
 text = A converted fire station, a team with unusual gifts, and the neighbors who bring soup. It takes in neohumans, trains them, and looks after everybody else while it does.
-trait = Heroes. Nobody else has you.
+trait = Your side.
 [faction syndicate]
 deals = buy_sparks sell_sparks
 name = Clockwork Syndicate
