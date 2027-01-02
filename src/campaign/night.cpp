@@ -36,12 +36,12 @@ float Campaign::incomeOf(int at) const {
   return rules.districts[size_t(at)].income * (1 - float(d.unrest) / 100) * (1 + people * float(d.influence)) * (d.owner < 0 ? 1 : rules.factions[size_t(d.owner)].greed) * wear(at);
 }
 float Campaign::income(int f) const {
-  float v = f == kPlayer ? has("funds") : 0;
+  float v = f == kPlayer ? has("funds") : f > 0 ? built("funds", f) : 0;
   for (size_t i = 0; i < s.districts.size(); i++) if (s.districts[i].owner == f) v += incomeOf(int(i)) - float(s.districts[i].squads.size());
   return v;
 }
 float Campaign::sparksPerNight(int f) const {
-  float v = f == kPlayer ? has("sparks") : 0;
+  float v = f == kPlayer ? has("sparks") : f > 0 ? built("sparks", f) : 0;
   for (size_t i = 0; i < s.districts.size(); i++) if (s.districts[i].owner == f) v += rules.districts[i].sparks;
   return v;
 }
@@ -221,7 +221,7 @@ bool Campaign::recruit(HeroState h) {
   return true;
 }
 bool Campaign::canStudy(const Project& p) const {
-  if (holds(s.done, p.id)) return false;
+  if (holds(s.done, p.id) || !whyNotStudy(p).empty()) return false;
   return std::all_of(rules.projects.begin(), rules.projects.end(), [&](const Project& o) { return o.school != p.school || o.level >= p.level || holds(s.done, o.id); });
 }
 bool Campaign::study(const std::string& id) {
@@ -782,7 +782,6 @@ void planNight(Campaign& c, Path way) {
   CampaignState& s = c.s;
   if (s.phase != Phase::Orders) return;
   if (!s.happening.empty()) c.answer(s.night % 2);
-  if (s.project.empty()) { const Project* best = nullptr; for (auto& p : c.rules.projects) if (c.canStudy(p) && (!best || p.cost < best->cost)) best = &p; if (best) c.study(best->id); }
   // The strongest group takes the best place it can expect to win; the rest stand where it is thin.
   std::vector<int> up;
   for (size_t i = 0; i < s.heroes.size(); i++) if (!s.heroes[i].away) up.push_back(int(i));

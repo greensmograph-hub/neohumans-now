@@ -1,0 +1,106 @@
+// Rebuilding: damage stays, the heroes can put it right in the street, and what they build changes who they are.
+#include "campaign/brief.h"
+#include "game_fixture.h"
+#include "world/works.h"
+
+static const std::vector<CampaignRules>& maps() {
+  static const std::vector<CampaignRules> r = [] { std::vector<std::string> e; return readCampaigns(kData, e); }();
+  return r;
+}
+static Campaign begun(uint32_t seed = 3, const CampaignRules& rules = maps()[0]) {
+  std::vector<HeroState> t;
+  for (const char* id : {"skylance", "big_monday", "quickstep", "madame_static"}) { HeroState h; h.unit = id; t.push_back(h); }
+  Campaign c(rules);
+  c.begin(seed, 4, 1, t);
+  return c;
+}
+static std::unique_ptr<Game> street(const Briefing& b) {
+  auto g = newGame(b.seed, b.map);
+  g->startSkirmish(b.fight);
+  return g;
+}
+static void work(Game& g, float most) { float next = 0; while (g.time < most && g.outcome == Outcome::Playing) { autoplay(g, next); g.tick(); g.takeFx(); } }
+
+TEST(every_work_can_be_drawn) {
+  for (auto& r : maps()) for (auto& w : r.works) for (int size : {18, 40, 70}) {
+    const Volume v = makeWork(w.shape, size, size + 6, 0, 7);
+    int n = 0;
+    for (uint8_t m : v.v) n += m != 0;
+    if (v.ny < 12 || n < size * size) { std::printf("  %s at %d: %d high, %d voxels\n", w.id.c_str(), size, v.ny, n); CHECK(false); }
+  }
+}
+TEST(a_broken_district_is_rebuilt_by_hand) {
+  for (const char* where : {"downtown", "the_mile"}) {
+    Campaign c = begun();
+    const int at = std::max(0, maps()[0].district(where));
+    DistrictState& d = c.s.districts[size_t(at)];
+    d.owner = d.believer = kPlayer; d.damage = 40; d.unrest = 0;
+    for (auto& h : c.s.heroes) h.at = at;
+    c.s.factions[kPlayer].funds = 200;
+    CHECK(!c.whyNotRebuild(at));
+    Briefing b = briefRebuild(c, at);
+    CHECK(b.fight.rebuild && b.fight.heroes.size() == 4 && !b.fight.offers.empty());
+    b.fight.theirs.clear();
+    auto g = street(b);
+    const size_t broken = g->sites.size();
+    CHECK(broken >= 1 && g->keySite >= 0 && g->mayChoose());
+    for (auto& s : g->sites) CHECK(!s.whole() && !s.todo[1].empty());
+    work(*g, 400);
+    std::printf("  %s: %d sites and a new building in %.0f s\n", where, int(broken), double(g->time));
+    const Rebuilt r = debriefRebuild(g->skirmishResult());
+    CHECK(g->outcome == Outcome::Won && r.mended > .99f && r.raised > .99f && !r.chosen.empty() && r.held);
+    if (!r.scars.empty()) std::printf("  still broken: %s\n", writeScars(r.scars).c_str());
+    CHECK(r.scars.empty());
+    c.rebuilt(at, r);
+    CHECK(d.damage == 0 && d.work == r.chosen && c.whyNotRebuild(at));
+  }
+}
+TEST(packing_up_early_keeps_what_was_done) {
+  Campaign c = begun();
+  const int at = maps()[0].district("downtown");
+  DistrictState& d = c.s.districts[size_t(at)];
+  d.owner = d.believer = kPlayer; d.damage = 60;
+  for (auto& h : c.s.heroes) h.at = at;
+  Briefing b = briefRebuild(c, at);
+  b.fight.theirs.clear();
+  auto g = street(b);
+  work(*g, 30);
+  Command stop; stop.type = Command::PackUp;
+  g->command(stop);
+  run(*g, .2f);
+  const Rebuilt r = debriefRebuild(g->skirmishResult());
+  std::printf("  mended %.2f in 30 s\n", double(r.mended));
+  CHECK(g->outcome == Outcome::Won && r.mended > .05f && r.mended < .95f);
+  c.rebuilt(at, r);
+  CHECK(d.damage > 0 && d.damage < 60);
+}
+TEST(trouble_turns_up_at_the_building_site) {
+  Campaign c = begun();
+  const int at = maps()[0].district("downtown");
+  DistrictState& d = c.s.districts[size_t(at)];
+  d.owner = d.believer = kPlayer; d.damage = 80;
+  for (auto& h : c.s.heroes) h.at = at;
+  Briefing b = briefRebuild(c, at);
+  b.fight.theirs = {{"Shakedown", {"thug", "thug", "gunner", "thug"}}};
+  auto g = street(b);
+  work(*g, 42);
+  int foes = 0;
+  for (auto& u : g->units) foes += u.active && !u.down && u.team == Team::Villains;
+  CHECK(foes >= 1);
+  work(*g, 500);
+  CHECK(g->outcome == Outcome::Won);
+}
+TEST(damage_is_the_same_every_time_and_grows_with_a_battle) {
+  Campaign c = begun();
+  const int at = maps()[0].district("downtown");
+  DistrictState& d = c.s.districts[size_t(at)];
+  d.owner = kPlayer; d.damage = 40;
+  for (auto& h : c.s.heroes) h.at = at;
+  Briefing b = briefRebuild(c, at);
+  auto one = street(b), two = street(b);
+  const auto scars = one->skirmishResult().scars;
+  CHECK(!scars.empty() && scars == two->skirmishResult().scars);
+  // Those scars, put back, are those scars.
+  b.fight.scars = scars;
+  CHECK(street(b)->skirmishResult().scars == scars);
+}

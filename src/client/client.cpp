@@ -613,7 +613,9 @@ void Client::groundRing(Vec3 c, float radius, float width, Color col) {
 void Client::drawGroundMarks(float alpha) {
   const Game& g = *game_;
   const World& w = g.world;
+  if (g.rebuilding()) drawSiteMarks();
   for (auto& m : g.markers) {   // where the story wants the player
+    if (g.rebuilding() && m.guard) continue;
     const Color c = m.guard ? rgb(0x70e8ff) : rgb(0xffc040);
     const float beat = std::fmod(time_, 1.4f) / 1.4f, wide = std::max(.16f, 1.2f / zoom_);
     groundRing({m.at.x, w.openHeight(m.at.x, m.at.z), m.at.z}, m.radius, wide, withAlpha(c, .75f));

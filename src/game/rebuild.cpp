@@ -164,6 +164,7 @@ void Game::choose(const std::string& id) {
     for (int y = 0; y < up.ny; y++) for (int z = 0; z < up.nz; z++) for (int x = 0; x < up.nx; x++) if (const uint8_t m = up.v[up.idx(x, y, z)]) want.set(ox + x, y, oz + z, m);
     addSite(keySite, want, lotAt_, o.name, true, 0, skirmish_->raised);
     emit({Fx::Message, {}, {}, 1, {}, "GOING UP: " + o.name});
+    for (auto& u : units) if (u.active && !u.down && u.team == Team::Heroes && u.orders.empty() && !u.drives()) { Order w; w.type = Order::Mend; w.prop = int(sites.size()) - 1; w.pos = sites.back().middle(); u.orders.push_back(w); }
     return;
   }
 }

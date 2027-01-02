@@ -26,6 +26,7 @@ struct Troop {
   bool champion = false;                           // one of a kind: once beaten, gone for good
 };
 struct Faction {
+  bool house = false; Path belief = Path::None;    // another institution like the player's: it builds, mends and is given names, and leans this way
   std::string id, name, motto, text, trait, home;
   Color color;
   float greed = 1, daring = 1, preach = 1, thrift = 1, grit = 1, mend = 0;   // income, readiness to attack, influence, price of troops, strength in a fight, share of lost squads that come back
@@ -53,7 +54,7 @@ struct Threat {
   float height = 12;                               // on the map
   Color glow = rgb(0x2fa090);
 };
-struct Project { std::string id, name, text, school; int level = 1; float cost = 10; std::vector<Effect> effects; };
+struct Project { std::string id, name, text, school; int level = 1; float cost = 10; std::vector<Effect> effects; std::string wing; Path path = Path::None; int needs = 0; };   // wing: of the headquarters, which has to stand; path and needs: points on that scale
 struct Operation { std::string id, name, text, needs, at; float cost = 5; std::vector<Effect> effects; };   // at: own, rival, any or nothing for the whole city
 struct Site { std::string id, name, text; std::vector<Effect> effects; };
 struct Happening {
@@ -142,7 +143,17 @@ struct HeroState {
   int level = 1;                                   // kept up to date by the screen, as the next one
   bool quick = false;                              // flies or runs: two districts a night
 };
+// A faction that is an institution: the player's, and any other with Faction::house. See institution.cpp.
+struct House {
+  std::vector<std::string> wings;                  // of the headquarters
+  std::string wing;                                // going up; its progress is DistrictState::raised at home
+  int sway[kPaths] = {0, 0, 0};                    // points for each way
+  std::string stand;                               // what people call it, a Stand by id, or nothing yet
+  std::string path;                                // and the way that is: future, kin, rule or nothing
+  std::string belief;                              // what the player founded it on, if they said: a small push
+};
 struct FactionState {
+  House house;
   bool in = false;                                 // takes part
   float funds = 0, sparks = 0;
   int truce = 0, grudge = 0;                       // nights left
@@ -203,13 +214,6 @@ struct CampaignState {
   std::vector<News> news;                          // of the night that just ended
   std::string ending;                              // why it was won or lost
   int won = 0, lost = 0;                           // battles of the player's heroes
-  // The institution.
-  std::vector<std::string> wings;                  // of the headquarters
-  std::string wing;                                // going up; its progress is DistrictState::raised at home
-  int sway[kPaths] = {0, 0, 0};                    // points for each way
-  std::string stand;                               // what people call it, a Stand by id, or nothing yet
-  std::string path;                                // and the way that is: future, kin, rule or nothing
-  std::string belief;                              // what it was founded on, if the player said: a small push
   std::vector<std::string> rested;                 // units whose injuries healed a little last night, for the screen to write down
 };
 
@@ -236,23 +240,28 @@ class Campaign {
   bool recruit(HeroState h);
   bool study(const std::string& project);          // work on this one
   bool canStudy(const Project& p) const;
+  std::string whyNotStudy(const Project& p) const;   // empty when they can start
   const char* whyNot(const Operation& o, int at) const;
   bool operate(const std::string& operation, int at);
   float truceCost(int faction) const;
   // institution.cpp. Works stand in districts, wings at the headquarters.
-  Path stand() const { return pathFrom(s.path); }
-  const Stand* standing() const;                   // null while it has no name yet
-  float trust() const;                             // 0 to 1: how firmly the map believes in you
+  // All of them are for the player's unless another faction is named.
+  House& house(int f = kPlayer) { return s.factions[size_t(f)].house; }
+  const House& house(int f = kPlayer) const { return s.factions[size_t(f)].house; }
+  Path stand(int f = kPlayer) const { return pathFrom(house(f).path); }
+  const Stand* standing(int f = kPlayer) const;    // null while it has no name yet
+  float trust(int f = kPlayer) const;              // 0 to 1: how firmly the map believes in it
+  float apart(int a, int b) const;                 // 0 to 1: how far two of them are from seeing things the same way
   const char* whyNotFound() const;
   bool found(Path p);                              // the first nights only: what it is founded on
-  int home() const { return rules.district(rules.factions[kPlayer].home); }
-  const char* whyNot(const Work& w, int at) const;
-  bool plan(const std::string& work, int at);      // pays, and the building starts
-  const char* whyNot(const Wing& w) const;
-  bool raise(const std::string& wing);
-  bool building(int at) const { const DistrictState& d = s.districts[size_t(at)]; return !d.plan.empty() || (at == home() && !s.wing.empty()); }
+  int home(int f = kPlayer) const { return rules.district(rules.factions[size_t(f)].home); }
+  const char* whyNot(const Work& w, int at, int f = kPlayer) const;
+  bool plan(const std::string& work, int at, int f = kPlayer);      // pays, and the building starts
+  const char* whyNot(const Wing& w, int f = kPlayer) const;
+  bool raise(const std::string& wing, int f = kPlayer);
+  bool building(int at) const { const DistrictState& d = s.districts[size_t(at)]; return !d.plan.empty() || (d.owner >= 0 && at == home(d.owner) && !house(d.owner).wing.empty()); }
   bool works(int at) const { const DistrictState& d = s.districts[size_t(at)]; return !d.work.empty() && d.damage < 60; }   // and does not lie in ruins
-  float mendRate(const HeroState& h) const { return 14.f + 2.f * float(h.level); }   // damage a hero puts right in a night
+  float mendRate(const HeroState& h) const { return (14.f + 2.f * float(h.level)) * (1 + has("mend") / 100); }   // damage a hero puts right in a night
   const char* whyNotRebuild(int at) const;         // going down there in person, once a night
   std::vector<int> crewAt(int at) const;           // heroes who can
   std::vector<std::string> raid(int at) const;     // squads that come to spoil it; empty when nobody does
@@ -289,7 +298,7 @@ class Campaign {
 
  private:
   // institution.cpp, called from the night
-  float built(const std::string& effect) const;    // its part of has()
+  float built(const std::string& effect, int f = kPlayer) const;   // its part of has()
   float wear(int at) const;                        // what damage leaves of the income, and works add to it
   float here(int at, const std::string& effect) const;
   int walls(int at) const;                         // fort levels, with those a work adds
@@ -299,8 +308,9 @@ class Campaign {
   void riseUp(Rng& r);
   void buildOn(Rng& r);                            // the institution's part of the morning
   void finishBuilding(int at);
-  void swing(Path p, int points);
-  void nameIt();                                   // a new name, when the points say so
+  void runHouse(int f);                            // what another institution builds tonight
+  void swing(Path p, int points, int f = kPlayer);
+  void nameIt(int f);                                   // a new name, when the points say so
   Rng roll() { return Rng(s.dice = s.dice * 6364136223846793005ull + 1442695040888963407ull); }
   void say(const std::string& t, int tone = 0, int at = -1) { s.news.push_back({rules.words(t), tone, at}); }
   void look();                                     // brings what the player remembers up to date

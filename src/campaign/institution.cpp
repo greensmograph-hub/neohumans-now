@@ -35,9 +35,9 @@ bool readInstitution(const DataBlock& b, CampaignRules& r, std::vector<std::stri
   auto path = [&](const char* key) { const std::string p = b.str(key); if (!p.empty() && pathFrom(p) == Path::None) errors.push_back(b.where + ": unknown path '" + p + "'"); return pathFrom(p); };
   const std::string name = b.str("name", b.id), text = b.str("text");
   if (b.type == "work") {
-    known({"name", "text", "path", "points", "needs", "shape", "cost", "here", "effects", "captives"});
+    known({"name", "text", "path", "points", "needs", "shape", "cost", "here", "effects", "captives", "study"});
     Work w;
-    w.id = b.id; w.name = name; w.text = text; w.shape = b.str("shape", b.id); w.path = path("path"); w.points = b.integer("points"); w.needs = b.integer("needs"); w.cost = b.num("cost", 20); w.captives = b.str("captives");
+    w.id = b.id; w.name = name; w.text = text; w.shape = b.str("shape", b.id); w.path = path("path"); w.points = b.integer("points"); w.needs = b.integer("needs"); w.cost = b.num("cost", 20); w.captives = b.str("captives"); w.study = b.str("study");
     w.effects = readEffects(b.str("effects"), b.where, errors);
     // What it does where it stands has keys of its own.
     for (auto& one : b.list("here")) {
@@ -68,128 +68,145 @@ bool readInstitution(const DataBlock& b, CampaignRules& r, std::vector<std::stri
 }
 
 // ------------------------------------------------------------------ looking
-const Stand* Campaign::standing() const { for (auto& x : rules.stands) if (x.id == s.stand) return &x; return nullptr; }
+const Stand* Campaign::standing(int f) const { for (auto& x : rules.stands) if (x.id == house(f).stand) return &x; return nullptr; }
 
-float Campaign::trust() const {
+float Campaign::trust(int f) const {
   float v = 0;
-  for (auto& d : s.districts) if (d.believer == kPlayer) v += float(d.influence);
+  for (auto& d : s.districts) if (d.believer == f) v += float(d.influence);
   return s.districts.empty() ? 0 : v / float(s.districts.size() * size_t(kMostInfluence));
 }
 
-float Campaign::built(const std::string& what) const {
+float Campaign::apart(int a, int b) const {
+  float d = 0;
+  for (int i = 0; i < kPaths; i++) d += float(std::abs(std::min(house(a).sway[i], 8) - std::min(house(b).sway[i], 8)));
+  return clamp01(d / 12);
+}
+
+float Campaign::built(const std::string& what, int f) const {
   float v = 0;
-  for (size_t i = 0; i < s.districts.size(); i++) if (s.districts[i].owner == kPlayer && works(int(i))) if (const Work* w = rules.work(s.districts[i].work)) v += sum(w->effects, what);
-  for (auto& id : s.wings) if (const Wing* w = rules.wing(id)) v += sum(w->effects, what);
-  if (const Stand* x = standing()) v += sum(x->effects, what);
+  for (size_t i = 0; i < s.districts.size(); i++) if (s.districts[i].owner == f && works(int(i))) if (const Work* w = rules.work(s.districts[i].work)) v += sum(w->effects, what);
+  for (auto& id : house(f).wings) if (const Wing* w = rules.wing(id)) v += sum(w->effects, what);
+  if (const Stand* x = standing(f)) v += sum(x->effects, what);
   return v;
 }
 float Campaign::here(int at, const std::string& what) const {
   const DistrictState& d = s.districts[size_t(at)];
-  const Work* w = d.owner == kPlayer && works(at) ? rules.work(d.work) : nullptr;
+  const Work* w = d.owner >= 0 && works(at) ? rules.work(d.work) : nullptr;
   return w ? sum(w->here, what) : 0;
 }
 float Campaign::wear(int at) const { return (1 - float(s.districts[size_t(at)].damage) / 250) * (1 + here(at, "income") / 100); }
 int Campaign::walls(int at) const { return std::min(kMostFort, s.districts[size_t(at)].fort + int(here(at, "guard"))); }
 float Campaign::envy(int at) const {
-  const Stand* x = standing();
-  return x && s.districts[size_t(at)].owner == kPlayer && works(at) ? 1 + float(x->envy) / 100 : 1;
+  const int f = s.districts[size_t(at)].owner;
+  const Stand* x = f < 0 ? nullptr : standing(f);
+  return x && works(at) ? 1 + float(x->envy) / 100 : 1;
 }
 
 std::string Campaign::rank() const {
   static const char* const names[] = {"A Hideout", "A Field Station", "A Headquarters", "An Institution"};
-  return names[std::min<size_t>(3, s.wings.size() / 2)];
+  return names[std::min<size_t>(3, house().wings.size() / 2)];
 }
 
 // ------------------------------------------------------------------ building
-const char* Campaign::whyNot(const Work& w, int at) const {
+const char* Campaign::whyNot(const Work& w, int at, int f) const {
   const DistrictState& d = s.districts[size_t(at)];
-  if (d.owner != kPlayer) return "Only in your own districts.";
-  if (at == home()) return "Your headquarters stands here.";
+  if (d.owner != f) return "Only in your own districts.";
+  if (at == home(f)) return "Your headquarters stands here.";
   if (d.work == w.id) return "It stands here already.";
   if (!d.plan.empty()) return "Something is going up here already.";
-  if (w.path != Path::None && s.sway[size_t(w.path)] < w.needs) return w.path == Path::Future ? "You have not built enough for the future yet." : w.path == Path::Kin ? "You have not done enough for your own kind yet." : "You have not taken enough control yet.";
-  if (s.factions[kPlayer].funds < w.cost) return "Not enough funds.";
+  if (w.path != Path::None && house(f).sway[size_t(w.path)] < w.needs) return w.path == Path::Future ? "You have not built enough for the future yet." : w.path == Path::Kin ? "You have not done enough for your own kind yet." : "You have not taken enough control yet.";
+  if (f == kPlayer && !w.study.empty() && !holds(s.done, w.study)) return "Your people have to work out how first. See Projects.";
+  if (s.factions[size_t(f)].funds < w.cost) return "Not enough funds.";
   return nullptr;
 }
-bool Campaign::plan(const std::string& id, int at) {
+std::string Campaign::whyNotStudy(const Project& p) const {
+  if (p.path != Path::None && house().sway[size_t(p.path)] < p.needs) return p.path == Path::Future ? "Build more for the future first" : p.path == Path::Kin ? "Do more for your own kind first" : "Take more control first";
+  if (!p.wing.empty() && !holds(house().wings, p.wing)) { const Wing* w = rules.wing(p.wing); return "Needs the " + (w ? w->name : p.wing) + " at headquarters"; }
+  return "";
+}
+bool Campaign::plan(const std::string& id, int at, int f) {
   const Work* w = rules.work(id);
-  if (!w || s.phase != Phase::Orders || at < 0 || whyNot(*w, at)) return false;
-  s.factions[kPlayer].funds -= w->cost;
+  if (!w || (f == kPlayer && s.phase != Phase::Orders) || at < 0 || whyNot(*w, at, f)) return false;
+  s.factions[size_t(f)].funds -= w->cost;
   DistrictState& d = s.districts[size_t(at)];
   // Tearing something down is a decision as well.
-  if (const Work* old = rules.work(d.work); old && old->path != Path::None) swing(old->path, -old->points);
+  if (const Work* old = rules.work(d.work); old && old->path != Path::None) swing(old->path, -old->points, f);
   d.work.clear(); d.plan = id; d.raised = 0;
   return true;
 }
-const char* Campaign::whyNot(const Wing& w) const {
-  const int at = home();
-  if (holds(s.wings, w.id)) return "It stands already.";
-  if (at < 0 || s.districts[size_t(at)].owner != kPlayer) return "You have lost your headquarters.";
-  if (!s.wing.empty()) return "One wing at a time.";
-  if (int(s.wings.size()) < w.after) return "The headquarters is too small for it yet.";
-  if (w.path != Path::None && s.sway[size_t(w.path)] < w.needs) return "That is not who you are. Not yet.";
-  if (s.factions[kPlayer].funds < w.cost) return "Not enough funds.";
+const char* Campaign::whyNot(const Wing& w, int f) const {
+  const int at = home(f);
+  if (holds(house(f).wings, w.id)) return "It stands already.";
+  if (at < 0 || s.districts[size_t(at)].owner != f) return "You have lost your headquarters.";
+  if (!house(f).wing.empty()) return "One wing at a time.";
+  if (int(house(f).wings.size()) < w.after) return "The headquarters is too small for it yet.";
+  if (w.path != Path::None && house(f).sway[size_t(w.path)] < w.needs) return "That is not who you are. Not yet.";
+  if (s.factions[size_t(f)].funds < w.cost) return "Not enough funds.";
   return nullptr;
 }
-bool Campaign::raise(const std::string& id) {
+bool Campaign::raise(const std::string& id, int f) {
   const Wing* w = rules.wing(id);
-  if (!w || s.phase != Phase::Orders || whyNot(*w)) return false;
-  s.factions[kPlayer].funds -= w->cost;
-  s.wing = id;
-  s.districts[size_t(home())].raised = 0;
+  if (!w || (f == kPlayer && s.phase != Phase::Orders) || whyNot(*w, f)) return false;
+  s.factions[size_t(f)].funds -= w->cost;
+  house(f).wing = id;
+  s.districts[size_t(home(f))].raised = 0;
   return true;
 }
 void Campaign::finishBuilding(int at) {
+  const int f = s.districts[size_t(at)].owner;
+  if (f < 0) return;
   DistrictState& d = s.districts[size_t(at)];
   d.raised = 0;
   const std::string place = rules.districts[size_t(at)].name;
-  if (at == home() && !s.wing.empty()) {
+  if (at == home(f) && !house(f).wing.empty()) {
     const std::string before = rank();
-    const Wing* w = rules.wing(s.wing);
-    s.wings.push_back(std::exchange(s.wing, ""));
+    const Wing* w = rules.wing(house(f).wing);
+    house(f).wings.push_back(std::exchange(house(f).wing, ""));
+    swing(w->path, w->points, f);
+    if (f != kPlayer) { say(nameOf(f) + " added to their headquarters: " + w->name + ".", 0, at); return; }
     say("Your headquarters has a new wing: " + w->name + ". " + w->text, 1, at);
     if (rank() != before) say("It is not what it was. People have started to call it a proper place: " + rank() + ".", 1, at);
-    swing(w->path, w->points);
   } else if (const Work* w = rules.work(d.plan)) {
     d.work = std::exchange(d.plan, "");
-    push(at, kPlayer, w->path == Path::Rule ? 0 : 2);
-    say("Finished in " + place + ": " + w->name + ". " + w->text, 1, at);
-    if (w->path == Path::None) { if (s.sway[size_t(Path::Rule)] > 0) swing(Path::Rule, -1); } else swing(w->path, w->points);
+    push(at, f, w->path == Path::Rule ? 0 : 2);
+    if (f == kPlayer) say("Finished in " + place + ": " + w->name + ". " + w->text, 1, at); else if (visible(at)) say(nameOf(f) + " finished something in " + place + ": " + w->name + ".", 0, at);
+    if (w->path == Path::None) { if (house(f).sway[size_t(Path::Rule)] > 0) swing(Path::Rule, -1, f); } else swing(w->path, w->points, f);
   }
 }
 
 // ------------------------------------------------------------------ what it turns into
-void Campaign::swing(Path p, int points) {
+void Campaign::swing(Path p, int points, int f) {
   if (p == Path::None || !points) return;
-  int& v = s.sway[size_t(p)];
+  int& v = house(f).sway[size_t(p)];
   v = std::clamp(v + points, 0, 99);
-  nameIt();
+  nameIt(f);
 }
-void Campaign::nameIt() {
+void Campaign::nameIt(int f) {
   int top = 0;
-  for (int i = 1; i < kPaths; i++) if (s.sway[i] > s.sway[top]) top = i;
+  for (int i = 1; i < kPaths; i++) if (house(f).sway[i] > house(f).sway[top]) top = i;
   int next = top == 0 ? 1 : 0;
-  for (int i = 0; i < kPaths; i++) if (i != top && s.sway[i] > s.sway[next]) next = i;
+  for (int i = 0; i < kPaths; i++) if (i != top && house(f).sway[i] > house(f).sway[next]) next = i;
   const Stand* now = nullptr;
   for (auto& x : rules.stands) {
     const int p = int(x.path), q = int(x.also);
-    if (x.also == Path::None ? p == top && s.sway[top] >= kNamed && s.sway[top] - s.sway[next] >= kAhead
-                             : ((p == top && q == next) || (p == next && q == top)) && s.sway[next] >= kNamed && s.sway[top] - s.sway[next] < kAhead) now = &x;
+    if (x.also == Path::None ? p == top && house(f).sway[top] >= kNamed && house(f).sway[top] - house(f).sway[next] >= kAhead
+                             : ((p == top && q == next) || (p == next && q == top)) && house(f).sway[next] >= kNamed && house(f).sway[top] - house(f).sway[next] < kAhead) now = &x;
   }
   // A name sticks until there are too few points to carry it, so that one vote does not turn everything.
-  if (!now) { if (const Stand* x = standing(); x && s.sway[size_t(x->path)] >= kNamed - 1) return; }
+  if (!now) { if (const Stand* x = standing(f); x && house(f).sway[size_t(x->path)] >= kNamed - 1) return; }
   const std::string id = now ? now->id : "";
-  if (id == s.stand) return;
-  const Stand* was = standing();
-  s.stand = id;
-  s.path = now ? pathId(now->path) : "";
+  if (id == house(f).stand) return;
+  const Stand* was = standing(f);
+  house(f).stand = id;
+  house(f).path = now ? pathId(now->path) : "";
+  if (f != kPlayer) { if (now) say("People have a new name for " + nameOf(f) + ": " + now->word + ". " + now->text, 0); return; }
   if (now) say("They have a new name for you: " + now->word + ". " + now->text + " " + now->cost, now->path == Path::Rule ? -1 : 1);
   else if (was) say("Nobody calls you " + was->word + " any more. What you are now is up to you.", 1);
 }
-const char* Campaign::whyNotFound() const { return !s.belief.empty() ? "That has been said." : s.night > 2 ? "It is too late for speeches. They go by what you do now." : nullptr; }
+const char* Campaign::whyNotFound() const { return !house().belief.empty() ? "That has been said." : s.night > 2 ? "It is too late for speeches. They go by what you do now." : nullptr; }
 bool Campaign::found(Path p) {
   if (p == Path::None || s.phase != Phase::Orders || whyNotFound()) return false;
-  s.belief = pathId(p);
+  house().belief = pathId(p);
   swing(p, 1);
   return true;
 }
@@ -204,10 +221,17 @@ void Campaign::hurt(int at, int damage) {
 }
 void Campaign::wreck(const Battle& b, const Result& x) {
   DistrictState& d = s.districts[size_t(b.at)];
+  const std::vector<Scar> before = d.scars;
   if (x.fought) {
     int all = 0;
-    for (auto& k : x.scars) all += k.lost;
     d.scars = x.scars;
+    const float spared = d.owner == kPlayer ? std::min(90.f, has("sturdy")) / 100 : 0;
+    for (auto& k : d.scars) {
+      int was = 0;
+      for (auto& o : before) if (o.building == k.building) was = o.lost;
+      k.lost -= int(float(std::max(0, k.lost - was)) * spared);
+      all += k.lost;
+    }
     d.damage = std::clamp(std::max(all / 4, d.damage * 3 / 4), 0, 100);   // four buildings flattened is as bad as it gets
   } else hurt(b.at, b.threat >= 0 ? 30 : 6 + 2 * int(std::min<size_t>(6, b.theirs.size())));
   // Those who are beaten where there is a place to put them.
@@ -286,11 +310,31 @@ void Campaign::riseUp(Rng& r) {
   s.pending.push_back({kNobody, at, at, std::vector<std::string>(size_t(std::min(5, 1 + s.night / 5)), t->id), {}});
 }
 
+// Another institution does as the player does: a wing when it can, and something in a place that believes in it.
+void Campaign::runHouse(int f) {
+  if (s.factions[size_t(f)].funds < 40) return;
+  const Path way = rules.factions[size_t(f)].belief;
+  for (auto& w : rules.wings) if ((w.path == Path::None || w.path == way) && !whyNot(w, f)) { raise(w.id, f); break; }
+  for (size_t i = 0; i < s.districts.size(); i++) {
+    const DistrictState& d = s.districts[i];
+    if (d.owner != f || !d.work.empty() || d.believer != f || d.influence < kBelieves) continue;
+    const Work* best = nullptr;
+    for (auto& w : rules.works) if (w.path == way && !whyNot(w, int(i), f) && (!best || w.cost > best->cost)) best = &w;
+    if (best) { plan(best->id, int(i), f); return; }
+  }
+}
+
 void Campaign::buildOn(Rng& r) {
+  for (size_t f = 1; f < s.factions.size(); f++) if (rules.factions[f].house && s.factions[f].in) runHouse(int(f));
   const Stand* x = standing();
   for (size_t i = 0; i < s.districts.size(); i++) {
     DistrictState& d = s.districts[i];
-    if (d.owner != kPlayer) { if (d.damage) hurt(int(i), d.owner < 0 ? -2 : -4); continue; }
+    if (d.owner != kPlayer) {
+      const bool another = d.owner > 0 && rules.factions[size_t(d.owner)].house;
+      if (d.damage) hurt(int(i), d.owner < 0 ? -2 : another ? -12 : -4);
+      if (another) { d.unrest = std::max(0, d.unrest - int(here(int(i), "calm"))); push(int(i), d.owner, int(here(int(i), "belief"))); if (building(int(i)) && d.damage < 60 && (d.raised += 2 * kCrew) >= 100) finishBuilding(int(i)); }
+      continue;
+    }
     int hands = 0, skill = 0;
     for (auto& h : s.heroes) if (h.at == int(i) && !h.away && h.task == Task::Rebuild) { hands++; skill += int(mendRate(h)); }
     if (holds(s.spent, "rebuild " + rules.districts[i].id)) hands = skill = 0;   // they have done their bit tonight
@@ -315,6 +359,11 @@ void Campaign::buildOn(Rng& r) {
 void planBuilding(Campaign& c, Path way) {
   CampaignState& s = c.s;
   for (int h = 0; h < int(s.heroes.size()); h++) if (auto& x = s.heroes[size_t(h)]; !x.away && x.task == Task::Guard && (s.districts[size_t(x.at)].damage >= 15 || c.building(x.at))) c.setTask(h, Task::Rebuild);
+  if (s.project.empty()) {
+    const Project* best = nullptr;
+    for (auto& p : c.rules.projects) if (c.canStudy(p) && (!p.effects.empty() || std::any_of(c.rules.works.begin(), c.rules.works.end(), [&](const Work& w) { return w.path == way && way != Path::None && (w.study == p.id); })) && (!best || p.cost < best->cost)) best = &p;
+    if (best) c.study(best->id);
+  }
   if (s.factions[kPlayer].funds < 30) return;
   const Wing* wing = nullptr;
   for (auto& w : c.rules.wings) if (!c.whyNot(w) && (w.path == Path::None || w.path == way) && (!wing || w.cost < wing->cost)) wing = &w;

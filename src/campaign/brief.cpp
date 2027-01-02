@@ -12,7 +12,7 @@ void dress(const Campaign& c, int at, Briefing& out) {
   biomeFromName(c.rules.districts[size_t(at)].map, out.map.biome);
   for (auto& x : d.scars) s.scars.push_back({x.building, x.lost});
   s.ruin = d.damage;
-  if (at == c.home()) { s.stands = "hq"; for (auto& w : c.s.wings) s.stands += " " + w; }
+  if (at == c.home()) { s.stands = "hq"; for (auto& w : c.house().wings) s.stands += " " + w; }
   else if (const Work* w = c.rules.work(d.work)) s.stands = w->shape;
   else s.stands = "lot";
   if (const Stand* x = c.standing()) s.feared = x->feared;
@@ -64,7 +64,7 @@ Briefing briefRebuild(const Campaign& c, int at) {
   squads(d.squads, 2, s.ours); squads(c.raid(at), 4, s.theirs);
   s.raised = float(d.raised) / 100;
   s.grade = std::max(0, c.s.night / 5 - 1 + c.s.daring);
-  if (at == c.home()) { if (const Wing* w = c.rules.wing(c.s.wing)) { s.going = s.stands + " " + w->id; s.goingName = w->name; } }
+  if (at == c.home()) { if (const Wing* w = c.rules.wing(c.house().wing)) { s.going = s.stands + " " + w->id; s.goingName = w->name; } }
   else if (const Work* w = c.rules.work(d.plan)) { s.going = w->shape; s.goingName = w->name; }
   else if (d.work.empty()) for (auto& w : c.rules.works) { const char* no = c.whyNot(w, at); s.offers.push_back({w.id, w.name, w.text, pathId(w.path), w.shape, no ? no : "", w.cost}); }
   return out;

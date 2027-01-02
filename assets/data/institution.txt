@@ -112,6 +112,7 @@ cost = 24
 here = income 40
 effects = sparks 1
 [work maker_hall]
+study = maker_plans
 name = Maker Hall
 text = Machines that make machines, and a waiting list of children who want to see them.
 path = future
@@ -121,6 +122,7 @@ cost = 30
 here = income 20, belief 1
 effects = work 2
 [work arc_tower]
+study = arc_theory
 name = The Arc Tower
 text = Clean power for everybody in sight of it. It hums in a major key.
 path = future
@@ -140,6 +142,7 @@ cost = 20
 here = guard 1, calm 2
 effects = heroes 1
 [work gifted_school]
+study = open_lessons
 name = School for the Changed
 text = The gym has been rebuilt four times. Enrollment is up.
 path = kin
@@ -149,6 +152,7 @@ cost = 32
 here = belief 1
 effects = heroes 2, welcome 10
 [work free_quarter]
+study = free_ground
 name = The Free Quarter
 text = A whole block where nobody hides what they can do. Everybody else goes round.
 path = kin
@@ -167,6 +171,7 @@ shape = posts
 cost = 18
 here = calm 14, guard 1
 [work curfew_mast]
+study = one_voice
 name = Curfew Mast
 text = One voice, every evening, in every room. It can hear you too.
 path = rule
@@ -176,6 +181,7 @@ cost = 28
 here = calm 10, income 15
 effects = scout 1, strength 6
 [work technoprison]
+study = iron_law
 name = The Technoprison
 text = Whoever you beat ends up in here, and some of them come out working for you.
 path = rule
@@ -186,6 +192,70 @@ cost = 44
 here = calm 20, guard 2
 effects = funds 8, strength 10
 captives = conscripts
+
+# ------------------------------------------------------------------ what has to be worked out first
+#   Projects like those of campaign.txt. wing: one that has to stand at headquarters. path and needs: points
+#   already on that scale. A work names the one that unlocks it with `study`.
+[project quick_walls]
+school = Construction
+level = 1
+name = Walls By The Meter
+text = Broken streets mend half as fast again, and buildings go up quicker.
+cost = 9
+effects = mend 50
+[project deep_roots]
+school = Construction
+level = 2
+wing = lab
+name = Built To Be Hit
+text = Battles do a third less damage in your districts.
+cost = 24
+effects = sturdy 33
+[project maker_plans]
+school = For Everybody
+level = 1
+name = Machines That Make Machines
+text = Unlocks the Maker Hall.
+cost = 11
+[project arc_theory]
+school = For Everybody
+level = 2
+wing = lab
+path = future
+needs = 2
+name = The Arc Equation
+text = Unlocks the Arc Tower. It fits on a napkin. The napkin is in a safe.
+cost = 26
+[project open_lessons]
+school = For Our Own
+level = 1
+name = Lessons In Being Different
+text = Unlocks the School for the Changed.
+cost = 11
+[project free_ground]
+school = For Our Own
+level = 2
+wing = lab
+path = kin
+needs = 2
+name = A Street Of Our Own
+text = Unlocks the Free Quarter.
+cost = 26
+[project one_voice]
+school = For Order
+level = 1
+name = One Voice
+text = Unlocks the Curfew Mast.
+cost = 11
+[project iron_law]
+school = For Order
+level = 2
+wing = lab
+path = rule
+needs = 2
+name = Cells That Think
+text = Unlocks the Technoprison.
+cost = 26
 
 # ------------------------------------------------------------------ the headquarters
 #   Wings go up one at a time at home. after: how many wings have to stand already.

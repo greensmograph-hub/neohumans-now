@@ -22,6 +22,7 @@ struct Work {
   int points = 0, needs = 0;                       // towards its path; points that path must have already
   float cost = 20;
   std::vector<Effect> effects, here;
+  std::string study;                               // the project that has to be finished first
   std::string captives;                            // the squad that whoever is beaten may turn into
 };
 struct Wing {
