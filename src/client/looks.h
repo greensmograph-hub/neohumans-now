@@ -45,6 +45,8 @@ class Looks {
   void forget(const std::string& unitId) { looks_.erase(unitId); }   // after the unit's look has changed
   // The hero creator's preview: the detailed body, reshaped in place. Good until the next call.
   Look closeUp(Renderer& r, const std::string& body, const DataBlock& look);
+  // Multi-hero showcase preview: caches each distinct body shape separately so multiple heroes can be drawn together.
+  Look preview(Renderer& r, const std::string& body, const DataBlock& look);
   const Catalog& catalog() const { return catalog_; }
   const MorphSet& shapes() const { return shapes_; }
   // A body preset with the look's own "shape." keys on top.
