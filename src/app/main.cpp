@@ -237,6 +237,16 @@ int main(int argc, char** argv) {
             const std::string kn = b.str(actionId(Action(i)));
             if (const Key k = keyFromName(kn); k != Key::None) client.controls.key[i] = k;
           }
+        } else if (b.type == "settings" && b.id == "difficulty") {
+          auto& d = client.difficulty;
+          d.heroDamage = std::clamp(b.num("hero_damage", 1.f), 0.25f, 3.f);
+          d.heroToughness = std::clamp(b.num("hero_toughness", 1.f), 0.50f, 3.f);
+          d.enemyDamage = std::clamp(b.num("enemy_damage", 1.f), 0.25f, 3.f);
+          d.enemyToughness = std::clamp(b.num("enemy_toughness", 1.f), 0.50f, 3.f);
+          d.knockback = std::clamp(b.num("knockback", 1.f), 0.25f, 2.5f);
+          d.destruction = std::clamp(b.num("destruction", 1.f), 0.25f, 2.5f);
+          d.bleedOutScale = std::clamp(b.num("bleed_out", 1.f), 0.35f, 3.f);
+          d.xpScale = std::clamp(b.num("xp_scale", 1.f), 0.50f, 3.f);
         }
       }
     }
@@ -417,6 +427,15 @@ int main(int argc, char** argv) {
         << "zoom_speed = " << client.controls.zoomSpeed << "\n\n"
         << "[settings keys]\n";
     for (int i = 0; i < int(Action::Count); i++) out << actionId(Action(i)) << " = " << keyName(client.controls.key[i]) << "\n";
+    out << "\n[settings difficulty]\n"
+        << "hero_damage = " << client.difficulty.heroDamage << "\n"
+        << "hero_toughness = " << client.difficulty.heroToughness << "\n"
+        << "enemy_damage = " << client.difficulty.enemyDamage << "\n"
+        << "enemy_toughness = " << client.difficulty.enemyToughness << "\n"
+        << "knockback = " << client.difficulty.knockback << "\n"
+        << "destruction = " << client.difficulty.destruction << "\n"
+        << "bleed_out = " << client.difficulty.bleedOutScale << "\n"
+        << "xp_scale = " << client.difficulty.xpScale << "\n";
     writeText(settingsFile(), out.str());
   }
   if (raw) std::fclose(raw);

@@ -112,6 +112,7 @@ class CombatRules {
   virtual void take(CombatId id, const std::string& status) = 0;
   virtual void restore(CombatId id) = 0;                                // full health, after a give that changed how much that is
   virtual bool revive(CombatId id, CombatId by = -1, float healthShare = .35f) = 0;
+  virtual void setBleedOutScale(float scale) = 0;
   virtual int worth(CombatId id) const = 0;                             // what beating them is worth
   virtual std::vector<FieldView> fields() const = 0;
   virtual std::vector<std::string> scenes() const = 0;                  // ids of what hangs over the whole battlefield

@@ -5,7 +5,7 @@
 
 namespace neo {
 namespace {
-const char* const kTabNames[] = {"General", "Mouse & Camera", "Controls"};
+const char* const kTabNames[] = {"General", "Mouse & Camera", "Controls", "Difficulty"};
 }  // namespace
 
 void Options::heading(Rows& rows, const std::string& s) {
@@ -120,6 +120,46 @@ void Options::controlRows(Rows& rows) {
   addGroup("Time, Audio & Menus", {Action::Pause, Action::SpeedDown, Action::SpeedUp, Action::Mute, Action::VolDown, Action::VolUp, Action::Help, Action::Options});
 }
 
+void Options::difficultyRows(Rows& rows) {
+  auto& d = client_.difficulty;
+  heading(rows, "Presets");
+  rows.push_back({18, [this, &d](Rect r) {
+    struct Preset { const char* name; float hd, ht, ed, et, kb, ds, bo, xp; const char* tip; };
+    static constexpr Preset kPresets[] = {
+        {"Easy",     1.35f, 1.50f, 0.70f, 0.75f, 1.15f, 1.0f, 1.50f, 1.25f, "Stronger heroes, softer enemies, longer 45s revive window."},
+        {"Standard", 1.00f, 1.00f, 1.00f, 1.00f, 1.00f, 1.0f, 1.00f, 1.00f, "Default balanced tuning across all parameters."},
+        {"Heroic",   0.90f, 0.85f, 1.30f, 1.30f, 1.00f, 1.1f, 0.75f, 1.25f, "Harder-hitting, tougher enemies with a tighter 22s revive timer."},
+        {"Brutal",   0.80f, 0.70f, 1.65f, 1.60f, 1.15f, 1.25f, 0.50f, 1.50f, "Lethal combat and 15s bleed-out for maximum challenge."},
+    };
+    const float w = (r.w - 12) / 4.f;
+    for (int i = 0; i < 4; i++) {
+      const Preset& p = kPresets[i];
+      const Rect b{r.x + float(i) * (w + 4), r.y + 2, w, 14};
+      const bool on = std::fabs(d.heroDamage - p.hd) < .03f && std::fabs(d.heroToughness - p.ht) < .03f &&
+                      std::fabs(d.enemyDamage - p.ed) < .03f && std::fabs(d.enemyToughness - p.et) < .03f;
+      if (ui_.hover(b)) ui_.tip(p.tip);
+      if (ui_.button(b, p.name, on)) {
+        d.heroDamage = p.hd; d.heroToughness = p.ht;
+        d.enemyDamage = p.ed; d.enemyToughness = p.et;
+        d.knockback = p.kb; d.destruction = p.ds;
+        d.bleedOutScale = p.bo; d.xpScale = p.xp;
+      }
+    }
+  }});
+
+  heading(rows, "Combat balance (live)");
+  sliderRow(rows, "Hero damage", d.heroDamage, 0.25f, 3.0f, 1.0f, "Scales damage dealt by heroes and allied minions (default 1.0).");
+  sliderRow(rows, "Hero toughness", d.heroToughness, 0.50f, 3.0f, 1.0f, "Higher values reduce damage taken by heroes (2.0 = half damage).");
+  sliderRow(rows, "Enemy damage", d.enemyDamage, 0.25f, 3.0f, 1.0f, "Scales damage dealt by villains and monsters (default 1.0).");
+  sliderRow(rows, "Enemy toughness", d.enemyToughness, 0.50f, 3.0f, 1.0f, "Higher values make enemies harder to take down (2.0 = half damage taken).");
+
+  heading(rows, "Physics, recovery & progression");
+  sliderRow(rows, "Knockback force", d.knockback, 0.25f, 2.5f, 1.0f, "Scales how far hits and blasts launch characters.");
+  sliderRow(rows, "Destruction force", d.destruction, 0.25f, 2.5f, 1.0f, "Scales how easily explosions smash walls, buildings and props.");
+  sliderRow(rows, "Downed timer", d.bleedOutScale, 0.35f, 3.0f, 1.0f, "Multiplies the 30s bleed-out countdown before a downed hero is out (0.5 = 15s, 2.0 = 60s).");
+  sliderRow(rows, "XP gain", d.xpScale, 0.50f, 3.0f, 1.0f, "Scales how quickly heroes earn experience and level up.");
+}
+
 void Options::frame(float dt, int fbW, int fbH) {
   dt = std::min(dt, .1f);
   time_ += dt;
@@ -169,14 +209,15 @@ void Options::frame(float dt, int fbW, int fbH) {
   Rows rows;
   if (tab_ == General) generalRows(rows);
   else if (tab_ == Mouse) mouseRows(rows);
-  else controlRows(rows);
+  else if (tab_ == Controls) controlRows(rows);
+  else difficultyRows(rows);
   ui_.column({box.x + 10, box.y + 42, pw - 20, ph - 72}, scroll_, rows);
 
   // Footer.
   const float fy = box.y + ph - 24;
   ui_.rect({box.x + 8, fy - 4, pw - 16, .5f}, ink::Edge);
   const Rect resetBtn{box.x + 10, fy, 92, 15};
-  if (ui_.hover(resetBtn)) ui_.tip(tab_ == General ? "Reset volume, speed and quality to defaults." : tab_ == Mouse ? "Reset all mouse and camera settings." : "Reset all keybindings to defaults.");
+  if (ui_.hover(resetBtn)) ui_.tip(tab_ == General ? "Reset volume, speed and quality to defaults." : tab_ == Mouse ? "Reset all mouse and camera settings." : tab_ == Controls ? "Reset all keybindings to defaults." : "Reset all difficulty tuners to 1.0.");
   if (ui_.button(resetBtn, "Reset defaults")) {
     rebind_ = -1;
     if (tab_ == General) {
@@ -188,8 +229,10 @@ void Options::frame(float dt, int fbW, int fbH) {
       client_.cityLife = 2;
     } else if (tab_ == Mouse) {
       client_.controls.resetMouse();
-    } else {
+    } else if (tab_ == Controls) {
       client_.controls.resetKeys();
+    } else {
+      client_.difficulty.reset();
     }
   }
 

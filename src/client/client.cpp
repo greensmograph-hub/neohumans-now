@@ -40,6 +40,8 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   std::vector<DataBlock> powers = powerData_;
   powers.insert(powers.end(), beastLooks_.begin(), beastLooks_.end());
   game_ = std::make_unique<Game>(defs_, makeRules(combatData_, powers, seed, errors), seed, harbour || story.on ? MapSpec{} : map);
+  game_->difficulty = difficulty;
+  game_->rules->setBleedOutScale(difficulty.bleedOutScale);
   tour_ = false;
   perkFor_ = -1; picked_.clear(); settledSeen_ = 0; picksSeen_ = 0; reportAge_ = 99;
   counts_ = !plain;
@@ -183,6 +185,7 @@ void Client::updateAmbient(float dt) {
 void Client::frame(float dt, int fbW, int fbH) {
   dt = std::min(dt, .1f);
   w_ = fbW; h_ = fbH;
+  if (game_) { game_->difficulty = difficulty; game_->rules->setBleedOutScale(difficulty.bleedOutScale); }
   const double t0 = timeSeconds();
   audio_.setListener(cam_.focus, cam_.right, zoom_);
   if (!paused) step(dt);

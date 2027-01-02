@@ -360,7 +360,7 @@ void World::fall(Unit& t, Unit* killer) {
         i = nx;
     }
     if (headliner) {
-        t.stateUntil = tick_ + uint32_t(db_.rules.bleed_out_seconds * float(tps_));
+        t.stateUntil = tick_ + uint32_t(db_.rules.bleed_out_seconds * bleedOutScale_ * float(tps_));
         emit(EventType::Downed, kid, tid, 0, pos);
     } else die(t, killer);
     if (d.onDeathField != kNone) addField(d.onDeathField, pos, std::max(db_.fields[d.onDeathField].radius, t.radius), 0, 0);
