@@ -22,7 +22,7 @@ struct RigPart {
 };
 
 // How one body's head and limbs compare with the body the parts were modelled on.
-struct Fit { Vec3 waist, waistScale = {1,1,1}; float wrist = .24f, shin = .4f; Vec3 head, headScale = {1, 1, 1}; float shoulder = 1, back = 1, backAt = -.12f, hand = 1; };
+struct Fit { Vec3 waist, waistScale = {1,1,1}; float wrist = .24f, shin = .4f; Vec3 head, headScale = {1, 1, 1}, handAt = {0, -.08f, 0}; float shoulder = 1, back = 1, backAt = -.12f, hand = 1; };
 
 struct TailShape { std::vector<ModelId> pieces; float step = 0; Vec3 root; float droop = 0; };
 

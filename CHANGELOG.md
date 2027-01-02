@@ -20,6 +20,10 @@ The living city (from Claude):
 - A newspaper front page after every battle and chapter, with the bill for the damage
 - Top left in battle: your reputation, the damage so far and who you saved. The Team page shows it between battles
 - Options has a City life setting: Quiet, Normal or Busy. Quiet is easiest on the computer
+## 0.5.1 (not handed out yet)
+
+- Fixed held weapons floating beside the wrist: weapons in the character's hand now anchor to the actual palm center of
+  each body shape (from Antigravity)
 
 ## 0.5.0 (2027-01-02)
 
