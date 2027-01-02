@@ -26,6 +26,7 @@ bool Client::init(Renderer& r, const std::string& assets, std::string& error) {
 
 void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   if (!heroes.empty()) heroes_ = heroes;
+  part_ = std::exchange(next_, "");
   std::vector<std::string> errors;
   for (auto& p : pieceModels_) r_->removeModel(p.second);
   pieceModels_.clear();
@@ -39,17 +40,18 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   battleHeat_ = 0;
   std::vector<DataBlock> powers = powerData_;
   powers.insert(powers.end(), beastLooks_.begin(), beastLooks_.end());
-  game_ = std::make_unique<Game>(defs_, makeRules(combatData_, powers, seed, errors), seed, skirmish ? map : harbour || story.on ? MapSpec{} : map);
+  game_ = std::make_unique<Game>(defs_, makeRules(combatData_, powers, seed, errors), seed, !part_.empty() ? MapSpec{} : skirmish ? map : harbour || story.on ? MapSpec{} : map);
   game_->difficulty = difficulty;
   game_->formationConfig = formationConfig;
   game_->rules->setBleedOutScale(difficulty.bleedOutScale);
   tour_ = false;
   perkFor_ = -1; picked_.clear(); settledSeen_ = 0; picksSeen_ = 0; reportAge_ = 99;
-  counts_ = !plain;
+  counts_ = !plain && part_.empty();
   if (counts_) { game_->record = record; game_->record.careers.erase("hero:"); }
-  game_->cityLife = plain ? 2 : cityLife;
+  game_->cityLife = !part_.empty() ? 0 : plain ? 2 : cityLife;
   standingSeen_.clear(); shownName_ = -1;
-  if (skirmish) game_->startSkirmish(*skirmish);
+  if (!part_.empty()) game_->startTraining(part_);
+  else if (skirmish) game_->startSkirmish(*skirmish);
   else if (story.on) game_->startStory(heroes_, story.chapter, story.time);
   else if (customBattle) game_->startCustom(heroes_, customSpawns, harbour);
   else if (harbour) game_->startHarbour(heroes_);
@@ -81,6 +83,7 @@ bool Client::checkpoint() {
 
 void Client::playAgain() {
   const Game& g = *game_;
+  if (g.inTraining()) { finishLesson(true); return; }
   if (skirmish) { wantMap = true; return; }
   if (!story.on) { newBattle(g.world.seed + 1); return; }
   const bool won = g.outcome == Outcome::Won;
@@ -194,6 +197,7 @@ void Client::frame(float dt, int fbW, int fbH) {
   if (!paused) step(dt);
   takeFx();
   watchTeam(paused ? 0 : dt);
+  watchLesson();
   updateAmbient(dt);
   const double t1 = timeSeconds();
   drawWorld(paused ? 1.f : clamp01(accumulator_ / kTick), paused ? 0 : dt * speed_);   // effects and poses keep the battle's pace

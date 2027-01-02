@@ -21,6 +21,7 @@ class WarMap {
   bool going() const { return c_.started() && c_.s.phase != Phase::Won && c_.s.phase != Phase::Lost; }
   Campaign& campaign() { return c_; }
   void select(const std::string& district);
+  void teach();                                        // the campaign part of the tutorial, from its first page
   void showNews() { if (c_.s.phase == Phase::Orders) sheet_ = Sheet::News; }
   void conclude();                                     // the battle in the client is over: what came of it
 
@@ -70,6 +71,19 @@ class WarMap {
   void heading(Rows& rows, const std::string& s);
   void note(Rows& rows, const std::string& s, Color c = ink::Dim, float width = 0);
   void say(const std::string& s, bool bad = false) { message_ = s; messageBad_ = bad; messageAge_ = 0; }
+
+  // guide.cpp: that tutorial. It goes along with the player's own campaign.
+  const std::vector<Lesson>& course();
+  float guideHeight();                                 // 0 when it is not on
+  void guide(Rect r);
+  void openPage(size_t n);
+  void did(const char* what);
+  void pointAt(const char* what, Rect r);              // lights it up when the page is about it
+  std::vector<Lesson> course_;
+  LessonState page_;
+  size_t pageAt_ = 0;
+  bool guiding_ = false;
+  float pageDone_ = -1;
 
   Renderer& r_;
   Client& client_;

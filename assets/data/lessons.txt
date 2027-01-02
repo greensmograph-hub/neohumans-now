@@ -1,0 +1,175 @@
+# The tutorial. Lessons are taught in the order written here, in three parts: basics, powers, campaign.
+#   part, title, text    where it belongs, its heading, and what it says (several text lines make one page)
+#   task      what | how many | words      a line to tick off. With no task it is a page to read
+#             on the street:  pan zoom pick all pause plan go   attack cross power caster lift throw board break
+#                             reach (heroes at `at`)   beat (0: everybody)   rescue
+#             on the map:     look hire project send night battle
+#   start     x, z   where the heroes begin a part         at, radius     the place to go to
+#   group     x, z | units to fight                        parked         x, z | machines nobody is in
+#   hurt      the hero who is found down at `at`
+#   point     what lights up: cards, powers, speed or map; on the campaign map: heroes, district, projects, night
+# {select} {order} and the rest in braces are the player's own keys and buttons; Client::words has the list.
+# Places are metres from the north-west corner of the city. Streets run at x 20, 72, 124, 176, 228
+# and z 16, 64, 112, 160.
+
+[lesson look_around]
+part = basics
+title = LOOK AROUND
+start = 72, 148
+text = This is your team, and this is an empty part of town. Nothing here can go wrong.
+task = pan | 1 | Move the camera: {camera}
+task = zoom | 1 | Zoom: scroll the wheel
+
+[lesson pick]
+part = basics
+title = PICK YOUR HEROES
+point = cards
+text = Whoever has a ring under their feet takes your orders.
+task = pick | 1 | {select}-click one hero, or click a card twice
+task = all | 1 | Pick all four: {all}, or drag a box round them
+
+[lesson move]
+part = basics
+title = MOVE OUT
+at = 72, 122
+radius = 7
+text = The yellow ring is where to go. An arrow at the edge of the screen shows the way when you can't see it.
+task = reach | 3 | {order}-click in the ring, with everybody picked
+
+[lesson cross]
+part = basics
+title = CROSS TOWN
+at = 124, 64
+radius = 11
+text = Walking is for other people. Two quick clicks send everybody the way they do best: by air, in leaps, at a run nobody can follow.
+task = cross | 1 | {order}-click twice, far away
+task = reach | 3 | Get to the ring. It is on the small map too
+
+[lesson punch]
+part = basics
+title = PICK A FIGHT
+group = 150, 64 | thug thug thug
+text = Three crooks, down the street. Your heroes keep hitting whoever you point at, and look after themselves when they have no orders.
+task = attack | 1 | {order}-click on a crook
+task = beat | 0 | Beat all of them
+
+[lesson pause]
+part = basics
+title = TAKE YOUR TIME
+point = speed
+group = 176, 84 | thug gunner thug gunner thug
+text = Too fast? Stop the clock and give orders while nothing moves. {slower} and {faster} change the speed for good.
+task = pause | 1 | {pause} stops the clock
+task = plan | 1 | Give an order while it is stopped
+task = go | 1 | {pause} again to go on
+task = beat | 0 | Beat all of them
+
+[lesson help]
+part = basics
+title = HELP A FRIEND
+hurt = quickstep
+at = 176, 128
+text = Quickstep ran ahead and is down. Somebody who is down has half a minute. Stand beside them for a moment and they get up again.
+task = rescue | 1 | Send somebody to stand by Quickstep
+
+[lesson power]
+part = powers
+title = USE A POWER
+start = 72, 148
+point = powers
+group = 72, 112 | thug thug gunner thug thug
+text = The list on the left is what this hero can do. Hold the mouse over an enemy and press the key. Powers use up the blue bar, which fills again by itself.
+task = power | 2 | Mouse on an enemy, then {powers}
+task = beat | 0 | Beat all of them
+
+[lesson switch]
+part = powers
+title = SHARE THE WORK
+point = cards
+group = 100, 112 | enforcer thug gunner thug gunner thug
+text = The keys belong to one hero at a time. With everybody picked, {next} passes them on to the next one. A click on a card does too.
+task = caster | 3 | Use powers of three heroes
+task = beat | 0 | Beat all of them
+
+[lesson lift]
+part = powers
+title = PICK UP A CAR
+group = 124, 96 | thug thug thug enforcer
+text = Big Monday can lift cars, trees and lumps of wall. Anything you can lift you can throw, or hide behind.
+task = lift | 1 | Pick Big Monday. Mouse on a car, then {grab}
+task = throw | 1 | Mouse on a crook, then {grab} again
+
+[lesson smash]
+part = powers
+title = BRING IT DOWN
+text = Every wall in the city breaks, and a building with nothing under it falls. In a real fight the city remembers who did it.
+task = break | 1 | {smash}, then click a wall
+
+[lesson wheel]
+part = powers
+title = TAKE THE WHEEL
+at = 124, 72
+parked = 124, 72 | long_bonnet
+text = Cars, tanks and walking machines are there for the taking. Whoever gets in drives. The same key gets them out.
+task = board | 1 | Pick one hero. Mouse on the car, then {board}
+
+[lesson everything]
+part = powers
+title = ALL TOGETHER
+group = 150, 64 | enforcer gunner thug rocketeer gunner thug
+group = 166, 64 | enforcer thug gunner thug grenadier thug
+text = Everything you know, all at once. Stop the clock whenever you like.
+task = beat | 0 | Beat all of them
+
+[lesson later]
+part = powers
+title = GOOD TO KNOW
+point = cards
+text = Heroes learn from every fight. When a card says LEVEL UP, click it or press {perk} and choose a perk. It stays for good.
+text = The row over the cards tells the team how to stand, and Rescue has them help the fallen by themselves.
+text = {help} lists every key. {options} changes them, and how hard the game is.
+
+[lesson map]
+part = campaign
+title = THE MAP
+text = Six sides want the city, and you are one of them. Hold enough landmarks, marked with a star, with their people behind you, and it is yours. Colors show who holds what.
+task = look | 1 | Click any district
+
+[lesson defend]
+part = campaign
+title = CALL UP A SQUAD
+point = district
+text = Districts pay you every night, and somebody has to guard them. Squads do that, and fight beside your heroes.
+task = hire | 1 | Click a district of yours, then a squad under Call up
+
+[lesson project]
+part = campaign
+title = START A PROJECT
+point = projects
+text = Your people work on one project at a time, and what they finish stays. An idle night is a wasted one.
+task = project | 1 | Press Projects, and pick one
+
+[lesson send]
+part = campaign
+title = SEND YOUR HEROES
+point = heroes
+text = Heroes lit up on the left go together; a click picks them or leaves them out. The panel on the right shows who is there and how a fight would go.
+task = send | 1 | Right-click a district next door
+
+[lesson night]
+part = campaign
+title = END THE NIGHT
+point = night
+text = Everybody moves at once, you first. An empty district is yours as you walk in. Anywhere else there is a fight: play it yourself, or leave it to the dice.
+task = night | 1 | Press End night
+
+[lesson people]
+part = campaign
+title = WIN THEM OVER
+text = A landmark counts once its people believe in you. Heroes told to Rally bring them round, even in a rival's district. Search finds what a district hides, and Rest heals.
+text = Sparks pay for operations and for new heroes, under Team. Rivals shows who to worry about, and sells truces.
+
+[lesson good_luck]
+part = campaign
+title = IT'S YOUR CITY
+text = Keep your home guarded, take what nobody holds first, and look at News in the morning. The campaign saves by itself. Good luck.

@@ -5,6 +5,7 @@
 #include <vector>
 #include "core/datafile.h"
 #include "game/city.h"
+#include "game/lesson.h"
 #include "game/story.h"
 #include "game/team.h"
 #include "game/travel.h"
@@ -62,6 +63,7 @@ struct Defs {
   std::map<std::string, TravelStyle> styles;
   TeamRules team;                    // team.txt
   std::vector<StoryChapter> story;   // story.txt, in order
+  std::vector<Lesson> lessons;       // lessons.txt, in order
   CityRules city;                    // city.txt
   const UnitDef* find(const std::string& id) const { auto i = units.find(id); return i == units.end() ? nullptr : &i->second; }
 };

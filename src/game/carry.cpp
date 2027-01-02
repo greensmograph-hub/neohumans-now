@@ -95,6 +95,7 @@ Object& Game::take(Unit& u, std::unique_ptr<Object> given) {
   const Grip g = rules->grip(u.combat, o.lump);
   const PowerDef* fists = basicPower(u);
   rules->hold(u.combat, o.lump);
+  did("lift", u.id);
   const float wide = std::min(o.box.x, o.box.z), longest = std::max({o.box.x, o.box.y, o.box.z}), kg = o.lump.tonnes * 1000;
   o.id = nextObject_++;
   o.holder = o.owner = u.id;
@@ -358,6 +359,7 @@ void Game::letGo(Unit& u) {
 void Game::hurl(Unit& u, const PowerDef& p, Vec3 at) {
   Object* o = held(u);
   if (!o) return;
+  did("throw", u.id);
   u.holding = -1;
   rules->drop(u.combat);
   o->holder = -1;

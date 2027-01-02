@@ -65,9 +65,10 @@ void WarMap::start(const std::vector<std::string>& units, uint32_t seed, int riv
   for (auto& id : units) { HeroState h; h.unit = id; four.push_back(h); }
   show(pick_);
   c_.begin(seed, rivals, daring, four, moreSparks);
+  if (!client_.trained.count("campaign") && !guiding_) { guiding_ = true; openPage(0); }   // the first one ever comes with the guide
   refresh();
   select(c_.rules.factions[kPlayer].home);
-  sheet_ = Sheet::News;
+  sheet_ = guiding_ ? Sheet::None : Sheet::News;   // the guide talks first
   scroll_ = 0;
   changed = true;
 }
@@ -100,6 +101,7 @@ void WarMap::sendTo(int d) {
   int went = 0;
   for (int h : who) if (c_.s.heroes[size_t(h)].at == d) { c_.setTask(h, Task::Guard); went++; } else went += c_.setTask(h, Task::Move, d);
   const std::string& name = c_.rules.districts[size_t(d)].name;
+  if (went) did("send");
   if (!went) say(name + " is too far for tonight. Go by your own " + c_.rules.places + ", or next door.", true);
   else { say((went < int(who.size()) ? std::to_string(went) + " of " + many(int(who.size()), "hero") : many(went, "hero")) + (went == 1 ? " goes to " : " go to ") + name + " tonight."); client_.audio().playUi("ui_order_move"); }
   changed = true;
@@ -115,6 +117,7 @@ void WarMap::conclude() {
 }
 
 void WarMap::endNight() {
+  did("night");
   refresh();
   c_.endNight();
   refresh();
@@ -147,11 +150,13 @@ void WarMap::frame(float dt, int fbW, int fbH) {
   // Whatever covers the map keeps the clicks meant for it.
   Rect cover{};
   const float cw = std::min(stage.w - 8, 320.f);
-  const Rect middle{stage.x + (stage.w - cw) / 2, stage.y + 6, cw, stage.h - 12};
+  const float taught = guideHeight();
+  const Rect lesson{stage.x + (stage.w - cw) / 2, stage.y + 6, cw, taught};
+  const Rect middle{stage.x + (stage.w - cw) / 2, stage.y + 6 + (taught > 0 ? taught + 4 : 0), cw, stage.h - 12 - (taught > 0 ? taught + 4 : 0)};
   const bool asked = orders && !c_.s.happening.empty() && sheet_ != Sheet::News;
   if (c_.s.phase != Phase::Orders || asked || sheet_ != Sheet::None || !on) cover = middle;
   over_ = -1;
-  if (!cover.has(ui_.mouse().x, ui_.mouse().y)) {
+  if (!cover.has(ui_.mouse().x, ui_.mouse().y) && !lesson.has(ui_.mouse().x, ui_.mouse().y)) {
     Vec2 moved;
     float wheel;
     bool pressed;
@@ -163,6 +168,7 @@ void WarMap::frame(float dt, int fbW, int fbH) {
     if (stage.has(ui_.mouse().x, ui_.mouse().y)) over_ = districtAt(ui_.mouse());
     if (let && over_ >= 0) {
       district_ = over_; sideScroll_ = 0;
+      did("look");
       if (!operation_.empty() && orders) {
         const Operation* o = c_.rules.operation(operation_);
         if (const char* no = c_.whyNot(*o, over_)) say(no, true);
@@ -174,8 +180,11 @@ void WarMap::frame(float dt, int fbW, int fbH) {
   if (on) labels();
   topBar();
   if (on) {
-    heroPanel({4, kTop, kLeft - 4, H - kTop - kBottom - 2});
-    districtPanel({W - kRight, kTop, kRight - 4, H - kTop - kBottom - 2});
+    const Rect left{4, kTop, kLeft - 4, H - kTop - kBottom - 2}, right{W - kRight, kTop, kRight - 4, H - kTop - kBottom - 2};
+    heroPanel(left);
+    districtPanel(right);
+    pointAt("heroes", left);
+    pointAt("district", right);
   }
   bottomBar({0, H - kBottom, W, kBottom});
   if (sheet_ == Sheet::New || !on) beginning(middle);
@@ -183,6 +192,7 @@ void WarMap::frame(float dt, int fbW, int fbH) {
   else if (c_.s.phase == Phase::Battle) battle(middle, go);
   else if (asked) happening(middle);
   else if (sheet_ != Sheet::None) sheet(middle);
+  if (taught > 0) guide(lesson);
   ui_.end();
   r_.flushUi();
 }
@@ -200,6 +210,7 @@ void WarMap::topBar() {
   if (press("Team", 32, sheet_ == Sheet::Team, can, "Bring in more heroes, up to eight.")) toggle(Sheet::Team);
   if (press("Rivals", 44, sheet_ == Sheet::Rivals, can, words("Who else wants the city, how they stand, and truces."))) toggle(Sheet::Rivals);
   if (press("Operations", 66, sheet_ == Sheet::Operations, can, "One-night actions, paid for in sparks.")) toggle(Sheet::Operations);
+  pointAt("projects", {right - 56, 2, 56, 13});
   const bool idle = c_.s.project.empty() && std::any_of(c_.rules.projects.begin(), c_.rules.projects.end(), [&](auto& p) { return c_.canStudy(p); });
   if (press("Projects", 56, sheet_ == Sheet::Projects || (idle && std::fmod(time_, 1.2f) < .6f && can), can, idle ? "Nobody is working on anything. Pick a project." : "What your people are working on, for good.")) toggle(Sheet::Projects);
   float x = 6;
@@ -340,7 +351,7 @@ void WarMap::districtPanel(Rect r) {
       std::string needs;
       if (no && !t.needs.empty()) if (const Project* p = c_.rules.project(t.needs); p && std::find(c_.s.done.begin(), c_.s.done.end(), t.needs) == c_.s.done.end()) needs = " Needs the project " + p->name + ".";
       if (ui_.hover(b)) ui_.tip(t.text + " Strength " + num(t.strength) + "." + (needs.empty() ? no ? words(std::string(" ") + no) : " Ready at once." : needs));
-      if (ui_.button(b, "", false, orders && !no)) { c_.hire(t.id, district_); client_.audio().playUi("ui_select"); changed = true; }
+      if (ui_.button(b, "", false, orders && !no)) { c_.hire(t.id, district_); did("hire"); client_.audio().playUi("ui_select"); changed = true; }
       ui_.textIn({b.x + 4, b.y, b.w - 30, b.h}, t.name, no ? ink::Dim : ink::Text);
       ui_.textIn({b.x + b.w - 30, b.y, 26, b.h}, num(cost), no ? ink::Dim : ink::Gold, 1);
     }});
@@ -362,6 +373,7 @@ void WarMap::bottomBar(Rect r) {
   const Rect go{r.x + r.w - 88, r.y + 4, 82, 27};
   const bool orders = c_.s.phase == Phase::Orders && c_.s.happening.empty();
   if (ui_.hover(go)) ui_.tip("Enter. Everybody moves at once, you first.");
+  pointAt("night", go);
   if (ui_.button(go, "END NIGHT", true, orders)) { endNight(); return; }
   const Project* p = c_.rules.project(c_.s.project);
   const Rect bar{r.x + 6, r.y + 5, 210, 11};
@@ -441,7 +453,7 @@ void WarMap::projects(Rows& rows) {
         ui_.text(b.x + 4, b.y + 3, p.name, done ? ink::Good : can ? ink::Text : ink::Dim);
         ui_.textIn({b.x + b.w - 84, b.y + 2, 80, 9}, done ? "Done" : now ? num(std::max(0.f, std::ceil((p.cost - c_.s.work) / c_.workPerNight()))) + " more nights" : num(p.cost) + " work", done ? ink::Good : ink::Gold, 1);
         for (size_t i = 0; i < lines.size(); i++) ui_.text(b.x + 4, b.y + 13 + float(i) * 9, lines[i], ink::Dim);
-        if (can && ui_.clicked(b)) { c_.study(p.id); client_.audio().playUi("ui_select"); changed = true; }
+        if (can && ui_.clicked(b)) { c_.study(p.id); did("project"); client_.audio().playUi("ui_select"); changed = true; }
       }});
     }
   }

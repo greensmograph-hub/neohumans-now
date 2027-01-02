@@ -128,12 +128,35 @@ void Creator::pageRows(Rows& rows) {
 }
 
 // ---- pages ----
+// The tutorial, in three parts.
+void Creator::learnRows(Rows& rows) {
+  heading(rows, "Learn to play");
+  rows.push_back({18, [this](Rect r) {
+    struct Part { const char* id; const char* name; const char* tip; };
+    static constexpr Part parts[] = {{"basics", "Basics", "New here? Start with this. Camera, moving, fighting and helping each other up, in a few minutes."},
+                                     {"powers", "Powers", "Powers, throwing cars, breaking walls and driving."},
+                                     {"campaign", "Campaign", "A guide on the campaign map. It goes along with the campaign you have, or a new and calm one."}};
+    const float w = (r.w - 8) / 3;
+    bool first = true;   // the next one to take is lit
+    for (size_t i = 0; i < 3; i++) {
+      const Rect b{r.x + float(i) * (w + 4), r.y + 1, w, 15};
+      const bool done = client_.trained.count(parts[i].id) > 0, lit = !done && first;
+      if (!done) first = false;
+      if (ui_.hover(b)) ui_.tip(std::string(parts[i].tip) + (done ? " Done." : ""));
+      if (ui_.button(b, parts[i].name, lit)) { remember(); travelTeam_ = false; wantLesson = parts[i].id; }
+    }
+  }});
+}
+
 void Creator::heroesPage(Rows& rows) {
   rows.push_back({18, [this](Rect r) {
     const float w = (r.w - 4) / 2;
     if (ui_.button({r.x, r.y + 1, w, 14}, "New hero")) { edit(newHero(book())); saved_.clear(); open("origin"); }
     if (ui_.button({r.x + w + 4, r.y + 1, w, 14}, "Surprise me")) { edit(randomHero(book(), ++dice_, hero_.build.budget, hero_.build.villain)); saved_.clear(); }
   }});
+  // On top until it is done. After that it makes room for the heroes.
+  const bool learned = client_.trained.count("basics") && client_.trained.count("powers") && client_.trained.count("campaign");
+  if (!learned) learnRows(rows);
   heading(rows, "Campaign");
   rows.push_back({18, [this](Rect r) {
     const Rect b{r.x, r.y + 1, r.w, 15};
@@ -239,6 +262,7 @@ void Creator::heroesPage(Rows& rows) {
   list(false);
   heading(rows, "Ready-made");
   list(true);
+  if (learned) learnRows(rows);
 }
 
 void Creator::originPage(Rows& rows) {
