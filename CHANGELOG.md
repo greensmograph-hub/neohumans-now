@@ -2,16 +2,21 @@
 
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 
-## 0.7.1 (not handed out yet)
+## 0.7.1 (2027-01-02)
 
-- Choose a visual and audio element theme for a hero's powers on the Powers page (`Power theme`: Fire, Ice, Lightning,
-  Toxic, Void, Ki, Psychic, Cosmic, Sonic, Tech) so bolts, beams, explosions, waves, slashes, and sound effects match
-  your hero's aesthetic (from Antigravity)
-- Toggle visible elemental costume auras on the Costume page (`Element aura`: Flames, Frost, Toxic bubbles, Void, Ki
-  energy, Lightning, Cosmic, Radiant), rendered live in both the Hero Creator and battle (from Antigravity)
-- Added three new traversal styles: **Hover** (commanding upright Magneto / M. Bison style levitation with pulsing
-  energy rings), **Burrow** (dives underground with a churning earth mound and bursts out at the target), and **Spin
-  roll** (curls into a high-speed rolling hedgehog ball that bowls through enemies) (from Antigravity)
+Pick how big the campaign is (from Claude):
+
+- A new campaign now starts with a choice: **City**, **Region** or **World**. The bigger it is, the harder it gets
+- **Region, The Long Coast:** nineteen towns along the coast, and two giants
+- **World, The Longest Night:** twenty-two regions across the planet, joined by sea lanes, and four giants
+- Threats grow with the campaign. A city has Old Brine. The coast has the Iron Commuter and Ashmother. The world has the
+  Rime, the Drowned Shelf, the Fourth Voice and the Visitor, which is 52 metres tall. The last ones harden the longer
+  they are left alone
+- Win one scale and take the same team on to the next, with its levels, friendships and up to 20 sparks
+- More lockers at home on the bigger maps, for 10 and 12 heroes, and a new squad: the Armored Column
+- The odds shown before you fight a giant are closer to how the fight goes, and a wounded one still hits hard
+- Campaigns saved in 0.7.0 carry on as a city
+- Includes everything in 0.6.3
 
 ## 0.7.0 (2027-01-02)
 
@@ -29,6 +34,20 @@ The campaign, The Long Night (from Claude):
 - Three moods, Calm, Tense and Grim, and two to five rivals. It saves by itself
 - Levels, perks, injuries and friendships are shared with all your other battles
 - New squads to meet and to lead, from sleepwalkers to loader crews
+
+## 0.6.3 (2027-01-02)
+
+- Choose a visual and audio element theme for a hero's powers on the Powers page (`Power theme`: Fire, Ice, Lightning,
+  Toxic, Void, Ki, Psychic, Cosmic, Sonic, Tech) so bolts, beams, explosions, waves, slashes, and sound effects match
+  your hero's aesthetic (from Antigravity)
+- Toggle visible elemental costume auras on the Costume page (`Element aura`: Flames, Frost, Toxic bubbles, Void, Ki
+  energy, Lightning, Cosmic, Radiant), rendered live in both the Hero Creator and battle (from Antigravity)
+- Added three new traversal styles: **Hover** (commanding upright Magneto / M. Bison style levitation with pulsing
+  energy rings), **Burrow** (dives underground with a churning earth mound and bursts out at the target), and **Spin
+  roll** (curls into a high-speed rolling hedgehog ball that bowls through enemies) (from Antigravity)
+- Somebody burrowing who reaches a river now comes up and wades across, instead of digging at the bank for ever
+  (from Claude)
+- A hero in a spin roll now stays curled up inside the glowing ball (from Claude)
 
 ## 0.6.2 (2027-01-02)
 

@@ -315,6 +315,19 @@ void WarMap::drawThreats(float dt) {
     const Vec3 to = want - w.at;
     const float far = length(to);
     if (far > .01f) w.at += to * (std::min(far, dt * 9) / far);
+    const Vec3 g = toVec3(t.glow);
+    r_.light({w.at + Vec3{0, 6, 4}, 16, g * 1.4f});
+    static const std::string creature = "creature:";
+    if (const BeastKind* kind = d->body.rfind(creature, 0) == 0 ? client_.bestiary().kind(r_, d->body.substr(creature.size())) : nullptr) {
+      BeastDoing b;
+      b.pos = w.at; b.yaw = far > .3f ? dirYaw(to) : .3f; b.scale = kind->scale(t.height);
+      if (far > .3f) b.vel = normalize(to) * 9.f;
+      b.alert = true; b.time = time_; b.dt = dt; b.seed = float(i);
+      if (w.fresh) w.beast.reset();
+      w.fresh = false;
+      drawBeast(r_, *kind, w.beast, b, {withAlpha(t.glow, .25f), rgb(0xff5040), 0, Outline::Target});
+      continue;
+    }
     const Look& l = client_.looks().forUnit(r_, *d);
     Unit u;
     u.id = 99 + int(i); u.def = d; u.height = t.height; u.scale = scaleFor(u.height); u.yaw = u.prevYaw = far > .3f ? dirYaw(to) : .3f; u.pos = u.prevPos = w.at; u.alert = Alert::Fighting;
@@ -327,8 +340,6 @@ void WarMap::drawThreats(float dt) {
     FigureLight light;
     light.outline = Outline::Target;
     drawFigure(r_, l, bones, light, time_, 9 + float(i));
-    const Vec3 g = toVec3(t.glow);
-    r_.light({w.at + Vec3{0, 6, 4}, 16, g * 1.4f});
   }
 }
 

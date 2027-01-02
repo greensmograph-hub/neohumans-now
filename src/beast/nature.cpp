@@ -118,7 +118,7 @@ BeastNature natureOf(const nh::Database& db, const Beast& b, const BeastShape& s
   };
   for (auto& g : b.gifts) {
     if (db.traits.find(g) != nh::kNone) n.traits.push_back(g);
-    else if (const nh::DefId p = db.powers.find(g); p != nh::kNone) power(g, actOfPower(db.powers[p]), reach);
+    else if (const nh::DefId p = db.powers.find(g); p != nh::kNone) power(g, actOfPower(db.powers[p]), std::min(reach, 3.f));   // further, and one blast covers the whole screen
   }
   float tail = 0;                                     // how much of the body trails behind the hips
   if (sk.hips > 0) tail = float(sk.hips) / float(sk.spine) * sk.length * k;

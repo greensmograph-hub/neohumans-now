@@ -775,6 +775,7 @@ void planNight(Campaign& c) {
   std::vector<int> go(up.begin(), up.begin() + long(team));
   int best = -1;
   float worth = 0;
+  const float sure = std::max(.02f, .55f - .01f * float(std::max(0, s.night - 60)));   // a campaign that drags on makes it bolder
   for (size_t d = 0; d < s.districts.size(); d++) {
     const bool beast = c.threatAt(int(d)) >= 0;
     if ((s.districts[d].owner == kPlayer && !beast) || (s.districts[d].owner > 0 && s.factions[size_t(s.districts[d].owner)].truce > 0)) continue;
@@ -782,7 +783,7 @@ void planNight(Campaign& c) {
     for (int h : go) { const auto r = c.reach(h); if (holds(r, int(d))) can.push_back(h); }
     if (can.empty()) continue;
     if (can.size() > size_t(kHeroesPerBattle)) can.resize(size_t(kHeroesPerBattle));
-    const float w = (c.rules.districts[d].income + (c.rules.districts[d].landmark.empty() ? 0.f : 14.f) + (beast ? 20.f : 0.f)) * std::max(0.f, c.odds(c.preview(int(d), can)) - .55f);
+    const float w = (c.rules.districts[d].income + (c.rules.districts[d].landmark.empty() ? 0.f : 14.f) + (beast ? 20.f : 0.f)) * std::max(0.f, c.odds(c.preview(int(d), can)) - sure);
     if (w > worth) { worth = w; best = int(d); }
   }
   for (size_t i = 0; i < go.size(); i++) {

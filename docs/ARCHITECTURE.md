@@ -58,7 +58,7 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 
 **An animal, monster or kaiju:** a `[beast id]` block in `assets/data/beasts.txt`, or make it in the game. See [CREATURES_GUIDE.md](CREATURES_GUIDE.md).
 
-**A faction, district, squad, project or event for the campaign:** a block in `assets/data/campaign.txt`. See [CAMPAIGN.md](CAMPAIGN.md).
+**A faction, district, squad, project or event for the campaign:** a block in `assets/data/campaign.txt`, or in `campaign_city.txt`, `campaign_region.txt` or `campaign_world.txt` when only that scale has it. A new scale is a new `campaign_*.txt`. See [CAMPAIGN.md](CAMPAIGN.md).
 
 **Something for the hero creator:** see [HERO_CREATOR.md](HERO_CREATOR.md). Nearly all of it is data in `assets/data/creator.txt`.
 

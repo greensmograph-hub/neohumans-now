@@ -28,7 +28,7 @@ last one goes up with every build handed to Ashante within a step. Its heading t
 | `claude/project-thread-t6jkzr` | 40c11fe | Version 0.4.0: levels, perks, injuries, personalities, friendships and minions, in `assets/data/team.txt` and `src/game/team.cpp` | Nothing |
 | `claude/project-thread-iqk4gh` | 6582a34 | Version 0.5.0: vehicles and mecha to drive, hijack and throw (`src/game/machines.cpp`, `src/client/machines.cpp`), androids, cyborgs, battlesuits and mecha heroes, two new villains and a story chapter | Nothing |
 | `claude/project-thread-lrrnto` | 5d2898c | Version 0.6.0: people, traffic, police, rescues, the damage bill and reputation (`src/game/city.cpp`, `src/client/city_hud.cpp`, `assets/data/city.txt`) | Nothing |
-| `claude/project-thread-1nzh6z` | its pull request | Version 0.7.0: the campaign (`src/campaign`, `src/warmap`, `src/game/skirmish.cpp`, `assets/data/campaign.txt`) | Nothing |
+| `claude/project-thread-1nzh6z` | its pull request | Versions 0.7.0 and 0.7.1: the campaign at three scales, and all of 0.6.3 (`src/campaign`, `src/warmap`, `src/game/skirmish.cpp`, `assets/data/campaign*.txt`) | Nothing |
 | `codex/work` | 33b8740 | 16 street props, costume parts, capes, fabrics and badges, faction design notes, split shader text | The Creature Lab and Quick Battle menus and their launchers: the game already has a creature creator and a menu |
 | `codex/vehicle-polish` | 6157912 | Visual refinements to the cruiser, motorcycle, Long Bonnet, gun truck, bullion van, tank and helicopter in `src/client/machines.cpp` | Nothing |
 | `codex/streetwear` | 896d65a | Streetwear outfits, masks, helmets, hand props, canvas pack, palettes and smoother meshes across all hero accessories, hair and tails | Nothing |

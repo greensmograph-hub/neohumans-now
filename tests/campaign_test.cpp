@@ -1,57 +1,109 @@
 // The campaign: its data fits together, the same seed gives the same nights, a save goes on as if nothing
 // had happened, and its battles can be won, lost and counted.
+#include "beast/beast.h"
 #include "campaign/brief.h"
 #include "game_fixture.h"
 
-static const CampaignRules& city() {
-  static const CampaignRules r = [] { std::vector<std::string> e; auto r = readCampaign(loadData(kData + "campaign.txt", e), e); for (auto& x : e) std::printf("  %s\n", x.c_str()); CHECK(e.empty()); return r; }();
+static const std::vector<CampaignRules>& scales() {
+  static const std::vector<CampaignRules> r = [] { std::vector<std::string> e; auto r = readCampaigns(kData, e); for (auto& x : e) std::printf("  %s\n", x.c_str()); CHECK(e.empty()); return r; }();
   return r;
 }
+static const CampaignRules& city() { return scales()[0]; }
 static std::vector<HeroState> four() {
   std::vector<HeroState> t;
   for (const char* id : {"skylance", "big_monday", "quickstep", "madame_static"}) { HeroState h; h.unit = id; h.quick = id[0] == 's' || id[0] == 'q'; t.push_back(h); }
   return t;
 }
-static Campaign started(uint32_t seed = 3, int rivals = 4, int daring = 1) { Campaign c(city()); c.begin(seed, rivals, daring, four()); return c; }
+static Campaign started(uint32_t seed = 3, int rivals = 4, int daring = 1, const CampaignRules& rules = city()) { Campaign c(rules); c.begin(seed, rivals, daring, four()); return c; }
 static bool over(const Campaign& c) { return c.s.phase == Phase::Won || c.s.phase == Phase::Lost; }
 static void night(Campaign& c) { for (auto& h : c.s.heroes) h.level = 1 + std::min(8, c.s.night / 3); planNight(c); c.endNight(); while (c.s.phase == Phase::Battle) c.settle(); }
 static std::string now(const Campaign& c) { return saveCampaign(c.s, c.rules); }
 static bool reload(Campaign& c, const std::string& text) { std::vector<std::string> e; return loadCampaign(c.rules, parseData(text, "save", e), c.s); }
 
 TEST(campaign_data_fits_together) {
-  const auto& r = city();
-  CHECK(r.factions.size() == 6 && r.districts.size() == 19 && r.factions[0].id == "watch");
-  int marks = 0;
-  for (size_t i = 0; i < r.districts.size(); i++) {
-    marks += !r.districts[i].landmark.empty();
-    for (int n : r.links[i]) CHECK(std::find(r.links[size_t(n)].begin(), r.links[size_t(n)].end(), int(i)) != r.links[size_t(n)].end());
+  CHECK(scales().size() == 3 && city().id == "city" && city().districts.size() == 19);
+  std::vector<std::string> e;
+  std::vector<std::string> beasts;
+  for (auto& b : readBeasts(loadData(std::string(kData) + "beasts.txt", e), e)) beasts.push_back("beast:" + b.id);
+  auto known = [&](const std::string& u) { return defs().find(u) || std::find(beasts.begin(), beasts.end(), u) != beasts.end(); };
+  for (auto& r : scales()) {
+    CHECK(r.factions.size() == 6 && r.factions[0].id == "watch" && !r.threats.empty());
+    int marks = 0;
+    for (size_t i = 0; i < r.districts.size(); i++) {
+      marks += !r.districts[i].landmark.empty();
+      for (int n : r.links[i]) CHECK(std::find(r.links[size_t(n)].begin(), r.links[size_t(n)].end(), int(i)) != r.links[size_t(n)].end());
+    }
+    CHECK(marks > r.landmarksToWin);
+    std::vector<int> met{0};
+    for (size_t k = 0; k < met.size(); k++) for (int n : r.links[size_t(met[k])]) if (std::find(met.begin(), met.end(), n) == met.end()) met.push_back(n);
+    CHECK(met.size() == r.districts.size());
+    for (auto& f : r.factions) CHECK(r.district(f.home) >= 0);
+    for (auto& t : r.threats) { CHECK(r.district(t.land) >= 0 && !t.omen.empty() && !t.arrival.empty()); if (!known(t.unit)) { std::printf("  %s: no unit %s\n", t.id.c_str(), t.unit.c_str()); CHECK(false); } }
+    for (auto& t : r.troops) for (auto& u : t.units) if (!known(u)) { std::printf("  %s: no unit %s\n", t.id.c_str(), u.c_str()); CHECK(false); }
   }
-  CHECK(marks > r.landmarksToWin);
-  std::vector<int> met{0};
-  for (size_t k = 0; k < met.size(); k++) for (int n : r.links[size_t(met[k])]) if (std::find(met.begin(), met.end(), n) == met.end()) met.push_back(n);
-  CHECK(met.size() == r.districts.size());
-  for (auto& t : r.troops) for (auto& u : t.units) if (u.rfind("beast:", 0) != 0 && !defs().find(u)) { std::printf("  %s: no unit %s\n", t.id.c_str(), u.c_str()); CHECK(false); }
+}
+TEST(bigger_campaigns_are_harder_and_have_bigger_threats) {
+  int before = 0;
+  for (size_t i = 0; i < scales().size(); i++) {
+    const auto& r = scales()[i];
+    int won = 0;
+    for (uint32_t seed = 1; seed <= 24; seed++) { Campaign c = started(seed, 4, 1, r); while (c.s.night < 60 && !over(c)) night(c); won += c.s.phase == Phase::Won; }
+    CHECK(won > 0);
+    if (i) {
+      const auto& less = scales()[i - 1];
+      auto most = [](const CampaignRules& x) { float m = 0; for (auto& t : x.threats) m = std::max(m, t.strength); return m; };
+      CHECK(r.threats.size() > less.threats.size() && most(r) > most(less) && r.grade > less.grade && r.landmarksToWin > less.landmarksToWin);
+      if (won >= before) std::printf("  %s: won %d, the smaller one %d\n", r.id.c_str(), won, before);
+      CHECK(won < before);
+    }
+    before = won;
+  }
+}
+TEST(two_threats_never_share_a_place) {
+  for (uint32_t seed = 1; seed <= 10; seed++) {
+    Campaign c = started(seed, 4, 0, scales().back());
+    int most = 0;
+    while (c.s.night < 50 && !over(c)) {
+      night(c);
+      int awake = 0;
+      for (size_t i = 0; i < c.s.threats.size(); i++) {
+        awake += c.s.threats[i].stage == ThreatState::Awake;
+        for (size_t k = 0; k < i; k++) CHECK(!(c.s.threats[i].stage == ThreatState::Awake && c.s.threats[k].here(c.s.threats[i].at)));
+      }
+      most = std::max(most, awake);
+    }
+    CHECK(most >= 1);
+  }
+}
+TEST(a_team_goes_on_to_the_next_scale) {
+  Campaign c = started();
+  c.rules = scales()[1];
+  c.begin(9, 4, 1, four(), 20);
+  Campaign d = started(9, 4, 1, scales()[1]);
+  CHECK(c.s.districts.size() == scales()[1].districts.size() && c.s.heroes.size() == 4 && c.s.factions[0].sparks == d.s.factions[0].sparks + 20);
+  Campaign other(city());
+  CHECK(!reload(other, now(c)));   // a save belongs to its own scale
 }
 TEST(campaigns_repeat_and_reach_an_end) {
-  for (int daring = 0; daring < 3; daring++) for (uint32_t seed = 1; seed <= 15; seed++) {
-    Campaign a = started(seed, 3 + daring, daring), b = started(seed, 3 + daring, daring);
+  for (auto& rules : scales()) for (int daring = 0; daring < 3; daring++) for (uint32_t seed = 1; seed <= 8; seed++) {
+    Campaign a = started(seed, 3 + daring, daring, rules), b = started(seed, 3 + daring, daring, rules);
     while (a.s.night < 300 && !over(a)) {
       night(a); night(b);
       for (auto& d : a.s.districts) CHECK(d.squads.size() <= size_t(kMostSquads) && d.unrest >= 0 && d.unrest <= 100 && d.influence >= 0 && d.influence <= kMostInfluence && d.fort <= kMostFort);
       for (auto& h : a.s.heroes) CHECK(h.at >= 0 && h.at < int(a.s.districts.size()) && h.away >= 0);
       for (auto& f : a.s.factions) CHECK(f.funds >= 0 && f.sparks >= 0);
     }
-    if (!over(a)) std::printf("  seed %u, mood %d: still going on night %d\n", seed, daring, a.s.night);
+    if (!over(a)) std::printf("  %s, seed %u, mood %d: still going on night %d\n", rules.id.c_str(), seed, daring, a.s.night);
     CHECK(over(a) && !a.s.ending.empty());
     CHECK(now(a) == now(b));
   }
 }
 TEST(a_saved_campaign_goes_on_as_if_nothing_had_happened) {
-  for (uint32_t seed : {5u, 900001u, 4000000007u}) {
-    Campaign a = started(seed);
+  for (auto& rules : scales()) for (uint32_t seed : {5u, 900001u, 4000000007u}) {
+    Campaign a = started(seed, 4, 1, rules);
     a.s.heroes[0].unit = "hero:my_own";
-    for (int i = 0; i < 6 && !over(a); i++) {
-      Campaign b(city());
+    for (int i = 0; i < 14 && !over(a); i++) {
+      Campaign b(rules);
       CHECK(reload(b, now(a)) && now(b) == now(a));
       // Also in the middle of a night, with a battle waiting.
       planNight(a); planNight(b);
@@ -62,19 +114,32 @@ TEST(a_saved_campaign_goes_on_as_if_nothing_had_happened) {
   }
 }
 TEST(a_damaged_campaign_is_turned_down_or_harmless) {
-  Campaign a = started(8);
-  for (int i = 0; i < 5; i++) night(a);
+  const CampaignRules& rules = scales().back();
+  Campaign a = started(8, 4, 1, rules);
+  for (int i = 0; i < 8; i++) night(a);
   const std::string good = now(a);
   Rng r(4);
   for (int i = 0; i < 400; i++) {
     std::string bad = good;
     for (int k = 0; k < 1 + i % 6; k++) { const size_t at = size_t(r.range(0, int(bad.size()) - 1)); if (i % 3 == 0) bad.erase(at, size_t(r.range(1, 60))); else bad[at] = char(i % 3 == 1 ? r.range(48, 57) : r.range(32, 126)); }
-    Campaign b(city());
+    Campaign b(rules);
     if (!reload(b, bad)) continue;
     for (int n = 0; n < 2 && !over(b); n++) night(b);
   }
   Campaign c(city());
   CHECK(!reload(c, "") && !reload(c, "[campaign long_night]\n"));
+}
+TEST(a_campaign_from_before_there_were_scales_goes_on_as_a_city) {
+  Campaign a = started(12);
+  while (a.s.threats[0].stage != ThreatState::Awake && !over(a)) night(a);
+  a.s.threats[0].health = .5f;
+  std::string old = now(a);
+  auto cut = [&](const std::string& from, const std::string& to) { const size_t i = old.find(from); if (i != std::string::npos) old.erase(i, old.find(to, i + 1) - i + (to == "\n" ? 1 : 0)); };
+  cut("campaign = ", "\n"); cut("[threat ", "[");
+  old.insert(old.find("\n") + 1, "kaiju = 2\nkaiju_at = " + std::to_string(a.s.threats[0].at) + "\nkaiju_night = " + std::to_string(a.s.threats[0].night) + "\nkaiju_health = 0.5\n");
+  Campaign b(city());
+  CHECK(reload(b, old) && b.s.threats.size() == 1);
+  CHECK(now(b) == now(a));
 }
 TEST(heroes_go_through_their_own_districts_or_next_door) {
   Campaign c = started();
@@ -157,12 +222,12 @@ TEST(a_lost_skirmish_says_who_is_left) {
   const auto r = g->skirmishResult();
   CHECK(g->outcome == Outcome::Lost && !r.won && r.theirsLeft == std::vector<bool>({true, true}) && r.heroDown == std::vector<bool>({true, true, true, true}));
 }
-TEST(a_wounded_kaiju_starts_wounded) {
+TEST(a_wounded_giant_starts_wounded) {
   Skirmish s = small(true);
-  s.theirs.clear(); s.kaiju = .4f;
+  s.theirs.clear(); s.brute = "old_brine_woken"; s.bruteName = "Old Brine"; s.bruteHealth = .4f;
   auto g = newGame(11);
   g->startSkirmish(s);
-  const float k = g->skirmishResult().kaiju;
+  const float k = g->skirmishResult().brute;
   if (k < .3f || k > .5f) std::printf("  starts at %.2f\n", double(k));
   CHECK(k > .3f && k < .5f);
 }

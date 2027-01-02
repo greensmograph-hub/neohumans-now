@@ -48,7 +48,7 @@ void WarMap::refresh() {
 }
 
 bool WarMap::setScale(const std::string& id) {
-  for (size_t i = 0; i < scales_.size(); i++) if (scales_[i].id == id) { pick_ = i; return true; }
+  for (size_t i = 0; i < scales_.size(); i++) if (scales_[i].id == id) { pick_ = i; if (!going()) show(i); return true; }
   return false;
 }
 void WarMap::show(size_t i) {
@@ -294,7 +294,7 @@ void WarMap::districtPanel(Rect r) {
   auto line = [&](const std::string& a, const std::string& b, Color c, const std::string& tip) { rows.push_back({10, [this, a, b, c, tip](Rect q) { ui_.text(q.x, q.y, a, ink::Dim); ui_.textIn({q.x + 54, q.y - 1, q.w - 54, 9}, b, c, 1); if (ui_.hover(q)) ui_.tip(tip); }}); };
   line("Income", num(c_.incomeOf(district_)) + " (usually " + num(d.income) + ")", ink::Text, "What it pays its owner each night. Unrest takes a share of it, and influence adds to it or takes away.");
   if (d.sparks > 0) line("Sparks", num(d.sparks), rgb(0x90e0ff), "Light from the bay, every night.");
-  line("Believes in", s.believer < 0 ? "nobody" : (s.believer == kPlayer ? "you" : c_.nameOf(s.believer)) + " " + std::to_string(s.influence), s.believer == kPlayer ? ink::Good : s.believer < 0 ? ink::Dim : colorOf(s.believer), words("Influence, 0 to 10. People fight harder for those they believe in. An undefended district goes over at 8."));
+  line(s.believer > 0 ? "Belief" : "Believes in", s.believer < 0 ? "nobody" : (s.believer == kPlayer ? "you" : c_.nameOf(s.believer)) + " " + std::to_string(s.influence), s.believer == kPlayer ? ink::Good : s.believer < 0 ? ink::Dim : colorOf(s.believer), words("Influence, 0 to 10. People fight harder for those they believe in. An undefended district goes over at 8."));
   line("Unrest", std::to_string(s.unrest) + "%", s.unrest > 50 ? ink::Bad : s.unrest > 25 ? ink::Gold : ink::Text, "That share of the income is lost. Guards, squads and influence bring it down; battles and broken buildings bring it up.");
   if (s.fort) line("Stronghold", s.fort > 1 ? "II" : "I", ink::Text, "Whoever defends here fights better. It loses a level when it is taken.");
   if (s.found && !s.site.empty()) if (const Site* x = c_.rules.site(s.site)) { heading(rows, "Found: " + x->name); note(rows, x->text, ink::Dim, col); }

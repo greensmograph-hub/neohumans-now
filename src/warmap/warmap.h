@@ -101,7 +101,7 @@ class WarMap {
   std::vector<Board> boards_;
   const Board& board() const { return boards_[scale_]; }
   ModelId flag_ = -1, pawn_ = -1, tower_ = -1;
-  struct Walker { Vec3 at; bool fresh = true; float yaw = 0, stride = 0; Pose pose; };
+  struct Walker { Vec3 at; bool fresh = true; float yaw = 0, stride = 0; Pose pose; BeastMotion beast; };
   std::vector<Walker> walkers_;
   std::vector<Walker> beasts_;                         // one for each threat
 };

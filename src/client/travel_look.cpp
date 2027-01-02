@@ -105,8 +105,7 @@ void poseTravel(Pose& p, const Unit& u, float time) {
       break;
     }
     case Motion::Roll:
-      tuck();
-      p.offset.y = -.36f;
+      tuck();   // rootTransform lowers the ball to the street
       break;
   }
 }

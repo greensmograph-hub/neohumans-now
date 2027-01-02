@@ -801,7 +801,7 @@ void Game::travelBurrow(Unit& u, const TravelStyle& s) {
   // Phase 3: burst back up out of the earth.
   if (t.phase == Trip::Landing) {
     u.vel = {};
-    if (t.phaseTime >= .18f) endTrip(u, 0);
+    if (t.phaseTime >= .18f) endTrip(u, t.bounds ? 3.f : 0.f);   // after surfacing at a river, long enough to wade in
     return;
   }
   // Phase 2: tunnel underground (body hidden, churning mound drawn on the surface).
@@ -827,10 +827,11 @@ void Game::travelBurrow(Unit& u, const TravelStyle& s) {
   t.speed = approach(t.speed, std::min(top, std::sqrt(2.f * accel * std::max(left, .5f)) + 3.f), accel * kTick);
   const Vec3 next = u.pos + dir * (t.speed * kTick);
   if (world.waterDepth(next.x, next.z) > u.height * .6f) {
-    // Cannot tunnel under deep water: surface immediately.
+    // Cannot tunnel under deep water: surface, and go on foot for a while.
     u.pos.y = world.floorHeight(u.pos.x, u.pos.y, u.pos.z, u.scale.stepUp);
     t.phase = Trip::Landing;
     t.phaseTime = 0;
+    t.bounds = 1;
     return;
   }
   const Vec3 was = u.pos;
