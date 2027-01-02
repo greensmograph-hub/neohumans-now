@@ -204,6 +204,11 @@ void Campaign::job(const Battle& b, const Result& x) {
   for (size_t i = 0; i < b.heroes.size(); i++) if (i < x.heroDown.size() && x.heroDown[i]) { HeroState& h = s.heroes[size_t(b.heroes[i])]; const int at = h.at; sendHome(h, 1); if (x.won) h.at = at; }
   say(x.won ? m->good : m->bad, x.won ? 1 : -1, b.at);
   use(x.won ? m->win : m->lose, -1);
+  if (x.won && !m->prey.empty()) {
+    s.beats.push_back("caught " + m->id);   // that one is caught or finished: there is only one of each
+    gain("giant", b.at);
+    takeAlive(m->prey, b.at, true);
+  }
   if (x.won) { push(b.at, kPlayer, 1); mindAll(3); }
 }
 
@@ -251,7 +256,7 @@ void Campaign::meet(Rng& r) {
   }
   if (s.missions.size() < 2 && s.night >= 2 && r.chance(.3f)) {
     std::vector<const Mission*> may;
-    for (auto& m : rules.missions) if (m.from <= s.night && std::none_of(s.missions.begin(), s.missions.end(), [&](auto& o) { return o.id == m.id; }) && !holds(s.beats, "job " + m.id)) may.push_back(&m);
+    for (auto& m : rules.missions) if (m.prey.empty() && m.from <= s.night && std::none_of(s.missions.begin(), s.missions.end(), [&](auto& o) { return o.id == m.id; }) && !holds(s.beats, "job " + m.id)) may.push_back(&m);
     if (may.empty()) { s.beats.erase(std::remove_if(s.beats.begin(), s.beats.end(), [](auto& b) { return b.rfind("job ", 0) == 0; }), s.beats.end()); return; }
     const Mission& m = *may[size_t(r.range(0, int(may.size()) - 1))];
     MissionState x{m.id, -1, s.night + m.nights - 1, {}};

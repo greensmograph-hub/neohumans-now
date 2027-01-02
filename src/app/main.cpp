@@ -51,7 +51,7 @@ static const char* kUsage =
     "  --lead ID         how that campaign is led: army, for one with no heroes\n"
     "  --scale ID        of that campaign: city, region or world\n"
     "  --preset ID       what it is about: supervillain, hero_war or sandbox\n"
-    "  --sheet NAME      open on the map: projects, operations, rivals, team, news, headquarters or new\n"
+    "  --sheet NAME      open on the map: projects, operations, rivals, team, news, headquarters, lab or new\n"
     "  --rebuild WORK    go down and rebuild --district, where WORK stands already (or: nothing)\n"
     "  --district ID     chosen on the map\n"
     "  --career FILE     levels and injuries to start with, as in career.txt\n"
@@ -316,6 +316,7 @@ int main(int argc, char** argv) {
   const std::vector<CampaignRules> scales = readCampaigns(assets + "/data", wrong);
   if (!wrong.empty()) { showError("Could not read the campaign: " + wrong[0]); return 1; }
   WarMap warMap(*renderer, client, scales);
+  warMap.roster = &creator.roster();
   if (!scripted && std::filesystem::exists(campaignFile())) {
     // One that cannot be read is kept beside the new one, in case a later version can.
     const auto data = loadData(campaignFile().string(), unread);
@@ -354,6 +355,7 @@ int main(int argc, char** argv) {
     if (nights > 0 || !sheet.empty()) warMap.begin(seed, 4, 1);
     for (int i = 1; i < nights; i++) { planNight(c); c.endNight(); while (c.s.phase == Phase::Battle) c.settle(); }
     if (!sheet.empty() && sheet != "news" && !c.s.happening.empty()) c.answer(0);
+    if (sheet == "lab") warMap.stageLab();
     warMap.open(sheet);
     if (!district.empty()) warMap.select(district);
     if (rebuild) warMap.stageRebuild(standing);

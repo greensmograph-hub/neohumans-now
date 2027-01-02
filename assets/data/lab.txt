@@ -1,0 +1,193 @@
+# The laboratory: what is found in the field, what can be made from it, and what can go wrong. Played by
+# src/campaign/lab.cpp. Shared by every campaign, like campaign.txt. docs/LAB.md has the rules in plain words.
+#
+# Research only unlocks the lab's equipment. It never hands out a finished hero or creature: those are made from
+# samples, and the procedure can go wrong.
+#   splice 1   neohumans can be made        vat 1     creatures can be grown
+#   collar 1   creatures can be taken alive store N   room for so many more samples
+#   mix N      so many more samples in one neohuman   stable N   N% safer, and fewer breakouts
+#
+# [sample]  from: where it turns up (beasts, clan, swarm, collective, deep, villain, giant, site).  chance: of finding
+#           it there, in %.  source: which power source it leans a neohuman towards (words.def).  grows: the squad
+#           it grows.  risk: taken off the chance that all goes well.
+# [bench]   neohuman and creature: what a go costs, how long it takes, and the chance in % that all goes well.
+#           wing: of the headquarters, which has to stand.  budget: hero points of a neohuman.
+
+[project gene_reading]
+school = The Lab
+level = 1
+wing = lab
+name = Reading Genes
+text = Samples can be read and spliced into a volunteer. Makes neohumans.
+cost = 12
+effects = splice 1
+[project growth_vats]
+school = The Lab
+level = 2
+wing = lab
+name = Growth Vats
+text = Big glass tanks. Creature samples grow into squads.
+cost = 18
+effects = vat 1
+[project cold_storage]
+school = The Lab
+level = 2
+wing = lab
+name = Cold Storage
+text = Room for four more samples, and a third in one mix.
+cost = 14
+effects = store 4, mix 1
+[project control_collars]
+school = The Lab
+level = 3
+wing = lab
+name = Control Collars
+text = Beaten creatures can be taken alive and made to fight for you. Giants too.
+cost = 26
+effects = collar 1
+[project containment]
+school = The Lab
+level = 3
+wing = lab
+name = Containment
+text = Better walls. Every procedure is 15% safer, and what you keep seldom breaks out.
+cost = 22
+effects = stable 15
+
+[bench neohuman]
+wing = lab
+funds = 20
+sparks = 8
+nights = 3
+stability = 85
+budget = 110
+[bench creature]
+wing = lab
+funds = 24
+sparks = 2
+nights = 2
+stability = 90
+
+# ------------------------------------------------------------------ samples
+[sample villain_cells]
+name = Villain Cells
+text = Taken from a neohuman who lost. Strong, and it remembers being angry.
+from = villain
+chance = 100
+source = psyche
+risk = 20
+[sample giant_marrow]
+name = Giant Marrow
+text = From something the size of a building. One drop is a lot.
+from = giant
+chance = 100
+source = cosmos
+grows = lab_brute
+risk = 25
+[sample wild_blood]
+name = Wild Blood
+text = From creatures met in the field.
+from = beasts
+chance = 60
+source = wild
+grows = lab_pack
+risk = 10
+[sample hive_jelly]
+name = Hive Jelly
+text = It is still warm. It hums when another jar is near.
+from = swarm
+chance = 45
+source = blood
+grows = lab_swarm
+risk = 18
+[sample machine_core]
+name = Machine Core
+text = A thinking part, still thinking.
+from = collective
+chance = 45
+source = machine
+risk = 12
+[sample deep_gland]
+name = Deep Gland
+text = Salt water that will not freeze.
+from = deep
+chance = 45
+source = tide
+grows = lab_deep
+risk = 12
+[sample fallen_shard]
+name = Fallen Shard
+text = A splinter of what came down eleven years ago.
+from = site
+chance = 60
+source = beacon
+risk = 8
+
+# ------------------------------------------------------------------ what comes out of the vats
+[troop lab_pack]
+name = Vat Pack
+units = beast:wolf beast:wolf beast:panther beast:wolf beast:wolf beast:panther
+cost = 0
+strength = 7
+needs = lab
+[troop lab_swarm]
+name = Vat Swarm
+units = beast:hive_skitter beast:hive_skitter beast:hive_reaper beast:hive_skitter beast:hive_skitter beast:hive_reaper
+cost = 0
+strength = 9
+needs = lab
+[troop lab_deep]
+name = Vat Shoal
+units = beast:reef_crab beast:reef_crab beast:snapper beast:reef_crab beast:snapper
+cost = 0
+strength = 10
+needs = lab
+[troop lab_brute]
+name = Vat Brute
+units = beast:mire_colossus
+cost = 0
+strength = 20
+needs = lab
+
+# A subject that came out wrong and walked out.
+[troop rogue_subject]
+name = The Subject
+units = scrapjack
+strength = 14
+needs = lab
+[bench rogue]
+troop = rogue_subject
+
+# ------------------------------------------------------------------ giants to go after, with collars
+[troop wild_mire]
+name = The Reservoir Thing
+units = beast:mire_colossus
+strength = 26
+needs = lab
+champion = true
+[troop wild_dragon]
+name = The Roof Lizard
+units = beast:dragon
+strength = 24
+needs = lab
+champion = true
+[mission hunt_mire]
+title = SOMETHING IN THE RESERVOIR
+text = Something very large is wading. Bring it in.
+prey = wild_mire
+nights = 3
+good = It is down, and breathing.
+bad = It went back under.
+[mission hunt_dragon]
+title = SOMETHING ON THE ROOFTOPS
+text = Wings, and a lot of broken slates.
+prey = wild_dragon
+nights = 3
+good = It is down, and very cross.
+bad = It flew off.
+
+[kit collared]
+name = Collared
+slot = collar
+text = A control collar, fitted.
+upkeep = 1

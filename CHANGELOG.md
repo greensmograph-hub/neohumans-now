@@ -3,6 +3,20 @@
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
+## 0.9.10 (2027-01-02)
+
+The lab: make neohumans and creatures, and take giants alive (from Claude).
+
+- **A Lab page**, once your headquarters has its Laboratory wing. Research under **The Lab** unlocks the equipment
+- **Samples** come from battles you win (villains, creatures, each people that is not human, giants) and from places
+  you search
+- **Make a neohuman** from up to three samples. You pick a volunteer or a prisoner and see the chance that it goes well.
+  They join with a body and powers that take after the samples, and you can restyle them in the hero creator. It can
+  go wrong, and then they walk out and fight you
+- **Grow creatures** into squads of your own
+- **Control collars** let you take beaten creatures and giants alive, and track giants down at any size of map. Now and
+  then something slips its collar
+
 ## 0.9.9 (2027-01-02)
 
 A new story in the campaign wizard: **Last Ship Out** (from Claude).

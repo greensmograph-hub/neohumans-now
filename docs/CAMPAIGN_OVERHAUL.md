@@ -50,7 +50,7 @@ request or ask Ashante to pass it on.
 | Rival hero institutions and neutral wildcards | Claude, with the story | `claude/project-thread-1nzh6z` | Built: 0.9.7 |
 | Nations that are not human | Claude, with the story | `claude/project-thread-1nzh6z` | Built: 0.9.8, the first four |
 | Presets: choosing what a campaign is about | Claude, with the story | `claude/project-thread-1nzh6z` | Built: 0.9.7 with three, and the escape in 0.9.9. More to come |
-| The lab: making neohumans and creatures | nobody yet | | Waits for the headquarters |
+| The lab: making neohumans and creatures, taking giants alive | Claude | `claude/project-thread-n6jglp` | Built: 0.9.10, see [LAB.md](LAB.md) |
 | Balance, speed and polish | nobody yet | | Last, before beta at 0.10.0 |
 
 The rival institutions are next in `src/campaign`, `src/warmap` and the campaign files in `assets/data`, so anything you
@@ -223,6 +223,9 @@ and faction is useful here. Where it differs from a decision above, the decision
 ## Still open
 
 - How strong soldiers should be against neohumans. Keep it easy to tune.
+- How much the lab should be like Biotech and how much a tech tree. Ashante wanted the process to work like Biotech, said
+  a tech tree is more straightforward, and is not sure. Built for now as both: samples and a risky procedure, with a
+  short line of research that only unlocks equipment. Whether all research becomes one big tree is open too.
 - Whether you can one day play as a nation that is not human.
 
 ## Rules that still hold

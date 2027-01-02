@@ -122,6 +122,7 @@ The campaign saves by itself after every order and every battle.
 | `assets/data/presets.txt` | the kinds of campaign, as switches |
 | `assets/data/deals.txt` | what factions sell, and the jobs for heroes |
 | `assets/data/saga_factions.txt` | hero institutions and neutrals, their heroes, flashpoints and comic issues |
+| `assets/data/lab.txt`, `src/campaign/lab.cpp` | the laboratory, see [LAB.md](LAB.md) |
 | `src/campaign/brief.cpp` | turns a battle on the map into a `Skirmish` and its outcome into a `Result` |
 | `src/game/skirmish.cpp` | plays a battle where both sides are given |
 | `src/warmap` | the screen: `model.cpp` builds the map, `warmap.cpp` has the panels |

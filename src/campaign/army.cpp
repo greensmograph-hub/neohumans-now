@@ -28,7 +28,7 @@ bool readArmy(const DataBlock& b, CampaignRules& r, std::vector<std::string>& er
     Kit k;
     k.id = b.id; k.name = b.str("name", b.id); k.text = b.str("text"); k.needs = b.str("needs"); k.who = b.list("for"); k.of = b.list("of"); k.add = words(b.str("add"));
     const std::string slot = b.str("slot");
-    if (slot == "weapons") k.slot = Kit::Weapons; else if (slot == "vehicle") k.slot = Kit::Vehicle; else if (slot == "rank") k.slot = Kit::Rank; else errors.push_back(b.where + ": slot is weapons, vehicle or rank");
+    if (slot == "weapons") k.slot = Kit::Weapons; else if (slot == "vehicle") k.slot = Kit::Vehicle; else if (slot == "rank") k.slot = Kit::Rank; else if (slot == "collar") k.slot = Kit::Collar; else errors.push_back(b.where + ": slot is weapons, vehicle, rank or collar");
     if (const auto s = words(b.str("swap")); s.size() == 2) { k.swap = s[0]; k.swaps = std::max(1, std::atoi(s[1].c_str())); } else if (!s.empty()) errors.push_back(b.where + ": swap needs a unit and how many");
     k.from = b.integer("from"); k.cost = b.num("cost"); k.strength = b.num("strength"); k.upkeep = b.num("upkeep"); k.grade = b.integer("grade"); k.swift = b.flag("swift");
     if (b.id.find('+') != std::string::npos) errors.push_back(b.where + ": no + in the name of a kit");
@@ -57,7 +57,7 @@ const Troop* CampaignRules::outfit(const std::string& id) const {
   if (const auto i = outfits.find(id); i != outfits.end()) return &i->second;
   const auto p = parts(id);
   const Troop* base = p[0].empty() ? nullptr : troop(p[0]);
-  if (!base || p.size() > 4) return nullptr;
+  if (!base || p.size() > 5) return nullptr;
   Troop t = *base;
   t.id = id;
   std::string rank, gear;
@@ -78,7 +78,7 @@ const Troop* CampaignRules::outfit(const std::string& id) const {
 }
 std::string CampaignRules::withKit(const std::string& squad, const Kit& k) const {
   auto p = parts(squad);
-  std::vector<std::string> by(3);
+  std::vector<std::string> by(4);
   for (size_t i = 1; i < p.size(); i++) if (const Kit* o = kit(p[i])) by[size_t(o->slot)] = o->id;
   by[size_t(k.slot)] = k.id;
   std::string out = p[0];
@@ -163,6 +163,7 @@ const char* Campaign::whyNotKit(const Kit& k, int at, size_t i) const {
   const DistrictState& d = s.districts[size_t(at)];
   if (d.owner != kPlayer || i >= d.squads.size()) return "Only for your own squads.";
   if (k.slot == Kit::Rank) return "That has to be earned.";
+  if (k.slot == Kit::Collar) return "Only the lab fits those.";
   if (!rules.fits(k, d.squads[i], kPlayer)) return "Nobody in this squad can use it.";
   if (!k.needs.empty() && !holds(s.done, k.needs)) return "Needs a project first.";
   if (d.unrest > 60) return "Too much unrest here.";

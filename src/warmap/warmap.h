@@ -5,6 +5,7 @@
 #include <map>
 #include "campaign/brief.h"
 #include "client/client.h"
+#include "creator/hero.h"
 #include "creator/ui.h"
 
 namespace neo {
@@ -28,16 +29,18 @@ class WarMap {
   void select(const std::string& district);
   void teach();                                        // the campaign part of the tutorial, from its first page
   void showNews() { if (c_.s.phase == Phase::Orders) sheet_ = Sheet::News; }
+  void stageLab();                                     // for pictures: the wing, the research, full jars and a giant in a cage
   void stageRebuild(const std::string& work);          // for pictures: the chosen district in pieces, and the heroes there
   void conclude();                                     // the battle in the client is over: what came of it
 
+  Roster* roster = nullptr;                              // where a neohuman made in the lab is kept. main.cpp sets it
   std::vector<std::string> team, recruits;             // unit ids: who starts, and who could join. main.cpp fills them in
   // For main.cpp to act on. changed: the save is out of date.
   bool wantBattle = false, wantHeroes = false, wantFullscreen = false, wantOptions = false, changed = false;
   Briefing briefing;                                   // of the battle wanted
 
  private:
-  enum class Sheet { None, Projects, Operations, Rivals, Team, News, New, Headquarters, Comic };
+  enum class Sheet { None, Projects, Operations, Rivals, Team, News, New, Headquarters, Comic, Lab };
   // model.cpp: the city on the table
   void build();                                        // the board of the scale being shown
   void grown();
@@ -72,6 +75,11 @@ class WarMap {
   void job(Rows& rows, int at, float width);           // the one on offer there
   void recruiting(Rows& rows);
   void news(Rows& rows);
+  // lab.cpp
+  void lab(Rows& rows);
+  void hatch();                                        // gives whoever woke up in the lab a body, and puts them on the team
+  std::vector<std::string> mix_;                       // samples picked for the next go
+  bool forced_ = false;                                // on a prisoner, not a volunteer
   // headquarters.cpp
   void headquarters(Rows& rows);
   void cityWorks(Rows& rows, float width, bool orders);   // the part of the district's panel about it

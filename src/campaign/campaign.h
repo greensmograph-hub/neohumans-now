@@ -37,7 +37,7 @@ struct Troop {
 // What a squad can be given, and what it earns: army.txt. A squad that has some is one string all the same, such
 // as "officers+rockets+veteran", and rules.troop() answers for it like for any other.
 struct Kit {
-  enum Slot { Weapons, Vehicle, Rank } slot = Weapons;
+  enum Slot { Weapons, Vehicle, Rank, Collar } slot = Weapons;   // Collar: fitted by the lab, never bought
   std::string id, name, text, needs, swap;         // needs: the player's project. swap: the unit some of them turn into
   std::vector<std::string> who, of, add;           // who: player, street, hidden or a faction. of: those who can be swapped
   int swaps = 0, from = 0, grade = 0;
@@ -124,7 +124,7 @@ struct Happening {
 };
 // Trade, jobs and friends: relations.cpp. Any faction can offer any deal.
 struct Deal { std::string id, name, text; int nights = 0, regard = -30, scandal = 0; std::vector<Effect> effects, nightly; };
-struct Mission { std::string id, title, text, foes, good, bad; float strength = 20; int nights = 2, from = 1; std::vector<Effect> win, lose; };
+struct Mission { std::string id, title, text, foes, good, bad; float strength = 20; int nights = 2, from = 1; std::vector<Effect> win, lose; std::string prey; };   // prey: a giant to take alive, asked for at the lab
 // What a campaign is about: switches over what the scale says, from presets.txt.
 struct Preset {
   enum Goal { Ladders, Unity, None, Escape } goal = Ladders;   // every ladder broken; every other hero institution a friend or gone; no end; off the planet in time
@@ -141,7 +141,14 @@ struct ArkPart {
   float funds = 30, sparks = 10;
   int nights = 3, landmarks = 1;                   // nights to build, and landmarks that have to be held to start
 };
+// The laboratory: lab.cpp, with lab.txt.
+struct Sample { std::string id, name, text, from, source, grows; int chance = 50, risk = 0; };
+struct Bench { std::string wing; float funds = 0, sparks = 0; int nights = 2, stability = 80, budget = 100; };
 struct CampaignRules {
+  std::vector<Sample> samples;
+  Bench people_bench, creature_bench;
+  std::string rogue;                               // the squad a failed neohuman turns into
+  const Sample* sample(const std::string& id) const;
   std::vector<ArkPart> ark;                        // in the order they are built
   std::string id, scale = "City", name = "Campaign", text;   // scale: what the button says
   std::string blurb;                               // what this scale means, in a line
@@ -235,6 +242,10 @@ bool enlist(Defs& defs, const CampaignRules& rules, std::vector<std::string>& er
 bool readInstitution(const DataBlock& b, CampaignRules& r, std::vector<std::string>& errors);   // false: not a block of this kind
 std::vector<Effect> readEffects(const std::string& s, const std::string& where, std::vector<std::string>& errors);
 std::vector<CampaignRules> readCampaigns(const std::string& folder, std::vector<std::string>& errors);
+
+bool readLab(const DataBlock& b, CampaignRules& r, std::vector<std::string>& errors);   // lab.cpp
+void checkLab(CampaignRules& r, std::vector<std::string>& errors);
+constexpr float kHuntCost = 6;                     // sparks, to track a giant down
 
 // ---- how one campaign stands ----
 constexpr int kPlayer = 0, kNobody = -1, kThreat = -2;
@@ -362,7 +373,13 @@ struct Attack { int faction = kPlayer, from = -1, to = -1; std::vector<std::stri
 struct News { std::string text; int tone = 0, at = -1; };   // tone: 1 good, -1 bad, 0 neither
 enum class Phase : uint8_t { Orders, Battle, Won, Lost };
 
+// What is growing at the lab, and who has woken up and waits to be given a face by the screen.
+struct Vat { std::vector<std::string> samples; int left = 0; bool creature = false, forced = false; };
+struct Subject { std::vector<std::string> samples; int seed = 0; bool quirk = false; };
 struct CampaignState {
+  std::vector<std::string> samples;                // one entry for each jar
+  Vat vat;
+  std::vector<Subject> subjects;
   uint32_t seed = 1;
   int night = 1, rivals = 4, daring = 1;           // daring: 0 calm, 1 tense, 2 grim
   int grip = 0;                                    // mornings in a row that the other side has had enough landmarks to win
@@ -501,9 +518,29 @@ class Campaign {
   void settle();
   void retreat();                                  // gives the district up without a fight
 
+  // ---- the laboratory (lab.cpp) ----
+  bool labStands() const;
+  int sampleRoom() const;
+  int mostInMix() const;
+  int sampleCount(const std::string& id) const;
+  bool wild(const std::string& squad) const;       // creatures all through, which a collar fits
+  static bool collared(const std::string& squad);
+  int stability(const std::vector<std::string>& mix, bool creature, bool forced) const;   // % that all goes well
+  const char* whyNotBrew(const std::vector<std::string>& mix, bool creature, bool forced) const;
+  bool brew(std::vector<std::string> mix, bool creature, bool forced);
+  bool adopt(size_t subject, HeroState h);         // the screen has made them a body: they join the team
+  const char* whyNotHunt() const;
+  std::string huntNext() const;                    // the mission, or nothing
+  bool hunt();
+  void gain(const std::string& from, int at);      // a sample, if luck and room allow
+  bool takeAlive(const std::string& squad, int at, bool giant);
+  void spoils(const Battle& b, std::vector<std::string>& beaten);   // removes those taken alive
+  void labNight();
+
   // ---- looking ----
   int threatAt(int district) const;                // which one is there, or -1
   std::string who(const Battle& b) const;          // the other side by name, as it starts a sentence
+  std::string unclaimed(const std::vector<std::string>& squads, bool start) const;   // what to call a side with no faction
   bool visible(int district) const;
   bool counts(int district) const;                 // a landmark counts for its owner once the people there believe in them
   int landmarks(int faction) const;                // those that count

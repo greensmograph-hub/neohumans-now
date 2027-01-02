@@ -13,7 +13,7 @@ std::string caps(std::string s) { for (char& c : s) if (c >= 'a' && c <= 'z') c 
 const char* oddsWord(float o) { return o > .95f ? "a sure thing" : o > .75f ? "good odds" : o > .5f ? "slightly better than even" : o > .3f ? "a risk" : o > .1f ? "a long shot" : "a lost cause"; }
 Color oddsColor(float o) { return o > .7f ? ink::Good : o > .4f ? ink::Gold : ink::Bad; }
 struct SheetName { const char* name; const char* title; };
-constexpr SheetName kSheets[] = {{"", ""}, {"projects", "PROJECTS"}, {"operations", "OPERATIONS"}, {"rivals", "WHO WANTS WHAT"}, {"team", "THE TEAM"}, {"news", "LAST NIGHT"}, {"new", ""}, {"headquarters", "YOUR HEADQUARTERS"}, {"comic", ""}};
+constexpr SheetName kSheets[] = {{"", ""}, {"projects", "PROJECTS"}, {"operations", "OPERATIONS"}, {"rivals", "WHO WANTS WHAT"}, {"team", "THE TEAM"}, {"news", "LAST NIGHT"}, {"new", ""}, {"headquarters", "YOUR HEADQUARTERS"}, {"comic", ""}, {"lab", "THE LAB"}};
 }  // namespace
 
 WarMap::WarMap(Renderer& r, Client& client, const std::vector<CampaignRules>& scales) : r_(r), client_(client), ui_(r), scales_(scales), c_(scales[0]), boards_(scales.size()) {}
@@ -30,6 +30,7 @@ void WarMap::open(const std::string& sheet) {
 }
 
 void WarMap::refresh() {
+  hatch();
   for (auto& h : c_.s.heroes) {
     // Somebody whose file is gone is stood in for by one of the usual four.
     if (!unitOf(h)) for (const char* other : {"skylance", "big_monday", "quickstep", "madame_static", "guywire", "eight_rail", "slipface", "second_stage"})
@@ -232,6 +233,7 @@ void WarMap::topBar() {
   const auto toggle = [&](Sheet s) { sheet_ = sheet_ == s ? Sheet::None : s; scroll_ = 0; operation_.clear(); };
   const bool can = c_.s.phase == Phase::Orders && c_.s.happening.empty();
   if (press("Base", 32, sheet_ == Sheet::Headquarters, can, "Your headquarters: its wings, and what people make of you.")) toggle(Sheet::Headquarters);
+  if (c_.labStands() && press("Lab", 26, sheet_ == Sheet::Lab, can, "Samples, new neohumans, creatures and what is kept on a collar.")) toggle(Sheet::Lab);
   if (press("News", 32, sheet_ == Sheet::News, can, "What happened last night.")) toggle(Sheet::News);
   if (press("Team", 32, sheet_ == Sheet::Team, can, "Bring in more heroes, up to eight.")) toggle(Sheet::Team);
   if (press("Rivals", 44, sheet_ == Sheet::Rivals, can, words("Who gives the orders, who else is in the city, what they think of you, and what they sell."))) toggle(Sheet::Rivals);
@@ -502,6 +504,7 @@ void WarMap::sheet(Rect r) {
     case Sheet::Team: recruiting(rows); break;
     case Sheet::News: news(rows); break;
     case Sheet::Headquarters: headquarters(rows); break;
+    case Sheet::Lab: lab(rows); break;
     default: break;
   }
   float all = 32;

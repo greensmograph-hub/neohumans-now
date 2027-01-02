@@ -200,7 +200,7 @@ bool Campaign::setTask(int hero, Task t, int to) {
 const char* Campaign::whyNot(const Troop& t, int at) const {
   const DistrictState& d = s.districts[size_t(at)];
   if (t.faction != rules.factions[kPlayer].id) return "Not yours to call.";
-  if (!t.needs.empty() && !holds(s.done, t.needs)) return t.needs == "captives" ? "Only from a technoprison." : "Needs a project first.";
+  if (!t.needs.empty() && !holds(s.done, t.needs)) return t.needs == "captives" ? "Only from a technoprison." : t.needs == "lab" ? "Only from the laboratory." : "Needs a project first.";
   if (d.owner != kPlayer) return "Only in your own districts.";
   if (d.squads.size() >= size_t(kMostSquads)) return "No room for more here.";
   if (d.unrest > 60) return "Too much unrest here.";
@@ -516,7 +516,10 @@ int Campaign::wander(int i, Rng& r) const {
   return best;
 }
 int Campaign::threatAt(int at) const { for (size_t i = 0; i < s.threats.size(); i++) if (s.threats[i].here(at)) return int(i); return -1; }
-std::string Campaign::who(const Battle& b) const { const int them = b.defending() ? b.attacker : b.defender; return b.threat >= 0 ? rules.threats[size_t(b.threat)].name : b.attacker == kNobody ? "The resistance" : them < 0 ? "The locals" : nameOf(them); }
+// With nobody's colors on: an uprising, or something the lab was keeping.
+static const char* ownerless(const std::vector<std::string>& squads) { return squads.empty() || squads[0].rfind("resistance", 0) == 0 ? "the resistance" : "what got loose"; }
+std::string Campaign::unclaimed(const std::vector<std::string>& squads, bool start) const { std::string s = ownerless(squads); if (start) s[0] = char(s[0] - 32); return s; }
+std::string Campaign::who(const Battle& b) const { const int them = b.defending() ? b.attacker : b.defender; return b.threat >= 0 ? rules.threats[size_t(b.threat)].name : b.attacker == kNobody ? unclaimed(b.theirs, true) : them < 0 ? "The locals" : nameOf(them); }
 
 void Campaign::endNight() {
   if (s.phase != Phase::Orders || !started()) return;
@@ -527,6 +530,7 @@ void Campaign::endNight() {
   planRivals(r);
   planHeroes();
   riseUp(r);
+  labNight();
   for (size_t i = 0; i < s.threats.size(); i++) if (s.threats[i].stage == ThreatState::Awake) s.pending.push_back({kThreat, s.threats[i].at, wander(int(i), r), {}, {}, int(i)});
   run();
 }
@@ -585,7 +589,7 @@ bool Campaign::clash(const Attack& a) {
     std::vector<int> here;
     if (d.owner == kPlayer) for (size_t i = 0; i < s.heroes.size(); i++) if (s.heroes[i].at == a.to && fromHere(int(i)) && int(here.size()) < kHeroesPerBattle) here.push_back(int(i));
     if (d.squads.empty() && here.empty()) {
-      if (d.owner >= 0 || visible(a.to)) say((a.faction < 0 ? "The resistance" : nameOf(a.faction)) + " took " + place + (d.owner == kPlayer ? ". It was not guarded." : d.owner > 0 ? " from " + nameOf(d.owner) + "." : "."), d.owner == kPlayer ? -1 : 0, a.to);
+      if (d.owner >= 0 || visible(a.to)) say((a.faction < 0 ? unclaimed(a.squads, true) : nameOf(a.faction)) + " took " + place + (d.owner == kPlayer ? ". It was not guarded." : d.owner > 0 ? " from " + nameOf(d.owner) + "." : "."), d.owner == kPlayer ? -1 : 0, a.to);
       take(a.to, a.faction, a.squads);
       return false;
     }
@@ -716,7 +720,7 @@ void Campaign::apply(const Battle& b, const Result& x) {
   const std::string place = rules.districts[size_t(b.at)].name;
   const int them = b.defending() ? b.attacker : b.defender;
   const bool beast = b.threat >= 0;
-  const std::string other = !beast && them < 0 ? (b.attacker == kNobody ? "the resistance" : "the locals") : who(b);
+  const std::string other = !beast && them < 0 ? (b.attacker == kNobody ? unclaimed(b.theirs, false) : "the locals") : who(b);
   auto downs = [&](int won, int lost) { for (size_t i = 0; i < b.heroes.size(); i++) { HeroState& h = s.heroes[size_t(b.heroes[i])]; const bool down = i < x.heroDown.size() && x.heroDown[i]; if (x.won ? down : true) { const int at = h.at; sendHome(h, x.won ? won : down ? lost : lost - 1); if (x.won) h.at = at; } } };
   auto ours = left({b.ours.begin(), b.ours.end() - b.friends}, x.oursLeft, kPlayer, r);   // friends go back to where they came from
   if (them > 0 && team(them)) mind(them, x.won && b.defending() ? 12 : 0);      // nothing earns respect like standing your ground
@@ -736,6 +740,7 @@ void Campaign::apply(const Battle& b, const Result& x) {
     // Villains are beaten by heroes, or by a whole company. Fewer squads only drive them out.
     std::vector<std::string> theirs = b.theirs, caught;
     if (!b.heroes.empty() || b.ours.size() >= kCompany) for (size_t i = theirs.size(); i-- > 0;) if (const Troop* t = rules.troop(theirs[i]); t && !t->villain.empty()) { caught.push_back(t->villain); theirs.erase(theirs.begin() + long(i)); }
+    spoils(b, theirs);
     if (!beast) left(theirs, std::vector<bool>(theirs.size(), false), them, r);
     if (b.attacker == kPlayer) for (int h : b.heroes) s.heroes[size_t(h)].at = b.at;
     if (b.attacker == kPlayer && d.owner != kPlayer) take(b.at, kPlayer, ours); else station(kPlayer, b.at, ours);
@@ -784,6 +789,7 @@ void Campaign::dawn() {
       if (d.found) continue;
       if (d.site.empty() || r.chance(.75f)) {
         d.found = true;
+        if (!d.site.empty()) gain("site", h.at);
         if (const Site* x = rules.site(d.site)) say("Found in " + place + ": " + x->name + ". " + x->text, 1, h.at); else say("There is nothing hidden in " + place + ".", 0, h.at);
         h.task = Task::Guard;
       } else say("Somebody in " + place + " is hiding something. Keep looking.", 0, h.at);

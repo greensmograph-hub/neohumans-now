@@ -418,7 +418,9 @@ void planBuilding(Campaign& c, Path way) {
   for (int h = 0; h < int(s.heroes.size()); h++) if (auto& x = s.heroes[size_t(h)]; !x.away && x.task == Task::Guard && (s.districts[size_t(x.at)].damage >= 15 || c.building(x.at))) c.setTask(h, Task::Rebuild);
   if (s.project.empty()) {
     const Project* best = nullptr;
-    for (auto& p : c.rules.projects) if (c.canStudy(p) && (!p.effects.empty() || std::any_of(c.rules.works.begin(), c.rules.works.end(), [&](const Work& w) { return w.path == way && way != Path::None && (w.study == p.id); })) && (!best || p.cost < best->cost)) best = &p;
+    // Nobody plays the laboratory for them, so its equipment is no use to the simple player.
+    auto lab = [](const Project& p) { return std::any_of(p.effects.begin(), p.effects.end(), [](auto& e) { return e.first == "splice" || e.first == "vat" || e.first == "collar" || e.first == "store" || e.first == "stable"; }); };
+    for (auto& p : c.rules.projects) if (c.canStudy(p) && !lab(p) && (!p.effects.empty() || std::any_of(c.rules.works.begin(), c.rules.works.end(), [&](const Work& w) { return w.path == way && way != Path::None && (w.study == p.id); })) && (!best || p.cost < best->cost)) best = &p;
     if (best) c.study(best->id);
   }
   if (s.factions[kPlayer].funds < 30) return;
