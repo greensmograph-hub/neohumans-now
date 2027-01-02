@@ -365,7 +365,7 @@ void Home::drawSplash(float W, float H) {
     view_ = View::BattleRoom;
     leftScroll_ = rightScroll_ = 0;
   }
-  if (mainBtn("Roster", false, "Create, customize, and manage all Heroes and Creatures.")) {
+  if (mainBtn("Roster", false, "Heroes, creatures, vehicles and robots.")) {
     view_ = View::Registry;
     leftScroll_ = 0;
   }
@@ -473,6 +473,18 @@ void Home::registryRows(Rows& rows) {
     const Rect b{r.x, r.y + 1, r.w, 20};
     if (ui_.hover(b)) ui_.tip("Sculpt, mutate, and test custom monsters and kaiju.");
     if (ui_.button(b, "Creature Lair")) wantLair = true;
+  }});
+
+  heading("Machines");
+  rows.push_back({12, [this](Rect r) {
+    ui_.icon("car", r.x + 6, r.y + 6, rgb(0x60b8e8));
+    ui_.icon("bot", r.x + 20, r.y + 6, rgb(0x90d860));
+    ui_.textIn({r.x + 30, r.y, r.w - 30, r.h}, std::to_string(client_.machineDesigns().size()) + " vehicles and robots", ink::Dim);
+  }});
+  rows.push_back({24, [this](Rect r) {
+    const Rect b{r.x, r.y + 1, r.w, 20};
+    if (ui_.hover(b)) ui_.tip("Build vehicles and robots from parts, then drive them or fight them.");
+    if (ui_.button(b, "Garage")) wantGarage = true;
   }});
 }
 
@@ -931,6 +943,8 @@ void Home::customSandboxRows(Rows& rows) {
   for (const char* id : {"scrapjack", "old_brine", "nobody_home", "iron_commuter", "foreclosure", "overtime"}) unitRow(id);
   groupHead("Water");
   for (const char* id : {"gunboat", "brass_pike", "mother_eel"}) unitRow(id);
+  groupHead("Garage");
+  for (const Machine& m : client_.machineDesigns()) unitRow("machine:" + m.id);
   bool anyBeast = false;
   for (const auto& [id, d] : client_.unitDefs().units) {
     if (id.rfind("beast:", 0) == 0) {

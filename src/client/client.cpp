@@ -19,6 +19,7 @@ bool Client::init(Renderer& r, const std::string& assets, std::string& error) {
   bestiary_.load(loadData(assets + "/data/beasts.txt", errors), errors);
   if (!combatData_.link()) errors.insert(errors.end(), combatData_.errors().begin(), combatData_.errors().end());
   enlistAll();
+  for (const Machine& m : readMachines(loadData(assets + "/data/machines.txt", errors), errors)) enlistMachine(m);
   if (!looks_.load(r, assets, error)) return false;
   if (!errors.empty()) { error = errors[0]; return false; }
   return true;
@@ -41,7 +42,9 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   battleHeat_ = 0;
   std::vector<DataBlock> powers = powerData_;
   powers.insert(powers.end(), beastLooks_.begin(), beastLooks_.end());
-  game_ = std::make_unique<Game>(defs_, makeRules(combatData_, powers, seed, errors), seed, !part_.empty() ? MapSpec{} : skirmish ? map : harbour || story.on ? MapSpec{} : map);
+  game_.reset();                              // it holds on to the units it was made with
+  Defs& units = dressArmies();
+  game_ = std::make_unique<Game>(units, makeRules(combatData_, powers, seed, errors), seed, !part_.empty() ? MapSpec{} : skirmish ? map : harbour || story.on ? MapSpec{} : map);
   game_->difficulty = difficulty;
   game_->formationConfig = formationConfig;
   game_->rules->setBleedOutScale(difficulty.bleedOutScale);
@@ -760,7 +763,7 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
     const Look& l = painted.rig ? painted : looks_.forUnit(*r_, *u.def);
     const Rig& g = *l.rig;
     const Pose want = targetPose(u, game_->time, inHand);
-    if (v.fresh || u.drives() || (u.machine() && u.def->flies)) v.pose = want; else blendPose(v.pose, want, dt, u.scale.ratio);
+    if (v.fresh || u.drives() || u.def->rigid || (u.machine() && u.def->flies)) v.pose = want; else blendPose(v.pose, want, dt, u.scale.ratio);
     const Mat4 root = rootTransform(u, alpha, g.baseHeight);
     Mat4 bones[kBones];
     poseToMatrices(v.pose, g.joints, g.body >= 0 ? g.align : nullptr, root, bones);

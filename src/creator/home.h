@@ -26,6 +26,7 @@ class Home {
   bool wantHeroes = false;
   bool wantTeam = false;
   bool wantLair = false;
+  bool wantGarage = false;
   bool wantSaves = false;
   bool wantOptions = false;
   bool wantFullscreen = false;

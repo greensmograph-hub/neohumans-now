@@ -9,6 +9,7 @@
 #include "client/parts.h"
 #include "gfx/morph.h"
 #include "gfx/renderer.h"
+#include "motor/build.h"
 
 namespace neo {
 
@@ -42,6 +43,8 @@ class Looks {
  public:
   bool load(Renderer& r, const std::string& assets, std::string& error);
   const Look& forUnit(Renderer& r, const UnitDef& d);
+  // A rig made at run time from a player's or a faction's design (client/motors.cpp).
+  void setRig(Renderer& r, const std::string& name, const MachineModel& m, float standsFor = 0);   // standsFor: the height of a unit it is drawn at
   void forget(const std::string& unitId) { looks_.erase(unitId); }   // after the unit's look has changed
   // The hero creator's preview: the detailed body, reshaped in place. Good until the next call.
   Look closeUp(Renderer& r, const std::string& body, const DataBlock& look);

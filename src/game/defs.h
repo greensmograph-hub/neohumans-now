@@ -45,6 +45,7 @@ struct UnitDef {
   float turnCircle = 5;                     // metres, for wheels
   float grip = 42;                          // how fast a sideways slide is caught, metres a second each second
   float crush = 0;                          // walls weaker than this give way to it at any speed
+  bool rigid = false;                       // a machine of one piece: it does not walk, so nothing of it swings
   bool open = false;                        // whoever is in it can be seen, and may be taller than it
   Vec3 seat;                                // where the driver sits, from the ground under the middle
   int parked = -1;                          // the PropType that turns into this when somebody gets in

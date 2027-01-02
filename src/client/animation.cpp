@@ -552,9 +552,9 @@ Pose targetPose(const Unit& u, float time, const Object* held) {
   Pose p;
   const float seed = float(u.id) * 1.7f, speed = length(xz(u.vel));
   const float natural = 7 * std::sqrt(u.scale.ratio);  // speed at which this size is flat out
-  if (u.drives() || (u.machine() && u.def->flies)) {   // one piece, and what turns on top of it
+  if (u.drives() || u.def->rigid || (u.machine() && u.def->flies)) {   // one piece, and what turns on top of it
     if (u.drives()) p.r[Chest] = rotY(wrapAngle(u.turret - u.yaw));
-    else { const float spin = u.down || u.riders.empty() ? 0 : std::fmod(time * 23, kTau); p.r[Head] = rotY(spin); p.r[ArmR] = rotX(spin * 1.0f); }
+    else { const float spin = u.down || (u.def->seats > 0 && u.riders.empty()) ? 0 : std::fmod(time * 23, kTau); p.r[Head] = rotY(spin); p.r[ArmR] = rotX(spin * 1.0f); }
     return p;
   }
   if (u.clinging >= 0) { crouchIdle(p, time, seed); if (u.act != Act::None) act(p, u); return p; }
@@ -636,14 +636,14 @@ Mat4 rootTransform(const Unit& u, float alpha, float base) {
   else if (u.move == Move::Travel) { lean = leanTravel(u, alpha); if (u.def->travel[size_t(u.trip.style)].motion == Motion::Roll) sink = base * .24f; }   // a curled-up body is lower
   else if (u.move == Move::Water && (u.def->aquatic || !u.down)) { lean = rotZ(lerp(u.prevBank, u.bank, alpha)) * rotX(lerp(u.prevPitch, u.pitch, alpha)); if (u.def->hull) pivot = base * u.def->draught; else if (u.def->aquatic) pivot = base * .5f; }
   else if (u.move == Move::Dash && u.def->flies) lean = rotX(1.25f);
-  else if (u.move == Move::Ground && (u.drives() || (u.machine() && u.def->flies))) { lean = rotZ(lerp(u.prevBank, u.bank, alpha)) * rotX(lerp(u.prevPitch, u.pitch, alpha)); pivot = base * .1f; }
+  else if (u.move == Move::Ground && (u.drives() || u.def->rigid || (u.machine() && u.def->flies))) { lean = rotZ(lerp(u.prevBank, u.bank, alpha)) * rotX(lerp(u.prevPitch, u.pitch, alpha)); pivot = base * .1f; }
   else if (u.move == Move::Thrown && u.hardThrown) lean = rotX(-std::min(u.moveTime * 2.2f, 1.f) * 1.2f - u.moveTime * 7 / std::sqrt(u.scale.ratio));
   else if (u.move == Move::Leap && u.moving) lean = rotX(u.leapTime / u.leapLength * .4f);
   else if (u.down || (u.dazed > 0 && u.move == Move::Ground)) { lean = rotX(-kPi / 2); pivot = base * .07f; }
   const Quat q = rotY(yaw) * lean;
   // Turn about the middle of the body, not the feet. A body lying down rests on its back.
   const Mat4 m = makeTransform(pos + Vec3{0, (pivot - sink) * s, 0}, q, {s, s, s});
-  const bool lying = u.down && !u.def->aquatic && !u.drives() && !(u.machine() && u.def->flies) && u.move != Move::Thrown;
+  const bool lying = u.down && !u.def->aquatic && !u.drives() && !u.def->rigid && !(u.machine() && u.def->flies) && u.move != Move::Thrown;
   return m * translation({0, lying ? -base * .5f : -pivot, 0});
 }
 

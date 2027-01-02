@@ -10,6 +10,7 @@
 #include "audio/audio.h"
 #include "beast/nature.h"
 #include "combat/data.h"
+#include "motor/nature.h"
 #include "client/beasts.h"
 #include "client/effects.h"
 #include "client/figure.h"
@@ -120,6 +121,18 @@ class Client {
   Bestiary& bestiary() { return bestiary_; }
   // Makes a creature ready for battle, or brings an earlier version up to date. Returns its unit id.
   std::string enlistCreature(const Beast& b);
+
+  // Vehicles and robots (motors.cpp). enlistMachine gives the unit's id, machine:ID.
+  std::string enlistMachine(const Machine& m);
+  void dropMachineDesign(const std::string& id);
+  const std::vector<Machine>& machineDesigns() const { return designs_; }
+  const MachineNature* machineNature(const std::string& id) const;
+  // Design ids that the player's squads are painted and shaped as, for the truck, tank and gunship of a
+  // campaign. Their rules stay those of the army's own, so that a battle plays as it did.
+  std::string issued[3];
+  // Puts count of a unit into the battle beside the heroes, or against them. With drive, the first of
+  // them starts at the wheel.
+  void deploy(const std::string& unit, int count, bool ally, bool drive);
   // Lets creatures loose near the heroes, or in the river if they cannot leave water. After newBattle().
   void unleash(const std::string& unit, int count);
 
@@ -342,6 +355,11 @@ class Client {
   Bestiary bestiary_;
   std::map<std::string, BeastNature> natures_;
   std::vector<DataBlock> beastLooks_;
+  Defs& dressArmies();                                // motors.cpp: the units for the battle about to start
+  Defs battleDefs_;                                   // a copy for a campaign battle, where looks are swapped
+  std::vector<Machine> designs_;
+  std::map<std::string, MachineNature> machineNatures_;
+  std::vector<std::string> dressed_;                  // units whose look was swapped for the last battle
   Effects fx_;
   AudioEngine audio_;
   std::map<UnitId, UnitView> views_;

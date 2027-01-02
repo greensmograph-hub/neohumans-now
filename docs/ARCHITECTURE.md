@@ -22,6 +22,8 @@ app ── lair ── creator ── client ──┬── beast ── game �
 | `client` | camera, controls, animation, costumes, effects, HUD | `client.h` |
 | `creator` | the hero creator: its screen and widgets, hero files, the roster, handing heroes to the battle | `hero.h`, `creator.h` |
 | `lair` | the creature creator | `lair.h` |
+| `motor` | vehicles and robots: recipe to voxels, stats and fighting rules. [MACHINES.md](MACHINES.md) | `machine.h` |
+| `garage` | the vehicle and robot creator | `garage.h` |
 | `saga` | writes the stories: casts villains, plots and comic issues from a book of words. Text in, text out. [STORY.md](STORY.md) | `saga.h` |
 | `campaign` | the strategy layer: factions, districts and nights, with no pictures. [CAMPAIGN.md](CAMPAIGN.md) | `campaign.h` |
 | `warmap` | the city map screen | `warmap.h` |

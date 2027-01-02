@@ -3,7 +3,7 @@
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
-## 0.9.13 (not handed out yet)
+## 0.9.13 (2027-01-02)
 
 - Added a live **Team Comparison & Matchup Dataviz** in the **Battle Room** right-hand panel (and as a `Matchup` /
   `Spawns` tab in Sandbox): shows a **Power Balance** tug-of-war bar, 6 mirrored **Head-to-Head** stat bars (Total HP,
@@ -21,6 +21,13 @@ Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes a
   Story mission buttons), **Battle Room**, and **Roster** (parent menu for Hero Studio and Creature Lair) into their
   own sub-menus with `< Back` / `Esc` navigation, scoped **Organize Team** to Campaign and Battle Room, and removed
   redundant `Heroes` / `Team` / `Creatures` buttons from the top-right bars (from Antigravity)
+- **The Garage:** build your own vehicles and robots, under Registry on the main menu. Seven frames (wheels, bike,
+  tracks, skimmer, copter, jet and walker), piloted or robot, with weapons, gadgets, extras and paint. Weight, health,
+  armor and speed follow from what you build. Drive it or fight it straight from the page, or add it to a Battle Room
+  sandbox (from Claude)
+- Eleven designs come with it, and one button makes up a new one (from Claude)
+- In campaign battles each enemy faction's trucks and tanks are its own design, and you can give your army's truck,
+  tank and gunship the shape of one of yours. Only the looks change, so battles play as before (from Claude)
 
 ## 0.9.12 (2027-01-02)
 
