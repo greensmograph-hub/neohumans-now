@@ -44,7 +44,7 @@ request or ask Ashante to pass it on.
 | Piece | Who | Branch | State on 2027-01-02 |
 |---|---|---|---|
 | Comic story and villain ladder | Claude | `claude/project-thread-1nzh6z` | Built: 0.9.0 |
-| Headquarters, rebuilding, research, needs and demand | Claude | `claude/project-thread-xi6ulp` | Built: 0.9.1 |
+| Headquarters, rebuilding, research, needs and demand | Claude | `claude/project-thread-xi6ulp` | Built: 0.9.1, with new building models in 0.9.3 |
 | Armies for every faction | Claude | `claude/project-thread-mtzfqs` | Being built, lands next |
 | Environments for each kind of faction | Claude | `claude/project-thread-uisb2f` | Built: 0.9.2. The hive, machine city and reef wait for their factions |
 | Rival hero institutions and neutral wildcards | Claude, with the story | | Next, after the story lands |
