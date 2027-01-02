@@ -132,7 +132,7 @@ text = {help} lists every key. {options} changes them, and how hard the game is.
 [lesson map]
 part = campaign
 title = THE MAP
-text = Six sides want the city, and you are one of them. Hold enough landmarks, marked with a star, with their people behind you, and it is yours. Colors show who holds what.
+text = You want the city, and so do your rivals. Hold enough landmarks, marked with a star, with their people behind you, and it is yours. Colors show who holds what.
 task = look | 1 | Click any district
 
 [lesson defend]
