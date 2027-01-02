@@ -61,6 +61,7 @@ Anything you change there is likely to clash.
 
 - There is no single fixed endgame. Players choose a preset for their campaign, and "beat the supervillain", with its
   villain ladder, is one of them. So don't build anything that only works when there is a supervillain at the end.
+- Another is an escape, in the style of Marvel's Incursions: leave the planet before it destroys itself.
 
 **Suggested**
 
@@ -77,6 +78,17 @@ Anything you change there is likely to clash.
 | Hero War | Rival institutions split over their beliefs |
 | World Order | You are the one taking over, and everybody else tries to stop you |
 | Rebuild | The world is already broken, and you win by getting it back on its feet |
+| Last Days of Earth (a working name for the escape above) | Get off the planet in time |
+
+How the escape could work:
+
+- **The clock.** The planet has a set number of nights left. Districts, cities and then whole regions are lost on the way.
+- **The ark.** You build a way off, piece by piece across the map: a ship, a portal or a fleet. It needs power, materials
+  and scientists, and everybody else wants it too.
+- **The seats.** There is never room for everyone. Who you take, and what you trade a seat for, shapes your institution.
+- **The factions.** Rivals build their own arks, join yours or try to steal it. One of them may hold the missing part.
+- **The finale.** You hold the launch site while the world comes apart. The ending is the list of who made it, and those
+  survivors could start the next campaign on another planet.
 
 ## The story
 
