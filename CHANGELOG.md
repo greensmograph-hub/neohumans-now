@@ -3,6 +3,16 @@
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
+## 0.9.3 (2027-01-02)
+
+A look of its own for every building (from Claude):
+
+- **Every building you can put up is now easy to tell apart**, in the street and on the map: a row of coloured houses, a
+  clinic with an ambulance and a helipad, a police station with a gold star on its tower, a hall that opens like a
+  flower of solar panels, an ivy-covered safehouse, a school round a courtyard, and a checkpoint with searchlights
+- **Headquarters wings show from outside:** a roof garden with a water tank, a ball court, a red cross, an observatory,
+  a glowing foundry, a jet on the hangar deck, a garden with a golden tree, and black spires for a tyrant
+
 ## 0.9.1 (2027-01-02)
 
 Your headquarters, and rebuilding the city (from Claude):
