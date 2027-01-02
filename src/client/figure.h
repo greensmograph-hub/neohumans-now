@@ -24,4 +24,8 @@ struct CapeMotion {
 };
 void drawCape(Renderer& r, const Look& l, const Mat4 bones[kBones], Vec3 chain[6], const CapeMotion& m);
 
+// Visible elemental costume aura (flames, frost, toxic, void, ki, lightning, cosmic, radiant).
+Color auraTint(const std::string& aura);
+void drawAura(Renderer& r, const std::string& aura, Vec3 feet, float height, float radius, Vec3 camRight, Vec3 camUp, float time, float seed);
+
 }  // namespace neo

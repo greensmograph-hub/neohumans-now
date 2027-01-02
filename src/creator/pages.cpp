@@ -378,6 +378,7 @@ void Creator::costumePage(Rows& rows) {
   colorRow(rows, "Second color", "second");
   colorRow(rows, "Trim", "accent");
   flagRow(rows, "Glowing trim", "glow_trim");
+  styleRow(rows, "Element aura", "aura", c.names("aura"), "none");
   heading(rows, "Belt and legs");
   styleRow(rows, "Belt", "belt", c.names("belt"), c.names("belt")[1]);
   styleRow(rows, "Pattern", "leg_pattern", c.names("pattern"), "plain", "legs");
@@ -517,6 +518,8 @@ void Creator::powersPage(Rows& rows) {
       if (ui_.button(more, "+", false, lv < 8)) { lv++; source_ = k; }
     }
   }});
+  heading(rows, "Power aesthetics");
+  styleRow(rows, "Power theme", "power_fx", client_.looks().catalog().names("power_fx"), "as_power");
   heading(rows, source_ >= 0 ? titled(name(Source(source_))) + " powers" : source_ == -2 ? "Skills and brawn" : "All powers");
   rows.push_back({15, [this](Rect r) {
     const float w = (r.w - 4) / 2;

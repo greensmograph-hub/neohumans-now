@@ -291,14 +291,47 @@ void Client::skip(float seconds) {
   cam_.focus = wantFocus_;
 }
 
+static void applyPowerTheme(const Unit* u, std::string& fxName, Color& col) {
+  if (!u || !u->def) return;
+  const std::string th = u->def->look.str("power_fx");
+  if (th.empty() || th == "as_power") return;
+  if (th == "fire") { fxName = "fire"; col = rgb(0xff7828); }
+  else if (th == "ice") { fxName = "ice"; col = rgb(0x98e8ff); }
+  else if (th == "lightning") { fxName = "lightning"; col = rgb(0x98c8ff); }
+  else if (th == "toxic") { fxName = "poison"; col = rgb(0x88f048); }
+  else if (th == "void") { fxName = "grave"; col = rgb(0x9848e0); }
+  else if (th == "ki") { fxName = "radiant"; col = rgb(0xffe060); }
+  else if (th == "psychic") { fxName = "psychic"; col = rgb(0xf078d8); }
+  else if (th == "cosmic") { fxName = "cosmic"; col = rgb(0xb870ff); }
+  else if (th == "sonic") { fxName = "wind"; col = rgb(0xd8f4ff); }
+  else if (th == "tech") { fxName = "energy"; col = rgb(0x60d8ff); }
+}
+
+static std::string themeTag(const std::string& fxName) {
+  const size_t c = fxName.find(',');
+  std::string s = c == std::string::npos ? fxName : fxName.substr(c + 1);
+  while (!s.empty() && s.front() == ' ') s.erase(s.begin());
+  return s;
+}
+
 void Client::takeFx() {
   for (auto& f : game_->takeFx()) {
     const float near = clamp01(1.4f - distXZ(f.pos, cam_.focus) / 60);
+    const Unit* fxUnit = game_->unit(f.unit);
     switch (f.type) {
       case Fx::Explosion: {
-        if (f.text.empty() || f.text == "fire") fx_.play(f.size > 4 ? "fire_big" : "fire", f.pos, f.size);
-        else fx_.power(f.text, Moment::Area, f.pos, f.size, {0, 1, 0}, f.color);
-        const std::string& kind = f.text.empty() || f.text == "bullet" ? "fire" : (f.text == "cold" || f.text == "frost") ? "ice" : f.text;
+        std::string fxName = f.text;
+        Color col = f.color;
+        applyPowerTheme(fxUnit, fxName, col);
+        if (fxName.empty() || fxName == "fire") fx_.play(f.size > 4 ? "fire_big" : "fire", f.pos, f.size);
+        else fx_.power(fxName, Moment::Area, f.pos, f.size, {0, 1, 0}, col);
+        const std::string tag = themeTag(fxName);
+        const std::string kind = (tag.empty() || tag == "bullet") ? "fire"
+            : (tag == "cold" || tag == "frost" || tag == "ice") ? "ice"
+            : (tag == "poison" || tag == "acid") ? "splash"
+            : (tag == "grave" || tag == "psychic" || tag == "cosmic") ? "mystic_cast"
+            : (tag == "radiant" || tag == "energy") ? "energy"
+            : tag;
         const std::string& sfx = audio_.hasSound(kind) ? kind : "fire";
         audio_.play(sfx, f.pos, std::clamp(0.55f + f.size * 0.16f, 0.5f, 1.5f), std::clamp(1.18f - f.size * 0.055f, 0.58f, 1.15f), spatialFor(f.pos));
         battleHeat_ = std::min(1.f, battleHeat_ + 0.18f * near);
@@ -306,10 +339,20 @@ void Client::takeFx() {
         break;
       }
       case Fx::Impact: {
+        std::string fxName = f.text;
+        Color col = f.color;
+        applyPowerTheme(fxUnit, fxName, col);
         const Vec3 dir = length(f.to) > .1f ? f.to : Vec3{0, 1, 0};
-        if (!f.text.empty()) fx_.power(f.text, Moment::Hit, f.pos, f.size, dir, f.color);
-        else fx_.play(f.size > 1.4f ? "impact_heavy" : "impact", f.pos, f.size, dir, f.color);
-        const char* impSfx = (f.text == "fire") ? "fire_hit" : (f.text == "ice" || f.text == "cold" || f.text == "frost") ? "ice" : (f.size > 1.4f ? "thud" : "impact");
+        if (!fxName.empty()) fx_.power(fxName, Moment::Hit, f.pos, f.size, dir, col);
+        else fx_.play(f.size > 1.4f ? "impact_heavy" : "impact", f.pos, f.size, dir, col);
+        const std::string tag = themeTag(fxName);
+        const char* impSfx = (tag == "fire") ? "fire_hit"
+            : (tag == "ice" || tag == "cold" || tag == "frost") ? "ice"
+            : (tag == "lightning") ? "lightning"
+            : (tag == "poison" || tag == "acid") ? "splash"
+            : (tag == "grave" || tag == "psychic" || tag == "cosmic") ? "mystic_cast"
+            : (tag == "energy") ? "circuit_zap"
+            : (f.size > 1.4f ? "thud" : "impact");
         audio_.play(impSfx, f.pos, std::clamp(0.5f + f.size * 0.28f, 0.45f, 1.4f), std::clamp(1.15f - f.size * 0.12f, 0.6f, 1.15f), spatialFor(f.pos));
         if (f.size > 1.4f) { shake_ = std::max(shake_, .25f * near); holdBreath(.03f * near); }
         break;
@@ -334,15 +377,32 @@ void Client::takeFx() {
         break;
       }
       case Fx::Muzzle: {
-        fx_.power(f.text, Moment::Cast, f.pos, f.size, f.to, f.color);
-        const char* sfx = f.text == "bullet" ? "muzzle_bullet" : f.text == "rocket" ? "muzzle_rocket" : f.text == "lightning" ? "muzzle_lightning" : "muzzle_energy";
+        std::string fxName = f.text;
+        Color col = f.color;
+        applyPowerTheme(fxUnit, fxName, col);
+        fx_.power(fxName, Moment::Cast, f.pos, f.size, f.to, col);
+        const std::string tag = themeTag(fxName);
+        const char* sfx = tag == "bullet" ? "muzzle_bullet"
+            : tag == "rocket" ? "muzzle_rocket"
+            : tag == "lightning" ? "muzzle_lightning"
+            : tag == "fire" ? "fire_whoosh"
+            : (tag == "ice" || tag == "cold" || tag == "frost") ? "ice"
+            : (tag == "grave" || tag == "psychic" || tag == "cosmic") ? "mystic_cast"
+            : tag == "wind" ? "whoosh"
+            : tag == "energy" ? "circuit_zap"
+            : "muzzle_energy";
         audio_.play(sfx, f.pos, std::clamp(0.75f + f.size * 0.1f, 0.6f, 1.25f), 1.f, spatialFor(f.pos));
         break;
       }
       case Fx::BeamLine: {
-        fx_.powerBeam(f.text, f.pos, f.to, f.size * .8f, f.color);
+        std::string fxName = f.text;
+        Color col = f.color;
+        applyPowerTheme(fxUnit, fxName, col);
+        fx_.powerBeam(fxName, f.pos, f.to, f.size * .8f, col);
         const Vec3 mid = lerp(f.pos, f.to, 0.35f);
-        audio_.play("beam", mid, std::clamp(0.8f + f.size * 0.25f, 0.7f, 1.5f), std::clamp(1.15f - f.size * 0.12f, 0.55f, 1.15f), spatialFor(mid));
+        const std::string tag = themeTag(fxName);
+        const char* bSfx = tag == "fire" ? "fire_whoosh" : tag == "ice" ? "ice" : tag == "lightning" ? "lightning" : (tag == "grave" || tag == "psychic" || tag == "cosmic") ? "mystic_cast" : "beam";
+        audio_.play(bSfx, mid, std::clamp(0.8f + f.size * 0.25f, 0.7f, 1.5f), std::clamp(1.15f - f.size * 0.12f, 0.55f, 1.15f), spatialFor(mid));
         battleHeat_ = std::min(1.f, battleHeat_ + 0.22f * near);
         shake_ = std::max(shake_, .35f * near);
         holdBreath(.04f);
@@ -359,16 +419,28 @@ void Client::takeFx() {
         if (near > .2f) flash_ = {.8f, .88f, 1, .07f * near};
         break;
       }
-      case Fx::Slash:
-        fx_.power(f.text, Moment::Slash, f.pos, f.size, f.to, f.color);
-        audio_.play("slash", f.pos, std::clamp(0.65f + f.size * 0.15f, 0.5f, 1.2f), std::clamp(1.15f - f.size * 0.08f, 0.65f, 1.2f), spatialFor(f.pos));
+      case Fx::Slash: {
+        std::string fxName = f.text;
+        Color col = f.color;
+        applyPowerTheme(fxUnit, fxName, col);
+        fx_.power(fxName, Moment::Slash, f.pos, f.size, f.to, col);
+        const std::string tag = themeTag(fxName);
+        const char* sSfx = tag == "fire" ? "fire_whoosh" : tag == "ice" ? "ice" : tag == "lightning" ? "lightning" : (tag == "grave" || tag == "psychic" || tag == "cosmic") ? "mystic_cast" : "slash";
+        audio_.play(sSfx, f.pos, std::clamp(0.65f + f.size * 0.15f, 0.5f, 1.2f), std::clamp(1.15f - f.size * 0.08f, 0.65f, 1.2f), spatialFor(f.pos));
         break;
-      case Fx::Wave:
-        if (f.text.empty()) { fx_.ring(f.pos + Vec3{0, .2f, 0}, f.size, f.color, .38f, f.to); fx_.play("wind", f.pos, f.size, f.to, f.color); }
-        else fx_.power(f.text, Moment::Wave, f.pos, f.size, f.to, f.color);
-        audio_.play(f.text == "lightning" ? "lightning" : "wind", f.pos, std::clamp(0.75f + f.size * 0.04f, 0.65f, 1.35f), std::clamp(1.1f - f.size * 0.02f, 0.65f, 1.1f), spatialFor(f.pos));
+      }
+      case Fx::Wave: {
+        std::string fxName = f.text;
+        Color col = f.color;
+        applyPowerTheme(fxUnit, fxName, col);
+        if (fxName.empty()) { fx_.ring(f.pos + Vec3{0, .2f, 0}, f.size, col, .38f, f.to); fx_.play("wind", f.pos, f.size, f.to, col); }
+        else fx_.power(fxName, Moment::Wave, f.pos, f.size, f.to, col);
+        const std::string tag = themeTag(fxName);
+        const char* wSfx = tag == "lightning" ? "lightning" : tag == "fire" ? "fire_whoosh" : tag == "ice" ? "ice" : (tag == "poison" || tag == "acid") ? "splash" : (tag == "grave" || tag == "psychic" || tag == "cosmic") ? "mystic_cast" : "wind";
+        audio_.play(wSfx, f.pos, std::clamp(0.75f + f.size * 0.04f, 0.65f, 1.35f), std::clamp(1.1f - f.size * 0.02f, 0.65f, 1.1f), spatialFor(f.pos));
         shake_ = std::max(shake_, .4f * near);
         break;
+      }
       case Fx::Ring:
         if (f.unit >= 0 && !f.text.empty() && f.text != "wind") fx_.power(f.text, Moment::Wave, f.pos, std::min(f.size, 30.f), {}, f.color);
         else fx_.ring(f.pos + Vec3{0, .15f, 0}, f.size, f.color, .5f);
@@ -616,7 +688,14 @@ void Client::drawGroundMarks(float alpha) {
 
 void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
   const Object* inHand = game_->held(u);
-  if (travelHidden(u) || u.gripped >= 0) { v.fresh = true; return; }   // gripped: drawn with whoever has it, or as it flies
+  if (travelHidden(u) || u.gripped >= 0) {
+    if (travelHidden(u) && u.move == Move::Travel && u.def->travel[size_t(u.trip.style)].motion == Motion::Burrow) {
+      Look dummy;
+      drawTravel(u, v, dummy, nullptr, alpha, dt);
+    }
+    v.fresh = true;
+    return;
+  }   // gripped: drawn with whoever has it, or as it flies
   const Vitals vit = game_->vitals(u);
   const bool bleedingHero = u.down && u.team == Team::Heroes && vit.bleedOut > 0;
   Color glow = rgb(0, 0);
@@ -628,6 +707,8 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
     const float pulse = .5f + .5f * std::sin(time_ * (vit.bleedOut < 8.f ? 12.f : 5.5f));
     glow = u.reviveProgress > 0 ? withAlpha(rgb(0x48ff80), .45f + .35f * pulse) : withAlpha(rgb(0xff241c), .42f + .46f * pulse);
   }
+  const std::string aura = u.def->look.str("aura");
+  if (!u.down && !aura.empty() && aura != "none" && glow.a == 0) glow = auraTint(aura);
   const bool chosen = std::find(selected_.begin(), selected_.end(), u.id) != selected_.end();
   const Color sil = bleedingHero ? withAlpha(u.reviveProgress > 0 ? rgb(0x60ff90) : rgb(0xff382c), .85f) : u.down ? rgb(0, 0) : u.team == Team::Heroes ? withAlpha(chosen ? rgb(0xffe070) : rgb(0x70d8ff), 1) : !hostile(Team::Heroes, u.team) ? rgb(0, 0) : withAlpha(rgb(0xff5040), u.alert == Alert::Fighting ? 1.f : 0.f);
   // Small bodies flash hard. A big one is hit so often that it would stay white.
@@ -678,6 +759,7 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
   }
   // What the rules say is happening to this body.
   const Vec3 feet = lerp(u.prevPos, u.pos, alpha);
+  if (!u.down && !aura.empty() && aura != "none") drawAura(*r_, aura, feet, u.height, u.radius(), cam_.right, cam_.up, time_, float(u.id));
   if (!u.down && dt > 0) {
     int shown = 0;
     for (auto& s : game_->rules->statuses(u.combat)) if (shown < 4 && fx_.has("status_" + s)) { fx_.sustain("status_" + s, feet, u.height, dt); shown++; }
@@ -781,7 +863,10 @@ void Client::drawWorld(float alpha, float dt) {
       if (dt > 0) fx_.trail(p, .5f, rgb(0xa09888), true);
       continue;
     }
-    fx_.powerBolt(b.power->fx, p, b.vel, b.power->radius, b.power->color, dt);
+    std::string bFx = b.power->fx;
+    Color bCol = b.power->color;
+    applyPowerTheme(game_->unit(b.owner), bFx, bCol);
+    fx_.powerBolt(bFx, p, b.vel, b.power->radius, bCol, dt);
   }
 
   for (auto& o : game_->objects) {

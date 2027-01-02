@@ -146,3 +146,37 @@ fx = flame
 color = #70b8ff
 start = travel_thrust_start
 land = travel_thrust_end
+
+[style hover]
+name = Levitation
+motion = hover
+rule = hover
+speed = 28
+accel = 42
+height = 3.2
+turn = 4.5
+min_trip = 8
+fx = hover
+color = #c878ff
+
+[style burrow]
+name = Burrowing
+motion = burrow
+rule = burrow
+speed = 26
+accel = 80
+min_trip = 10
+burst = true
+fx = earth
+color = #8c6c4a
+
+[style spin_roll]
+name = Spin Roll
+motion = roll
+rule = roll
+speed = 46
+accel = 135
+min_trip = 8
+burst = true
+fx = roll
+color = #58a8ff
