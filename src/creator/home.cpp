@@ -208,17 +208,12 @@ void Home::drawSplash(float W, float H) {
   if (mainBtn("Options", false, "Display, audio, mouse, controls, difficulty, formations, saves, and Speed Test (F10).")) wantOptions = true;
   if (mainBtn("Quit", false, "Exit Neohumans to desktop.")) wantQuit = true;
 
-  // Compact secondary studio shortcuts at the bottom of the splash card.
+  // Compact Creature Lair shortcut at the bottom of the splash card.
   ui_.rect({card.x + 12, y + 2, card.w - 24, .5f}, ink::Edge);
   y += 8;
-  const float sw = (bw - 6) / 3.f;
-  const Rect bHero{bx, y, sw, 14}, bTeam{bx + sw + 3, y, sw, 14}, bLair{bx + 2 * (sw + 3), y, sw, 14};
-  if (ui_.hover(bHero)) ui_.tip("Hero Studio: create, customize, and pick heroes for your squad.");
-  if (ui_.button(bHero, "Heroes")) wantHeroes = true;
-  if (ui_.hover(bTeam)) ui_.tip("Team & Careers: levels, perks, injuries, friendships, and city standing.");
-  if (ui_.button(bTeam, "Team")) wantTeam = true;
+  const Rect bLair{bx, y, bw, 14};
   if (ui_.hover(bLair)) ui_.tip("Creature Lair: sculpt and fight custom monsters and kaiju.");
-  if (ui_.button(bLair, "Creatures")) wantLair = true;
+  if (ui_.button(bLair, "Creature Lair")) wantLair = true;
 }
 
 void Home::drawSubHeader(float W, const char* title) {
