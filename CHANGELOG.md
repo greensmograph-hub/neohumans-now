@@ -2,7 +2,7 @@
 
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 
-## 0.4.0 (not handed out yet)
+## 0.4.0 (2027-01-02)
 
 Your team (from Claude):
 
@@ -17,6 +17,11 @@ Your team (from Claude):
   win more. K picks them, right click sends them, J calls them back. All three keys can be changed in Options
 - Outside the story, and later on in it, enemies get tougher as your team does
 - The Speed test button in the menu is now called Speed, to make room for the Team page
+
+Also:
+
+- Enter, Shift, Caps Lock, Ctrl, and Alt can now be bound in the Options → Controls menu (Enter still retries/advances
+  after a battle ends) (from Antigravity)
 
 ## 0.3.1 (2027-01-01)
 
