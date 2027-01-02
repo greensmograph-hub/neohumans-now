@@ -219,7 +219,7 @@ std::string saveCampaign(const CampaignState& s, const CampaignRules& r) {
   auto n = [&](const char* k, int v) { o += std::string(k) + " = " + std::to_string(v) + "\n"; };
   auto f = [&](const char* k, float v) { o += std::string(k) + " = " + real(v) + "\n"; };
   n("seed_high", int(s.seed >> 16)); n("seed_low", int(s.seed & 0xffff));   // numbers are read back as floats, exact to 24 bits
-  n("rivals", s.rivals); n("daring", s.daring); n("phase", int(s.phase));
+  n("rivals", s.rivals); n("daring", s.daring); n("grip", s.grip); n("phase", int(s.phase));
   n("dice_high", int(s.dice >> 48)); n("dice_mid", int((s.dice >> 24) & 0xffffff)); n("dice_low", int(s.dice & 0xffffff));
   put("done", join(s.done)); put("project", s.project); f("work", s.work); put("happening", s.happening); put("told", join(s.told)); put("spent", join(s.spent));
   n("scan", s.scan); n("won", s.won); n("lost", s.lost); put("ending", s.ending); n("read", s.read); put("beats", join(s.beats)); put("path", s.path); put("way", s.way);
@@ -288,7 +288,7 @@ bool loadCampaign(const CampaignRules& scale, const std::vector<DataBlock>& data
     if (b.type == "night") {
       head = true;
       ok = ok && b.str("campaign", r.id) == r.id;
-      s.night = within(std::atoi(b.id.c_str()), 1, 9999); s.seed = uint32_t(b.integer("seed_high") & 0xffff) << 16 | uint32_t(b.integer("seed_low", 1) & 0xffff); s.rivals = within(b.integer("rivals", 4), 1, 9); s.daring = within(b.integer("daring", 1), 0, 2); s.phase = Phase(within(b.integer("phase"), 0, 3));
+      s.night = within(std::atoi(b.id.c_str()), 1, 9999); s.seed = uint32_t(b.integer("seed_high") & 0xffff) << 16 | uint32_t(b.integer("seed_low", 1) & 0xffff); s.rivals = within(b.integer("rivals", 4), 1, 9); s.grip = within(b.integer("grip"), 0, 99); s.daring = within(b.integer("daring", 1), 0, 2); s.phase = Phase(within(b.integer("phase"), 0, 3));
       s.dice = uint64_t(b.integer("dice_high")) << 48 | uint64_t(b.integer("dice_mid") & 0xffffff) << 24 | uint64_t(b.integer("dice_low") & 0xffffff);
       s.done = b.list("done"); s.project = b.str("project"); s.work = b.num("work"); s.happening = b.str("happening"); s.told = b.list("told"); s.spent = b.list("spent");
       for (auto& p : s.done) ok = ok && r.project(p);
@@ -342,7 +342,7 @@ bool loadCampaign(const CampaignRules& scale, const std::vector<DataBlock>& data
   for (auto& a : s.pending) ok = ok && (a.faction == kThreat) == (a.threat >= 0);
   for (auto& t : s.threats) ok = ok && (t.stage != ThreatState::Awake || t.at >= 0);
   if (s.phase == Phase::Battle) ok = ok && (s.battle.attacker != kThreat || s.battle.threat >= 0);
-  if (!ok || !head || places != r.districts.size() || sides != r.factions.size() || (s.heroes.empty() && s.way.empty()) || (s.phase == Phase::Battle && s.battle.at < 0)) return false;
+  if (!ok || !head || places != r.districts.size() || sides != r.factions.size() || (s.phase == Phase::Battle && s.battle.at < 0)) return false;
   s.read = std::min(s.read, int(s.issues.size()));
   out.rules = r;
   out.s = std::move(s);

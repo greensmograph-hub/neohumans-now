@@ -252,6 +252,7 @@ enum class Phase : uint8_t { Orders, Battle, Won, Lost };
 struct CampaignState {
   uint32_t seed = 1;
   int night = 1, rivals = 4, daring = 1;           // daring: 0 calm, 1 tense, 2 grim
+  int grip = 0;                                    // mornings in a row that the other side has had enough landmarks to win
   Phase phase = Phase::Orders;
   uint64_t dice = 1;
   std::vector<DistrictState> districts;
@@ -358,8 +359,10 @@ class Campaign {
   float heroStrength(const HeroState& h) const { return h.away ? 0 : 9.f + 2.2f * float(h.level) + has("heroes"); }
   float odds(const Battle& b) const;               // 0 to 1, for the player, if the dice decide
   Battle preview(int to, const std::vector<int>& heroes) const;   // what an attack would look like, from what is known
+  int lastNights() const { return 6 - 2 * s.daring; }   // that grip has to last before all is lost
   std::string nameOf(int faction) const { return faction < 0 ? "Locals" : rules.factions[size_t(faction)].name; }
 
+  int homeOf(int faction) const;                   // its home, or the best it has left; -1 for nothing
  private:
   std::vector<Attack> takeMarches();
   void join(std::vector<Attack>& mine, std::vector<Attack> squads) const;

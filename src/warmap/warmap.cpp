@@ -10,10 +10,10 @@ std::string num(float v) { char b[24]; std::snprintf(b, sizeof b, "%.0f", double
 std::string signedNum(float v) { char b[24]; std::snprintf(b, sizeof b, "%+.0f", double(v)); return b; }
 std::string many(int n, const std::string& one) { return std::to_string(n) + " " + one + (n == 1 ? "" : one == "hero" ? "es" : "s"); }
 std::string caps(std::string s) { for (char& c : s) if (c >= 'a' && c <= 'z') c = char(c - 32); return s; }
-const char* oddsWord(float o) { return o > .95f ? "a sure thing" : o > .75f ? "good odds" : o > .5f ? "slightly better than even" : o > .3f ? "risky" : o > .1f ? "a long shot" : "a lost cause"; }
+const char* oddsWord(float o) { return o > .95f ? "a sure thing" : o > .75f ? "good odds" : o > .5f ? "slightly better than even" : o > .3f ? "a risk" : o > .1f ? "a long shot" : "a lost cause"; }
 Color oddsColor(float o) { return o > .7f ? ink::Good : o > .4f ? ink::Gold : ink::Bad; }
 struct SheetName { const char* name; const char* title; };
-constexpr SheetName kSheets[] = {{"", ""}, {"projects", "PROJECTS"}, {"operations", "OPERATIONS"}, {"rivals", "WHO WANTS THE CITY"}, {"team", "THE TEAM"}, {"news", "LAST NIGHT"}, {"new", ""}, {"comic", ""}};
+constexpr SheetName kSheets[] = {{"", ""}, {"projects", "PROJECTS"}, {"operations", "OPERATIONS"}, {"rivals", "WHO WANTS WHAT"}, {"team", "THE TEAM"}, {"news", "LAST NIGHT"}, {"new", ""}, {"comic", ""}};
 }  // namespace
 
 WarMap::WarMap(Renderer& r, Client& client, const std::vector<CampaignRules>& scales) : r_(r), client_(client), ui_(r), scales_(scales), c_(scales[0]), boards_(scales.size()) {}
@@ -240,7 +240,7 @@ void WarMap::topBar() {
   stat("Night " + std::to_string(c_.s.night), ink::Gold, c_.rules.city + ", and nobody in charge.");
   stat("Funds " + num(me.funds) + " " + signedNum(c_.income(kPlayer)), c_.income(kPlayer) < 0 ? ink::Bad : ink::Text, words("For squads, strongholds and truces. Your districts pay every night; squads and their vehicles cost something every night, and more when you have many."));
   stat("Sparks " + num(me.sparks) + " " + signedNum(c_.sparksPerNight(kPlayer)), rgb(0x90e0ff), "What fell eleven years ago, a little at a time. For operations and new heroes.");
-  stat(std::to_string(c_.landmarks(kPlayer)) + "/" + std::to_string(c_.rules.landmarksToWin) + " landmarks", ink::Text, "Hold " + std::to_string(c_.rules.landmarksToWin) + " to draw out whoever is behind the gangs. If the other side ever holds " + std::to_string(c_.rules.takeover) + words(", the city is lost. They are marked with a star, and count once the people there believe in their owner: influence ") + std::to_string(kBelieves) + ".");
+  stat(std::to_string(c_.landmarks(kPlayer)) + "/" + std::to_string(c_.rules.landmarksToWin) + " landmarks", c_.s.grip ? ink::Bad : ink::Text, (c_.s.grip ? "THE OTHER SIDE IS WINNING: take a landmark from them within " + std::to_string(std::max(1, c_.lastNights() - c_.s.grip + 1)) + (c_.lastNights() - c_.s.grip + 1 > 1 ? " nights. " : " night. ") : std::string()) + "Hold " + std::to_string(c_.rules.landmarksToWin) + " to draw out whoever is behind the gangs. If the other side ever holds " + std::to_string(c_.rules.takeover) + " for " + std::to_string(c_.lastNights()) + words(" nights, the city is lost. They are marked with a star, and count once the people there believe in their owner: influence ") + std::to_string(kBelieves) + ".");
 }
 
 void WarMap::face(const std::string& unit, float x, float y, float size) {
@@ -319,7 +319,7 @@ void WarMap::districtPanel(Rect r) {
   const float col = r.w - 20;
   Rows rows;
   rows.push_back({12, [this, &d](Rect q) { ui_.textIn({q.x, q.y, q.w, 10}, caps(d.name), ink::Gold); }});
-  rows.push_back({11, [this, owner](Rect q) { ui_.rect({q.x, q.y, 7, 7}, colorOf(owner)); ui_.text(q.x + 11, q.y, owner < 0 ? "Nobody's" : c_.nameOf(owner), owner == kPlayer ? ink::Good : ink::Text); }});
+  rows.push_back({11, [this, owner](Rect q) { ui_.rect({q.x, q.y, 7, 7}, colorOf(owner)); ui_.textIn({q.x + 11, q.y, q.w - 11, 9}, owner < 0 ? "Nobody's" : c_.nameOf(owner), owner == kPlayer ? ink::Good : ink::Text); if (owner >= 0 && ui_.hover(q)) ui_.tip(c_.nameOf(owner)); }});
   if (owner > 0 && c_.s.factions[size_t(owner)].known) for (size_t i = 0; i < c_.s.chains.size(); i++) if (c_.knownAs(owner, int(i))) {
     const ChainState& x = c_.s.chains[i];
     const Villain* v = c_.rules.villain(x.stage >= ChainState::Mastermind ? c_.rules.chainsIn[i].mastermind : c_.rules.chainsIn[i].lieutenant);
@@ -346,7 +346,11 @@ void WarMap::districtPanel(Rect r) {
   if (mine) squadRows(rows, orders, col);
   else for (size_t i = 0; i < squads.size(); i++) if (const Troop* t = c_.rules.troop(squads[i])) rows.push_back({12, [this, t](Rect q) {
     ui_.rect({q.x, q.y + 1, 3, 7}, t->champion ? rgb(0xffe070) : ink::Edge);
-    ui_.textIn({q.x + 6, q.y, q.w - 30, 9}, t->name, t->champion ? rgb(0xffe070) : ink::Text);
+    // Squads of a gang begin with its name, which stands above already.
+    std::string name = t->name, gang = c_.nameOf(c_.rules.faction(t->faction));
+    if (gang.rfind("The ", 0) == 0) gang.erase(0, 4);
+    if (!t->faction.empty() && name.size() > gang.size() + 1 && name.rfind(gang + " ", 0) == 0) name.erase(0, gang.size() + 1);
+    ui_.textIn({q.x + 6, q.y, q.w - 30, 9}, name, t->champion ? rgb(0xffe070) : ink::Text);
     ui_.textIn({q.x + q.w - 36, q.y, 20, 9}, num(t->strength), ink::Dim, 1);
     if (ui_.hover({q.x, q.y, q.w - 14, 11})) ui_.tip((t->text.empty() ? t->name : t->text) + " Strength " + num(t->strength) + (t->champion ? ". One of a kind: once beaten, gone for good." : "."));
   }});

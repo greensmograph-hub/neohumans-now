@@ -1134,7 +1134,7 @@ evade = 15
 [unit saga_mastermind : base_headliner]
 name = Mastermind
 flags = villain, fearless
-hp = 1900
+hp = 2600
 might = 22
 fight = 17
 armor = 10
@@ -1159,7 +1159,7 @@ traits = tactician, sharpshooter
 [unit saga_oracle : saga_mastermind]
 psyche = 7
 cosmos = 4
-hp = 1700
+hp = 2400
 stand_off = 20
 traits = iron_will, focused_mind
 [unit saga_ancient : saga_mastermind]
@@ -1171,7 +1171,7 @@ traits = terrifying
 [unit saga_conqueror : saga_mastermind]
 name = Conqueror
 cosmos = 7
-hp = 5600
+hp = 15000
 might = 36
 armor = 15
 head_armor = 15

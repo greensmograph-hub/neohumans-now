@@ -287,6 +287,16 @@ void Campaign::unfold(Rng& r) {
     // Driven out but not caught, they turn up somewhere else.
     if (const int at = lairOf(chief); at >= 0) x.lair = at;
     else if (!pending(chief)) { callOut(int(c), chief, 1, r); say(rules.villain(chief)->name + " has been seen again" + (x.lair >= 0 ? ", in " + rules.districts[size_t(x.lair)].name : "") + ".", -1, x.lair); }
+    // Left alone for too long, they come to you: whoever hides from the big fight gets it on their own doorstep.
+    if (const int home = homeOf(kPlayer); nights > 0 && nights % rules.patience == 0 && home >= 0 && x.lair >= 0 && s.districts[size_t(x.lair)].owner > 0 && lairOf(chief) == x.lair) {
+      DistrictState& d = s.districts[size_t(x.lair)];
+      Attack a{d.owner, x.lair, home, {chief}, {}};
+      d.squads.erase(std::find(d.squads.begin(), d.squads.end(), chief));
+      while (d.squads.size() > 1 && a.squads.size() < size_t(3 + s.daring)) { a.squads.push_back(d.squads.back()); d.squads.pop_back(); }
+      s.pending.push_back(a);
+      issue("march", wordsFor(int(c), d.owner, home), -1, chief);
+      say(rules.villain(chief)->name + " is marching on " + rules.districts[size_t(home)].name + ". They will be there tonight.", -1, home);
+    }
     // The plot takes a step.
     const int every = top ? std::max(2, k.every / 2) : k.every;
     if (nights > 0 && nights % every == 0) {

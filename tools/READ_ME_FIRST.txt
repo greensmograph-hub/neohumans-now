@@ -16,6 +16,8 @@ three short parts: Basics, Powers and Campaign. You can skip any lesson.
 New campaign, at the top of the Heroes page, starts the campaign. Choose City,
 Region or World: the bigger it is, the harder it gets. Then pick your
 heroes on the left, right-click a district to send them, then END NIGHT.
+Beat the street gangs, find the lieutenant who runs them, and bring down the
+mastermind above. The villains and the plot are new in every campaign.
 
 Creatures, at the top right, is where you make animals and monsters. You can
 fight them or play as them.
