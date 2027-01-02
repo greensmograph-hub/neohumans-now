@@ -332,6 +332,8 @@ void Game::spawnBattleWave() {
     const float yaw = std::atan2(centre.x - at.x, centre.z - at.z);
     const UnitId uid = spawn(id, Team::Villains, at, yaw);
     if (Unit* u = unit(uid)) {
+      u->marching = true;
+      u->march = centre;
       u->alert = Alert::Fighting;
       u->target = nearestEnemy(*u, 500, false);
       brWaveTotal_++;
@@ -511,6 +513,20 @@ void Game::tickBattleRoom() {
     }
     brBetween_ = 3.5f;
     return;
+  }
+
+  // Keep wave enemies continuously marching toward the nearest standing hero so none stall behind buildings.
+  if (tickCount % 30 == 0) {
+    for (auto& u : units) {
+      if (!u.active || u.down || !hostile(Team::Heroes, u.team) || u.citizen.role != Civic::None) continue;
+      const UnitId h = nearestEnemy(u, 500, false);
+      if (h >= 0) {
+        u.marching = true;
+        u.march = units[size_t(h)].pos;
+        u.alert = Alert::Fighting;
+        u.sinceSeen = 0;
+      }
+    }
   }
 
   const int totalKo = brKills_ + std::max(0, brWaveTotal_ - enemies);
