@@ -33,7 +33,7 @@ enum class Action : int {
   Power1 = 0, Power2, Power3, Power4,
   AttackMove, ForceFire, GrabThrow, PutDown,
   Stop, Hold, CrouchLand, SightCones,
-  Pause, NextHero, CenterHero, ToggleMap,
+  Pause, NextHero, SelectAll, CenterHero, ToggleMap,
   CamLeft, CamRight, CamUp, CamDown,
   RotateLeft, RotateRight,
   SpeedDown, SpeedUp,
@@ -77,6 +77,7 @@ struct ControlConfig {
     key[int(Action::SightCones)] = Key::V;
     key[int(Action::Pause)] = Key::Space;
     key[int(Action::NextHero)] = Key::Tab;
+    key[int(Action::SelectAll)] = Key::Equals;
     key[int(Action::CenterHero)] = Key::G;
     key[int(Action::ToggleMap)] = Key::M;
     key[int(Action::CamLeft)] = Key::Left;
