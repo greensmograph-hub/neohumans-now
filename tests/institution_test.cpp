@@ -112,6 +112,7 @@ TEST(another_institution_builds_as_well) {
   for (auto& d : c.s.districts) if (d.owner == kPlayer && &d != &c.s.districts[size_t(c.home())]) d.owner = 2;
   for (auto& d : c.s.districts) if (d.owner == 2) { d.believer = 2; d.influence = 8; }
   c.s.factions[2].in = true;
+  if (c.home(2) >= 0) c.s.districts[size_t(c.home(2))].owner = 2;
   for (int i = 0; i < 20; i++) { c.s.factions[2].funds = 200; pass(c); }
   int works = 0;
   for (auto& d : c.s.districts) works += d.owner == 2 && std::any_of(d.lots.begin(), d.lots.end(), [](auto& w) { return !w.empty(); });

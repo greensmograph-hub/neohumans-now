@@ -100,12 +100,12 @@ squad. Put `SCALE=region` or `SCALE=world` in front for the other scales.
 
 `chains`, `clues`, `patience`, `takeover` and `finale` in the `[campaign]` block shape the villains' ladder.
 
-Measured for 0.9.0 on 2027-01-02: 30 campaigns each, by a simple player that lets the dice decide, stopped after 90 nights.
+Measured for 0.9.1 on 2027-01-02: 60 campaigns each, by a simple player that lets the dice decide, stopped after 90 nights.
 
 | Scale | Calm | Tense | Grim |
 |---|---|---|---|
-| City | won 30 | won 29, lost 1 | won 15, lost 15 |
-| Region | won 30 | won 23, lost 7 | won 7, lost 23 |
-| World | won 30 | won 22, lost 8 | won 5, lost 24 |
+| City | won 59, lost 1 | won 49, lost 11 | won 24, lost 36 |
+| Region | won 58, lost 2 | won 43, lost 17 | won 10, lost 50 |
+| World | won 58, lost 1 | won 43, lost 16 | won 8, lost 52 |
 
 With the battles really fought, a team does better than the dice, and fights with a villain take one to two minutes.

@@ -14,13 +14,31 @@ are in the same streets as in a battle.
 
 1. Right-click a broken building to work on it. Each has three jobs: **clearing** the wreckage (strong heroes are
    quickest), **raising** it (flyers) and restoring the **power** (electric heroes). Your squads help a little.
-2. On the empty lot, pick what goes up from the list on the right. Your heroes build it there and then.
+2. Pick a building from the list on the right, then click the empty lot where it should go. Your heroes put it up there
+   and then. What people are asking for is marked **wanted here**.
 3. Somebody may turn up to spoil it. Whoever is working fights back.
 4. Press **Done for tonight** whenever you like. What is done stays done.
 
 Or leave it to the night: give heroes the **Rebuild** order, or let a building go up by itself, slowly.
 
-**What to build.** One building for each district. Everybody is glad of homes and clinics. The others lean one of three ways:
+**Lots.** A district starts with one or two empty lots and can have three. When a battle ruins a building for good, it is
+cleared away and its place becomes a lot. The **x** beside a building on the map tears it down and frees its lot.
+
+**What people need.** Five things: homes, power, health, jobs and safety. The bars in a district's panel show how much of
+each it has, and the map says what it wants most. Every building supplies something, some of them next door as well, and
+some take something away: a power station pollutes, and nobody wants to live beside a prison. Most cost a little to run.
+
+- Build what they ask for and they calm down, believe in you more and chip in. Where nothing is missing people move in,
+  and more people pay more and want more.
+- Let them wait for more than seven nights and it starts to hurt, a little more each night: blackouts cost income,
+  families leave, gangs hire, crime climbs. If you rule by force, the unrest counts double.
+- When half of your districts, and at least three, lack the same thing, it goes wrong everywhere at once.
+
+You can build what you like all the same. The **Base** page adds it all up. The same rules run the city, the region and
+the world.
+
+**What to build.** Everybody is glad of New Homes, an Aid Clinic, a Power Station, a Police Station or a Market Hall. The
+others lean one of three ways:
 
 | | Future | Our own | Control |
 |---|---|---|---|
@@ -50,15 +68,19 @@ building in the street and on the map grows with them.
 
 | File | What it is |
 |---|---|
+| `assets/data/needs.txt` | what people need, what they say, and what being short of it does |
+| `src/campaign/needs.cpp` | demand, supply and the price of ignoring it, one pass a night |
 | `assets/data/institution.txt` | works, wings, names, research, squads and happenings. Its comments explain every key |
 | `src/campaign/institution.cpp` | the rules on the map. State: `House` in each `FactionState`, damage and works in `DistrictState` |
 | `src/game/rebuild.cpp` | the street: damage that comes back, building sites, `Order::Mend`, trouble |
 | `src/world/works.cpp` | what each building looks like, by `shape` |
-| `src/client/build_hud.cpp` | labels over the sites and the list for the empty lot |
+| `src/client/build_hud.cpp` | labels over the sites and the list for the empty lots |
 | `src/warmap/headquarters.cpp` | the page, the district's panel, the models on the map |
 
 - **A new work** is a `[work id]` block. A new `shape` is a function in `works.cpp` and a line in `makeWork()`. It gets a
   lot of any size from 16 voxels up, and must look right from every side.
+- **Supply** is `gives` and `near` in a work, in units of need. A district wants 3 of one thing and 1 of three others, more
+  as it fills up, and asks when it is short of 2 or more. Every need must have a work for everybody that gives 3.
 - **Any faction can be an institution**: `house = true` and `belief = future`, `kin` or `rule` in its block. It then
   raises wings, builds works, mends its districts and is given names. `Campaign::apart(a, b)` says how far two of them differ.
 - Damage is kept as the share missing from each building, by its number in `World::buildings`. A district always has the
@@ -70,6 +92,9 @@ Measured on 2027-01-02: campaigns won of 60 on Tense by the simple player, as in
 
 | Scale | For everybody | Future | Our own | Control |
 |---|---|---|---|---|
-| City | 50 | 53 | 48 | 56 |
-| Region | 25 | 35 | 29 | 30 |
-| World | 6 | 11 | 7 | 8 |
+| City | 49 | 51 | 49 | 53 |
+| Region | 43 | 41 | 41 | 42 |
+| World | 43 | 46 | 47 | 45 |
+
+That player builds what people ask for first. On the version before the story, one that ignored them won 28 instead of 47
+in the city and 11 instead of 28 in the region.

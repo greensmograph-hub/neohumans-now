@@ -3,15 +3,18 @@
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
-## 0.9.1 (not handed out yet)
+## 0.9.1 (2027-01-02)
 
 Your headquarters, and rebuilding the city (from Claude):
 
 - Battles leave real damage. Go back to a district and the same buildings are still broken, until somebody mends them
 - **Go down and rebuild:** take your heroes into the same streets they fight in. Strong heroes clear the wreckage, flyers
   raise the walls, electric heroes bring the power back, and somebody may turn up to spoil it
-- **The empty lot:** every district has one. Pick a building and your heroes put it up. Eleven to choose from, and most
-  of the best ones have to be researched first
+- **Empty lots:** up to three in a district, and a battle can clear a new one. Pick a building, click the lot, and your
+  heroes put it up. Fourteen to choose from, and most of the best ones have to be researched first
+- **People need things:** homes, power, health, jobs and safety. Each district says what it wants most. Some buildings
+  help next door, some do harm, most cost money to run. Meet the demand and a district grows and pays more; ignore it
+  and you get blackouts, crime and empty streets
 - **Who you become:** there is no menu for it. What you build and decide makes you the builders of the future, the
   protectors of your own kind, or a regime with watch posts and a technoprison. Each has a price, mixtures have names of
   their own, and there is a way back. You can state a belief in the first two nights if you want to
