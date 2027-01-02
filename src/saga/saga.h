@@ -39,13 +39,14 @@ Issue writeIssue(Writer& w, const std::string& kind, const Words& words);
 // What a campaign needs to be cast.
 struct Casting {
   uint32_t seed = 1;
-  int rivals = 4, chains = 1;
+  int rivals = 4, chains = 1;                        // no chains: gangs, but nobody behind them
+  int teams = -1, hirelings = -1;                    // hero institutions and neutrals among the rivals; -1 for as many as fit
   bool finale = false;
   std::vector<std::string> outfits;                  // ids of the factions that are always the same
   std::vector<std::vector<std::string>> homes;       // for each chain, districts where its gangs may start
   Words words;                                       // at least city
 };
-// [unit], [faction], [troop], [villain], [chain], [threat] and [cast], for the campaign to read after its own.
+// [unit], [faction], [troop], [villain], [chain], [threat], [happening] and [cast], for the campaign to read after its own.
 std::vector<DataBlock> castCampaign(const std::vector<DataBlock>& book, const Casting& c);
 
 // The story mission: [unit]s, its name in a [series], then [chapter]s in order, from the [scene]s of the book.

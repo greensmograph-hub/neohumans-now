@@ -107,6 +107,39 @@ Gang makeGang(Maker& m, const std::string& id) {
   return g;
 }
 
+// A hero institution, or neutrals with a price list: people who do not hide, two kinds of squads, and two
+// heroes who each lead one. Champions of these are never killed, see Campaign::left().
+std::string makeOutfit(Maker& m, const char* kind, const std::string& id) {
+  Writer& w = m.w;
+  const DataBlock& from = w.any(kind);
+  const bool team = std::string(kind) == "team";
+  const std::string name = w.fill(w.one(from, "name"), {});
+  Words words{{"gang", name}};
+  m.colors(w.choice(from.str("pick")), words);
+  const std::string line = m.extra(from.str("line"), id + "_line", w.fill(from.str("linename"), {}), words, team ? "domino" : ""), guard = m.extra(from.str("guard"), id + "_guard", w.fill(from.str("guardname"), {}), words, "");
+  DataBlock f{"faction", id, "saga faction " + id, {}};
+  f.values = {{"name", capital(name)}, {"motto", w.one(from, "motto")}, {"text", w.one(from, "text")}, {"trait", from.str("trait")}, {"color", words["c1"]}, {"role", kind}};
+  if (team) { f.values.push_back({"house", "true"}); if (const std::string b = from.str("belief"); b != "none") f.values.push_back({"belief", b}); }
+  for (const char* k : {"deals", "bids"}) if (const std::string* v = from.find(k)) f.values.push_back({k, *v});
+  for (const char* k : kCopied) if (const std::string* v = from.find(k)) f.values.push_back({k, *v});
+  m.out.push_back(f);
+  auto many = [&](const char* pattern) { std::string o; for (const char* c = pattern; *c; c++) o += (o.empty() ? "" : " ") + (*c == 'l' ? line : guard); return o; };
+  m.troop(id + "_line", from.str("linename") + " Patrol", id, many("llllll"), 11, 5, 0, false, "");
+  m.troop(id + "_guard", from.str("guardname"), id, many("gllgll"), 20, 9, 3, false, "");
+  m.troop(id + "_strong", from.str("guardname") + " Reserve", id, many("glglgl"), 29, 13, 8, false, "");
+  auto recipes = cut(from.str("heroes"), ' ');
+  for (int i = 0; i < 2 && !recipes.empty(); i++) {
+    const size_t k = size_t(w.rng.range(0, int(recipes.size()) - 1));
+    const DataBlock& who = *w.block("hero", recipes[k]);
+    recipes.erase(recipes.begin() + long(k));
+    Words own = words;
+    m.colors(w.choice(who.str("colors")), own);
+    const std::string n = std::to_string(i + 1), hero = w.fill(w.one(who, "name"), own), unit = m.person(who, id + "_hero" + n, own, hero);
+    m.troop(id + "_hero" + n, hero, id, unit + " " + many("llgl"), 36 + 8 * i, 17 + 4 * i, 3 + 4 * i, true, w.fill(w.one(who, "text"), own));
+  }
+  return id;
+}
+
 struct Boss { std::string unit, name, title; const DataBlock* from = nullptr; };
 
 // The soldiers of a mastermind. Their people are {line} and {elite}.
@@ -210,31 +243,47 @@ Issue writeIssue(Writer& w, const std::string& kind, const Words& words) {
 std::vector<DataBlock> castCampaign(const std::vector<DataBlock>& book, const Casting& c) {
   Writer w(book, c.seed);
   Maker m{w, "s" + std::to_string(c.seed) + "_", {}};
-  const int chains = std::max(1, c.chains);
-  // About half are street gangs, at least one for every mastermind. The rest are the city's old outfits,
-  // and one or two of those may be on somebody's payroll without saying so.
-  const int gangs = std::max(chains, std::min(c.rivals, (c.rivals + 1) / 2));
-  int outfits = std::clamp(c.rivals - gangs, 0, int(c.outfits.size()));
+  const int chains = std::max(0, c.chains), sides = std::max(1, chains);
+  // A few hero institutions and neutrals, if there is room. At least one gang stays for every mastermind, and
+  // of the rest about half are street gangs and half the old outfits, one or two of which may be on somebody's
+  // payroll without saying so.
+  const int room = std::max(0, c.rivals - chains);
+  const int teams = std::min(room, c.teams >= 0 ? c.teams : c.rivals >= 6 ? 2 : c.rivals >= 2 ? 1 : 0);
+  const int hirelings = std::min(room - teams, c.hirelings >= 0 ? c.hirelings : c.rivals >= 4 ? 1 : 0);
+  const int others = std::max(0, c.rivals - teams - hirelings);
+  const int gangs = std::max(chains, std::min(others, (others + 1) / 2));
+  int outfits = std::clamp(others - gangs, 0, int(c.outfits.size()));
   std::vector<std::string> in, members[8];
   std::vector<std::vector<std::string>> homes = c.homes;
-  homes.resize(size_t(chains));
+  homes.resize(size_t(sides));
+  auto settle = [&](const std::string& id, int side) {
+    for (int k = 0; k < sides && homes[size_t(side)].empty(); k++) side = (side + 1) % sides;   // that end is full
+    for (auto& f : m.out) if (f.type == "faction" && f.id == id) if (auto& from = homes[size_t(side)]; !from.empty()) {
+      const std::string home = from[size_t(w.rng.range(0, int(from.size()) - 1))];
+      Maker::set(f, "home", home);
+      for (auto& h : homes) h.erase(std::remove(h.begin(), h.end(), home), h.end());
+    }
+  };
   for (int i = 0; i < gangs; i++) {
-    const int chain = i % chains;
+    const int chain = i % sides;
     const std::string id = "gang" + std::to_string(i);
     makeGang(m, id);
-    for (auto& f : m.out) if (f.type == "faction" && f.id == id) {
-      auto& from = homes[size_t(chain)];
-      if (!from.empty()) { const size_t k = size_t(w.rng.range(0, int(from.size()) - 1)); const std::string home = from[k]; Maker::set(f, "home", home); for (auto& h : homes) h.erase(std::remove(h.begin(), h.end(), home), h.end()); }
-    }
+    settle(id, chain);
     in.push_back(id); members[chain].push_back(id);
   }
+  for (int i = 0; i < teams + hirelings; i++) {
+    const std::string id = i < teams ? "team" + std::to_string(i) : "hire" + std::to_string(i - teams);
+    makeOutfit(m, i < teams ? "team" : "hireling", id);
+    settle(id, i % sides);
+    in.push_back(id);
+  }
   std::vector<std::string> pool = c.outfits;
-  int secret = outfits > 1 || (outfits && w.rng.chance(.4f)) ? 1 : 0;
+  int secret = chains && (outfits > 1 || (outfits && w.rng.chance(.4f))) ? 1 : 0;
   if (chains > 1 && outfits > 2) secret = 2;
   for (; outfits > 0 && !pool.empty(); outfits--) {
     const size_t k = size_t(w.rng.range(0, int(pool.size()) - 1));
     in.push_back(pool[k]);
-    if (secret > 0) members[--secret % chains].push_back(pool[k]);
+    if (secret > 0) members[--secret % sides].push_back(pool[k]);
     pool.erase(pool.begin() + long(k));
   }
   for (int i = 0; i < chains; i++) {
