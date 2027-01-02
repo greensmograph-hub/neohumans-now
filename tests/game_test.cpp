@@ -79,6 +79,17 @@ TEST(a_hard_throw_hurts_and_breaks_walls) {
   CHECK(g->vitals(*g->unit(id)).health < health);
   CHECK(g->world.voxels.checksum() != before);
 }
+TEST(nobody_is_juggled_in_the_air_for_ever) {
+  auto g = newGame();
+  const UnitId id = g->spawn("big_monday", Team::Heroes, {76, 0, 138});
+  for (int i = 0; i < 8; i++) g->spawn("gunner", Team::Villains, {76 + 12 * std::cos(float(i) * .785f), 0, 138 + 12 * std::sin(float(i) * .785f)});
+  for (auto& u : g->units) if (u.team == Team::Villains) { u.alert = Alert::Fighting; u.target = id; }
+  run(*g, .5f);
+  g->launch(*g->unit(id), {0, 9, 0});
+  float up = 0, most = 0;
+  while (up < 10 && g->unit(id)->move == Move::Thrown) { g->tick(); up += kTick; most = std::max(most, float(g->unit(id)->juggles)); }
+  CHECK(most > 0 && up < 5);
+}
 TEST(swimmers_float_and_come_ashore) {
   auto g = newGame();
   float z = 0;

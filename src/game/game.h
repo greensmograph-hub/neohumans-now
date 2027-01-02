@@ -63,6 +63,7 @@ struct Unit {
   Move move = Move::Ground;
   float moveTime = 0;           // seconds in this mode
   bool hardThrown = false;      // thrown by a blow, rather than stepping off a ledge
+  int juggles = 0;              // blows taken since leaving the ground; each lifts less than the last
   float dazed = 0;              // lying on the ground
   // In water (water.cpp).
   bool diving = false;          // wants to be under
@@ -347,7 +348,7 @@ class Game {
   void treadThrough(Unit& u);
   void bargeTowards(Unit& u, Vec3 dir);
   void faceTowards(Unit& u, Vec3 p, float rate = 1);
-  void setMove(Unit& u, Move m) { if (u.move == Move::Travel && m != Move::Travel) closeTrip(u, m == Move::Thrown && u.hardThrown); u.move = m; u.moveTime = 0; }
+  void setMove(Unit& u, Move m) { if (u.move == Move::Travel && m != Move::Travel) closeTrip(u, m == Move::Thrown && u.hardThrown); u.move = m; u.moveTime = 0; if (m != Move::Thrown) u.juggles = 0; }
 
   // travel.cpp
   bool startTrip(Unit& u, Vec3 goal, float closeEnough, bool anyDistance);   // false: go on foot

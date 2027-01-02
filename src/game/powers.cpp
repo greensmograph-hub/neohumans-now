@@ -16,8 +16,9 @@ void Game::hitUnit(Unit* src, Unit& t, const PowerDef& p, Vec3 from, float stren
   t.sinceHit = 0;
   // Mid-air juggle: hitting an airborne thrown enemy pops them back up so combos and ranged fire can juggle them.
   if (!t.down && t.move == Move::Thrown && t.pos.y > world.floorHeight(t.pos.x, t.pos.y, t.pos.z) + .35f) {
-    const float lift = std::clamp((5.5f + p.force * .08f) * std::min(t.scale.knockScale, 1.f), 3.f, 9.5f);
-    t.vel.y = std::max(t.vel.y * .25f, 0.f) + lift;
+    // Each pop is weaker, so that quick guns cannot keep anyone up there, and heavy bodies hardly rise.
+    const float lift = std::min((5.5f + p.force * .08f) * std::min(t.scale.knockScale, 1.f), 9.5f) * std::pow(.6f, float(t.juggles++));
+    if (lift > 1) t.vel.y = std::max(t.vel.y, std::max(t.vel.y * .25f, 0.f) + lift);
     t.hardThrown = true;
   }
   if (t.alert != Alert::Fighting && src) { t.alert = Alert::Fighting; t.lastSeen = src->pos; t.target = src->id; }

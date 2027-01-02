@@ -19,7 +19,7 @@ Vehicles and mecha (from Claude):
 Machine people (from Claude):
 
 - In the hero creator: cyborgs, androids, battlesuits and mecha up to ten meters tall. There are 15 new traits, 7 new
-  pieces of gear, 9 machine powers, 3 outfits, 10 costume parts and 2 kinds of face markings
+  pieces of gear, 9 machine powers, 3 outfits, 11 costume parts and 2 kinds of face markings
 - New ready-made heroes: Last Call (battlesuit), Spare Parts (cyborg), Ampersand (android) and Tall Order (mecha)
 - New tech effects that work with the elements: magnets pull in bullets, lightning shorts out anything magnetised, cold
   cracks hot metal, and fire or lightning finishes a nanite swarm
@@ -39,6 +39,8 @@ Machine people (from Claude):
   targets instantaneously, deduplicates back-to-back clicks, and highlights queued targets with red rings (from
   Antigravity)
 - Added a rebindable Select entire team hotkey (default `=` key, configurable in Options → Controls) (from Antigravity)
+- Juggled enemies and heroes always come down: each hit in the air lifts less than the last. Before this, a few stayed
+  up for half a minute (from Claude)
 
 ## 0.4.0 (2027-01-02)
 
