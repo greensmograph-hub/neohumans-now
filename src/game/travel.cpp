@@ -41,6 +41,7 @@ bool Game::startTrip(Unit& u, Vec3 goal, float closeEnough, bool anyDistance) {
     u.trip.wanted = true;
     u.trip.heading = dirYaw(goal - u.pos);
     u.trip.speed = length(flat(u.vel));
+    if (u.team == Team::Heroes && formation == Formation::Grounded && (s.motion == Motion::Jet || s.motion == Motion::Hover || s.motion == Motion::Surf)) continue;
     if (u.move == Move::Air && s.motion != Motion::Jet && s.motion != Motion::Hover) continue;
     if (u.move == Move::Water && (s.motion == Motion::Flip || s.motion == Motion::Sprint || s.motion == Motion::Burrow || s.motion == Motion::Roll)) continue;   // nothing to push off
     if (indoors && s.motion != Motion::Sprint && s.motion != Motion::Teleport && s.motion != Motion::Roll && s.motion != Motion::Burrow) continue;   // walk out first
@@ -72,7 +73,7 @@ void Game::endTrip(Unit& u, float rest) {
   const TravelStyle& s = u.def->travel[size_t(u.trip.style)];
   if (!s.land.empty() && (s.motion == Motion::Surf || s.motion == Motion::Sprint || s.motion == Motion::Jet)) emit({Fx::Show, u.pos, {}, std::max(u.scale.ratio, .3f), s.color, s.land, u.id});
   const float floor = world.floorHeight(u.pos.x, u.pos.y, u.pos.z, u.scale.stepUp);
-  if (u.def->flies) { u.pathGoal = u.trip.goal; setMove(u, Move::Air); return; }
+  if (u.def->flies && !(u.team == Team::Heroes && formation == Formation::Grounded)) { u.pathGoal = u.trip.goal; setMove(u, Move::Air); return; }
   if (u.pos.y > floor + u.scale.stepUp) {   // drop the last bit
     const float v = length(flat(u.vel));
     if (v > 6) u.vel = {u.vel.x * 6 / v, u.vel.y, u.vel.z * 6 / v};

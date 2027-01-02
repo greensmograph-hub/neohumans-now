@@ -247,6 +247,9 @@ struct Fx {
 
 enum class Outcome { Playing, Won, Lost };
 
+// Global team formation presets toggled from the battle HUD.
+enum class Formation : uint8_t { Free, StayClose, SpreadOut, Grounded };
+
 struct SpawnEntry {
   std::string unit;
   int count = 1;
@@ -296,6 +299,8 @@ class Game {
   float time = 0;
   int tickCount = 0;
   DifficultyConfig difficulty;
+  Formation formation = Formation::Free;
+  bool autoRescue = false;
 
   // mission.cpp
   void startMission(const std::vector<std::string>& heroes = {});  // unit ids; empty for the usual four
@@ -422,6 +427,8 @@ class Game {
   void finishOrder(Unit& u) { if (!u.orders.empty()) u.orders.pop_front(); u.path.clear(); }
   bool engage(Unit& u, UnitId target);           // closes in and uses the basic attack
   void fireOnTheMove(Unit& u);                   // ranged units shoot while moving along queued paths
+  bool runAutoRescue(Unit& u);                   // global Rescue toggle: aid fallen allies and civilians
+  bool runFormation(Unit& u);                    // global Stay Close / Spread Out team spacing
   bool tryPower(Unit& u, const PowerDef& p, Vec3 at, UnitId target);
   float reach(const Unit& u, const PowerDef& p, const Unit* target) const;
   UnitId nearestEnemy(const Unit& u, float range, bool needSight) const;
