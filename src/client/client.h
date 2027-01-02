@@ -139,6 +139,7 @@ class Client {
   bool wantFullscreen = false, wantHeroes = false, wantOptions = false;   // for main.cpp to act on
   ControlConfig controls;
   DifficultyConfig difficulty;
+  FormationConfig formationConfig;
   std::string keyOf(Action a) const { return keyName(controls.key[int(a)]); }   // for hints on the screen
   bool harbour = false;      // which battle newBattle() sets up: the bank job, or the one in the bay
   MapSpec map;               // where newBattle() fights if it is not in the bay
