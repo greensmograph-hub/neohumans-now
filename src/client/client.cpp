@@ -537,6 +537,17 @@ void Client::drawGroundMarks(float alpha) {
     groundRing({m.at.x, w.openHeight(m.at.x, m.at.z), m.at.z}, m.radius, wide, withAlpha(c, .75f));
     if (!m.guard) groundRing({m.at.x, w.openHeight(m.at.x, m.at.z), m.at.z}, m.radius * (1 + beat * .8f), wide, withAlpha(c, .6f * (1 - beat)));
   }
+  // Pulsing ground beacon around downed heroes who can still be revived.
+  for (auto& u : g.units) {
+    if (!u.active || !u.down || u.team != Team::Heroes || u.vitals.bleedOut <= 0) continue;
+    const bool saving = u.reviveProgress > 0;
+    const float rate = saving ? 1.1f : (u.vitals.bleedOut < 8.f ? .7f : 1.2f);
+    const float beat = std::fmod(time_, rate) / rate;
+    const Color c = saving ? rgb(0x60ff88) : rgb(0xff3428);
+    const Vec3 gp{u.pos.x, w.openHeight(u.pos.x, u.pos.z), u.pos.z};
+    groundRing(gp, u.radius() + .7f, .16f, withAlpha(c, .85f));
+    groundRing(gp, u.radius() + .7f + beat * 1.9f, .14f, withAlpha(c, .7f * (1 - beat)));
+  }
   for (UnitId id : selected_) {
     const Unit* u = g.unit(id);
     if (!u) continue;
@@ -604,18 +615,23 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
   const Object* inHand = game_->held(u);
   if (travelHidden(u) || u.gripped >= 0) { v.fresh = true; return; }   // gripped: drawn with whoever has it, or as it flies
   const Vitals vit = game_->vitals(u);
+  const bool bleedingHero = u.down && u.team == Team::Heroes && vit.bleedOut > 0;
   Color glow = rgb(0, 0);
   if (vit.stunned) glow = withAlpha(rgb(0x90c8ff), .5f);
   if (vit.burning) glow = withAlpha(rgb(0xff8030), .55f);
   if (vit.shielded) glow = withAlpha(rgb(0x70c8ff), .6f + .2f * std::sin(time_ * 8));
   if (u.pending && u.pending->heavy) glow = withAlpha(u.pending->color, .8f);
+  if (bleedingHero) {
+    const float pulse = .5f + .5f * std::sin(time_ * (vit.bleedOut < 8.f ? 12.f : 5.5f));
+    glow = u.reviveProgress > 0 ? withAlpha(rgb(0x48ff80), .45f + .35f * pulse) : withAlpha(rgb(0xff241c), .42f + .46f * pulse);
+  }
   const bool chosen = std::find(selected_.begin(), selected_.end(), u.id) != selected_.end();
-  const Color sil = u.down ? rgb(0, 0) : u.team == Team::Heroes ? withAlpha(chosen ? rgb(0xffe070) : rgb(0x70d8ff), 1) : !hostile(Team::Heroes, u.team) ? rgb(0, 0) : withAlpha(rgb(0xff5040), u.alert == Alert::Fighting ? 1.f : 0.f);
+  const Color sil = bleedingHero ? withAlpha(u.reviveProgress > 0 ? rgb(0x60ff90) : rgb(0xff382c), .85f) : u.down ? rgb(0, 0) : u.team == Team::Heroes ? withAlpha(chosen ? rgb(0xffe070) : rgb(0x70d8ff), 1) : !hostile(Team::Heroes, u.team) ? rgb(0, 0) : withAlpha(rgb(0xff5040), u.alert == Alert::Fighting ? 1.f : 0.f);
   // Small bodies flash hard. A big one is hit so often that it would stay white.
   const float flash = u.hitFlash * .7f / std::sqrt(std::max(std::max(u.height, u.def->length * .3f) / 1.8f, 1.f));
 
   // Heroes keep a bright edge whatever goes on around them. So does the enemy under the mouse.
-  const Outline edge = u.down ? Outline::None : u.team == Team::Heroes ? chosen ? Outline::Chosen : Outline::Friend : u.id == hover_ ? Outline::Target : Outline::None;
+  const Outline edge = bleedingHero ? Outline::Target : u.down ? Outline::None : u.team == Team::Heroes ? chosen ? Outline::Chosen : Outline::Friend : u.id == hover_ ? Outline::Target : Outline::None;
 
   const BeastKind* creature = creatureOf(*u.def);
   Color streak = rgb(0xffe0a0);
