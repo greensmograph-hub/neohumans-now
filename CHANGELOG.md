@@ -2,6 +2,17 @@
 
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 
+## 0.6.2 (not handed out yet)
+
+- Choose a visual and audio element theme for a hero's powers on the Powers page (`Power theme`: Fire, Ice, Lightning,
+  Toxic, Void, Ki, Psychic, Cosmic, Sonic, Tech) so bolts, beams, explosions, waves, slashes, and sound effects match
+  your hero's aesthetic (from Antigravity)
+- Toggle visible elemental costume auras on the Costume page (`Element aura`: Flames, Frost, Toxic bubbles, Void, Ki
+  energy, Lightning, Cosmic, Radiant), rendered live in both the Hero Creator and battle (from Antigravity)
+- Added three new traversal styles: **Hover** (commanding upright Magneto / M. Bison style levitation with pulsing
+  energy rings), **Burrow** (dives underground with a churning earth mound and bursts out at the target), and **Spin
+  roll** (curls into a high-speed rolling hedgehog ball that bowls through enemies) (from Antigravity)
+
 ## 0.6.1 (2027-01-02)
 
 - Dress heroes for the street with eight new outfits, three muted palettes, eight masks and hats, a canvas pack and nine
