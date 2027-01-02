@@ -139,8 +139,12 @@ void Client::drawCardExtras(const Unit& t, float x, float y, float w) {
   }
   if (!mayPick(t)) return;
   const float by = y - 13 * u, glow = .5f + .5f * std::sin(time_ * 5);
-  r_->rect(x, by, w, 12 * u, mix(rgb(0x6a4c10), rgb(0xa87818), glow));
-  label(x + 4 * u, by + 2 * u, "LEVEL UP: " + keyOf(Action::LevelUp), kInk);
+  const bool over = mx_ >= x && mx_ < x + w && my_ >= by && my_ < by + 12 * u;
+  r_->rect(x, by, w, 12 * u, over ? rgb(0xc89220) : mix(rgb(0x6a4c10), rgb(0xa87818), glow));
+  r_->rect(x, by, w, u, kAmber);
+  const std::string txt = "LEVEL UP! Click/" + keyOf(Action::LevelUp);
+  const float ks = std::max(1.f, std::round(u * .75f));
+  label(x + (w - Renderer::textWidth(txt, ks)) / 2, by + 3 * u, txt, rgb(0xffffff), .75f);
   const UnitId id = t.id;
   buttons_.push_back({x, by, w, 12 * u, [this, id](bool) { openPerks(id); }});
 }
@@ -212,7 +216,7 @@ void Client::drawPerkChoice() {
   buttons_.push_back({x, y, w, h, nullptr});
   drawPortrait(*t, x + 10 * u, y + 8 * u, 22 * u);
   label(x + 38 * u, y + 9 * u, t->def->name + " is now level " + std::to_string(levelOf(c)), kAmber);
-  label(x + 38 * u, y + 20 * u, "Pick one. It stays for good.", kDim);
+  label(x + 38 * u, y + 20 * u, "Click a perk below to level up. It stays for good.", kInk);
   for (size_t i = 0; i < offer.size(); i++) {
     const float bx = x + 10 * u + float(i) * (bw + gap), by = y + 36 * u, bh = h - 56 * u;
     const bool on = mx_ >= bx && mx_ < bx + bw && my_ >= by && my_ < by + bh;
@@ -223,7 +227,7 @@ void Client::drawPerkChoice() {
     for (size_t k = 0; k < lines.size(); k++) label(bx + 6 * u, by + (19 + float(k) * 10) * u, lines[k], kDim);
     buttons_.push_back({bx, by, bw, bh, [this, i](bool) { choosePerk(int(i)); }});
   }
-  const std::string later = "1 2 3 to pick, Esc for later";
+  const std::string later = "Click a card or press 1 2 3 to level up  |  Esc for later";
   label(x + (w - Renderer::textWidth(later, u)) / 2, y + h - 14 * u, later, kDim);
 }
 
