@@ -21,6 +21,16 @@ Armies, for you and for everybody else (from Claude):
 - **Everybody does it:** rival factions hire workers, equip their squads and bring their own vehicles
 - The price: more than six squads cost extra to supply, and a district full of troops gets nervous
 
+## 0.9.3 (2027-01-02)
+
+A look of its own for every building (from Claude):
+
+- **Every building you can put up is now easy to tell apart**, in the street and on the map: a row of coloured houses, a
+  clinic with an ambulance and a helipad, a police station with a gold star on its tower, a hall that opens like a
+  flower of solar panels, an ivy-covered safehouse, a school round a courtyard, and a checkpoint with searchlights
+- **Headquarters wings show from outside:** a roof garden with a water tank, a ball court, a red cross, an observatory,
+  a glowing foundry, a jet on the hangar deck, a garden with a golden tree, and black spires for a tyrant
+
 ## 0.9.2 (2027-01-02)
 
 Places that are not human (from Claude):
