@@ -78,6 +78,9 @@ struct Light { Vec3 pos; float radius = 5; Vec3 color; };
 
 struct Vertex3 { Vec3 pos; Color color; };
 
+// The light of a place. The usual one is a city on a clear late afternoon.
+struct Daylight { Vec3 sun{1.02f, .92f, .76f}, sky{.37f, .43f, .54f}, bounce{.25f, .23f, .21f}, water{1, 1, 1}; };   // water: what its own colour is multiplied by
+
 struct RenderStats { int draws = 0, triangles = 0, chunksDrawn = 0, lowW = 0, lowH = 0, pixelScale = 1; float gpuMs = 0; };   // gpuMs: a few frames old; 0 if the driver does not say
 
 class Renderer {
@@ -119,6 +122,7 @@ class Renderer {
   virtual void particles(const std::vector<Particle>& p) = 0;
   virtual void light(const Light& l) = 0;
   virtual void reveal(Vec3 p, float radius) = 0;             // cut away whatever part of a building hides this spot
+  virtual void daylight(const Daylight& d) = 0;              // for this frame only; call before begin()
   virtual void setFlash(Color c) = 0;                        // whole-screen tint for one frame
   virtual void end() = 0;                                    // draws the scene to the window
 

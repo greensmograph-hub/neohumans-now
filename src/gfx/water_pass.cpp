@@ -53,6 +53,7 @@ void main() {
 
   vec3 shallow = vec3(.17, .55, .53), mid = vec3(.05, .33, .43), dark = vec3(.025, .15, .27);
   vec3 col = mix(mix(shallow, mid, smoothstep(.1, 2.2, d)), dark, smoothstep(1.8, 9., d));
+  col *= uWaterCol.rgb;
   float lift = s.x - uRight.w;
   col = mix(col, vec3(.13, .56, .58), clamp(lift * .55 - .06, 0., .6) * smoothstep(.0, .5, length(slope)));   // light shines through a raised crest
   float sun = sunShadow(vPos + vec3(0, .1, 0), vec3(0, 1, 0));

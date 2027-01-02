@@ -170,7 +170,7 @@ void Game::wakeCity(Vec3 scene, bool trouble) {
   tally.before = record.reputation;
   headline.clear();
   calls_ = 0; heat_ = 0;
-  cityOn_ = world.map.biome == Biome::City;
+  cityOn_ = world.peopled();
   if (!cityOn_) return;
   walkers_.clear(); motors_.clear();
   for (auto& [id, d] : defs.units) {

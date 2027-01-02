@@ -28,6 +28,8 @@ static const char* kUsage =
     "  --harbor          fight in the bay instead of the city\n"
     "  --map NAME        city, forest, desert, mountains or coast\n"
     "  --city-edge       the city's last street along the north side of a wild map\n"
+    "  --habitat ID      who lives there: jungle, hive, machine, reef or grave (habitats.txt)\n"
+    "  --held            with --habitat: a human place they hold, not their own home\n"
     "  --demo            the battle plays itself\n"
     "  --battle          skip the hero creator and start with the usual four\n"
     "  --creator PAGE    start on a page of the hero creator: heroes, body, costume, powers...\n"
@@ -136,6 +138,8 @@ int main(int argc, char** argv) {
     else if (a == "--harbor") harbour = true;
     else if (a == "--map") { const std::string n = next(); if (!biomeFromName(n, map.biome)) { std::fprintf(stderr, "no such map: %s\n", n.c_str()); return 2; } }
     else if (a == "--city-edge") map.cityEdge = true;
+    else if (a == "--habitat") map.habitat = next();
+    else if (a == "--held") map.home = false;
     else if (a == "--perf") perf = true;
     else if (a == "--benchmark") bench = true;
     else if (a == "--bench-scale") benchScale = std::max(.02f, float(std::atof(next())));

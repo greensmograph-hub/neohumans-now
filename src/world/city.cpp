@@ -36,6 +36,8 @@ class CityBuilder {
     w.spawns.push_back({"enemy_base", {150, 0, 104}, kPi});
   }
 
+  void country() { wilderness(); }
+
   // The last street before open country. The shelf it stands on is made by wilds.cpp.
   void edge() {
     constexpr float c = kEdgeStreetZ, half = Layout::kStreet / 2 + Layout::kWalk, r = Layout::kStreet / 2;
@@ -291,6 +293,7 @@ class CityBuilder {
 };
 
 void generateCity(World& w) { CityBuilder(w).run(); }
+void generateCountry(World& w) { CityBuilder(w).country(); }
 void generateCityEdge(World& w) { CityBuilder(w).edge(); }
 
 }  // namespace neo

@@ -7,6 +7,7 @@
 #include "core/random.h"
 #include "nav/nav_grid.h"
 #include "voxel/voxel_world.h"
+#include "world/habitat.h"
 #include "world/water.h"
 
 namespace neo {
@@ -19,12 +20,19 @@ constexpr float kWaterLevel = 6.6f;
 constexpr float kCityLevel = 8.f;
 
 enum class Ground : uint8_t { Grass, DryGrass, Dirt, Sand, Rock, Asphalt, Sidewalk, LineWhite, LineYellow, Plaza, Concrete, Scorch,
-  Lush, Needles, Snow, Dune, RedRock, Scree, Count };   // the second row is the wilderness
+  Lush, Needles, Snow, Dune, RedRock, Scree,             // the second row is the wilderness
+  JungleFloor, RootPath, Creep, Ichor, Deck, Conduit, Seabed, ShellPath, AshGrass, Cobble, Count };   // and the third the other peoples
 
 enum class PropType : uint8_t { Sedan, Van, Pickup, Tree, Pine, Palm, Bush, Lamp, Hydrant, Bench, Dumpster, Mailbox, Barrel, Rock,
   Boulder, Birch, SnowPine, DeadTree, Cactus, Log, Reeds, Scrub, TrashCan,
   FreightCrate, Pallets, CableReel, Forklift, GasRack, Generator, Barricade, LightTower,
-  PowerCell, Terminal, Relay, CallBox, LunchCart, Planter, Fountain, NewsBox, TrafficLight, Count };
+  PowerCell, Terminal, Relay, CallBox, LunchCart, Planter, Fountain, NewsBox, TrafficLight,
+  // The other peoples: modelled in client/habitat_props.cpp, handed out by assets/data/habitats.txt.
+  JungleTree, Fern, BonePile, Totem, Brazier,
+  EggPod, SporeStalk, GlowBulb, Tendrils, ChitinShard,
+  Pylon, ServerStack, ScrapHeap, CoolantTank, Mast,
+  CoralTree, BrainCoral, KelpStalk, Clam, PearlLamp,
+  Headstone, GraveLantern, Angel, IronFence, Yew, Count };
 
 struct PropDef {
   const char* name;
@@ -64,6 +72,8 @@ bool biomeFromName(const std::string& name, Biome& out);
 struct MapSpec {
   Biome biome = Biome::City;
   bool cityEdge = false;        // wild maps only: the last street of the city runs along the north side
+  std::string habitat;          // who lives here, from habitats.txt; nothing for people
+  bool home = true;             // theirs from the ground up, or a place that was human and that they hold
 };
 
 struct Spawn { std::string tag; Vec3 pos; float yaw = 0; };
@@ -82,7 +92,11 @@ class World {
   uint32_t seed = 0;
   MapSpec map;
 
-  void generate(uint32_t seed, MapSpec map = {});
+  // habitats: where map.habitat is looked up. One that is not in there is ignored.
+  void generate(uint32_t seed, MapSpec map = {}, const Habitats* habitats = nullptr);
+  const Habitat* habitat() const { return look_.id.empty() ? nullptr : &look_; }
+  // Streets with people and traffic in them.
+  bool peopled() const { return map.biome == Biome::City && !(habitat() && map.home); }
   const Spawn* findSpawn(const std::string& tag) const { for (auto& s : spawns) if (s.tag == tag) return &s; return nullptr; }
   // Ground level with the bumps averaged out, for the camera.
   float broadHeight(float x, float z) const;
@@ -127,8 +141,10 @@ class World {
  private:
   friend class CityBuilder;
   friend class WildBuilder;
+  friend class HabitatBuilder;
   void afterVoxelChange(const BlastResult& r);
   float& h(int ix, int iz) { return height_[size_t(ix) + size_t(kTerrainN) * size_t(iz)]; }
+  Habitat look_;
   std::vector<float> height_;
   std::vector<uint8_t> ground_;
   std::vector<int> checkQueue_;
@@ -139,7 +155,10 @@ class World {
 void generateTerrain(World& w);   // terrain.cpp
 void generateCity(World& w);      // city.cpp
 void generateCityEdge(World& w);  // city.cpp: one street of houses and shops along the north side
+void generateCountry(World& w);   // city.cpp: what grows beyond the city
 void generateWilds(World& w);     // wilds.cpp: land, plants, rocks and the places a battle needs
+void buildHome(World& w);         // habitat.cpp: the town of another people on the land a city would stand on
+void dressHabitat(World& w);      // and its ground, plants and furniture, once everything else stands
 Volume rotateQuarter(const Volume& v, int turns);
 
 }  // namespace neo
