@@ -239,7 +239,7 @@ void Home::drawStage(float dt, int fbW, int fbH) {
     for (auto& kv : h.look.values) key += "\n" + kv.first + "=" + kv.second;
     for (auto g : h.build.gear) key += "\n" + std::to_string(g);
     if (key != slot.key) {
-      slot.look = client_.looks().closeUp(r_, rig, wornLook(book, h));
+      slot.look = client_.looks().preview(r_, rig, wornLook(book, h));
       slot.key = key;
       slot.fresh = true;
     }

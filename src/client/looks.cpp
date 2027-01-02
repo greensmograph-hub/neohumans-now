@@ -110,6 +110,7 @@ const Look& Looks::forUnit(Renderer& r, const UnitDef& d) {
   return looks_[d.id] = make(r, d.body, d.look, false);
 }
 Look Looks::closeUp(Renderer& r, const std::string& body, const DataBlock& look) { return make(r, body, look, true); }
+Look Looks::preview(Renderer& r, const std::string& body, const DataBlock& look) { return make(r, body, look, false); }
 
 // Ragged foliage is full of holes nobody can see into, and every one of them costs triangles.
 // Plugs those that are closed in on four sides or more, over and over, which takes a pine from 12,500 triangles to 4,200.
