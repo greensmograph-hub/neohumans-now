@@ -10,7 +10,8 @@ The newest version comes first. The game and the Windows download take their num
 - Added a global team formation & rescue bar above the hero cards in battle: **Free** (default movement), **Stay Close**
   (stragglers automatically regroup into a tight formation around the team/fight), **Spread Out** (keeps wide anti-splash
   spacing on moves and mid-fight), **Grounded** (keeps flying heroes on the ground), and an independent **+ Rescue**
-  toggle (idle allies automatically move to and revive downed teammates and nearby fallen civilians) (from Antigravity)
+  toggle (idle allies automatically move to and revive downed teammates and nearby fallen civilians); **Stay Close max
+  radius** (`3–20 m`) and **Spread Out min radius** (`3–24 m`) can be tuned live in `Options → General` (from Antigravity)
 - Choose a visual and audio element theme for a hero's powers on the Powers page (`Power theme`: Fire, Ice, Lightning,
   Toxic, Void, Ki, Psychic, Cosmic, Sonic, Tech) so bolts, beams, explosions, waves, slashes, and sound effects match
   your hero's aesthetic (from Antigravity)

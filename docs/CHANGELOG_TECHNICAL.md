@@ -5,8 +5,8 @@ What changed in the code, by branch. The plain-language list with version number
 ## [Unreleased] — `merge/integration`
 
 ### Added
-- **Global Team Formation Presets & Auto-Rescue Toggle (`src/game/game.h`, `src/game/game.cpp`, `src/game/movement.cpp`, `src/game/travel.cpp`, `src/game/orders.cpp`, `src/client/hud.cpp`)**:
-  - Added `Formation` (`Free`, `StayClose`, `SpreadOut`, `Grounded`) and `bool autoRescue` on `Game`, exposed as a compact toggle bar (`Free`, `Stay Close`, `Spread Out`, `Grounded`, `+ Rescue`) with hover tooltips centered above the battle hero cards in `Client::drawHud()`.
+- **Global Team Formation Presets, Radius Sliders & Auto-Rescue Toggle (`src/game/game.h`, `src/game/game.cpp`, `src/game/movement.cpp`, `src/game/travel.cpp`, `src/game/orders.cpp`, `src/client/client.*`, `src/client/hud.cpp`, `src/creator/options.cpp`, `src/app/main.cpp`)**:
+  - Added `Formation` (`Free`, `StayClose`, `SpreadOut`, `Grounded`), `FormationConfig` (`stayCloseMax` 3–20 m, `spreadOutMin` 3–24 m, persisted in `[settings formation]` and editable live in `Options → General`), and `bool autoRescue` on `Game`, exposed as a compact toggle bar (`Free`, `Stay Close`, `Spread Out`, `Grounded`, `+ Rescue`) with hover tooltips centered above the battle hero cards in `Client::drawHud()`.
   - `StayClose`: idle heroes farther than `7.5 m` from the active combat/team centroid automatically regroup into a tight formation (and group move orders tighten spacing).
   - `SpreadOut`: enforces `8.5 m` minimum separation between living allies (including mid-fight spacing for ranged units while firing on the move) and widens group move order spread to `8.5 m`.
   - `Grounded`: prevents flying heroes from taking off in `steerTo()` / `startTrip()` / `endTrip()` and smoothly lands airborne heroes in `moveAir()`.
