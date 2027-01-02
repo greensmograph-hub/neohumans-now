@@ -8,6 +8,7 @@
 // The order is: height of the land, what the ground is made of, buildings and rock formations,
 // then plants and loose stones where there is room left.
 #include "core/jobs.h"
+#include "world/dwellings.h"
 #include "world/formations.h"
 #include "world/terrain.h"
 
@@ -273,6 +274,7 @@ class WildBuilder {
   void camp() {
     const float x = campX_, z = campZ_;
     for (float t = z - 20; t < z; t += .25f) take(trailX(t), t, 1.2f);   // the way in stays clear
+    if (const Habitat* h = w.habitat(); h && w.map.home) { settle(*h); return; }
     if (!place("watchtower", makeWatchtower(rng), x + 8, z - 8, 3)) place("watchtower", makeWatchtower(rng), x - 8, z - 8, 3);
     place("watchtower", makeWatchtower(rng), x - 9, z + 7, 3);
     place("cabin", makeCabin(rng), x, z + 10.5f, 3);
@@ -283,6 +285,18 @@ class WildBuilder {
       if (free(px, pz, .6f)) { prop(PropType::Barrel, px, pz, 1, rng.chance(.6f) ? rgb(0xb03a26) : rgb(0x2f5f8f)); take(px, pz, .5f); }
     }
     for (const Vec2 o : {Vec2{-13, 3}, Vec2{12, 8}}) if (free(x + o.x, z + o.y, 2)) { prop(o.x < 0 ? PropType::Van : PropType::Pickup, x + o.x, z + o.y, 1, rgb(0x4a5140), rng.range(.3f, 1.2f)); take(x + o.x, z + o.y, 2); }
+  }
+
+  // The same place when another people lives there: their buildings round the clearing, and more of them about the country.
+  void settle(const Habitat& h) {
+    auto one = [&](const std::vector<std::string>& l) -> const std::string& { return l[size_t(rng.range(0, int(l.size()) - 1))]; };
+    int near = 0;
+    for (int i = 0; i < 40 && near < 5; i++) {
+      const std::string& kind = near ? one(h.homes) : one(h.great);
+      const float a = rng.range(-2.4f, 2.4f), d = rng.range(15.f, 25.f), x = campX_ + std::sin(a) * d, z = campZ_ + std::cos(a) * d;
+      near += place(kind.c_str(), makeDwelling(kind, rng, kSunk), x, z, 4);
+    }
+    for (int i = 0; i < 7; i++) { const std::string kind = one(i % 3 ? h.homes : h.great); rocks(kind.c_str(), 1, 3, [&] { return makeDwelling(kind, rng, kSunk); }, [](float, float, float a) { return a > .8f; }); }
   }
 
   void forest() {

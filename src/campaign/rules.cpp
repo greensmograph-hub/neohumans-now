@@ -82,10 +82,10 @@ CampaignRules readRules(std::vector<DataBlock> data, std::vector<std::string>& e
       t.strength = std::max(1.f, b.num("strength", t.strength)); t.reward = b.num("reward", t.reward); t.grade = b.integer("grade"); t.grows = b.integer("grows"); t.height = b.num("height", t.height); t.glow = b.color("glow", t.glow);
       r.threats.push_back(std::move(t));
     } else if (b.type == "faction") {
-      known({"name", "motto", "text", "trait", "home", "color", "greed", "daring", "preach", "thrift", "grit", "mend", "street", "hidden", "house", "belief"});
+      known({"name", "motto", "text", "trait", "home", "color", "greed", "daring", "preach", "thrift", "grit", "mend", "street", "hidden", "house", "belief", "habitat"});
       Faction f;
       f.id = b.id; f.name = name; f.text = text; f.motto = b.str("motto"); f.trait = b.str("trait"); f.home = b.str("home"); f.color = b.color("color", rgb(0x808080)); f.street = b.flag("street"); f.hidden = b.flag("hidden");
-      f.greed = b.num("greed", 1); f.daring = b.num("daring", 1); f.preach = b.num("preach", 1); f.thrift = b.num("thrift", 1); f.grit = b.num("grit", 1); f.mend = b.num("mend"); f.house = b.flag("house"); f.belief = pathFrom(b.str("belief"));
+      f.greed = b.num("greed", 1); f.daring = b.num("daring", 1); f.preach = b.num("preach", 1); f.thrift = b.num("thrift", 1); f.grit = b.num("grit", 1); f.mend = b.num("mend"); f.house = b.flag("house"); f.belief = pathFrom(b.str("belief")); f.habitat = b.str("habitat");
       r.factions.push_back(std::move(f));
     } else if (b.type == "troop") {
       known({"name", "text", "faction", "units", "cost", "strength", "from", "needs", "champion", "villain"});
@@ -106,10 +106,10 @@ CampaignRules readRules(std::vector<DataBlock> data, std::vector<std::string>& e
     } else if (b.type == "cast") r.cast = b.list("in");
     else if (b.type == "unit") continue;   // for the game, see enlist()
     else if (b.type == "district") {
-      known({"name", "text", "map", "x", "y", "income", "sparks", "near", "landmark", "landmarkText", "guards", "shape", "size", "snow"});
+      known({"name", "text", "map", "x", "y", "income", "sparks", "near", "landmark", "landmarkText", "guards", "shape", "size", "snow", "habitat"});
       District d;
       d.id = b.id; d.name = name; d.text = text; d.map = b.str("map", "city"); d.x = b.num("x"); d.y = b.num("y"); d.income = b.num("income", 8); d.sparks = b.num("sparks");
-      d.near = b.list("near"); d.landmark = b.str("landmark"); d.landmarkText = b.str("landmarkText"); d.guards = b.str("guards"); d.shape = b.str("shape"); d.size = std::max(1.f, b.num("size", d.size)); d.snow = b.flag("snow");
+      d.near = b.list("near"); d.landmark = b.str("landmark"); d.landmarkText = b.str("landmarkText"); d.guards = b.str("guards"); d.shape = b.str("shape"); d.size = std::max(1.f, b.num("size", d.size)); d.snow = b.flag("snow"); d.habitat = b.str("habitat");
       r.districts.push_back(std::move(d));
     } else if (b.type == "site") { known({"name", "text", "effects"}); r.sites.push_back({b.id, name, text, readEffects(b.str("effects"), b.where, errors)}); }
     else if (b.type == "project") { known({"name", "text", "school", "level", "cost", "effects", "wing", "path", "needs"}); r.projects.push_back({b.id, name, text, b.str("school"), b.integer("level", 1), b.num("cost", 10), readEffects(b.str("effects"), b.where, errors), b.str("wing"), pathFrom(b.str("path")), b.integer("needs")}); }

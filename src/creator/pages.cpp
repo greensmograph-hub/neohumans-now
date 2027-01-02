@@ -202,6 +202,18 @@ void Creator::heroesPage(Rows& rows) {
     const bool wild = client_.map.biome != Biome::City;
     if (ui_.button({r.x, r.y + 1, r.w, 14}, "City street along the edge", wild && client_.map.cityEdge, wild)) client_.map.cityEdge = !client_.map.cityEdge;
   }});
+  // Whose place it is: people's, or one of the habitats, at home there or only holding it.
+  rows.push_back({17, [this](Rect r) {
+    const Habitats& all = client_.unitDefs().habitats;
+    const auto now = all.find(client_.map.habitat);
+    const bool other = now != all.end(), can = !client_.harbour;
+    const float w = (r.w - 4) * .5f;
+    const Rect who{r.x, r.y + 1, w, 14}, how{r.x + w + 4, r.y + 1, w, 14};
+    if (ui_.hover(who)) ui_.tip(!can ? "The bay battle is always in the human city." : other ? "Home of " + now->second.people + ". " + now->second.text : "Who lives there. Press for the next.");
+    if (ui_.button(who, other ? now->second.name : std::string("Human"), other && can, can)) { const auto next = other ? std::next(now) : all.begin(); client_.map.habitat = next == all.end() ? "" : next->first; }
+    if (ui_.hover(how)) ui_.tip("Built by them, or a human place that they have taken over.");
+    if (ui_.button(how, client_.map.home ? "Built by them" : "Taken over", false, other && can)) client_.map.home = !client_.map.home;
+  }});
   rows.push_back({17, [this](Rect r) {
     const float w = (r.w - 4) / 2;
     const Rect story{r.x, r.y + 1, w, 14}, custom{r.x + w + 4, r.y + 1, w, 14};

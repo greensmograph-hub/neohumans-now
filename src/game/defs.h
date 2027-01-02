@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include "core/datafile.h"
+#include "world/habitat.h"
 #include "game/city.h"
 #include "game/lesson.h"
 #include "game/story.h"
@@ -68,6 +69,7 @@ struct Defs {
   uint32_t storySeed = 0;
   std::vector<Lesson> lessons;       // lessons.txt, in order
   CityRules city;                    // city.txt
+  Habitats habitats;                 // habitats.txt, for World::generate()
   const UnitDef* find(const std::string& id) const { auto i = units.find(id); return i == units.end() ? nullptr : &i->second; }
 };
 // travel.txt first: units name the styles in it.

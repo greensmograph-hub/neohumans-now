@@ -104,3 +104,46 @@ TEST(damage_is_the_same_every_time_and_grows_with_a_battle) {
   b.fight.scars = scars;
   CHECK(street(b)->skirmishResult().scars == scars);
 }
+// Damage is kept by a building's number, so a district must keep its buildings whoever holds it.
+TEST(a_district_keeps_its_buildings_when_it_changes_hands) {
+  Campaign c = begun();
+  const int at = maps()[0].district("downtown");
+  DistrictState& d = c.s.districts[size_t(at)];
+  d.owner = kPlayer;
+  const Briefing ours = briefRebuild(c, at);
+  auto g = newGame(ours.seed, ours.map);
+  CHECK(ours.map.habitat.empty());
+  int peoples = 0;
+  for (size_t f = 1; f < c.rules.factions.size(); f++) {
+    if (c.rules.factions[f].habitat.empty()) continue;
+    d.owner = int(f);
+    const Briefing b = briefRebuild(c, at);
+    CHECK(b.seed == ours.seed && !b.map.habitat.empty() && !b.map.home);
+    auto o = newGame(b.seed, b.map);
+    bool same = o->world.buildings.size() == g->world.buildings.size();
+    for (size_t i = 0; same && i < g->world.buildings.size(); i++) { const Building &x = g->world.buildings[i], &y = o->world.buildings[i]; same = x.lo.x == y.lo.x && x.lo.z == y.lo.z && x.hi.x == y.hi.x && x.hi.z == y.hi.z; }
+    CHECK(same);
+    peoples++;
+  }
+  CHECK(peoples >= 2);
+}
+TEST(a_place_that_is_not_human_is_rebuilt_too) {
+  for (const char* people : {"jungle", "hive", "machine", "reef", "grave"}) {
+    Campaign c = begun();
+    const int at = c.rules.district("downtown");
+    c.rules.districts[size_t(at)].habitat = people;
+    DistrictState& d = c.s.districts[size_t(at)];
+    d.owner = d.believer = kPlayer; d.damage = 40; d.unrest = 0;
+    for (auto& h : c.s.heroes) h.at = at;
+    c.s.factions[kPlayer].funds = 200;
+    Briefing b = briefRebuild(c, at);
+    CHECK(b.map.home && b.map.habitat == people);
+    b.fight.theirs.clear();
+    auto g = street(b);
+    CHECK(!g->sites.empty() && !g->lots.empty() && g->mayChoose());
+    work(*g, 400);
+    const Rebuilt r = debriefRebuild(g->skirmishResult());
+    std::printf("  %s (%s): %.0f s, mended %.2f, raised %.2f\n", "downtown", people, double(g->time), double(r.mended), double(r.raised));
+    CHECK(g->outcome == Outcome::Won && r.mended > .99f && r.raised > .99f && r.scars.empty());
+  }
+}

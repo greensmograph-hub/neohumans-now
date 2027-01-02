@@ -38,6 +38,7 @@ struct FrameBlock {  // matches uniform block Frame
   Vec4 lightPos[kMaxLights], lightCol[kMaxLights];
   Vec4 misc;
   Vec4 reveal[kMaxReveals];
+  Vec4 sunCol, skyCol, bounceCol, waterCol;
 };
 
 struct VoxelMesh { uint vao = 0, vbo = 0; int quads = 0; std::array<int, 7> starts{}; };
@@ -122,6 +123,7 @@ class GlRenderer final : public Renderer {
 
   void setQuality(const Quality& q) override { wanted_ = q; changed_ = true; }
   std::string chip() const override { return chip_; }
+  void daylight(const Daylight& d) override { daylight_ = d; }
 
   // ---- assets ----
   ModelId addModel(const Volume& v, float size, Vec3 origin, bool rounded) override {
@@ -299,6 +301,11 @@ class GlRenderer final : public Renderer {
     f.up = {c.up.x, c.up.y, c.up.z, 0};
     f.back = {c.back.x, c.back.y, c.back.z, 0};
     f.misc = {0, texel, 0, 0};
+    f.sunCol = {daylight_.sun.x, daylight_.sun.y, daylight_.sun.z, 0};
+    f.skyCol = {daylight_.sky.x, daylight_.sky.y, daylight_.sky.z, 0};
+    f.bounceCol = {daylight_.bounce.x, daylight_.bounce.y, daylight_.bounce.z, 0};
+    f.waterCol = {daylight_.water.x, daylight_.water.y, daylight_.water.z, 0};
+    daylight_ = {};
     reveals_ = 0;
     lights_.clear(); overlay_.clear(); glow_.clear(); solid_.clear(); markedCloth_.clear(); markedBodies_.clear();
     marked_ = false;
@@ -936,6 +943,7 @@ class GlRenderer final : public Renderer {
   FrameBlock frame_;
   Camera cam_;
   Vec2 sub_;
+  Daylight daylight_;
   Vec3 sun_, shadowR_, shadowU_, shadowCentre_;
   float shadowHalf_ = 0, shadowCachedHalf_ = 0;
   int shadowAge_ = 0, lod_ = 0;

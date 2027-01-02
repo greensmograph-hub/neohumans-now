@@ -3,6 +3,19 @@
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
+## 0.9.2 (2027-01-02)
+
+Places that are not human (from Claude):
+
+- **Five new environments**, each with its own ground, five buildings, plants, lamps, water and light: a beast clan's
+  **jungle**, an alien **hive**, a **machine** city, a sea people's **reef** and a **graveyard**
+- **In the campaign** the Thicket lives in the jungle, and the Choir and the Long Wake among the graves. A district one
+  of them takes over stays a human street with their growth over it, and looks human again when you take it back
+- **In quick battles** pick who lives there under Battle, and whether they built the place or took it over. It works for
+  the city, forest, desert, peaks and coast
+- The hive, machine and reef are ready for factions that come later
+- Heroes can rebuild in these places too, and a district keeps its damage and its buildings when it changes hands
+
 ## 0.9.1 (2027-01-02)
 
 Your headquarters, and rebuilding the city (from Claude):
