@@ -101,10 +101,10 @@ int Campaign::homeOf(int f) const {
 }
 
 // ------------------------------------------------------------------ the beginning
-void Campaign::begin(uint32_t seed, int rivals, int daring, const std::vector<HeroState>& team, float moreSparks) {
+void Campaign::begin(uint32_t seed, int rivals, int daring, const std::vector<HeroState>& team, float moreSparks, const std::string& preset) {
   std::vector<std::string> wrong;
   if (!rules.made.empty()) rules = withMade(rules, {}, wrong);   // those of the last campaign go first
-  rules = castRules(rules, seed, rivals, wrong);
+  rules = castRules(rules, seed, rivals, wrong, preset);
   s = {};
   s.seed = seed; s.dice = seed; s.daring = std::clamp(daring, 0, 2);
   const int nf = int(rules.factions.size());
@@ -146,8 +146,10 @@ void Campaign::begin(uint32_t seed, int rivals, int daring, const std::vector<He
   s.chains.resize(rules.chainsIn.size());
   for (size_t c = 0; c < s.chains.size(); c++) { s.chains[c].since = 1; for (auto& g : rules.chainsIn[c].gangs) s.factions[size_t(rules.faction(g))].chain = int(c); }
   say(rules.text);
+  // What they have heard of the player: nothing much, and the same news sounds different to everybody.
+  for (int f : who) s.factions[size_t(f)].regard = rules.factions[size_t(f)].role.empty() ? -20 : r.range(-5.f, 10.f);
   // The first issue is about whoever is on the streets.
-  for (int f : who) if (rules.factions[size_t(f)].street) { issue("opening", wordsFor(-1, f, homeOf(f)), f); break; }
+  for (int f : who) if (rules.factions[size_t(f)].street) { issue(rules.chains ? "opening" : "opening_free", wordsFor(-1, f, homeOf(f)), f); break; }
   look();
 }
 
@@ -166,6 +168,11 @@ bool Campaign::setTask(int hero, Task t, int to) {
   if (s.phase != Phase::Orders || hero < 0 || hero >= int(s.heroes.size())) return false;
   HeroState& h = s.heroes[size_t(hero)];
   if (h.away > 0) return false;
+  if (t == Task::Mission) {
+    if (!missionAt(to) || std::count_if(s.heroes.begin(), s.heroes.end(), [&](auto& o) { return &o != &h && o.task == t && o.to == to; }) >= kHeroesPerBattle) return false;
+    h.task = t; h.to = to; h.bring = false;
+    return true;
+  }
   if (t == Task::Move && !holds(reach(hero), to)) return false;
   // In somebody else's district there is always something to find out.
   if (t == Task::Search && s.districts[size_t(h.at)].found && s.districts[size_t(h.at)].owner <= kPlayer) return false;
@@ -260,7 +267,7 @@ const char* Campaign::whyNoTruce(int f) const {
   if (x.grudge > 0) return "They have not forgotten the last time.";
   if (x.known && x.chain >= 0) return "They take their orders from somebody else.";
   if (s.path == "rule") return "Nobody shakes hands with a tyrant.";
-  if (landmarks(f) >= rules.takeover - 2) return "They think they are winning.";
+  if (rules.preset.takeover && landmarks(f) >= rules.takeover - 2) return "They think they are winning.";
   if (s.factions[kPlayer].funds < truceCost(f)) return "Not enough funds.";
   return nullptr;
 }
@@ -268,6 +275,7 @@ bool Campaign::makeTruce(int f) {
   if (s.phase != Phase::Orders || whyNoTruce(f)) return false;
   s.factions[kPlayer].funds -= truceCost(f);
   s.factions[size_t(f)].truce = 5;
+  mind(f, 8);
   return true;
 }
 
@@ -279,6 +287,7 @@ void Campaign::use(const std::vector<Effect>& effects, int at) {
     if (k == "funds") me.funds = std::max(0.f, me.funds + v);
     else if (k == "sparks") me.sparks = std::max(0.f, me.sparks + v);
     else if (k == "work") s.work = std::max(0.f, s.work + v);
+    else if (k == "lend" || k == "lendhero" || k == "clues" || k == "strike" || k == "sabotage" || k.rfind("regard:", 0) == 0 || k.rfind("duel:", 0) == 0) special({k, v}, -1);
     else if (k == "scan") s.scan = std::max(s.scan, n);
     else if (k == "heal") { for (auto& h : s.heroes) h.away = 0; }
     else if (k == "influence_all" || k == "unrest_all") {
@@ -342,7 +351,9 @@ std::vector<std::string> Campaign::left(const std::vector<std::string>& squads, 
     const Troop* t = rules.troop(squads[i]);
     if (i < alive.size() && alive[i]) up.push_back(squads[i]);
     else if (t && !t->villain.empty() && f != kPlayer) back.push_back(squads[i]);   // only your heroes can finish those, see beaten()
-    else if (t && t->champion) say(t->name + " is finished. Everybody sleeps a little better.", f == kPlayer ? -1 : 1);
+    else if (const int whose = t && t->champion ? rules.faction(t->faction) : -1; whose > kPlayer && !rules.factions[size_t(whose)].role.empty() && s.factions[size_t(whose)].in && homeOf(whose) >= 0) {   // heroes get hurt, and get up again
+      if (whose == f) back.push_back(squads[i]); else station(whose, homeOf(whose), {squads[i]});
+    } else if (t && t->champion) say(t->name + " is finished. Everybody sleeps a little better.", f == kPlayer ? -1 : 1);
     else if (f > 0 && rules.factions[size_t(f)].mend > 0 && r.chance(rules.factions[size_t(f)].mend)) back.push_back(squads[i]);
   }
   if (const int home = f >= 0 && !back.empty() ? homeOf(f) : -1; home >= 0) station(f, home, back);   // without a home a villain is found again by unfold()
@@ -365,6 +376,16 @@ void Campaign::planHeroes() {
       std::stable_sort(d.squads.begin(), d.squads.end(), [&](auto& p, auto& q) { return rules.troop(p)->strength > rules.troop(q)->strength; });
       while (!d.squads.empty() && a->squads.size() < std::min(size_t(kMostSquads), a->heroes.size() * 4)) { a->squads.push_back(d.squads.front()); d.squads.erase(d.squads.begin()); }
     }
+  }
+  for (size_t i = 0; i < s.heroes.size(); i++) if (HeroState& h = s.heroes[i]; h.task == Task::Mission) {
+    h.task = Task::Guard;
+    const int at = h.to;
+    h.to = -1;
+    const MissionState* m = h.away > 0 || at < 0 ? nullptr : missionAt(at);
+    if (!m) continue;
+    auto a = std::find_if(mine.begin(), mine.end(), [&](const Attack& x) { return x.mission == m->id; });
+    if (a == mine.end()) { mine.push_back({kPlayer, -1, at, {}, {}}); mine.back().mission = m->id; a = mine.end() - 1; }
+    if (int(a->heroes.size()) < kHeroesPerBattle) a->heroes.push_back(int(i));
   }
   s.pending.insert(s.pending.begin(), mine.begin(), mine.end());
 }
@@ -427,13 +448,13 @@ void Campaign::planRivals(Rng& r) {
           const DistrictState& x = s.districts[size_t(t)];
           if (x.owner == f || std::any_of(s.pending.begin(), s.pending.end(), [&](const Attack& a) { return a.to == t && a.faction == f; })) continue;
           if (threatAt(t) >= 0 || allied(x.owner, f)) continue;
-          if (x.owner == kPlayer && (me.truce > 0 || bold <= 0)) continue;
+          if (x.owner == kPlayer && (peace(f) || bold <= 0)) continue;
           const float force = all * float(d.squads.size() - 1) / float(d.squads.size()), against = guard(t, f);
           if (force * who.daring * (.85f + .1f * float(s.daring)) < against * 1.1f + 1) continue;
           float worth = rules.districts[size_t(t)].income + (rules.districts[size_t(t)].landmark.empty() ? 0.f : 13.f) + (x.believer == f ? float(x.influence) : 0.f);
           if (x.owner == kNobody) worth += 5;
           else if (landmarks(x.owner) >= rules.landmarksToWin - 2) worth *= 1.7f;   // nobody likes a winner
-          if (me.truce > 0 && me.chain < 0 && x.owner > kPlayer && s.factions[size_t(x.owner)].chain >= 0) worth *= 2;   // your friends go for your enemies
+          if ((me.truce > 0 || team(f)) && me.chain < 0 && x.owner > kPlayer && s.factions[size_t(x.owner)].chain >= 0) worth *= 2;   // your friends go for your enemies
           worth = worth * std::min(force / std::max(against, 1.f), 2.f) * r.range(.7f, 1.3f);
           if (worth > best) { best = worth; from = at; to = t; }
         }
@@ -495,6 +516,24 @@ void Campaign::run() {
 bool Campaign::clash(const Attack& a) {
   DistrictState& d = s.districts[size_t(a.to)];
   const std::string place = rules.districts[size_t(a.to)].name;
+  if (!a.mission.empty()) {
+    const MissionState* m = missionAt(a.to);
+    if (!m || m->id != a.mission) return false;
+    s.battle = {a.to, kPlayer, kNobody, -1, -1, {}, m->squads, a.heroes, 0, 0};
+    s.battle.mission = m->id;
+    s.battle.grade = gradeOf(s.battle);
+    if (!m->squads.empty()) return true;
+    // Nobody to fight: it is about who was sent.
+    Rng r = roll();
+    float able = 0;
+    for (int h : a.heroes) able += heroStrength(s.heroes[size_t(h)]);
+    const float hard = rules.mission(m->id)->strength;
+    Result x;
+    x.won = able * luck(r) > hard * luck(r);
+    for (size_t i = 0; i < a.heroes.size(); i++) x.heroDown.push_back(r.chance(x.won ? .1f : .4f));
+    job(s.battle, x);
+    return false;
+  }
   const int threat = threatAt(a.to);
   const bool beast = threat >= 0;
   if (a.faction == kPlayer) {
@@ -504,6 +543,8 @@ bool Campaign::clash(const Attack& a) {
       FactionState& x = s.factions[size_t(d.owner)];
       if (x.truce > 0) { x.truce = 0; use({{"influence_all", -1.f}}, -1); say("You broke the truce with " + nameOf(d.owner) + ". People noticed.", -1); }
       x.grudge = 5;
+      for (size_t i = s.deals.size(); i-- > 0;) if (s.deals[i].faction == d.owner) endDeal(i, true);
+      mind(d.owner, -20);
     }
     if (d.squads.empty() && !beast) {
       say("Your team walked into " + place + ". Nobody was there to stop them.", 1, a.to);
@@ -547,6 +588,9 @@ bool Campaign::clash(const Attack& a) {
     }
   }
   Battle& b = s.battle;
+  std::string helper;
+  for (auto& q : friendsAt(a.to, size_t(kMostSquads) - std::min(size_t(kMostSquads), b.ours.size()), helper)) { b.ours.push_back(q); b.friends++; }
+  if (b.friends) say(helper + " came to help in " + place + ".", 1, a.to);
   b.grade = gradeOf(b);
   if (!b.heroes.empty()) return true;
   Rng r = roll();   // squads on their own
@@ -638,6 +682,7 @@ void Campaign::finish(const Result& r) {
 }
 
 void Campaign::apply(const Battle& b, const Result& x) {
+  if (!b.mission.empty()) { job(b, x); return; }
   Rng r = roll();
   DistrictState& d = s.districts[size_t(b.at)];
   const std::string place = rules.districts[size_t(b.at)].name;
@@ -645,7 +690,10 @@ void Campaign::apply(const Battle& b, const Result& x) {
   const bool beast = b.threat >= 0;
   const std::string other = !beast && them < 0 ? "the locals" : who(b);
   auto downs = [&](int won, int lost) { for (size_t i = 0; i < b.heroes.size(); i++) { HeroState& h = s.heroes[size_t(b.heroes[i])]; const bool down = i < x.heroDown.size() && x.heroDown[i]; if (x.won ? down : true) { const int at = h.at; sendHome(h, x.won ? won : down ? lost : lost - 1); if (x.won) h.at = at; } } };
-  const auto ours = left(b.ours, x.oursLeft, kPlayer, r);
+  const auto ours = left({b.ours.begin(), b.ours.end() - b.friends}, x.oursLeft, kPlayer, r);   // friends go back to where they came from
+  if (them > 0 && team(them)) mind(them, x.won && b.defending() ? 12 : 0);      // nothing earns respect like standing your ground
+  if (x.won && them > 0 && s.factions[size_t(them)].chain >= 0) mindAll(2);
+  if (x.damage > 12) mindAll(-3);
   d.squads.clear();
   if (x.won) {
     if (beast) {
@@ -771,13 +819,10 @@ void Campaign::dawn() {
   judge();
   if (s.phase != Phase::Orders) return;
   unfold(r);
-  for (int f = 1; f < int(s.factions.size()); f++) if (s.factions[size_t(f)].in && s.factions[size_t(f)].chain < 0 && landmarks(f) == rules.takeover - 1) say(nameOf(f) + " needs only one more landmark.", -1);
+  meet(r);
+  if (rules.preset.takeover) for (int f = 1; f < int(s.factions.size()); f++) if (s.factions[size_t(f)].in && s.factions[size_t(f)].chain < 0 && !team(f) && landmarks(f) == rules.takeover - 1) say(nameOf(f) + " needs only one more landmark.", -1);
   for (size_t c = 0; c < s.chains.size(); c++) if (landmarksOf(int(c)) == rules.takeover - 1) say("Whoever is behind the gangs needs only one more landmark.", -1);
-  if (r.chance(.5f)) {
-    std::vector<const Happening*> may;
-    for (auto& h : rules.happenings) if (h.from <= s.night && !holds(s.told, h.id)) may.push_back(&h);
-    if (!may.empty()) s.happening = may[size_t(r.range(0, int(may.size()) - 1))]->id;
-  }
+  flash(r);
   look();
 }
 
@@ -795,7 +840,17 @@ void Campaign::judge() {
     lose("The Institute has nowhere left to stand.", most, -1);
     return;
   }
-  if (std::all_of(s.chains.begin(), s.chains.end(), [](auto& c) { return c.stage == ChainState::Broken; }) && std::all_of(s.threats.begin(), s.threats.end(), [](auto& t) { return t.stage == ThreatState::Gone; })) {
+  if (rules.preset.goal == Preset::Unity) {
+    int teams = 0, friends = 0;
+    for (int f = 1; f < int(s.factions.size()); f++) if (team(f) && s.factions[size_t(f)].in) { teams++; friends += s.factions[size_t(f)].friendly(); }
+    if (friends == teams && uprising()) {
+      s.phase = Phase::Won;
+      s.ending = s.path == "rule" ? "There is one team left in " + rules.city + ", and nobody disagrees with it out loud." : teams ? "Every team in " + rules.city + " sits at one table. It took a bigger table." : "You are the only team left in " + rules.city + ". The other chairs are still there.";
+      issue(s.path != "rule" ? "unity" : "reign", wordsFor(-1, -1, homeOf(kPlayer)), -1);
+      return;
+    }
+  }
+  if (rules.preset.goal == Preset::Ladders && std::all_of(s.chains.begin(), s.chains.end(), [](auto& c) { return c.stage == ChainState::Broken; }) && std::all_of(s.threats.begin(), s.threats.end(), [](auto& t) { return t.stage == ThreatState::Gone; })) {
     if (!uprising()) return;
     s.phase = Phase::Won;
     const bool tyrant = s.path == "rule";
@@ -805,9 +860,10 @@ void Campaign::judge() {
     return;
   }
   // Enough landmarks win it for the other side, if they can keep them for a few nights: the last chance to take one back.
+  if (!rules.preset.takeover) return;
   int ladder = -1, alone = -1;
   for (size_t c = 0; c < s.chains.size(); c++) if (landmarksOf(int(c)) >= rules.takeover) ladder = int(c);
-  for (int f = 1; f < int(s.factions.size()); f++) if (s.factions[size_t(f)].in && s.factions[size_t(f)].chain < 0 && landmarks(f) >= rules.takeover) alone = f;
+  for (int f = 1; f < int(s.factions.size()); f++) if (s.factions[size_t(f)].in && s.factions[size_t(f)].chain < 0 && !team(f) && landmarks(f) >= rules.takeover) alone = f;
   if (ladder < 0 && alone < 0) { if (s.grip) say("Their grip on " + rules.city + " is broken. Everybody breathes out.", 1); s.grip = 0; return; }
   const std::string have = ladder >= 0 ? "The gangs hold " + std::to_string(landmarksOf(ladder)) + " landmarks between them" : nameOf(alone) + " holds " + std::to_string(landmarks(alone)) + " landmarks";
   if (const int more = lastNights() - s.grip++; more > 0) { say(have + ". Take one back within " + (more == 1 ? "a night" : std::to_string(more) + " nights") + ", or " + rules.city + " is lost.", -1); return; }

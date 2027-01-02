@@ -109,7 +109,7 @@ Gang makeGang(Maker& m, const std::string& id) {
 
 // A hero institution, or neutrals with a price list: people who do not hide, two kinds of squads, and two
 // heroes who each lead one. Champions of these are never killed, see Campaign::left().
-std::string makeOutfit(Maker& m, const char* kind, const std::string& id) {
+void makeOutfit(Maker& m, const char* kind, const std::string& id) {
   Writer& w = m.w;
   const DataBlock& from = w.any(kind);
   const bool team = std::string(kind) == "team";
@@ -135,9 +135,22 @@ std::string makeOutfit(Maker& m, const char* kind, const std::string& id) {
     Words own = words;
     m.colors(w.choice(who.str("colors")), own);
     const std::string n = std::to_string(i + 1), hero = w.fill(w.one(who, "name"), own), unit = m.person(who, id + "_hero" + n, own, hero);
+    if (!i) words["captain"] = hero;
     m.troop(id + "_hero" + n, hero, id, unit + " " + many("llgl"), 36 + 8 * i, 17 + 4 * i, 3 + 4 * i, true, w.fill(w.one(who, "text"), own));
   }
-  return id;
+  // Every flashpoint that fits what they believe, as something that can happen with them.
+  if (team) for (const DataBlock* p : w.all("flashpoint")) {
+    if (const std::string t = p->str("team"); t != "any" && t != from.str("belief")) continue;
+    DataBlock h{"happening", id + "_" + p->id, "saga flashpoint " + p->id, {}};
+    h.values = {{"title", w.fill(p->str("title"), words)}, {"text", w.fill(p->str("text"), words)}, {"from", "4"}, {"team", id}};
+    for (auto& [k, v] : p->values) if (k == "choice") {
+      std::string c = w.fill(v, words);
+      const size_t cutAt = c.rfind('|');
+      for (const char* e : {"regard ", "duel "}) for (size_t at = cutAt; (at = c.find(e, at)) != std::string::npos; at += 8) c.insert(at + std::string(e).size() - 1, ":" + id);
+      h.values.push_back({k, c});
+    }
+    m.out.push_back(h);
+  }
 }
 
 struct Boss { std::string unit, name, title; const DataBlock* from = nullptr; };
@@ -181,6 +194,7 @@ void sayings(Maker& m, DataBlock& v, const Boss& b) {
 
 // ------------------------------------------------------------------ the writer
 const DataBlock* Writer::block(const std::string& type, const std::string& id) const { for (auto& b : book_) if (b.type == type && b.id == id) return &b; return nullptr; }
+std::vector<const DataBlock*> Writer::all(const std::string& type) const { std::vector<const DataBlock*> out; for (auto& b : book_) if (b.type == type) out.push_back(&b); return out; }
 const DataBlock& Writer::any(const std::string& type) {
   std::vector<const DataBlock*> all, fresh;
   for (auto& b : book_) if (b.type == type) { all.push_back(&b); if (!used_.count(type + " " + b.id)) fresh.push_back(&b); }

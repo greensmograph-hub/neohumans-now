@@ -14,6 +14,7 @@ bool Campaign::knownAs(int f, int chain) const { return f > 0 && s.factions[size
 bool Campaign::allied(int a, int b) const {
   if (a <= kPlayer || b <= kPlayer || a == b) return a == b;
   if (s.threats.size() && s.threats[0].stage != ThreatState::Asleep && s.threats[0].stage != ThreatState::Gone) return true;   // there is only one side left
+  if (outsider(a) && outsider(b)) return true;   // heroes disagree, and hirelings wait to be asked
   const int c = s.factions[size_t(a)].chain;
   if (c < 0 || c != s.factions[size_t(b)].chain) return false;
   // With nobody to tell them what to do, the gangs remember that they hate each other. Nobody touches the army.
@@ -30,7 +31,7 @@ float Campaign::hope() const {
     for (auto& d : rules.districts) all += !d.landmark.empty();
     return all ? float(landmarks(kPlayer)) / float(all) : 0;
   }
-  for (auto& d : s.districts) if (d.believer == kPlayer) v += float(d.influence);
+  for (auto& d : s.districts) if (d.believer == kPlayer) v += float(d.influence); else if (team(d.believer) && s.factions[size_t(d.believer)].friendly()) v += .5f * float(d.influence);
   return s.districts.empty() ? 0 : v / float(s.districts.size()) / float(kMostInfluence);
 }
 // Each mastermind that has fallen leaves the next one with less to hide behind, so it takes more of the map.
@@ -101,6 +102,7 @@ void Campaign::reveal(int f, const char* beat) {
   if (x.known) return;
   x.known = true;
   if (x.truce > 0) { x.truce = 0; say(nameOf(f) + " broke the truce. They had never meant it.", -1); }
+  for (size_t i = s.deals.size(); i-- > 0;) if (s.deals[i].faction == f) { s.deals.erase(s.deals.begin() + long(i)); say("Your deal with " + nameOf(f) + " was never worth the paper.", -1); }
   const int c = x.chain;
   const Chain& k = rules.chainsIn[size_t(c)];
   if (!rules.factions[size_t(f)].street && s.chains[size_t(c)].stage >= ChainState::Lieutenant) beat = "traitor";
@@ -236,7 +238,10 @@ bool Campaign::uprising() {
   if (!who) for (auto& t : rules.troops) if (t.faction.empty() && !t.champion && (!who || t.strength > who->strength)) who = &t;
   if (home < 0 || !who) return true;
   s.beats.push_back("uprising " + std::to_string(s.night));
-  s.pending.push_back({kNobody, -1, home, std::vector<std::string>(size_t(std::min(kMostSquads, 6 + s.daring)), who->id), {}});
+  Attack a{kNobody, -1, home, {}, {}};
+  for (auto& d : s.districts) if (team(d.owner)) for (size_t q = d.squads.size(); q-- > 0;) if (rules.troop(d.squads[q])->champion && a.squads.size() < 3) { a.squads.push_back(d.squads[q]); d.squads.erase(d.squads.begin() + long(q)); }   // the other heroes lead them
+  while (a.squads.size() < size_t(std::min(kMostSquads, 6 + s.daring))) a.squads.push_back(who->id);
+  s.pending.push_back(a);
   issue("uprising", wordsFor(-1, -1, home), -1);
   say("They are coming for you tonight, all of them, to " + rules.districts[size_t(home)].name + ".", -1, home);
   return false;
@@ -271,7 +276,9 @@ void Campaign::unfold(Rng& r) {
       continue;
     }
     if (x.stage == ChainState::Gap) {
-      if (nights < 2 || (landmarks(kPlayer) < cover(int(c)) && nights < rules.patience)) continue;
+      int held = landmarks(kPlayer);   // your friends' count as well
+      for (int f = 1; f < int(s.factions.size()); f++) if (team(f) && s.factions[size_t(f)].in && s.factions[size_t(f)].friendly()) held += landmarks(f);
+      if (nights < 2 || (held < cover(int(c)) && nights < rules.patience)) continue;
       x.stage = ChainState::Mastermind; x.since = s.night;
       callOut(int(c), k.mastermind, 2, r);
       issue("mastermind", wordsFor(int(c), -1, x.lair), -1, k.mastermind);
@@ -307,11 +314,17 @@ void Campaign::unfold(Rng& r) {
     // An offer to those who still stand alone. A truce with you keeps them out of it.
     if (nights > 0 && nights % 5 == 0 && r.chance(.45f)) {
       std::vector<int> alone;
-      for (size_t i = 1; i < s.factions.size(); i++) if (const FactionState& o = s.factions[i]; o.in && o.chain < 0 && o.truce <= 0 && !rules.factions[i].hidden) alone.push_back(int(i));
+      for (size_t i = 1; i < s.factions.size(); i++) if (const FactionState& o = s.factions[i]; o.in && o.chain < 0 && o.truce <= 0 && !rules.factions[i].hidden && !dealWith(int(i)) && !(team(int(i)) && o.friendly())) alone.push_back(int(i));
       if (alone.empty()) continue;
       const int f = alone[size_t(r.range(0, int(alone.size()) - 1))], home = homeOf(f);
       Words w = wordsFor(int(c), f, home);
-      if (r.chance(.65f)) {
+      const Faction& asked = rules.factions[size_t(f)];
+      if (asked.role == "hireling") {   // everybody else is asked to join; these are asked what it costs
+        if (!r.chance(float(asked.bids) * .02f)) continue;
+        s.factions[size_t(f)].chain = int(c); s.factions[size_t(f)].known = true; s.factions[size_t(f)].until = s.night + 8;
+        issue("outbid", w, f);
+        say(nameOf(f) + " works for " + rules.villain(chief)->name + " now, for eight nights.", -1, home);
+      } else if (asked.role != "team" && r.chance(.65f)) {
         s.factions[size_t(f)].chain = int(c); s.factions[size_t(f)].known = true;
         issue("recruit", w, f, chief);
         say(nameOf(f) + " has gone over to " + rules.villain(chief)->name + ".", -1, home);

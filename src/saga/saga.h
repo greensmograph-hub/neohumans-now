@@ -22,6 +22,7 @@ class Writer {
   Writer(const std::vector<DataBlock>& book, uint64_t seed) : book_(book), rng(seed) {}
   std::string fill(const std::string& text, const Words& words);
   const DataBlock* block(const std::string& type, const std::string& id) const;
+  std::vector<const DataBlock*> all(const std::string& type) const;
   const DataBlock& any(const std::string& type);                    // one of that type, a new one while there are any
   std::string one(const DataBlock& b, const std::string& key);      // one of the lines with that key; "" for none
   std::string choice(const std::string& list);                      // one of "a | b | c"

@@ -1,0 +1,32 @@
+# What a campaign is about. Each [preset] is a set of switches, offered on the New campaign page in this order, and
+# works with every scale. C++ asks for the switches and never for a preset. docs/CAMPAIGN.md explains them.
+#   name, text     on the page            goal       how it is won:
+#     ladders      every villain's ladder is broken, and whatever comes after them is beaten
+#     unity        every other hero institution is your friend, has joined you, or is off the map
+#     none         it goes on for as long as you like
+#   chains         ladders of villains: 0 for none; leave it out for what the scale has
+#   finale         true or false: the last big thing; leave it out for what the scale has
+#   teams          hero institutions besides yours, and hirelings: neutrals; leave out for as many as fit
+#   takeover       false: nobody wins by holding landmarks
+#   friction       how fast hero institutions fall out or make up (1 is usual)
+#   rivals         the least there have to be
+[preset supervillain]
+name = Beat the Supervillain
+text = Street gangs, the lieutenant who runs them, and the mastermind above. Climb the ladder to the last big fight.
+goal = ladders
+[preset hero_war]
+name = Hero War
+text = Three hero institutions, three beliefs, and one map. Win the others over, or beat them until they listen.
+goal = unity
+chains = 0
+finale = false
+teams = 3
+friction = 2
+rivals = 4
+[preset sandbox]
+name = Sandbox
+text = No mastermind, no deadline and no ending. Gangs, heroes and neutrals get on with it, and so do you.
+goal = none
+chains = 0
+finale = false
+takeover = false

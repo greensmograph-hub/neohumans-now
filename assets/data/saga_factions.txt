@@ -331,8 +331,8 @@ more = {Gang} are part of the Institute now. Every one of them still keeps a key
 team = kin
 title = THE LIST
 text = The city wants the name of every neohuman under {gang}'s roof. You have most of them. {captain} asks you, quietly, what you are going to do.
-choice = Burn the list | They will not forget it. The city won't either | regard 30, influence_all -1, kin 1
-choice = Hand it over | Order is kept. Something else is not | regard -45, funds 20, rule 1
+choice = Burn the list | They will not forget it. The city won't either | regard 30, influence_all -1
+choice = Hand it over | Order is kept. Something else is not | regard -45, funds 20
 choice = Lose it slowly | Nobody is happy, and nobody is hurt | regard -5
 [flashpoint the_runaway]
 team = any
@@ -345,14 +345,14 @@ choice = Visit every week | It takes evenings nobody has | regard 15, work -6
 team = future
 title = A TOWER ON EVERY HILL
 text = {Gang} want to put a machine on your roofs that sees trouble before it starts. It also sees everything else.
-choice = Build it with them | Trouble goes down. Curtains close | regard 30, unrest_all -12, future 1
+choice = Build it with them | Trouble goes down. Curtains close | regard 30, unrest_all -12
 choice = Not over my city | They call you afraid of tomorrow | regard -25, influence_all 1
 choice = Take it down by hand | Somebody will have to go through {captain} | regard -40, duel 1, sparks 6
 [flashpoint the_badge]
 team = rule
 title = BADGES FOR EVERYBODY
 text = {Gang} have drawn up a contract. Sign it, and you are legal. Every rescue then needs a form, and every form a signature.
-choice = Sign | The police open doors for you | regard 35, funds 25, influence_all -1, rule 1
+choice = Sign | The police open doors for you | regard 35, funds 25, influence_all -1
 choice = Tear it up | {captain} picks up the pieces, and keeps them | regard -35, influence_all 1
 choice = Sign with somebody else's name | It is a very good signature | regard -10, funds 10
 [flashpoint the_block]
@@ -376,3 +376,18 @@ text = Two bridges were falling, and there was time for one. {captain} was on th
 choice = Say that you are sorry | It costs nothing, and everything | regard 20
 choice = Say that you would do it again | It is true, which does not help | regard -20, work 4
 choice = Rebuild the other one | It takes money, and it has their name on it | regard 30, funds -30
+
+[issue unity]
+title = EVERYBODY AT ONE TABLE
+title = ASSEMBLED
+face = hero
+text = The Institute kitchen has never been this full. Somebody has brought folding chairs. Nobody is wearing a mask.
+more = They disagree about the coffee, the washing up and the future of the world. They disagree about it here.
+more = When the phone rings, everybody gets up.
+[issue opening_free]
+title = A CITY WITH NO SCRIPT
+title = NIGHT ONE
+face = hero
+text = {city}. The Beacon Institute has been open for a year, and the beds are finally all made. Nobody has told you what happens next.
+more = There are gangs, and heroes, and people who are not sure yet. All of them have heard of you.
+more = The siren on the roof works. What you do with it is up to you.
