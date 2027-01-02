@@ -4,6 +4,9 @@ The newest version comes first. The game and the Windows download take their num
 
 ## 0.6.1 (not handed out yet)
 
+- Added a live Difficulty tab in Options (F10) with four presets (Easy, Standard, Heroic, Brutal) and eight global
+  tuners (hero damage, hero toughness, enemy damage, enemy toughness, knockback force, destruction force, downed timer,
+  and XP gain) that apply immediately mid-battle and save automatically (from Antigravity)
 - Downed heroes now show a 30-second countdown timer (over their body and on their hero card) with a pulsing red body
   filter, expanding ground beacon ring, minimap cross, and a heroic red-and-gold medkit badge before being knocked out
   for good: healing/repair powers revive them immediately, or any nearby ally (2× faster with a field medic) can stand
