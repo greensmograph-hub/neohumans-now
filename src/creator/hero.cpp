@@ -28,7 +28,7 @@ bool lookKey(const std::string& k) {
       "mask_style", "pattern", "leg_pattern", "arm_pattern", "cut", "belt", "backing", "brow", "beard", "marks", "glove_style", "boot_style", "skirt_style", "cape_style",
       "skirt_length", "skirt_flare", "finish_torso", "finish_legs", "finish_gloves", "finish_boots", "finish_mask", "finish_skirt", "lipstick", "glow_eyes", "glow_emblem", "glow_trim",
       "leg_cover", "sleeves", "glove_start", "boot_start", "trunks", "emblem", "emblem_size", "hair_style", "hair_out", "headgear", "headgear_color", "ears", "ears_color",
-      "shoulders_part", "shoulders_color", "back_part", "back_color", "weapon", "weapon_color", "offhand", "offhand_color", "tail_part", "tail_color"};
+      "shoulders_part", "shoulders_color", "back_part", "back_color", "weapon", "weapon_color", "offhand", "offhand_color", "tail_part", "tail_color", "aura", "power_fx"};
   return keys.count(k) || (k.rfind("shape.", 0) == 0 && k.size() < 40);
 }
 
@@ -117,7 +117,7 @@ bool loadHero(const Rulebook& r, const std::string& text, Hero& out, std::string
 
 void wearOutfit(Hero& h, const DataBlock& outfit) {
   // Everything about the cut goes; colors, face, hair and body stay.
-  static const std::set<std::string> keep = {"brow", "beard", "emblem", "emblem_size", "hair_style", "hair_out", "lipstick"};
+  static const std::set<std::string> keep = {"brow", "beard", "emblem", "emblem_size", "hair_style", "hair_out", "lipstick", "aura", "power_fx"};
   std::vector<std::pair<std::string, std::string>> left;
   for (auto& kv : h.look.values) {
     const bool color = !kv.second.empty() && kv.second[0] == '#';

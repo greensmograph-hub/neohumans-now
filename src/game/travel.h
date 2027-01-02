@@ -16,6 +16,9 @@ enum class Motion : uint8_t {
   Teleport,  // gone here, there
   Sprint,    // super speed on foot, over water too
   Jet,       // thrust against weight: lifts, leans, drifts wide, burns fuel
+  Hover,     // upright psychic/magnetic levitation gliding smoothly above ground and water
+  Burrow,    // dives underground, tunnels beneath the surface, and bursts back up
+  Roll,      // curls into a high-speed spinning ball along streets and terrain
 };
 
 struct TravelStyle {

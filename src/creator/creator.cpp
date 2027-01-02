@@ -158,9 +158,12 @@ void Creator::drawStage(float dt, int fbW, int fbH) {
   const Rig& g = *look_.rig;
   Mat4 bones[kBones];
   poseToMatrices(poseNow_, g.joints, g.body >= 0 ? g.align : nullptr, rootTransform(u, 1, g.baseHeight), bones);
+  const std::string aura = (mate ? mate->look : own->look).str("aura");
   FigureLight light;
   light.wingBeat = pose_ == 3 ? .7f : 0;
+  if (!aura.empty() && aura != "none") light.glow = auraTint(aura);
   drawFigure(r_, look_, bones, light, time_, 1);
+  if (!aura.empty() && aura != "none") drawAura(r_, aura, u.pos, H, u.radius(), cam_.right, cam_.up, time_, 1);
   if (look_.cape) {
     CapeMotion m;
     m.vel = u.vel; m.behind = yawDir(yaw_) * -1.f; m.feet = u.pos; m.scale = H / 1.8f; m.time = time_; m.dt = dt; m.seed = 1;

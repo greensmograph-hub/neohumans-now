@@ -57,7 +57,8 @@ void Game::tellRules() {
     // Afloat, the whole depth counts. On foot it is how far the water reaches up the body, so a bridge keeps you dry.
     const float water = world.waterDepth(u.pos.x, u.pos.z);
     const float depth = u.move == Move::Water || water <= 0 ? water : std::clamp(world.waterSurface(u.pos.x, u.pos.z) - u.pos.y, 0.f, water);
-    rules->place(u.combat, u.pos, u.yaw, u.move == Move::Air || (u.def->flies && u.move == Move::Dash) || (u.move == Move::Travel && u.def->travel[size_t(u.trip.style)].motion == Motion::Jet), underWater(u), depth);
+    const bool travelAir = u.move == Move::Travel && (u.def->travel[size_t(u.trip.style)].motion == Motion::Jet || u.def->travel[size_t(u.trip.style)].motion == Motion::Hover);
+    rules->place(u.combat, u.pos, u.yaw, u.move == Move::Air || (u.def->flies && u.move == Move::Dash) || travelAir, underWater(u), depth);
   }
   rules->tick();
   for (auto& u : units) {
