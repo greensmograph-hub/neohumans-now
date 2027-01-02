@@ -285,8 +285,11 @@ void Client::drawHud() {
 
   // Team cards.
   std::vector<const Unit*> team;
-  bool helpers = false, anyRide = false;
-  for (auto& o : g.units) if (o.here() && o.team == Team::Heroes && !o.machine()) { if (o.minion) helpers = true; else { team.push_back(&o); if (g.machineOf(o)) anyRide = true; } }
+  bool helpers = false, anyTopBar = false;
+  for (auto& o : g.units) if (o.here() && o.team == Team::Heroes && !o.machine()) {
+    if (o.minion) { helpers = true; if (o.posted || o.held) anyTopBar = true; }
+    else { team.push_back(&o); if (g.machineOf(o) || (counts_ && mayPick(o))) anyTopBar = true; }
+  }
   const float cw = 86 * u, ch = 42 * u, gap = 4 * u, total = float(team.size() + helpers) * (cw + gap) - gap;
   float x = (W - total) / 2;
   const float y = H - ch - 6 * u;
@@ -309,7 +312,7 @@ void Client::drawHud() {
       sumW += widths[i] + (i < 4 ? bgap : 0);
     }
     float bx = (W - sumW) / 2;
-    const float by = y - (anyRide ? 28.f : 16.f) * u;
+    const float by = y - (anyTopBar ? 28.f : 16.f) * u;
     const char* tip = nullptr;
     for (int i = 0; i < 5; i++) {
       if (i == 4) bx += sep;
