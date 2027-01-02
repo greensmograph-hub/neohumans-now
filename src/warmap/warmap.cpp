@@ -73,6 +73,12 @@ void WarMap::start(const std::vector<std::string>& units, uint32_t seed, int riv
   changed = true;
 }
 
+std::string WarMap::title() const {
+  std::string s = c_.rules.name;
+  for (size_t i = 0; i < s.size(); i++) if (i && s[i - 1] != ' ' && s[i] >= 'A' && s[i] <= 'Z') s[i] = char(s[i] + 32);
+  return s + (c_.s.phase == Phase::Won ? ", won" : c_.s.phase == Phase::Lost ? ", lost" : ", night " + std::to_string(c_.s.night));
+}
+
 bool WarMap::load(const std::vector<DataBlock>& data) {
   CampaignState s;
   std::string id = scales_[0].id;   // before there were scales there was only the city

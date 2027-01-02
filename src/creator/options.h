@@ -20,6 +20,7 @@ class Options {
   bool wantFullscreen = false;
   bool wantSyncLegacy = false;   // a save was loaded: sync story.txt / team.txt
   bool wantStartStory = false;   // load a story save directly into battle
+  SaveSlot loaded;               // the save that battle comes from
 
  private:
   enum Tab { General, Mouse, Controls, Difficulty, Saves, kTabs };

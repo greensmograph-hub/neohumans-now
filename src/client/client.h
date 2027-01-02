@@ -136,6 +136,7 @@ class Client {
 
   Game& game() { return *game_; }
   bool hasBattle() const { return game_ != nullptr; }
+  void leaveBattle() { game_.reset(); story.on = false; }   // for good, and nothing of it is kept
   Camera& camera() { return cam_; }
   bool showPerf = false, showHelp = true, showHud = true, paused = false;
   bool wantFullscreen = false, wantHeroes = false, wantOptions = false;   // for main.cpp to act on

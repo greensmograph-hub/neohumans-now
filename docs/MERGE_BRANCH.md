@@ -15,6 +15,7 @@ Before you open a pull request, or merge one:
 - Add a plain-language line for what you bring in to [CHANGELOG.md](../CHANGELOG.md), ending with your name, such as
   "(from Antigravity)". Put it under the first heading if that says "not handed out yet"; otherwise start a new heading
   above it with the next number, such as `## 0.1.1 (not handed out yet)`. The game shows the first heading's number.
+- Versions up to 0.9.x are alpha. After the last 0.9 comes 0.10.0, which starts the beta; do not skip to 1.0.0.
 
 Numbers: the middle one is the road map step (0.1 the merge, 0.2 feel and speed, 0.3 one great mission, and so on). The
 last one goes up with every build handed to Ashante within a step. Its heading then gets the date.

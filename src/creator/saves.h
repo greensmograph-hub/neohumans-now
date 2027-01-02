@@ -3,11 +3,19 @@
 #pragma once
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <vector>
 #include "client/client.h"
 
 namespace neo {
+
+// The campaign map is a module above this one, so the app says how to get at it. Any of these may be empty.
+struct CampaignLink {
+  std::function<std::string()> text;    // as its own save file has it; nothing when none was begun
+  std::function<std::string()> title;   // for the list, such as "The Long Coast, night 12"
+  std::function<bool(const std::vector<DataBlock>&)> restore;   // false when this version cannot read it
+};
 
 struct SaveSlot {
   std::string id;
@@ -25,11 +33,14 @@ struct SaveSlot {
   Formation formation = Formation::Free;
   bool autoRescue = false;
   bool autosave = false;
+  std::string campaign;        // its title; empty when there is none in here
+  enum class Campaign : uint8_t { None, Restored, Unreadable } campaignBack = Campaign::None;   // filled in by load()
 };
 
 class SaveManager {
  public:
   explicit SaveManager(const std::filesystem::path& folder);
+  CampaignLink campaign;
 
   const std::filesystem::path& folder() const { return folder_; }
   std::vector<SaveSlot> list() const;

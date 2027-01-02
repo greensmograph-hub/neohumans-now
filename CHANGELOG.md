@@ -1,6 +1,7 @@
 # What's new in Neohumans
 
 The newest version comes first. The game and the Windows download take their number from the first heading below.
+Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
 ## 0.8.0 (2027-01-02)
 
@@ -15,12 +16,21 @@ Learn to play (from Claude):
 - Each lesson ticks off what you do, uses the keys you have chosen in Options, and can be skipped. Nobody can lose, and
   nothing in the two street parts counts for levels, injuries or reputation
 
-Saves (from Antigravity):
+## 0.7.2 (not handed out yet)
 
 - Added a multi-slot **Save Game Manager** (`Saves` button in the Hero Creator, `Manage saves` under Story, and `Options
   → Saves` via `F10` even mid-battle): create named saves, load or jump straight into a saved story chapter (`Play`),
   overwrite (with confirmation), rename, duplicate, and delete saves stored in your user `saves/` folder, with automatic
   story checkpoint autosaves (from Antigravity)
+- Made the level-up banner (`LEVEL UP! Click` with hover highlight) and perk-choice popup (`Click a perk below to
+  level up`) explicitly tell players they can click to level up, and ensured the formation bar lifts cleanly above any
+  card banners (from Antigravity)
+- Set how close **Stay Close** keeps the team (3 to 20 m) and how far apart **Spread Out** keeps them (3 to 24 m) under
+  Options, General (from Antigravity)
+- Loading a save in the middle of a battle now leaves that battle, which used to overwrite what was just loaded. A save's
+  name may hold a # (from Claude)
+- Save slots hold the campaign too. A save without a campaign in it leaves the one you are playing alone (from Claude)
+- Radio messages in the story no longer hide behind the formation bar (from Claude)
 
 ## 0.7.1 (2027-01-02)
 
@@ -56,20 +66,12 @@ The campaign, The Long Night (from Claude):
 - Levels, perks, injuries and friendships are shared with all your other battles
 - New squads to meet and to lead, from sleepwalkers to loader crews
 
-## 0.6.5 (not handed out yet)
-
-- Made the level-up banner (`LEVEL UP! Click/<key>` with hover highlight) and perk-choice popup (`Click a perk below to
-  level up`) explicitly tell players they can click to level up, and ensured the formation bar lifts cleanly above any
-  card banners (from Antigravity)
-- Radio messages in the story no longer hide behind the formation bar (from Claude)
-
 ## 0.6.4 (2027-01-02)
 
 - Added a global team formation & rescue bar above the hero cards in battle: **Free** (default movement), **Stay Close**
   (stragglers automatically regroup into a tight formation around the team/fight), **Spread Out** (keeps wide anti-splash
   spacing on moves and mid-fight), **Grounded** (keeps flying heroes on the ground), and an independent **+ Rescue**
-  toggle (idle allies automatically move to and revive downed teammates and nearby fallen civilians); **Stay Close max
-  radius** (`3–20 m`) and **Spread Out min radius** (`3–24 m`) can be tuned live in `Options → General` (from Antigravity)
+  toggle (idle allies automatically move to and revive downed teammates and nearby fallen civilians) (from Antigravity)
 
 ## 0.6.3 (2027-01-02)
 

@@ -17,6 +17,7 @@ class WarMap {
   bool setScale(const std::string& id);                // what begin() starts; false when there is none by that name
   void begin(uint32_t seed, int rivals, int daring);   // with `team`
   bool load(const std::vector<DataBlock>& data);       // false when it is damaged
+  std::string title() const;                       // such as "The Long Coast, night 12"
   std::string text() const { return saveCampaign(c_.s, c_.rules); }
   bool going() const { return c_.started() && c_.s.phase != Phase::Won && c_.s.phase != Phase::Lost; }
   Campaign& campaign() { return c_; }

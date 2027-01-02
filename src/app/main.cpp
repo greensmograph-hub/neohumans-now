@@ -317,6 +317,10 @@ int main(int argc, char** argv) {
     warMap.open(on);
   };
   SaveManager saves(userDataDir() / "saves");
+  // A save slot takes the campaign along. Loaded one day, it has to fit the careers beside it.
+  saves.campaign.text = [&] { return warMap.campaign().started() ? warMap.text() : std::string(); };
+  saves.campaign.title = [&] { return warMap.title(); };
+  saves.campaign.restore = [&](const std::vector<DataBlock>& data) { const bool ok = warMap.load(data); warMap.changed |= ok; return ok; };
   Options options(*renderer, client, saves, creator.roster());
   Screen optionsReturn = Screen::HeroCreator;
   // Players meet their heroes first; demos and scripted runs go straight to the fight.
@@ -458,9 +462,15 @@ int main(int argc, char** argv) {
       case Screen::Options:
         options.input(in);
         options.frame(dt, fw, fh);
-        if (std::exchange(options.wantSyncLegacy, false) && !scripted) {
+        const bool slotLoaded = std::exchange(options.wantSyncLegacy, false);
+        if (slotLoaded && !scripted) {
           saveStory(client.saved);
           writeText(careerFile(), saveTeam(client.record));
+        }
+        if (slotLoaded) {
+          // A campaign battle that was going on belongs to the time before. The map has the one that waits now, if any.
+          if (client.skirmish) { client.skirmish.reset(); client.map = map; optionsReturn = Screen::Map; }
+          if (optionsReturn == Screen::Map) openMap("");
         }
         if (std::exchange(options.wantStartStory, false)) {
           options.wantClose = false;
@@ -469,10 +479,15 @@ int main(int argc, char** argv) {
           client.story.on = true;
           screen = Screen::Battle;
           startBattle(creator.battleTeam);
+          client.game().formation = options.loaded.formation;
+          client.game().autoRescue = options.loaded.autoRescue;
           last = timeSeconds();
           break;
         }
-        if (std::exchange(options.wantClose, false)) { screen = optionsReturn; last = timeSeconds(); }
+        if (std::exchange(options.wantClose, false)) {
+          screen = optionsReturn; last = timeSeconds();
+          if (screen == Screen::Battle && !client.hasBattle()) menu();   // a save was loaded, which ends the battle
+        }
         break;
     }
     if (std::exchange(warMap.changed, false) && !scripted) writeText(campaignFile(), warMap.text());
