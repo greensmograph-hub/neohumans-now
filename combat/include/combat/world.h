@@ -296,6 +296,7 @@ public:
     std::vector<ActiveStatus> statusesOf(UnitId) const;
     const std::vector<DefId>& powersOf(UnitId) const;
     float cooldownLeft(UnitId, DefId power) const;  // seconds
+    float bleedOutLeft(UnitId) const;               // seconds until a downed unit is out for good; 0 if not downed
     float powerLevel(UnitId, DefId power) const;    // < 0: source too weak
     float powerCost(UnitId, DefId power) const;     // exertion it would add
     Forecast forecastAttack(UnitId attacker, UnitId target) const;
@@ -309,6 +310,7 @@ public:
     bool applyStatus(UnitId target, DefId status, float seconds, float level = 0, UnitId source = 0);
     void removeStatus(UnitId target, DefId status);
     void restore(UnitId);          // works out their statistics afresh and heals them whole
+    bool revive(UnitId target, UnitId by = 0, float healthShare = 0.35f);  // brings a downed unit back before bleed-out
     void runEffects(const std::vector<Effect>&, UnitId source, UnitId target, Vec3 pos, float level);
     void beginScene(DefId scene, UnitId source, int team, float level, float seconds);
 

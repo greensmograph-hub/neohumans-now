@@ -365,6 +365,9 @@ void Client::rightDown(const InputEvent& e) {
   if (const UnitId m = enemy < 0 ? machineAt(e.x, e.y) : -1; m >= 0 && std::find(selected_.begin(), selected_.end(), m) == selected_.end()) { o.type = Order::Board; o.target = m; o.pos = game_->units[size_t(m)].pos; give(o, e.shift); return; }
   if (enemy >= 0) { o.type = Order::Attack; o.target = enemy; give(o, e.shift); return; }
   if (!onGround) return;
+  for (const auto& u : game_->units) {
+    if (u.active && u.down && u.team == Team::Heroes && u.vitals.bleedOut > 0 && distXZ(u.pos, g) < 1.8f) { g = u.pos; break; }
+  }
   const bool twice = time_ - lastRight_ < .32f && length(lastRightAt_ - Vec2{e.x, e.y}) < 14 * ui_;
   lastRight_ = time_;
   lastRightAt_ = {e.x, e.y};
