@@ -9,7 +9,8 @@
 namespace neo {
 namespace {
 constexpr float kStageY = 400;
-constexpr float kTop = 20, kBottom = 20, kLeft = 212, kRight = 214;
+constexpr float kTop = 20, kBottom = 20;
+constexpr float kSplashW = 196, kMenuW = 244, kSandboxW = 216;
 }  // namespace
 
 Home::Home(Renderer& r, Client& client, Creator& creator) : r_(r), client_(client), creator_(creator), ui_(r) {
@@ -17,7 +18,9 @@ Home::Home(Renderer& r, Client& client, Creator& creator) : r_(r), client_(clien
 }
 
 void Home::open() {
+  view_ = View::Splash;
   startOver_ = false;
+  leftScroll_ = rightScroll_ = 0;
   message_.clear();
   messageAge_ = 99;
   for (auto& s : slots_) s.fresh = true;
@@ -44,12 +47,15 @@ void Home::drawStage(float dt, int fbW, int fbH) {
   const float H = std::clamp(maxH, 1.4f, 6.f);
 
   const float s = ui_.scale(), px = std::max(1.f, std::round(float(fbH) / 360));
-  const float freeH = (ui_.height() - kTop - kBottom) * s / px;
+  const float freeH = (ui_.height() - kBottom) * s / px;
   cam_.yaw = 0;
   cam_.pitch = .16f;
-  const float span = squad.size() > 1 ? 1.85f : 1.35f;
+  const float span = squad.size() > 1 ? 1.8f : 1.35f;
   cam_.pixelsPerMetre = freeH / (span * H) * zoom_;
-  const float aside = (kRight - kLeft) * .5f * s / px / cam_.pixelsPerMetre;
+  // Shift the 3D squad cleanly into the open space to the right of the active menu panel.
+  const float leftUsed = view_ == View::Splash ? (kSplashW + 18.f) : (kMenuW + 8.f);
+  const float rightUsed = (view_ == View::QuickBattle && client_.customBattle) ? (kSandboxW + 8.f) : 0.f;
+  const float aside = (rightUsed - leftUsed) * .5f * s / px / cam_.pixelsPerMetre;
   cam_.focus = Vec3{aside, kStageY + H * .48f, 0};
   r_.setFlash({});
   r_.begin(cam_, fbW, fbH, time_);
@@ -73,7 +79,6 @@ void Home::drawStage(float dt, int fbW, int fbH) {
       themeAccent = slot.look.costume.accent;
     }
 
-    // Heroic V-formation across the stage.
     const float spread = std::max(.95f, H * .52f);
     const float ox = count == 1 ? 0.f : (float(i) - float(count - 1) * .5f) * spread;
     const float oz = -std::fabs(float(i) - float(count - 1) * .5f) * (.45f * spread);
@@ -167,7 +172,78 @@ void Home::learnRows(Rows& rows) {
   }});
 }
 
-void Home::leftRows(Rows& rows) {
+void Home::drawSplash(float W, float H) {
+  const bool inFight = client_.hasBattle() && !client_.game().inSkirmish();
+  const float btnH = 22, gap = 6;
+  const float cardH = (inFight ? (btnH + gap) : 0.f) + 4 * btnH + 3 * gap + 96.f;
+  const float cx = 18.f;
+  const float cy = std::max(18.f, (H - kBottom - cardH) * .46f);
+  const Rect card{cx, cy, kSplashW, cardH};
+  ui_.panel(card);
+
+  // Title header inside the splash card.
+  const std::string title = "NEOHUMANS";
+  ui_.text(card.x + (card.w - float(title.size()) * 12.f) * .5f, card.y + 12, title, ink::Gold, 2.f);
+  ui_.textIn({card.x, card.y + 30, card.w, 10}, "v" NEO_VERSION, ink::Dim, 0);
+  ui_.rect({card.x + 12, card.y + 44, card.w - 24, .5f}, ink::Edge);
+
+  float y = card.y + 52;
+  const float bx = card.x + 12, bw = card.w - 24;
+  auto mainBtn = [&](const char* lbl, bool primary, const char* tip) {
+    const Rect b{bx, y, bw, btnH};
+    y += btnH + gap;
+    if (tip && ui_.hover(b)) ui_.tip(tip);
+    return ui_.button(b, lbl, primary);
+  };
+
+  if (inFight && mainBtn("Back to the Fight", true, "Return to your battle currently in progress.")) wantReturn = true;
+  if (mainBtn("Campaign", !inFight, "Campaign (City, Region, World), Comic Story, Tutorials, and Saves.")) {
+    view_ = View::Campaign;
+    leftScroll_ = 0;
+  }
+  if (mainBtn("Quick Battle", false, "Jump into a Staged battle or Custom Sandbox with any biome, habitat, and enemies.")) {
+    view_ = View::QuickBattle;
+    leftScroll_ = rightScroll_ = 0;
+  }
+  if (mainBtn("Options", false, "Display, audio, mouse, controls, difficulty, formations, saves, and Speed Test (F10).")) wantOptions = true;
+  if (mainBtn("Quit", false, "Exit Neohumans to desktop.")) wantQuit = true;
+
+  // Compact secondary studio shortcuts at the bottom of the splash card.
+  ui_.rect({card.x + 12, y + 2, card.w - 24, .5f}, ink::Edge);
+  y += 8;
+  const float sw = (bw - 6) / 3.f;
+  const Rect bHero{bx, y, sw, 14}, bTeam{bx + sw + 3, y, sw, 14}, bLair{bx + 2 * (sw + 3), y, sw, 14};
+  if (ui_.hover(bHero)) ui_.tip("Hero Studio: create, customize, and pick heroes for your squad.");
+  if (ui_.button(bHero, "Heroes")) wantHeroes = true;
+  if (ui_.hover(bTeam)) ui_.tip("Team & Careers: levels, perks, injuries, friendships, and city standing.");
+  if (ui_.button(bTeam, "Team")) wantTeam = true;
+  if (ui_.hover(bLair)) ui_.tip("Creature Lair: sculpt and fight custom monsters and kaiju.");
+  if (ui_.button(bLair, "Creatures")) wantLair = true;
+}
+
+void Home::drawSubHeader(float W, const char* title) {
+  ui_.rect({0, 0, W, 17}, ink::Back);
+  const Rect back{4, 2, 48, 13};
+  if (ui_.hover(back)) ui_.tip("Return to the main title screen (Esc).");
+  if (ui_.button(back, "< Back")) { view_ = View::Splash; startOver_ = false; }
+  ui_.text(60, 5, title, ink::Gold);
+
+  float rx = W - 4;
+  auto rbtn = [&](const char* lbl, float w, const char* tip) {
+    rx -= w;
+    const Rect b{rx, 2, w, 13};
+    rx -= 3;
+    if (tip && ui_.hover(b)) ui_.tip(tip);
+    return ui_.button(b, lbl);
+  };
+  if (rbtn("Options", 48, "Options & Settings (F10)")) wantOptions = true;
+  if (rbtn("Saves", 38, "Manage Save Games")) wantSaves = true;
+  if (rbtn("Creatures", 56, "Creature Lair")) wantLair = true;
+  if (rbtn("Team", 34, "Team & Careers")) wantTeam = true;
+  if (rbtn("Heroes", 46, "Hero Studio")) wantHeroes = true;
+}
+
+void Home::campaignRows(Rows& rows) {
   auto heading = [&](const std::string& s) {
     rows.push_back({16, [this, s](Rect r) {
       ui_.text(r.x, r.y + 5, s, ink::Gold);
@@ -179,15 +255,9 @@ void Home::leftRows(Rows& rows) {
   const bool learned = client_.trained.count("basics") && client_.trained.count("powers") && client_.trained.count("campaign");
   if (!learned) learnRows(rows);
 
-  if (client_.hasBattle() && !client_.game().inSkirmish()) {
-    rows.push_back({20, [this](Rect r) {
-      if (ui_.button({r.x, r.y + 1, r.w, 16}, "Back to the fight", true)) wantReturn = true;
-    }});
-  }
-
   heading("Campaign");
-  rows.push_back({22, [this](Rect r) {
-    const Rect b{r.x, r.y + 1, r.w, 18};
+  rows.push_back({24, [this](Rect r) {
+    const Rect b{r.x, r.y + 1, r.w, 20};
     if (ui_.hover(b)) ui_.tip("City, Region, or World: build your headquarters, lead heroes or armies, and take down the villain ladder.");
     if (ui_.button(b, campaignNight ? "Continue Campaign: Night " + std::to_string(campaignNight) : "New Campaign", true)) {
       std::string err;
@@ -200,27 +270,32 @@ void Home::leftRows(Rows& rows) {
   const int at = client_.saved.chapter;
   heading(at >= 0 ? "Story: " + client_.unitDefs().storyName : "Comic Story");
   if (at >= 0 && at < int(chapters.size())) {
-    rows.push_back({19, [this, at](Rect r) {
-      const Rect b{r.x, r.y + 1, r.w, 16};
+    rows.push_back({20, [this, at](Rect r) {
+      const Rect b{r.x, r.y + 1, r.w, 17};
       if (ui_.hover(b)) ui_.tip("Continue from the start of this comic issue with your active squad.");
       if (ui_.button(b, "Continue: #" + std::to_string(at + 1) + " " + client_.unitDefs().story[size_t(at)].title)) startStory(true);
     }});
   }
-  rows.push_back({18, [this, at](Rect r) {
-    const Rect b{r.x, r.y + 1, r.w, 15};
+  rows.push_back({19, [this, at](Rect r) {
+    const Rect b{r.x, r.y + 1, r.w, 16};
     if (ui_.hover(b)) ui_.tip("An 8-issue procedural comic story with fresh villains and plot every run.");
-    if (ui_.button(b, startOver_ ? "Sure? Replace" : "New Story")) { if (at > 0 && !startOver_) startOver_ = true; else startStory(false); }
+    if (ui_.button(b, startOver_ ? "Sure? Replace current story" : "New Story")) { if (at > 0 && !startOver_) startOver_ = true; else startStory(false); }
+  }});
+
+  heading("Saves & Roster");
+  rows.push_back({18, [this](Rect r) {
+    const float w = (r.w - 4) / 2;
+    const Rect a{r.x, r.y + 1, w, 15}, b{r.x + w + 4, r.y + 1, w, 15};
+    if (ui_.hover(a)) ui_.tip("Save, load, rename, copy, or delete campaign and story saves.");
+    if (ui_.button(a, "Manage Saves")) wantSaves = true;
+    if (ui_.hover(b)) ui_.tip("Inspect hero levels, perks, injuries, bonds, and reputation.");
+    if (ui_.button(b, "Team & Careers")) wantTeam = true;
   }});
 
   if (learned) learnRows(rows);
-
-  rows.push_back({8, nullptr});
-  rows.push_back({18, [this](Rect r) {
-    if (ui_.button({r.x, r.y + 1, r.w, 15}, "Quit to Desktop")) wantQuit = true;
-  }});
 }
 
-void Home::rightRows(Rows& rows) {
+void Home::quickBattleRows(Rows& rows) {
   auto heading = [&](const std::string& s) {
     rows.push_back({16, [this, s](Rect r) {
       ui_.text(r.x, r.y + 5, s, ink::Gold);
@@ -229,7 +304,7 @@ void Home::rightRows(Rows& rows) {
     }});
   };
 
-  heading("Quick Battle");
+  heading("Map & Environment");
   struct Place { const char* name; bool bay; Biome biome; const char* tip; };
   static constexpr Place places[] = {
       {"City", false, Biome::City, "A bank job downtown."}, {"Bay", true, Biome::City, "Gunboats, a submarine, and what they woke up."},
@@ -248,40 +323,38 @@ void Home::rightRows(Rows& rows) {
     const bool wild = client_.map.biome != Biome::City;
     if (ui_.button({r.x, r.y + 1, r.w, 14}, "City street along the edge", wild && client_.map.cityEdge, wild)) client_.map.cityEdge = !client_.map.cityEdge;
   }});
-  rows.push_back({17, [this](Rect r) {
+
+  heading("Match Setup");
+  auto pairRow = [&](const char* label, const char* tip, auto draw) {
+    rows.push_back({17, [this, label, tip, draw](Rect r) {
+      if (tip && ui_.hover({r.x, r.y, 44, r.h})) ui_.tip(tip);
+      ui_.textIn({r.x, r.y + 3, 42, 11}, label, ink::Dim);
+      const float x0 = r.x + 44, w = (r.w - 48) * .5f;
+      draw(Rect{x0, r.y + 1, w, 14}, Rect{x0 + w + 4, r.y + 1, w, 14});
+    }});
+  };
+  pairRow("Foes", "Who lives there: human city, or a non-human habitat.", [this](Rect a, Rect b) {
     const Habitats& all = client_.unitDefs().habitats;
     const auto now = all.find(client_.map.habitat);
     const bool other = now != all.end(), can = !client_.harbour;
-    ui_.textIn({r.x, r.y + 1, 38, 14}, "Foes", ink::Dim);
-    const float w = (r.w - 44) * .5f;
-    const Rect who{r.x + 40, r.y + 1, w, 14}, how{r.x + 44 + w, r.y + 1, w, 14};
-    if (ui_.hover(who)) ui_.tip(!can ? "The bay battle is always in the human city." : other ? "Home of " + now->second.people + ". " + now->second.text : "Who lives there. Click to cycle.");
-    if (ui_.button(who, other ? now->second.name : std::string("Human"), other && can, can)) { const auto next = other ? std::next(now) : all.begin(); client_.map.habitat = next == all.end() ? "" : next->first; }
-    if (ui_.hover(how)) ui_.tip("Built by them, or a human place they have taken over.");
-    if (ui_.button(how, client_.map.home ? "Built by them" : "Taken over", false, other && can)) client_.map.home = !client_.map.home;
-  }});
+    if (ui_.hover(a)) ui_.tip(!can ? "The bay battle is always in the human city." : other ? "Home of " + now->second.people + ". " + now->second.text : "Click to cycle habitats.");
+    if (ui_.button(a, other ? now->second.name : std::string("Human"), other && can, can)) { const auto next = other ? std::next(now) : all.begin(); client_.map.habitat = next == all.end() ? "" : next->first; }
+    if (ui_.hover(b)) ui_.tip("Built by them, or a human place they have taken over.");
+    if (ui_.button(b, client_.map.home ? "Built" : "Taken over", false, other && can)) client_.map.home = !client_.map.home;
+  });
+  pairRow("Fight", "Default staged mission, or Custom Test sandbox.", [this](Rect a, Rect b) {
+    if (ui_.hover(a)) ui_.tip("The default staged mission (bank job, bay fleet, or wilds ambush).");
+    if (ui_.hover(b)) ui_.tip("Sandbox test mode: opens the enemy spawn & seed panel on the right.");
+    if (ui_.button(a, "Staged", !client_.customBattle)) client_.customBattle = false;
+    if (ui_.button(b, "Custom Test", client_.customBattle)) client_.customBattle = true;
+  });
+  pairRow("Team", "Your own heroes, or six ready-made movers.", [this](Rect a, Rect b) {
+    if (ui_.hover(a)) ui_.tip("Fight with the heroes ticked in your Hero Studio roster.");
+    if (ui_.hover(b)) ui_.tip("Six ready heroes showcasing every traversal style.");
+    if (ui_.button(a, "My Team", !travelTeam_)) travelTeam_ = false;
+    if (ui_.button(b, "Movement Six", travelTeam_)) travelTeam_ = true;
+  });
 
-  rows.push_back({17, [this](Rect r) {
-    ui_.textIn({r.x, r.y + 1, 38, 14}, "Fight", ink::Dim);
-    const float w = (r.w - 44) / 2;
-    const Rect stg{r.x + 40, r.y + 1, w, 14}, cst{r.x + 44 + w, r.y + 1, w, 14};
-    if (ui_.hover(stg)) ui_.tip("The default staged mission (bank job, bay fleet, or wilds ambush).");
-    if (ui_.hover(cst)) ui_.tip("Sandbox test mode: pick your own map seed and enemy spawns below.");
-    if (ui_.button(stg, "Staged", !client_.customBattle)) client_.customBattle = false;
-    if (ui_.button(cst, "Custom Test", client_.customBattle)) client_.customBattle = true;
-  }});
-
-  rows.push_back({17, [this](Rect r) {
-    ui_.textIn({r.x, r.y + 1, 38, 14}, "Team", ink::Dim);
-    const float w = (r.w - 44) / 2;
-    const Rect mine{r.x + 40, r.y + 1, w, 14}, show{r.x + 44 + w, r.y + 1, w, 14};
-    if (ui_.hover(mine)) ui_.tip("Fight with the heroes ticked in your Hero Studio roster.");
-    if (ui_.hover(show)) ui_.tip("Six ready heroes showcasing every traversal style.");
-    if (ui_.button(mine, "My Team", !travelTeam_)) travelTeam_ = false;
-    if (ui_.button(show, "Movement Six", travelTeam_)) travelTeam_ = true;
-  }});
-
-  // Active squad summary.
   heading("Active Squad");
   const auto squad = activeHeroes();
   for (const Hero* h : squad) {
@@ -294,61 +367,68 @@ void Home::rightRows(Rows& rows) {
       ui_.textIn({r.x + 14, r.y + 2, r.w - 16, 10}, alias.empty() ? nm : nm + " (" + alias + ")", ink::Text);
     }});
   }
-  rows.push_back({16, [this](Rect r) {
-    if (ui_.button({r.x, r.y + 1, r.w, 13}, "Edit Squad in Hero Studio")) wantHeroes = true;
+  rows.push_back({17, [this](Rect r) {
+    if (ui_.button({r.x, r.y + 1, r.w, 14}, "Edit Squad in Hero Studio")) wantHeroes = true;
   }});
+}
 
-  // Inline custom sandbox spawn picker when Custom Test is active.
-  if (client_.customBattle) {
-    heading("Custom Sandbox");
-    rows.push_back({16, [this](Rect r) {
-      const float nw = 34;
-      const Rect step{r.x, r.y + 1, r.w - nw - 3, 13}, rnd{r.x + r.w - nw, r.y + 1, nw, 13};
-      const int hit = ui_.stepper(step, "Map seed", std::to_string(client_.customSeed), client_.customSeed > 1, client_.customSeed < 9999);
-      if (hit) client_.customSeed = uint32_t(int(client_.customSeed) + hit);
-      if (ui_.hover(rnd)) ui_.tip("Pick a random map seed.");
-      if (ui_.button(rnd, "New")) client_.customSeed = uint32_t((++dice_ * 2654435761u) % 9998u + 1u);
+void Home::customSandboxRows(Rows& rows) {
+  auto heading = [&](const std::string& s) {
+    rows.push_back({16, [this, s](Rect r) {
+      ui_.text(r.x, r.y + 5, s, ink::Gold);
+      const float tw = float(s.size()) * 6 + 4;
+      if (r.w > tw) ui_.rect({r.x + tw, r.y + 9, r.w - tw, .5f}, ink::Edge);
     }});
-    int total = 0;
-    for (const auto& s : client_.customSpawns) total += s.count;
-    rows.push_back({16, [this, total](Rect r) {
-      const float w = (r.w - 4) / 2;
-      if (ui_.button({r.x, r.y + 1, w, 13}, "Clear (" + std::to_string(total) + ")", false, total > 0)) client_.customSpawns.clear();
-      if (ui_.button({r.x + w + 4, r.y + 1, w, 13}, "Quick squad")) {
-        client_.customSpawns.clear();
-        client_.setCustomSpawn("thug", 4); client_.setCustomSpawn("gunner", 3); client_.setCustomSpawn("enforcer", 1);
-      }
+  };
+
+  heading("Custom Sandbox");
+  rows.push_back({16, [this](Rect r) {
+    const float nw = 34;
+    const Rect step{r.x, r.y + 1, r.w - nw - 3, 13}, rnd{r.x + r.w - nw, r.y + 1, nw, 13};
+    const int hit = ui_.stepper(step, "Map seed", std::to_string(client_.customSeed), client_.customSeed > 1, client_.customSeed < 9999);
+    if (hit) client_.customSeed = uint32_t(int(client_.customSeed) + hit);
+    if (ui_.hover(rnd)) ui_.tip("Pick a random map seed.");
+    if (ui_.button(rnd, "New")) client_.customSeed = uint32_t((++dice_ * 2654435761u) % 9998u + 1u);
+  }});
+  int total = 0;
+  for (const auto& s : client_.customSpawns) total += s.count;
+  rows.push_back({16, [this, total](Rect r) {
+    const float w = (r.w - 4) / 2;
+    if (ui_.button({r.x, r.y + 1, w, 13}, "Clear (" + std::to_string(total) + ")", false, total > 0)) client_.customSpawns.clear();
+    if (ui_.button({r.x + w + 4, r.y + 1, w, 13}, "Quick squad")) {
+      client_.customSpawns.clear();
+      client_.setCustomSpawn("thug", 4); client_.setCustomSpawn("gunner", 3); client_.setCustomSpawn("enforcer", 1);
+    }
+  }});
+  auto groupHead = [&](const char* title) {
+    rows.push_back({13, [this, title](Rect q) { ui_.text(q.x, q.y + 3, title, ink::Gold); }});
+  };
+  auto unitRow = [&](const std::string& id) {
+    const UnitDef* d = client_.unitDefs().find(id);
+    if (!d) return;
+    const std::string label = d->name.empty() ? id : d->name;
+    const std::string role = d->role;
+    rows.push_back({14, [this, id, label, role](Rect q) {
+      const int n = client_.customSpawnCount(id);
+      if (n > 0) ui_.rect(q, rgb(0x283228));
+      if (!role.empty() && ui_.hover({q.x, q.y, q.w - 50, q.h})) ui_.tip(role);
+      const int hit = ui_.stepper(q, label, std::to_string(n), n > 0, n < 50);
+      if (hit) client_.setCustomSpawn(id, std::clamp(n + hit, 0, 50));
     }});
-    auto groupHead = [&](const char* title) {
-      rows.push_back({13, [this, title](Rect q) { ui_.text(q.x, q.y + 3, title, ink::Gold); }});
-    };
-    auto unitRow = [&](const std::string& id) {
-      const UnitDef* d = client_.unitDefs().find(id);
-      if (!d) return;
-      const std::string label = d->name.empty() ? id : d->name;
-      const std::string role = d->role;
-      rows.push_back({14, [this, id, label, role](Rect q) {
-        const int n = client_.customSpawnCount(id);
-        if (n > 0) ui_.rect(q, rgb(0x283228));
-        if (!role.empty() && ui_.hover({q.x, q.y, q.w - 50, q.h})) ui_.tip(role);
-        const int hit = ui_.stepper(q, label, std::to_string(n), n > 0, n < 50);
-        if (hit) client_.setCustomSpawn(id, std::clamp(n + hit, 0, 50));
-      }});
-    };
-    groupHead("Syndicate");
-    for (const char* id : {"thug", "gunner", "rocketeer", "grenadier", "hornet", "enforcer", "clockwork_man"}) unitRow(id);
-    groupHead("Vehicles & mecha");
-    for (const char* id : {"gun_truck", "bullion_van", "tank", "helicopter", "strider"}) unitRow(id);
-    groupHead("Bosses");
-    for (const char* id : {"scrapjack", "old_brine", "nobody_home", "iron_commuter", "foreclosure", "overtime"}) unitRow(id);
-    groupHead("Water");
-    for (const char* id : {"gunboat", "brass_pike", "mother_eel"}) unitRow(id);
-    bool anyBeast = false;
-    for (const auto& [id, d] : client_.unitDefs().units) {
-      if (id.rfind("beast:", 0) == 0) {
-        if (!anyBeast) { groupHead("Creatures"); anyBeast = true; }
-        unitRow(id);
-      }
+  };
+  groupHead("Syndicate");
+  for (const char* id : {"thug", "gunner", "rocketeer", "grenadier", "hornet", "enforcer", "clockwork_man"}) unitRow(id);
+  groupHead("Vehicles & mecha");
+  for (const char* id : {"gun_truck", "bullion_van", "tank", "helicopter", "strider"}) unitRow(id);
+  groupHead("Bosses");
+  for (const char* id : {"scrapjack", "old_brine", "nobody_home", "iron_commuter", "foreclosure", "overtime"}) unitRow(id);
+  groupHead("Water");
+  for (const char* id : {"gunboat", "brass_pike", "mother_eel"}) unitRow(id);
+  bool anyBeast = false;
+  for (const auto& [id, d] : client_.unitDefs().units) {
+    if (id.rfind("beast:", 0) == 0) {
+      if (!anyBeast) { groupHead("Creatures"); anyBeast = true; }
+      unitRow(id);
     }
   }
 }
@@ -363,68 +443,52 @@ void Home::frame(float dt, int fbW, int fbH) {
   for (auto& e : ui_.keys) {
     if (e.key == Key::F11) wantFullscreen = true;
     else if (e.key == client_.controls.key[int(Action::Options)]) wantOptions = true;
+    else if (e.key == Key::Escape && view_ != View::Splash) { view_ = View::Splash; startOver_ = false; }
   }
 
   const float W = ui_.width(), H = ui_.height();
+  Rect dragZone{0, 0, W, H - kBottom};
 
-  // Unified top navigation bar.
-  ui_.rect({0, 0, W, 17}, ink::Back);
-  float x = 4;
-  auto navBtn = [&](const char* name, float w, bool on, const char* tip) {
-    const Rect b{x, 2, w, 13};
-    x += w + 3;
-    if (tip && ui_.hover(b)) ui_.tip(tip);
-    return ui_.button(b, name, on);
-  };
-  navBtn("Play", 36, true, "Main menu: Campaign, Story, Tutorials, and Quick Battle");
-  if (navBtn("Hero Studio", 72, false, "Create, customize, and select heroes for your squad")) wantHeroes = true;
-  if (navBtn("Team", 38, false, "Hero levels, perks, injuries, friendships, and city standing")) wantTeam = true;
-  if (navBtn("Creatures", 62, false, "Creature Lair: sculpt and fight custom monsters and kaiju")) wantLair = true;
-
-  float rx = W - 4;
-  auto rightNav = [&](const char* name, float w, const char* tip) {
-    rx -= w;
-    const Rect b{rx, 2, w, 13};
-    rx -= 3;
-    if (tip && ui_.hover(b)) ui_.tip(tip);
-    return ui_.button(b, name, false);
-  };
-  if (rightNav("Options", 52, "Display, audio, controls, difficulty, formations, and Speed Test (F10)")) wantOptions = true;
-  if (rightNav("Saves", 42, "Manage multiple save slots: save, load, rename, copy, or delete")) wantSaves = true;
-
-  // Title banner over the center stage.
-  const float stageL = kLeft + 4, stageR = W - kRight - 4, stageW = stageR - stageL;
-  if (stageW > 90) {
-    const std::string title = "NEOHUMANS";
-    const float tw = float(title.size()) * 12.f;
-    ui_.text(stageL + (stageW - tw) * .5f, kTop + 4, title, ink::Gold, 2.f);
-    ui_.textIn({stageL, kTop + 22, stageW, 11}, "v" NEO_VERSION, ink::Dim, 0);
-  }
-
-  // Left panel: Modes & Progression.
-  const Rect left{4, kTop, kLeft - 4, H - kTop - kBottom - 2};
-  ui_.panel(left);
-  Rows lrows;
-  leftRows(lrows);
-  ui_.column({left.x + 6, left.y + 5, left.w - 10, left.h - 10}, leftScroll_, lrows);
-
-  // Right panel: Quick Battle & Custom Sandbox + pinned START BATTLE button.
-  const Rect right{W - kRight, kTop, kRight - 4, H - kTop - kBottom - 2};
-  ui_.panel(right);
-  const float ctaH = 26;
-  Rows rrows;
-  rightRows(rrows);
-  ui_.column({right.x + 6, right.y + 5, right.w - 10, right.h - ctaH - 12}, rightScroll_, rrows);
-  const Rect go{right.x + 6, right.y + right.h - ctaH - 4, right.w - 12, ctaH};
-  if (ui_.hover(go)) ui_.tip(client_.customBattle ? "Launch your custom sandbox battle with the map and spawns above." : "Launch a quick battle with the selected map and squad.");
-  if (ui_.button(go, client_.customBattle ? "START CUSTOM BATTLE" : "START BATTLE", true)) {
-    std::string err;
-    creator_.setTravelTeam(travelTeam_);
-    if (creator_.enlistTeam(err)) {
-      client_.story.on = false;
-      wantBattle = true;
+  if (view_ == View::Splash) {
+    drawSplash(W, H);
+    dragZone = {kSplashW + 22.f, 0, W - kSplashW - 22.f, H - kBottom};
+  } else if (view_ == View::Campaign) {
+    drawSubHeader(W, "CAMPAIGN & STORY");
+    const Rect left{4, kTop, kMenuW, H - kTop - kBottom - 2};
+    ui_.panel(left);
+    Rows rows;
+    campaignRows(rows);
+    ui_.column({left.x + 6, left.y + 5, left.w - 10, left.h - 10}, leftScroll_, rows);
+    dragZone = {left.x + left.w, kTop, W - left.x - left.w, left.h};
+  } else {
+    drawSubHeader(W, "QUICK BATTLE");
+    const Rect left{4, kTop, kMenuW, H - kTop - kBottom - 2};
+    ui_.panel(left);
+    const float ctaH = 26;
+    Rows rows;
+    quickBattleRows(rows);
+    ui_.column({left.x + 6, left.y + 5, left.w - 10, left.h - ctaH - 12}, leftScroll_, rows);
+    const Rect go{left.x + 6, left.y + left.h - ctaH - 4, left.w - 12, ctaH};
+    if (ui_.hover(go)) ui_.tip(client_.customBattle ? "Launch your custom sandbox battle with the map and spawns on the right." : "Launch a quick battle with the selected map and squad.");
+    if (ui_.button(go, client_.customBattle ? "START CUSTOM BATTLE" : "START BATTLE", true)) {
+      std::string err;
+      creator_.setTravelTeam(travelTeam_);
+      if (creator_.enlistTeam(err)) {
+        client_.story.on = false;
+        wantBattle = true;
+      } else {
+        say(err, true);
+      }
+    }
+    if (client_.customBattle) {
+      const Rect right{W - kSandboxW - 4, kTop, kSandboxW, H - kTop - kBottom - 2};
+      ui_.panel(right);
+      Rows srows;
+      customSandboxRows(srows);
+      ui_.column({right.x + 6, right.y + 5, right.w - 10, right.h - 10}, rightScroll_, srows);
+      dragZone = {left.x + left.w, kTop, right.x - left.x - left.w, left.h};
     } else {
-      say(err, true);
+      dragZone = {left.x + left.w, kTop, W - left.x - left.w, left.h};
     }
   }
 
@@ -432,13 +496,13 @@ void Home::frame(float dt, int fbW, int fbH) {
   const Rect bot{0, H - kBottom, W, kBottom};
   ui_.rect(bot, ink::Back);
   if (messageAge_ < 4 && !message_.empty()) ui_.textIn({8, bot.y + 4, W - 16, 12}, message_, messageBad_ ? ink::Bad : ink::Good);
-  else ui_.textIn({8, bot.y + 4, W - 16, 12}, "Drag the center stage to rotate your squad, scroll to zoom. Press F10 for Options.", ink::Dim);
+  else ui_.textIn({8, bot.y + 4, W - 16, 12}, view_ == View::Splash ? "Drag the stage to rotate your squad, scroll to zoom. Press F10 for Options." : "Esc to return to main menu. Drag the stage to rotate your squad.", ink::Dim);
 
-  // Drag/zoom on the center 3D showcase.
+  // Drag/zoom on the open 3D showcase area.
   Vec2 moved;
   float wheel;
   bool pressed;
-  ui_.dragArea({left.x + left.w, kTop, right.x - left.x - left.w, left.h}, moved, wheel, pressed);
+  ui_.dragArea(dragZone, moved, wheel, pressed);
   yaw_ = wrapAngle(yaw_ + moved.x * .02f);
   if (wheel != 0) zoom_ = std::clamp(zoom_ * std::pow(1.12f, std::clamp(wheel, -4.f, 4.f)), .5f, 2.5f);
 
