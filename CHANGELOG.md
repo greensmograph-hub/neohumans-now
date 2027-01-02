@@ -4,6 +4,8 @@ The newest version comes first. The game and the Windows download take their num
 
 ## 0.6.1 (not handed out yet)
 
+- The rest of the hero wardrobe now has rounded surfaces too, including helmets, ears, armor, wings, weapons,
+  shields and tails. (from Codex)
 - Streetwear masks, helmets, handheld props, backpacks and character hair now have smoother edges and softer
   highlights in the creator and in battle. (from Codex)
 - Dress heroes for the street with eight new outfits, three muted palettes, eight masks and hats, a canvas pack

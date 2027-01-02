@@ -132,7 +132,9 @@ class GlRenderer final : public Renderer {
     buildMesh(m.mesh[0], verts);
     verts.clear();
     mesh(halved(v, false), verts);
-    buildMesh(m.mesh[1], verts);
+    // A half-size rounded quad covers four times the area. If less than
+    // half the surface survives, use the full model even from a distance.
+    if (!rounded || verts.size() * 2 >= size_t(m.mesh[0].quads)) buildMesh(m.mesh[1], verts);
     m.voxel = size;
     m.origin = origin;
     m.centre = Vec3{float(v.nx) * .5f, float(v.ny) * .5f, float(v.nz) * .5f} - origin;

@@ -1,6 +1,5 @@
 #include "client/parts.h"
 #include <functional>
-#include <string_view>
 #include "core/random.h"
 
 namespace neo {
@@ -681,15 +680,15 @@ const std::vector<Part>& table() {
       {"headgear", "fin", OnHead, {-.03f, .02f, -.24f}, {.03f, .32f, .18f}, [](Vec3 p) { H h(p); return A(h.side < .010f && h.d > -.01f && h.up > .75f && h.d < .02f + .11f * clamp01((.06f - p.z) * 6)); }},
       {"headgear", "head fins", OnHead, {-.18f, -.04f, -.2f}, {.18f, .2f, .06f}, [](Vec3 p) { const Vec3 q = mirror(p); return A(q.x > .075f && q.x < .105f + .10f * clamp01(-q.z * 5) * .6f && q.y > -.01f - q.z * .5f && q.y < .03f - q.z * .75f && q.z > -.17f && q.z < .03f && std::fabs(q.x - .09f - std::max(0.f, -q.z) * .25f) < .012f); }},
       {"headgear", "crown", OnHead, {-.14f, .03f, -.16f}, {.14f, .2f, .16f}, [](Vec3 p) { H h(p); const float a = std::atan2(p.x, p.z) * 8 / kTau, v = std::fabs(a - std::round(a)); const float r = std::hypot(p.x / .092f, (p.z - .0f) / .112f); return uint8_t(r > .95f && r < 1.14f && p.y > .065f && p.y < .105f + (.5f - v) * .11f ? (v < .12f && p.y > .075f && p.y < .10f ? TintB : TintA) : Air); }},
-      {"headgear", "circlet", OnHead, {-.12f, .02f, -.14f}, {.12f, .12f, .16f}, [](Vec3 p) { H h(p); return uint8_t(ball(p, {0, .062f, .115f}, {.015f, .02f, .014f}) ? TintB : A(h.d > 0 && h.d < .010f && std::fabs(p.y - .056f) < .009f)); }},
+      {"headgear", "circlet", OnHead, {-.12f, .02f, -.14f}, {.12f, .12f, .16f}, [](Vec3 p) { H h(p); return uint8_t(ball(p, {0, .062f, .115f}, {.015f, .02f, .014f}) ? TintB : A(h.d > -.012f && h.d < .014f && std::fabs(p.y - .056f) < .012f)); }},
       {"headgear", "halo", OnHead, {-.17f, .17f, -.2f}, {.17f, .24f, .14f}, [](Vec3 p) { const float r = std::hypot(p.x, p.z + .03f); return A(std::fabs(r - .12f) < .013f && std::fabs(p.y - .20f) < .011f); }, 0, 1},
-      {"headgear", "headband", OnHead, {-.13f, -.1f, -.26f}, {.13f, .12f, .16f}, [](Vec3 p) { H h(p); return A((h.d > -.002f && h.d < .011f && std::fabs(p.y - .052f) < .018f) || (p.z < -.09f && seg(p, {.01f, .05f, -.11f}, {.05f + .01f * wave(p.z * 60), -.06f, -.22f}) < .013f) || (p.z < -.09f && seg(p, {-.01f, .05f, -.11f}, {-.02f, -.08f, -.21f}) < .012f)); }},
+      {"headgear", "headband", OnHead, {-.13f, -.1f, -.26f}, {.13f, .12f, .16f}, [](Vec3 p) { H h(p); return A((h.d > -.012f && h.d < .014f && std::fabs(p.y - .052f) < .018f) || (p.z < -.09f && seg(p, {.01f, .05f, -.11f}, {.05f + .01f * wave(p.z * 60), -.06f, -.22f}) < .013f) || (p.z < -.09f && seg(p, {-.01f, .05f, -.11f}, {-.02f, -.08f, -.21f}) < .012f)); }},
       {"headgear", "hood", OnHead, {-.2f, -.24f, -.24f}, {.2f, .22f, .2f}, [](Vec3 p) { H h(p); const float peak = .012f * clamp01(p.y * 10); return A((h.d > .020f && h.d < .044f + peak && (h.turn > .36f || h.up > .92f) && h.up > -.05f) || (p.y <= -.08f && p.y > -.17f && std::hypot(p.x / .15f, (p.z + .02f) / .13f) < 1 && std::hypot(p.x / .15f, (p.z + .02f) / .13f) > .78f)); }},
       {"headgear", "wide hat", OnHead, {-.28f, .0f, -.28f}, {.28f, .26f, .28f}, [](Vec3 p) { const float r = std::hypot(p.x, p.z); return uint8_t(r < .26f - .03f * std::fabs(p.x) && std::fabs(p.y - .062f - r * r * .35f * (p.x * p.x > p.z * p.z ? 1.f : -.3f)) < .010f ? TintA : r < .115f - (p.y - .06f) * .18f && p.y > .06f && p.y < .20f - .03f * float(std::fabs(p.x) < .025f) ? (p.y < .095f ? TintB : TintA) : Air); }},
       {"headgear", "top hat", OnHead, {-.2f, .0f, -.2f}, {.2f, .34f, .2f}, [](Vec3 p) { const float r = std::hypot(p.x, p.z); return uint8_t((r < .17f && std::fabs(p.y - .075f) < .011f) || (r < .105f + (p.y - .1f) * .06f && p.y > .07f && p.y < .30f) ? (p.y > .088f && p.y < .125f ? TintB : TintA) : Air); }},
-      {"headgear", "cap", OnHead, {-.14f, .0f, -.16f}, {.14f, .18f, .26f}, [](Vec3 p) { H h(p); return uint8_t((h.d > 0 && h.d < .022f && p.y > .045f) ? TintA : p.z > .07f && p.z < .22f - p.x * p.x * 6 && std::fabs(p.x) < .085f && std::fabs(p.y - .062f + (p.z - .1f) * .2f) < .009f ? TintB : Air); }},
-      {"headgear", "headphones", OnHead, {-.16f, -.08f, -.06f}, {.16f, .18f, .06f}, [](Vec3 p) { H h(p); return uint8_t(std::fabs(p.z) < .018f && h.up > .6f && h.d > .008f && h.d < .026f ? TintA : ball(mirror(p), {.098f, -.005f, -.005f}, {.030f, .042f, .038f}) ? TintB : Air); }},
-      {"headgear", "winged helm", OnHead, {-.2f, .0f, -.22f}, {.2f, .3f, .16f}, [](Vec3 p) { H h(p); const Vec3 q = mirror(p); return uint8_t((h.d > 0 && h.d < .016f && h.up > .74f) ? TintA : q.x > .095f && q.x < .118f && q.y > .02f - q.z * .3f && q.y < .07f - q.z * 1.2f - .02f * std::fabs(wave(q.z * 70)) && q.z < .03f && q.z > -.16f ? TintB : Air); }},
+      {"headgear", "cap", OnHead, {-.14f, .0f, -.16f}, {.14f, .18f, .26f}, [](Vec3 p) { H h(p); return uint8_t((h.d > -.012f && h.d < .022f && p.y > .045f) ? TintA : p.z > .07f && p.z < .22f - p.x * p.x * 6 && std::fabs(p.x) < .085f && std::fabs(p.y - .062f + (p.z - .1f) * .2f) < .009f ? TintB : Air); }},
+      {"headgear", "headphones", OnHead, {-.16f, -.08f, -.06f}, {.16f, .18f, .06f}, [](Vec3 p) { H h(p); return uint8_t(std::fabs(p.z) < .018f && h.up > .6f && h.d > -.004f && h.d < .026f ? TintA : ball(mirror(p), {.098f, -.005f, -.005f}, {.030f, .042f, .038f}) ? TintB : Air); }},
+      {"headgear", "winged helm", OnHead, {-.2f, .0f, -.22f}, {.2f, .3f, .16f}, [](Vec3 p) { H h(p); const Vec3 q = mirror(p); return uint8_t((h.d > -.018f && h.d < .018f && h.up > .74f) ? TintA : q.x > .095f && q.x < .118f && q.y > .02f - q.z * .3f && q.y < .07f - q.z * 1.2f - .02f * std::fabs(wave(q.z * 70)) && q.z < .03f && q.z > -.16f ? TintB : Air); }},
       {"headgear", "glass dome", OnHead, {-.24f, -.2f, -.22f}, {.24f, .26f, .24f}, [](Vec3 p) { const float r = length(p - Vec3{0, .01f, .005f}), h = std::hypot(p.x, p.z); if (p.y < -.13f && p.y > -.165f && h < .175f && h > .13f) return uint8_t(TintA); if (r < .190f || r > .204f || p.y < -.14f) return uint8_t(Air); return uint8_t(std::fabs(std::fabs(p.x) - std::fabs(p.z)) < .006f ? TintB : length(p - Vec3{.10f, .13f, .11f}) < .028f ? White : Air); }},
       // ---- ears ----
       {"ears", "cat", OnHead, {-.14f, .03f, -.06f}, {.14f, .22f, .08f}, [](Vec3 p) { const Vec3 q = mirror(p); const float t = (q.y - .07f) / .11f, w = .034f * (1 - t); return uint8_t(t > -.2f && t < 1 && std::fabs(q.x - .062f - t * .018f) < w && std::fabs(q.z - .01f) < .016f ? (std::fabs(q.x - .062f - t * .018f) < w * .5f && q.z > .012f ? TintB : TintA) : Air); }},
@@ -906,9 +905,8 @@ ModelId sample(Renderer& r, const Part& p, float s, bool flip) {
     if (const uint8_t m = p.at(q)) v.set(flip ? v.nx - 1 - x : x, y, z, m);
   }
   const Vec3 o = p.lo * (-1 / s);
-  const bool rounded = p.place == FittedHead || p.place == EitherHand ||
-                       std::string_view(p.slot) == "hair_style" || std::string_view(p.name) == "canvas pack";
-  return r.addModel(v, s, flip ? Vec3{float(v.nx) - o.x, o.y, o.z} : o, rounded);
+  // Round the whole accessory after mirroring so both sides share the same finish.
+  return r.addModel(v, s, flip ? Vec3{float(v.nx) - o.x, o.y, o.z} : o, true);
 }
 
 }  // namespace
@@ -999,9 +997,11 @@ void Parts::add(Renderer& r, const std::string& slot, const std::string& name, b
     const bool left = slot == "offhand";
     auto model = [&](bool flip) {
       const auto [it, fresh] = models_.try_emplace(slot + "/" + name + (fine ? "+" : "") + (flip ? "<" : ""), -1);
+      // Sample slender blades, ears and helmet rims more closely than broad armor.
       const float size = p.place == FittedHead ? (fine ? .008f : .014f) :
-                         p.place == EitherHand ? (fine ? .011f : .019f) :
-                         fine ? (p.place == OnHead ? .0115f : .0155f) : p.place == OnHead ? .024f : .034f;
+                         p.place == OnHead ? (fine ? .0115f : .018f) :
+                         (p.place == InHand || p.place == EitherHand) ? (fine ? .011f : .019f) :
+                         fine ? .0155f : (p.flap > 0 ? .020f : .028f);
       if (fresh) it->second = sample(r, p, size, flip);
       return it->second;
     };
@@ -1060,7 +1060,7 @@ TailShape Parts::tail(Renderer& r, const std::string& name, bool fine) {
         const bool in = cone(q, {0, 0, .01f}, {0, 0, -.09f}, rad, rad * .96f);
         const bool tip = (kind == 0 && i % 3 == 2) || (kind == 3 && i >= n - 3) || (kind == 1 && q.y < -rad * .45f);
         return uint8_t(in ? (tip ? TintB : TintA) : kind == 1 && std::fabs(q.x) < .012f && q.y > 0 && q.y < rad + .035f * (1 - u) * std::fabs(wave(q.z * 36)) ? TintB : Air); }};
-      it->second = sample(r, p, fine ? .0155f : .034f, false);
+      it->second = sample(r, p, fine ? .0155f : .02f, false);
     }
     t.pieces.push_back(it->second);
   }
