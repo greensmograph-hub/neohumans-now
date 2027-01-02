@@ -424,6 +424,10 @@ class Campaign {
   std::string nameOf(int faction) const { return faction < 0 ? "Locals" : rules.factions[size_t(faction)].name; }
 
   int homeOf(int faction) const;                   // its home, or the best it has left; -1 for nothing
+  // Parts of a night, on their own for the tests.
+  void meet(Rng& r);                               // at dawn: who thinks what, deals, jobs
+  std::vector<std::string> friendsAt(int district, size_t room, std::string& who) const;
+  void duel(int faction);
  private:
   // institution.cpp, called from the night
   float built(const std::string& effect, int f = kPlayer) const;   // its part of has()
@@ -464,12 +468,9 @@ class Campaign {
   // relations.cpp: everybody who is not on a ladder.
   void mind(int faction, float n);                 // it thinks that much better of the player
   void mindAll(float n);                           // all hero institutions do
-  void meet(Rng& r);                               // at dawn: who thinks what, deals, jobs
   void endDeal(size_t i, bool broken);
   void special(const Effect& e, int faction);      // the effects that need somebody else
   int sorePoint() const;                           // the district that hurts the player's enemies most, or -1
-  std::vector<std::string> friendsAt(int district, size_t room, std::string& who) const;
-  void duel(int faction);
   void job(const Battle& b, const Result& r);      // how a mission went
   void flash(Rng& r);                              // what asks for an answer today
   // series.cpp: the story.

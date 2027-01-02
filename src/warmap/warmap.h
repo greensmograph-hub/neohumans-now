@@ -16,6 +16,7 @@ class WarMap {
   void frame(float dt, int fbW, int fbH);
   void open(const std::string& sheet = "");            // by name: projects, operations, rivals, team, news, new
   bool setScale(const std::string& id);                // what begin() starts; false when there is none by that name
+  bool setPreset(const std::string& id);               // the same for what it is about
   void begin(uint32_t seed, int rivals, int daring);   // with `team`
   bool load(const std::vector<DataBlock>& data);       // false when it is damaged
   std::string title() const;                       // such as "The Long Coast, night 12"
@@ -64,6 +65,8 @@ class WarMap {
   void projects(Rows& rows);
   void operations(Rows& rows);
   void rivals(Rows& rows);
+  void dealings(Rows& rows, int f);                    // what it thinks of the player, and what it sells
+  void job(Rows& rows, int at, float width);           // the one on offer there
   void recruiting(Rows& rows);
   void news(Rows& rows);
   // headquarters.cpp
@@ -82,7 +85,8 @@ class WarMap {
   void happening(Rect r);
   void ending(Rect r);
   void show(size_t scale);                             // puts its map on the table, with no campaign on it
-  void start(const std::vector<std::string>& units, uint32_t seed, int rivals, int daring, float moreSparks);
+  void start(const std::vector<std::string>& units, uint32_t seed, int rivals, int daring, float moreSparks, const std::string& preset);
+  size_t preset_ = 0;                                  // what the next campaign is about
   const CampaignRules* next() const;                   // the scale after this one, if there is one
   std::string words(const std::string& t) const { return c_.rules.words(t); }
   void sendTo(int district);

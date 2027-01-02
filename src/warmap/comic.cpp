@@ -83,6 +83,13 @@ std::string WarMap::aim() const {
     return "Beat " + c_.rules.villain(id)->name + (x.lair >= 0 ? " in " + c_.rules.districts[size_t(x.lair)].name : "") + ". It takes heroes.";
   }
   for (size_t i = 0; i < c_.s.chains.size(); i++) if (c_.s.chains[i].stage == ChainState::Gap) return "Hold " + std::to_string(c_.cover(int(i))) + " landmarks to draw out whoever is behind it all. You have " + std::to_string(c_.landmarks(kPlayer)) + ".";
+  if (c_.s.chains.empty()) {
+    for (auto& m : c_.s.missions) if (m.until <= c_.s.night) return "They need heroes in " + c_.rules.districts[size_t(m.at)].name + ", tonight or never.";
+    int teams = 0, friends = 0;
+    for (int f = 1; f < int(c_.s.factions.size()); f++) if (c_.team(f) && c_.s.factions[size_t(f)].in) { teams++; friends += c_.s.factions[size_t(f)].friendly(); }
+    if (c_.rules.preset.goal == Preset::Unity) return std::to_string(friends) + " of " + std::to_string(teams) + (teams == 1 ? " other team" : " other teams") + " are your friends. Win the rest over, or beat them. See Rivals.";
+    return words("The city is what you make of it. Rivals shows who thinks what of you.");
+  }
   float most = 0;
   for (auto& x : c_.s.chains) if (x.stage == ChainState::Hidden) most = std::max(most, x.clues);
   return "Find out who runs the gangs: " + std::to_string(std::min(c_.rules.clues, int(most))) + " of " + std::to_string(c_.rules.clues) + " clues. Beat gangs, or search where they live.";

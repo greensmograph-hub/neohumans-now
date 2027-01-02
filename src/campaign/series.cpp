@@ -63,7 +63,7 @@ Words Campaign::wordsFor(int chain, int f, int at) {
     take(c.lieutenant, "lt");
   }
   if (f > 0) {
-    w["gang"] = nameOf(f);
+    w["gang"] = nameOf(f); w["motto"] = rules.factions[size_t(f)].motto;
     for (auto& t : rules.troops) if (t.faction == rules.factions[size_t(f)].id && t.champion) { w["captain"] = t.name; break; }
   }
   return w;

@@ -33,6 +33,9 @@ Briefing brief(const Campaign& c) {
   s.objective = t ? "Bring down " + t->name : b.defending() ? "Hold " + d.name + " against " + who : "Take " + d.name + " from " + who;
   s.won = t ? t->name + " is beaten" : d.name + " is yours";
   s.lost = t ? t->name + " goes on." : d.name + " is lost for tonight.";
+  if (const Mission* m = b.mission.empty() ? nullptr : c.rules.mission(b.mission)) {
+    s.title = m->title; s.objective = "Stop " + who + " in " + d.name; s.won = m->good; s.lost = m->bad;
+  }
   for (int h : b.heroes) s.heroes.push_back(c.s.heroes[size_t(h)].unit);
   auto squads = [&](const std::vector<std::string>& from, std::vector<Skirmish::Squad>& to) { for (auto& id : from) { const Troop* t = c.rules.troop(id); to.push_back(t ? Skirmish::Squad{t->name, t->units} : Skirmish::Squad{}); } };
   squads(b.ours, s.ours); squads(b.theirs, s.theirs);
