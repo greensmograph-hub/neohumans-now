@@ -5,6 +5,12 @@ What changed in the code, by branch. The plain-language list with version number
 ## [Unreleased] — `merge/integration`
 
 ### Added
+- **Global Team Formation Presets & Auto-Rescue Toggle (`src/game/game.h`, `src/game/game.cpp`, `src/game/movement.cpp`, `src/game/travel.cpp`, `src/game/orders.cpp`, `src/client/hud.cpp`)**:
+  - Added `Formation` (`Free`, `StayClose`, `SpreadOut`, `Grounded`) and `bool autoRescue` on `Game`, exposed as a compact toggle bar (`Free`, `Stay Close`, `Spread Out`, `Grounded`, `+ Rescue`) with hover tooltips centered above the battle hero cards in `Client::drawHud()`.
+  - `StayClose`: idle heroes farther than `7.5 m` from the active combat/team centroid automatically regroup into a tight formation (and group move orders tighten spacing).
+  - `SpreadOut`: enforces `8.5 m` minimum separation between living allies (including mid-fight spacing for ranged units while firing on the move) and widens group move order spread to `8.5 m`.
+  - `Grounded`: prevents flying heroes from taking off in `steerTo()` / `startTrip()` / `endTrip()` and smoothly lands airborne heroes in `moveAir()`.
+  - `autoRescue`: idle heroes and minions automatically seek downed bleeding allies (priority 1, using ready heal/revive powers or standing beside them) and fallen civilians/officers (priority 2) within `36 m` with ally de-duplication.
 - **Power Element Themes, Costume Elemental Auras & New Traversal Styles (`assets/data/creator.txt`, `assets/data/travel.txt`, `combat/data/travel.def`, `src/creator/*`, `src/client/*`, `src/game/*`)**:
   - Added `[style power_fx]` (`as_power`, `fire`, `ice`, `lightning`, `toxic`, `void`, `ki`, `psychic`, `cosmic`, `sonic`, `tech`) on the Powers page (`src/creator/pages.cpp`), persisted via `lookKey()`/`wearOutfit()` (`src/creator/hero.cpp`), and applied via `applyPowerTheme()`/`themeTag()` across explosions, impacts, muzzles, beams, slashes, waves, projectiles, and element-matched SFX in `src/client/client.cpp`.
   - Added `[style aura]` (`none`, `flames`, `frost`, `toxic`, `void`, `ki`, `lightning`, `cosmic`, `radiant`) on the Costume page, rendered via `drawAura()`/`auraTint()` (`src/client/figure.h`, `src/client/figure.cpp`) in both `Creator::drawStage()` and `Client::drawUnit()`.
