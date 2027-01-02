@@ -4,9 +4,11 @@ The newest version comes first. The game and the Windows download take their num
 
 ## 0.6.1 (not handed out yet)
 
-- Downed heroes now show a 30-second countdown timer (over their body and on their hero card) before being knocked out
+- Downed heroes now show a 30-second countdown timer (over their body and on their hero card) with a pulsing red body
+  filter, expanding ground beacon ring, minimap cross, and a heroic red-and-gold medkit badge before being knocked out
   for good: healing/repair powers revive them immediately, or any nearby ally (2× faster with a field medic) can stand
   beside them for 2.5 seconds to bring them back up (from Antigravity)
+- Enlarged downed civilian medkit icons and minimap crosses for clearer visibility during fights (from Antigravity)
 - The seven new vehicles have rounder wheels, sloping windscreens, shaped armor and more detailed cockpits and engines
   (from Codex)
 
