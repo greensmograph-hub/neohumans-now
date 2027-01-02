@@ -4,6 +4,12 @@ The newest version comes first. The game and the Windows download take their num
 
 ## 0.3.2 (not handed out yet)
 
+- Ranged units can now fire while moving along movement/travel/patrol waypoints (unless sneaking), opening up flanking
+  and kiting with queued moves (from Antigravity)
+- Improved Shift+click attack target queueing: preserves the current target when queueing the next one, skips fallen
+  targets instantaneously, deduplicates back-to-back clicks, and highlights queued targets with red rings (from
+  Antigravity)
+- Added a rebindable Select entire team hotkey (default `=` key, configurable in Options → Controls) (from Antigravity)
 - Enter, Shift, Caps Lock, Ctrl, and Alt can now be bound in the Options → Controls menu (Enter still retries/advances
   after a battle ends) (from Antigravity)
 
