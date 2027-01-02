@@ -273,8 +273,9 @@ void Client::drawHud() {
       lastCard_ = id;
       lastCardTime_ = time_;
       if (dbl) {
-        if (selected_.size() == 1 && selected_[0] == id) wantFocus_ = u->pos;
-        else { selected_ = {id}; active_ = 0; }
+        selected_ = {id};
+        active_ = 0;
+        wantFocus_ = u->pos;
       } else {
         auto i = std::find(selected_.begin(), selected_.end(), id);
         if (i == selected_.end()) { selected_.push_back(id); active_ = int(selected_.size()) - 1; }

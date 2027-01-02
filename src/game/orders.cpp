@@ -57,7 +57,8 @@ bool Game::engage(Unit& u, UnitId id) {
   const PowerDef* p = basicPower(u);
   if (!t || t->down || !p) return false;
   const Vec3 flat = t->pos - u.pos;
-  const float d = p->shape == PowerShape::Strike ? std::max(distXZ(u.pos, t->pos), std::fabs(flat.y) - u.height) : length(flat);
+  const float vertMargin = t->move == Move::Thrown ? u.height * 1.6f : u.height;
+  const float d = p->shape == PowerShape::Strike ? std::max(distXZ(u.pos, t->pos), std::fabs(flat.y) - vertMargin) : length(flat);
   const float r = reach(u, *p, t);
   const bool sight = p->shape == PowerShape::Strike || p->indirect || world.lineOfSight(u.chest(), t->chest());
   // A flyer with fists swoops in on the target; the strike ends the dive.

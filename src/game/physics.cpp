@@ -89,7 +89,8 @@ void Game::tickProjectiles() {
       float t = std::clamp(dot(u.chest() - b.pos, dir), 0.f, len);
       if (u.def->length > 0) t = std::clamp(dot(u.nearest(b.pos + dir * t) - b.pos, dir), 0.f, len);
       const Vec3 p = b.pos + dir * t;
-      const float gap = length(p - u.nearest(p)) - u.radius() * 1.1f - fat;
+      const float hitRad = u.radius() * (u.move == Move::Thrown ? 1.35f : 1.1f);
+      const float gap = length(p - u.nearest(p)) - hitRad - fat;
       if (gap < 0 && t < hitAt) { hitAt = t; struck = &u; }
       else if (gap >= 0 && gap < 1.5f && t > 0 && t < len && !b.whizzed && !p0.look.empty()) { b.whizzed = true; rules->nearMiss(u.combat, src ? src->combat : -1, p0); }
     }
