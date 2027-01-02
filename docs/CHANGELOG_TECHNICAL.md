@@ -5,6 +5,9 @@ What changed in the code, by branch. The plain-language list with version number
 ## [Unreleased] — `merge/integration`
 
 ### Added
+- **Global Live Difficulty Tuners (`src/game/game.h`, `src/game/powers.cpp`, `src/game/physics.cpp`, `src/game/team.cpp`, `combat/*`, `src/creator/options.*`, `src/app/main.cpp`)**:
+  - Added `DifficultyConfig` (hero damage, hero toughness, enemy damage, enemy toughness, knockback force, destruction force, bleed-out timer scale, XP gain scale) synced live to `Game` and `CombatRules::setBleedOutScale()`.
+  - Added a 4th **Difficulty** tab in `Options` with `Easy` / `Standard` / `Heroic` / `Brutal` presets, 8 sliders, `Reset defaults`, and `[settings difficulty]` persistence in `settings.txt`.
 - **Downed Bleed-Out Countdown & Ally Revive (`combat/include/combat/world.h`, `combat/src/resolve.cpp`, `src/combat/*`, `src/game/*`, `src/client/hud.cpp`, `src/client/controls.cpp`)**:
   - Exposed `World::bleedOutLeft()` and `World::revive()` through `Vitals::bleedOut`/`bleedOutMax` and `CombatRules::revive()`.
   - Enabled `Op::Heal`/`Op::Repair` and `PowerShape::Ward` powers to revive `Life::Downed` allies before bleed-out expires, and added proximity field rescue (`2.5 s` standing within `2.8 m`, `2×` faster for `field_medic`) with right-click snap-to-downed-ally support.

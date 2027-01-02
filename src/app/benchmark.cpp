@@ -25,9 +25,10 @@ SpeedResult measure(std::vector<float> f) {
 }
 
 void Benchmark::start(float scale) {
-  if (scene_ < 0) { map_ = client_.map; harbour_ = client_.harbour; hud_ = client_.showHud; gameSpeed_ = client_.speed(); custom_ = client_.customBattle; }
+  if (scene_ < 0) { map_ = client_.map; harbour_ = client_.harbour; hud_ = client_.showHud; gameSpeed_ = client_.speed(); custom_ = client_.customBattle; difficulty_ = client_.difficulty; }
   client_.setSpeed(1);   // the same test for everyone
   client_.customBattle = false;
+  client_.difficulty.reset();
   scale_ = scale; done_ = false;
   frames_.clear(); cpu_ = gpu_ = 0;
   begin(0);
@@ -51,6 +52,7 @@ void Benchmark::begin(int i) {
 void Benchmark::close() {
   client_.setSpeed(gameSpeed_);
   client_.customBattle = custom_;
+  client_.difficulty = difficulty_;
   scene_ = -1; done_ = false;
   client_.map = map_; client_.harbour = harbour_; client_.showHud = hud_;
   client_.setDemo(false);

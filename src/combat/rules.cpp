@@ -86,7 +86,7 @@ class Rules final : public CombatRules {
     const Body& b = bodies_[size_t(id)];
     const nh::Unit* u = world_.get(b.unit);
     v.maxHealth = b.maxHealth;
-    v.bleedOutMax = db_.rules.bleed_out_seconds;
+    v.bleedOutMax = db_.rules.bleed_out_seconds * world_.bleedOutScale();
     v.team = b.team;
     if (!u || (u->life != nh::Life::Active && u->life != nh::Life::Aboard)) {
       v.down = true;
@@ -145,6 +145,7 @@ class Rules final : public CombatRules {
     if (ok) collect();
     return ok;
   }
+  void setBleedOutScale(float scale) override { world_.setBleedOutScale(scale); }
   int worth(CombatId id) const override { const nh::Unit* u = world_.get(unitOf(id)); return u ? db_.units[u->originalDef].value : 0; }
   std::vector<std::string> scenes() const override {
     std::vector<std::string> ids;

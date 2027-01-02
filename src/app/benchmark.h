@@ -42,6 +42,7 @@ class Benchmark {
   bool harbour_ = false, hud_ = true;
   float gameSpeed_ = 1;
   bool custom_ = false;
+  DifficultyConfig difficulty_;
 };
 
 }  // namespace neo
