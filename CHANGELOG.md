@@ -3,6 +3,19 @@
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
+## 0.9.10 (2027-01-02)
+
+Tidier menus, on top of Antigravity's menu layout (from Claude):
+
+- **Campaign pages are lists now.** Projects, Operations, Headquarters and Rivals show one line for each thing: its name
+  and its price or state. Point at a line and the box under the list says what it is, always in the same place
+- **New campaign:** each choice is one line, with the explanation under the list
+- **District panel:** the descriptions and quotes moved to hover, so income, needs, buildings and squads come first
+- **Top bar:** the campaign pages are set apart from Options and Menu, Base is now HQ, and a red dot on Operations means
+  somebody is asking for your heroes
+- **Hero Studio tabs** are in three groups: your people, how they look, and what they can do
+- **Main menu:** the buttons that repeated the top bar are gone, and Quick Battle says what each pair of buttons chooses
+
 ## 0.9.9 (2027-01-02)
 
 A new story in the campaign wizard: **Last Ship Out** (from Claude).

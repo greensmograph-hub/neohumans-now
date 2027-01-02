@@ -207,30 +207,9 @@ void Home::leftRows(Rows& rows) {
     }});
   }
   rows.push_back({18, [this, at](Rect r) {
-    const float w = (r.w - 4) / 2;
-    const Rect b{r.x, r.y + 1, w, 15}, s{r.x + w + 4, r.y + 1, w, 15};
+    const Rect b{r.x, r.y + 1, r.w, 15};
     if (ui_.hover(b)) ui_.tip("An 8-issue procedural comic story with fresh villains and plot every run.");
     if (ui_.button(b, startOver_ ? "Sure? Replace" : "New Story")) { if (at > 0 && !startOver_) startOver_ = true; else startStory(false); }
-    if (ui_.hover(s)) ui_.tip("Manage multiple save slots: save, load, rename, copy, or delete.");
-    if (ui_.button(s, "Manage Saves")) wantSaves = true;
-  }});
-
-  heading("Studios & Tools");
-  rows.push_back({18, [this](Rect r) {
-    const float w = (r.w - 4) / 2;
-    const Rect a{r.x, r.y + 1, w, 15}, b{r.x + w + 4, r.y + 1, w, 15};
-    if (ui_.hover(a)) ui_.tip("Create, customize, and pick heroes for your squad.");
-    if (ui_.button(a, "Hero Studio")) wantHeroes = true;
-    if (ui_.hover(b)) ui_.tip("View hero levels, perks, injuries, bonds, and reputation.");
-    if (ui_.button(b, "Team & Careers")) wantTeam = true;
-  }});
-  rows.push_back({18, [this](Rect r) {
-    const float w = (r.w - 4) / 2;
-    const Rect a{r.x, r.y + 1, w, 15}, b{r.x + w + 4, r.y + 1, w, 15};
-    if (ui_.hover(a)) ui_.tip("Sculpt and fight custom monsters and kaiju.");
-    if (ui_.button(a, "Creature Lair")) wantLair = true;
-    if (ui_.hover(b)) ui_.tip("Display, audio, controls, difficulty, formation radii, and Speed Test (F10).");
-    if (ui_.button(b, "Options")) wantOptions = true;
   }});
 
   if (learned) learnRows(rows);
@@ -273,8 +252,9 @@ void Home::rightRows(Rows& rows) {
     const Habitats& all = client_.unitDefs().habitats;
     const auto now = all.find(client_.map.habitat);
     const bool other = now != all.end(), can = !client_.harbour;
-    const float w = (r.w - 4) * .5f;
-    const Rect who{r.x, r.y + 1, w, 14}, how{r.x + w + 4, r.y + 1, w, 14};
+    ui_.textIn({r.x, r.y + 1, 38, 14}, "Foes", ink::Dim);
+    const float w = (r.w - 44) * .5f;
+    const Rect who{r.x + 40, r.y + 1, w, 14}, how{r.x + 44 + w, r.y + 1, w, 14};
     if (ui_.hover(who)) ui_.tip(!can ? "The bay battle is always in the human city." : other ? "Home of " + now->second.people + ". " + now->second.text : "Who lives there. Click to cycle.");
     if (ui_.button(who, other ? now->second.name : std::string("Human"), other && can, can)) { const auto next = other ? std::next(now) : all.begin(); client_.map.habitat = next == all.end() ? "" : next->first; }
     if (ui_.hover(how)) ui_.tip("Built by them, or a human place they have taken over.");
@@ -282,8 +262,9 @@ void Home::rightRows(Rows& rows) {
   }});
 
   rows.push_back({17, [this](Rect r) {
-    const float w = (r.w - 4) / 2;
-    const Rect stg{r.x, r.y + 1, w, 14}, cst{r.x + w + 4, r.y + 1, w, 14};
+    ui_.textIn({r.x, r.y + 1, 38, 14}, "Fight", ink::Dim);
+    const float w = (r.w - 44) / 2;
+    const Rect stg{r.x + 40, r.y + 1, w, 14}, cst{r.x + 44 + w, r.y + 1, w, 14};
     if (ui_.hover(stg)) ui_.tip("The default staged mission (bank job, bay fleet, or wilds ambush).");
     if (ui_.hover(cst)) ui_.tip("Sandbox test mode: pick your own map seed and enemy spawns below.");
     if (ui_.button(stg, "Staged", !client_.customBattle)) client_.customBattle = false;
@@ -291,8 +272,9 @@ void Home::rightRows(Rows& rows) {
   }});
 
   rows.push_back({17, [this](Rect r) {
-    const float w = (r.w - 4) / 2;
-    const Rect mine{r.x, r.y + 1, w, 14}, show{r.x + w + 4, r.y + 1, w, 14};
+    ui_.textIn({r.x, r.y + 1, 38, 14}, "Team", ink::Dim);
+    const float w = (r.w - 44) / 2;
+    const Rect mine{r.x + 40, r.y + 1, w, 14}, show{r.x + 44 + w, r.y + 1, w, 14};
     if (ui_.hover(mine)) ui_.tip("Fight with the heroes ticked in your Hero Studio roster.");
     if (ui_.hover(show)) ui_.tip("Six ready heroes showcasing every traversal style.");
     if (ui_.button(mine, "My Team", !travelTeam_)) travelTeam_ = false;

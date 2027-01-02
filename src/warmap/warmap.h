@@ -107,6 +107,12 @@ class WarMap {
   void heading(Rows& rows, const std::string& s);
   void note(Rows& rows, const std::string& s, Color c = ink::Dim, float width = 0);
   void say(const std::string& s, bool bad = false) { message_ = s; messageBad_ = bad; messageAge_ = 0; }
+  // The sheets show names and numbers. What a thing is, is read in one fixed box under the list.
+  void about(Rect r, const std::string& title, const std::string& text);   // while the mouse is on r. Outside a sheet, a tip
+  // One line of a list: a name, what it costs or how it stands, and about(). True when clicked.
+  bool item(Rect r, const std::string& name, const std::string& value, Color nameColor, Color valueColor, const std::string& text, bool can, bool on = false, float filled = 0);
+  std::string about_, aboutText_;
+  bool inSheet_ = false;
 
   // army.cpp: squads and workers
   const std::vector<size_t>& picked();

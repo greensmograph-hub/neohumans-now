@@ -157,7 +157,7 @@ void Creator::heroesPage(Rows& rows) {
   }});
   rows.push_back({14, [this](Rect r) {
     const int n = int(roster_.team.size());
-    ui_.textIn(r, "Active squad: " + std::to_string(n) + " of 4 (tick boxes below)", n ? ink::Good : ink::Dim);
+    ui_.textIn(r, "Squad: " + std::to_string(n) + " of 4. Tick to add.", n ? ink::Good : ink::Dim);
   }});
   auto list = [&](bool starter) {
     for (auto& e : roster_.entries()) if (e.starter == starter) {

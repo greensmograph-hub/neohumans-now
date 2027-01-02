@@ -111,7 +111,7 @@ void WarMap::ladder(Rows& rows) {
       ui_.textIn({b.x + 31, b.y + 4, b.w - 124, 9}, v ? v->name : "Nobody knows", v ? rgb(0xffe070) : ink::Dim);
       ui_.textIn({b.x + b.w - 92, b.y + 4, 88, 9}, rank, ink::Dim, 1);
       ui_.textIn({b.x + 31, b.y + 15, b.w - 35, 9}, line, c);
-      if (v && ui_.hover(b)) { const auto i = v->says.find("text"); ui_.tip(v->title + (i != v->says.end() ? ". " + i->second : ".")); }
+      if (v) { const auto i = v->says.find("text"); about(b, v->name, v->title + (i != v->says.end() ? ". " + i->second : ".")); }
     }});
   };
   for (size_t i = 0; i < c_.s.chains.size(); i++) {
@@ -127,8 +127,7 @@ void WarMap::ladder(Rows& rows) {
     if (x.stage != ChainState::Broken) note(rows, who.empty() ? "Nobody is known to work for them yet." : "Known to work for them: " + who + ".", ink::Text, sheetW_);
     if (x.stage == ChainState::Hidden) {
       const float part = clamp01(x.clues / float(c_.rules.clues));
-      rows.push_back({13, [this, part](Rect q) { const Rect b{q.x, q.y + 2, q.w, 9}; ui_.rect(b, ink::Field); ui_.rect({b.x, b.y, b.w * part, b.h}, rgb(0x6a5420)); ui_.frame(b, ink::Edge); ui_.textIn({b.x, b.y, b.w, b.h}, "Clues", ink::Text, 0); }});
-      note(rows, "Clues come from beating them, from heroes told to Search in a rival's district, and from people who believe in you.", ink::Dim, sheetW_);
+      rows.push_back({13, [this, part](Rect q) { const Rect b{q.x, q.y + 2, q.w, 9}; ui_.rect(b, ink::Field); ui_.rect({b.x, b.y, b.w * part, b.h}, rgb(0x6a5420)); ui_.frame(b, ink::Edge); ui_.textIn({b.x, b.y, b.w, b.h}, "Clues", ink::Text, 0); about(b, "Clues", words("Clues come from beating them, from heroes told to Search in a rival's district, and from people who believe in you.")); }});
     } else if (x.stage == ChainState::Gap) note(rows, "The gangs have nobody to tell them what to do. Hold " + std::to_string(c_.cover(int(i))) + " landmarks, and whoever is above has to come in person. In time they come anyway.", ink::Dim, sheetW_);
     if (top && x.stage != ChainState::Broken) note(rows, k.plot + ": " + k.aim + ".", ink::Dim, sheetW_);
   }
