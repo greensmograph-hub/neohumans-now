@@ -109,3 +109,20 @@ Measured for 0.9.1 on 2027-01-02: 60 campaigns each, by a simple player that let
 | World | won 58, lost 1 | won 43, lost 16 | won 8, lost 52 |
 
 With the battles really fought, a team does better than the dice, and fights with a villain take one to two minutes.
+
+## Armies and workers
+
+The rules are in `src/campaign/army.cpp`, the content in `assets/data/army.txt`, and the battle side in `src/game/army.cpp`.
+
+- **Kits** are what a squad is given: a weapon, a vehicle and a rank. A squad is kept as one word, its troop and its kits
+  joined with `+`, such as `field_agents+rifles+tank`, so any squad can stand in any district and work for any faction.
+- **Ways** are ways to start a campaign (`[way army]`): its squads, finished projects, the most heroes it may have, and
+  effects that last. `WarMap` shows each as a choice. The code never asks which one is played.
+- **Workers** have a job for each district: earn, mend or dig in. `crew` in `needs.txt` says which need a job helps with,
+  and `squads` how many squads supply 1 of it.
+- **Changing sides:** `Campaign::handOver` gives a squad to another faction on the map, and `Game::changeSides` does it
+  with any person, creature or machine in a battle. Whatever captures, hires or controls something ends in one of these.
+- **How strong soldiers are** is set by the `army_*` units in `units.txt` and `battle.def`, `strength` in `army.txt`, and
+  `funds`, `thrift` and `drill` of the way. `WAY=army build/tools/balance/campaigns map 1 40` plays 40 campaigns without
+  heroes; `campaigns squads` fights one real battle. At Tense it should win a little over half.
+- Start the game with `--campaign 1 --lead army` to go straight to one.

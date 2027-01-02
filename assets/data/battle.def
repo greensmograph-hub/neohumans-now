@@ -1180,3 +1180,37 @@ height = 11
 radius = 2.2
 value = 800
 
+
+# ---------------------------------------------------------------- the player's own army: see army.txt
+[unit army_rifle : crew_officer]
+name = Field Agent
+hp = 52
+aim = 12
+resolve = 16
+[weapon army_nets : net_gun]
+name = Net Launcher
+damage = 6
+range = 30
+rate = 2.4
+[unit army_net : army_rifle]
+name = Net Gunner
+!weapons =
+weapons = army_nets
+[unit army_rocket : army_rifle]
+name = Rocket Gunner
+!weapons =
+weapons = rocket_launcher
+[unit army_marksman : army_rifle]
+name = Marksman
+aim = 15
+!weapons =
+weapons = sniper_rifle
+[unit army_suit : loader_bot]
+name = Powered Suit
+hp = 260
+armor = 13
+head_armor = 11
+aim = 13
+resolve = 17
+!weapons =
+weapons = carried_minigun

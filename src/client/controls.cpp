@@ -214,6 +214,7 @@ void Client::castPower(int slot, bool queue) {
 void Client::keyDown(const InputEvent& e) {
   auto group = [&](int n) {
     if (e.ctrl) { groups_[n] = selected_; return; }
+    if (groups_[n].empty() && n >= squadKey_) { pickSquad(n - squadKey_, e.shift); return; }
     std::vector<UnitId> alive;
     for (UnitId id : groups_[n]) {
       if (const Unit& who = game_->units[size_t(id)]; who.aboard >= 0) id = who.aboard;   // the one they are driving
@@ -240,6 +241,7 @@ void Client::keyDown(const InputEvent& e) {
   if (is(Action::SelectAll) || (e.ctrl && e.key == Key::A)) {
     selected_.clear();
     for (auto& u : game_->units) if (u.active && u.team == Team::Heroes && !u.down && !u.minion) selected_.push_back(u.id);
+    if (selected_.empty()) selected_ = minions();
     active_ = 0;
     did("all");
     if (!selected_.empty()) audio_.playUi("ui_select");
@@ -346,7 +348,8 @@ void Client::leftUp(const InputEvent& e) {
     const Unit* u = game_->unit(id);
     if (u && u->team == Team::Heroes) {
       got = {id};
-      if (e.clicks >= 2) { got.clear(); for (auto& o : game_->units) if (o.active && !o.down && o.team == Team::Heroes && o.minion == u->minion && r_->visible(o.pos, 0)) got.push_back(o.id); }
+      if (const int q = squadOf(id); e.clicks >= 2 && q >= 0) got = squadUnits(q);
+      else if (e.clicks >= 2) { got.clear(); for (auto& o : game_->units) if (o.active && !o.down && o.team == Team::Heroes && o.minion == u->minion && r_->visible(o.pos, 0)) got.push_back(o.id); }
     }
   }
   if (e.shift) {

@@ -41,7 +41,7 @@ struct Order {
 };
 
 struct Command {
-  enum Type { Give, Stop, Hold, Crouch, Land, PutDown, Follow, PickPerk, GetOut, Did, Choose, PackUp } type = Give;   // Choose: what goes up, an offer named by word. PackUp: done rebuilding for tonight.   // Did: tells the tutorial about something only the screen knows, named by word. Follow: minions, after order.target. PickPerk: number order.power of perkOffer(). GetOut: everyone out of these machines
+  enum Type { Give, Stop, Hold, Crouch, Land, PutDown, Follow, PickPerk, GetOut, CallIn, Did, Choose, PackUp } type = Give;   // Choose: what goes up, an offer named by word. PackUp: done rebuilding for tonight. Did: tells the tutorial about something only the screen knows, named by word. Follow: minions, after order.target. PickPerk: number order.power of perkOffer(). GetOut: everyone out of these machines. CallIn: squad number order.power comes to order.pos
   std::vector<UnitId> units;
   Order order;
   bool queue = false;  // add after the current orders
@@ -366,6 +366,13 @@ class Game {
   void startCustom(const std::vector<std::string>& heroes, const std::vector<SpawnEntry>& enemies, bool harbour = false);
   // skirmish.cpp: a battle of the campaign, with both sides given; and who is left of them
   void startSkirmish(const Skirmish& s);
+  // army.cpp: the player's squads in it. waiting: not here yet, and can be called in once nextCall is 0
+  struct Squad { std::string name; std::vector<UnitId> ids; bool waiting = false; };
+  std::vector<Squad> squads;
+  float nextCall = 0;
+  // Anything can be somebody else's: a person, a creature, or a machine with those in it. On the player's
+  // side it fights as a minion and takes orders.
+  void changeSides(UnitId id, Team to);
   bool inSkirmish() const { return skirmish_ != nullptr; }
   SkirmishResult skirmishResult() const;
   // rebuild.cpp: damage that stays, and putting it right
@@ -639,6 +646,13 @@ class Game {
   UnitId patient_ = -1;
   void tickCustom();
   void tickSkirmish();
+  void placeArmy(Vec3 start, float yaw);
+  Vec3 openGround(Vec3 at);
+  void fieldSquad(size_t q, Vec3 at, float yaw, bool round);
+  void callIn(size_t q, Vec3 to);
+  void tickArmy();
+  bool armyStands();
+  float routed_ = 0, quiet_ = 0;
   void dressStreets(const Skirmish& s);           // rebuild.cpp: what stands here, and what is broken
   void breakBuilding(int i, int percent, Rng& r);
   void putUp(int i, const std::string& shape);
@@ -657,7 +671,7 @@ class Game {
   void sendGroup(const Group& g, Vec3 at, bool coming);
   std::vector<Group> groups_;           // still to come, from nextGroup_ on
   std::unique_ptr<Skirmish> skirmish_;
-  std::vector<std::vector<UnitId>> ourSquads_, theirSquads_;
+  std::vector<std::vector<UnitId>> theirSquads_;
   size_t nextGroup_ = 0;
   float nextIn_ = 5;
   Vec3 scene0_, entry_;                 // the place they fight over, and where the other side comes from

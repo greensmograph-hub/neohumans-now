@@ -3,6 +3,24 @@
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
+## 0.9.4 (2027-01-02)
+
+Armies, for you and for everybody else (from Claude):
+
+- **Lead an army instead of heroes:** choose "An army" when you start a campaign. You begin with six squads, a barracks
+  and no heroes at all, and you can win the whole campaign that way. Recruit up to three heroes later if you want them
+- **Squads on the map:** click a squad, then right-click a district to send it. You see the odds first, and where it can
+  get to. Squads can attack and defend with nobody from your hero team there. Four or more can catch a villain
+- **Squads in battle:** every squad has its own card. Drag a box, press its number or double-click a soldier to pick it.
+  Five are on the street at once and you call in the rest
+- **Gear and vehicles:** give a squad rifles, nets, rockets, marksmen or armored suits, and a truck, tank or gunship.
+  New projects open them up: barracks, motor pool, hangar and command center
+- **Veterans:** squads that win and survive get better, three ranks of it
+- **Workers** in every district: they earn money, mend damage and help you build, or dig in. They and your squads come
+  along when you go down and rebuild, so you can do that without a hero too
+- **Everybody does it:** rival factions hire workers, equip their squads and bring their own vehicles
+- The price: more than six squads cost extra to supply, and a district full of troops gets nervous
+
 ## 0.9.3 (2027-01-02)
 
 A look of its own for every building (from Claude):

@@ -247,15 +247,22 @@ void WarMap::drawMap(float dt, int fbW, int fbH) {
     std::vector<Vertex3> marks;
     auto ring = [&](Vec3 c, float radius, float w, Color col) { for (int i = 0; i < 28; i++) { const float a = float(i) * kTau / 28, b = a + kTau / 28; const Vec3 p{std::cos(a), 0, std::sin(a)}, q{std::cos(b), 0, std::sin(b)}; for (Vec3 e : {p * radius, q * radius, q * (radius - w), p * radius, q * (radius - w), p * (radius - w)}) marks.push_back({c + e + Vec3{0, .15f, 0}, col}); } };
     auto strip = [&](Vec3 a, Vec3 b, float w, Color col) { const Vec3 dir = normalize(b - a), side = Vec3{dir.z, 0, -dir.x} * w; for (Vec3 e : {a - side, b - side, b + side, a - side, b + side, a + side}) marks.push_back({e + Vec3{0, .15f, 0}, col}); };
-    const auto who = chosen();
+    const auto who = picked().empty() ? chosen() : std::vector<int>{};
+    if (!picked().empty()) {
+      const auto& here = s0.districts[size_t(pickFrom_)].squads;
+      for (int d : c_.marchReach(pickFrom_, std::all_of(picks_.begin(), picks_.end(), [&](size_t i) { return c_.swift(here[i]); }))) ring(spot(d), 5.6f, .45f, withAlpha(s0.districts[size_t(d)].owner == kPlayer ? rgb(0x80c0ff) : rgb(0xffd060), .55f + .2f * std::sin(time_ * 3)));
+    }
     if (s0.phase == Phase::Orders && !who.empty()) {
       std::vector<int> can = c_.reach(who[0]);
       for (size_t k = 1; k < who.size(); k++) { const auto r = c_.reach(who[k]); can.erase(std::remove_if(can.begin(), can.end(), [&](int d) { return std::find(r.begin(), r.end(), d) == r.end(); }), can.end()); }
       for (int d : can) ring(spot(d), 5.6f, .45f, withAlpha(s0.districts[size_t(d)].owner == kPlayer ? rgb(0x80c0ff) : rgb(0xffd060), .55f + .2f * std::sin(time_ * 3)));
     }
     if (district_ >= 0) ring(spot(district_), 6.4f, .5f, rgb(0xffffff, 230));
-    for (auto& h : s0.heroes) if (h.task == Task::Move && h.to >= 0) {
-      const Vec3 a = spot(h.at), b = spot(h.to), dir = normalize(b - a);
+    std::vector<std::pair<int, int>> going;
+    for (auto& h : s0.heroes) if (h.task == Task::Move && h.to >= 0) going.push_back({h.at, h.to});
+    for (auto& m : s0.marches) going.push_back({m.from, m.to});
+    for (auto [from, to] : going) {
+      const Vec3 a = spot(from), b = spot(to), dir = normalize(b - a);
       const float all = distXZ(a, b) - 4;
       for (float t = 4 + std::fmod(time_ * 4, 2.4f); t < all; t += 2.4f) strip(a + dir * t, a + dir * std::min(t + 1.3f, all), .35f, rgb(0xffe070, 240));
       const Vec3 tip = a + dir * (all + 1.2f), back = a + dir * (all - 1), side = Vec3{dir.z, 0, -dir.x} * 1.3f;

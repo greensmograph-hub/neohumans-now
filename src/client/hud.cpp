@@ -289,7 +289,7 @@ void Client::drawHud() {
   std::vector<const Unit*> team;
   bool helpers = false, anyTopBar = false;
   for (auto& o : g.units) if (o.here() && o.team == Team::Heroes && !o.machine()) {
-    if (o.minion) { helpers = true; if (o.posted || o.held) anyTopBar = true; }
+    if (o.minion) { if (!g.squads.empty() && !o.crew) continue; helpers = true; if (o.posted || o.held) anyTopBar = true; }
     else { team.push_back(&o); if (g.machineOf(o) || (counts_ && mayPick(o))) anyTopBar = true; }
   }
   const float cw = 86 * u, ch = 42 * u, gap = 4 * u, total = float(team.size() + helpers) * (cw + gap) - gap;
@@ -407,6 +407,7 @@ void Client::drawHud() {
     x += cw + gap;
   }
   if (helpers) drawMinionCard(x, y, cw, ch);
+  if (!g.squads.empty() && g.outcome == Outcome::Playing) drawSquads(team.empty() ? H - 6 * u : y - (anyTopBar ? 34 : 20) * u);
   pointAt("cards", (W - total) / 2, y, total, ch);
   drawChapterNews();
 
