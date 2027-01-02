@@ -117,6 +117,7 @@ void Game::placeArmy(Vec3 start, float yaw) {
 // Squads with nobody to tell them what to do go for whoever is nearest. For demos and tests.
 void autoArmy(Game& g) {
   if (!g.inSkirmish()) return;
+  if (g.mayChoose() && !g.standing()) for (auto& o : g.skirmish()->offers) if (o.why.empty()) { Command pick; pick.type = Command::Choose; pick.word = o.id; g.command(pick); break; }
   if (g.nextCall <= 0) for (size_t q = 0; q < g.squads.size(); q++) if (g.squads[q].waiting) { Command c; c.type = Command::CallIn; c.order.power = int(q); g.command(c); break; }
   if (g.standing()) return;
   for (auto& q : g.squads) {

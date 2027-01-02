@@ -31,6 +31,7 @@ joined up by your own districts, or one district beyond; those who fly or run go
 | Rally | wins people over: 2 influence, more with levels |
 | Search | looks for the hidden place here. There are eight on the map, somewhere else each time |
 | Rest | heals injuries |
+| Rebuild | mends what the fighting broke, and helps with what is going up. Or go down and do it yourself: [HEADQUARTERS.md](HEADQUARTERS.md) |
 
 A hero who goes down, or whose side loses, is away for a night or two. At most six fight in one place. Levels, perks, injuries and friendships are the same ones as in all other battles.
 
@@ -99,12 +100,29 @@ squad. Put `SCALE=region` or `SCALE=world` in front for the other scales.
 
 `chains`, `clues`, `patience`, `takeover` and `finale` in the `[campaign]` block shape the villains' ladder.
 
-Measured for 0.9.0 on 2027-01-02: 30 campaigns each, by a simple player that lets the dice decide, stopped after 90 nights.
+Measured for 0.9.1 on 2027-01-02: 60 campaigns each, by a simple player that lets the dice decide, stopped after 90 nights.
 
 | Scale | Calm | Tense | Grim |
 |---|---|---|---|
-| City | won 30 | won 29, lost 1 | won 15, lost 15 |
-| Region | won 30 | won 23, lost 7 | won 7, lost 23 |
-| World | won 30 | won 22, lost 8 | won 5, lost 24 |
+| City | won 59, lost 1 | won 49, lost 11 | won 24, lost 36 |
+| Region | won 58, lost 2 | won 43, lost 17 | won 10, lost 50 |
+| World | won 58, lost 1 | won 43, lost 16 | won 8, lost 52 |
 
 With the battles really fought, a team does better than the dice, and fights with a villain take one to two minutes.
+
+## Armies and workers
+
+The rules are in `src/campaign/army.cpp`, the content in `assets/data/army.txt`, and the battle side in `src/game/army.cpp`.
+
+- **Kits** are what a squad is given: a weapon, a vehicle and a rank. A squad is kept as one word, its troop and its kits
+  joined with `+`, such as `field_agents+rifles+tank`, so any squad can stand in any district and work for any faction.
+- **Ways** are ways to start a campaign (`[way army]`): its squads, finished projects, the most heroes it may have, and
+  effects that last. `WarMap` shows each as a choice. The code never asks which one is played.
+- **Workers** have a job for each district: earn, mend or dig in. `crew` in `needs.txt` says which need a job helps with,
+  and `squads` how many squads supply 1 of it.
+- **Changing sides:** `Campaign::handOver` gives a squad to another faction on the map, and `Game::changeSides` does it
+  with any person, creature or machine in a battle. Whatever captures, hires or controls something ends in one of these.
+- **How strong soldiers are** is set by the `army_*` units in `units.txt` and `battle.def`, `strength` in `army.txt`, and
+  `funds`, `thrift` and `drill` of the way. `WAY=army build/tools/balance/campaigns map 1 40` plays 40 campaigns without
+  heroes; `campaigns squads` fights one real battle. At Tense it should win a little over half.
+- Start the game with `--campaign 1 --lead army` to go straight to one.

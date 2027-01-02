@@ -21,8 +21,9 @@ void Game::startSkirmish(const Skirmish& s) {
   const Vec3 ahead = normalize(Vec3{from.x - start.x, 0, from.z - start.z}), side{ahead.z, 0, -ahead.x};
   const float yaw = dirYaw(ahead);
   scene0_ = here; entry_ = there;
+  dressStreets(s);
   for (size_t i = 0; i < s.heroes.size(); i++) spawn(s.heroes[i], Team::Heroes, start + side * (float(i % 3) * 4 - 4) + ahead * (4 - float(i / 3) * 4), yaw);
-  wakeCity(here, true);
+  wakeCity(here, !s.rebuild);
   muster();
   theirSquads_.assign(s.theirs.size(), {});
   challenge_ = std::max(0, s.grade + (s.defending ? 0 : s.fort));
@@ -39,7 +40,7 @@ void Game::startSkirmish(const Skirmish& s) {
     if (!one.who.empty()) groups_.push_back(one);
     if (!two.who.empty()) late.push_back(two);
   }
-  if (!s.defending) {
+  if (!s.defending && !s.rebuild) {
     for (size_t k = 0; k < groups_.size(); k++) {
       const float turn = yaw + kPi + .6f + float(k) * kTau / 5;
       const Vec3 at = k == 0 ? here : here + yawDir(turn) * (k < 6 ? city ? 30.f : 26.f : 15.f);
@@ -59,6 +60,7 @@ void Game::startSkirmish(const Skirmish& s) {
     }
   }
   objective = s.objective;
+  if (s.rebuild) startRebuild();
   emit({Fx::Message, {}, {}, 1, {}, s.title});
 }
 
@@ -87,6 +89,7 @@ void Game::sendGroup(const Group& g, Vec3 at, bool coming) {
 }
 
 void Game::tickSkirmish() {
+  if (skirmish_->rebuild) { tickRebuild(); return; }
   const Skirmish& s = *skirmish_;
   auto end = [&](bool won) {
     outcome = won ? Outcome::Won : Outcome::Lost;
@@ -153,6 +156,10 @@ SkirmishResult Game::skirmishResult() const {
     r.heroDown.push_back(down);
   }
   r.saved = tally.saved; r.damage = tally.damage;
+  r.scars = scarsNow(); r.chosen = chosen; r.lot = chosenLot;
+  float all = 0, undone = 0;
+  for (auto& x : sites) if (x.fresh) r.raised = x.share(); else { all += float(x.lost); undone += float(x.lost) * (1 - x.share()); }
+  if (all > 0) r.mended = 1 - undone / all;
   if (const Unit* u = brute_ >= 0 ? &units[size_t(brute_)] : nullptr) r.brute = u->down ? 0 : u->vitals.health / std::max(1.f, u->vitals.maxHealth);
   return r;
 }

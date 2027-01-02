@@ -141,3 +141,45 @@ TEST(anything_can_change_sides) {
   const Unit& t = g->units[size_t(tank)];
   CHECK(t.team == Team::Villains && !t.minion && g->units[size_t(t.riders[0])].team == Team::Villains);
 }
+TEST(workers_and_squads_rebuild_without_heroes) {
+  Campaign c = army();
+  const int at = c.home();
+  DistrictState& d = c.s.districts[size_t(at)];
+  d.damage = 40; d.crews = 2; c.s.factions[kPlayer].funds = 200;
+  CHECK(c.s.heroes.empty() && !c.whyNotRebuild(at));
+  Briefing b = briefRebuild(c, at);
+  b.fight.theirs.clear();
+  auto g = newGame(b.seed, b.map);
+  g->startSkirmish(b.fight);
+  float next = 0;
+  while (g->time < 400 && g->outcome == Outcome::Playing) { autoplay(*g, next); g->tick(); g->takeFx(); }
+  const Rebuilt r = debriefRebuild(g->skirmishResult());
+  std::printf("  %.0f s, mended %.2f, raised %.2f\n", double(g->time), double(r.mended), double(r.raised));
+  CHECK(g->outcome == Outcome::Won && r.mended > .99f && r.held);
+  c.rebuilt(at, r);
+  CHECK(d.damage == 0);
+}
+TEST(crews_mend_and_serve_their_district) {
+  Campaign c = army();
+  const int at = c.home();
+  DistrictState& d = c.s.districts[size_t(at)];
+  d.crews = 0;
+  int jobs = -1;
+  for (size_t i = 0; i < c.rules.needs.size(); i++) if (c.rules.needs[i].crew == "earn") jobs = int(i);
+  CHECK(jobs >= 0);
+  const int before = c.gets(at, jobs);
+  d.crews = 2; c.setJob(at, Job::Earn);
+  CHECK(c.gets(at, jobs) == before + 2);
+  Campaign without = c;
+  c.setJob(at, Job::Build);
+  for (Campaign* x : {&c, &without}) { x->s.districts[size_t(at)].damage = 50; x->endNight(); }
+  CHECK(c.s.districts[size_t(at)].damage < without.s.districts[size_t(at)].damage);
+}
+TEST(a_squad_can_change_its_faction) {
+  Campaign c = army();
+  const int from = c.homeOf(1), home = c.home();
+  c.s.districts[size_t(from)].squads = {"officers", "watch_patrol"};
+  c.s.districts[size_t(home)].squads.clear();
+  CHECK(c.handOver(from, 0, kPlayer) && c.s.districts[size_t(home)].squads == std::vector<std::string>{"officers"} && c.s.districts[size_t(from)].squads.size() == 1);
+  CHECK(!c.handOver(home, 5, 1));
+}

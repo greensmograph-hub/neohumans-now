@@ -1,6 +1,7 @@
 // The campaign's screen: the city, coast or world as a small model, and the panels round it.
 // Draws and asks; every rule is in src/campaign. Uses the hero creator's controls (creator/ui.h).
 #pragma once
+#include <map>
 #include "campaign/brief.h"
 #include "client/client.h"
 #include "creator/ui.h"
@@ -25,6 +26,7 @@ class WarMap {
   void select(const std::string& district);
   void teach();                                        // the campaign part of the tutorial, from its first page
   void showNews() { if (c_.s.phase == Phase::Orders) sheet_ = Sheet::News; }
+  void stageRebuild(const std::string& work);          // for pictures: the chosen district in pieces, and the heroes there
   void conclude();                                     // the battle in the client is over: what came of it
 
   std::vector<std::string> team, recruits;             // unit ids: who starts, and who could join. main.cpp fills them in
@@ -33,7 +35,7 @@ class WarMap {
   Briefing briefing;                                   // of the battle wanted
 
  private:
-  enum class Sheet { None, Projects, Operations, Rivals, Team, News, New, Comic };
+  enum class Sheet { None, Projects, Operations, Rivals, Team, News, New, Headquarters, Comic };
   // model.cpp: the city on the table
   void build();                                        // the board of the scale being shown
   void landmark(Volume& v, const District& d, int half, Rng& r);
@@ -65,6 +67,17 @@ class WarMap {
   void rivals(Rows& rows);
   void recruiting(Rows& rows);
   void news(Rows& rows);
+  // headquarters.cpp
+  void headquarters(Rows& rows);
+  void cityWorks(Rows& rows, float width, bool orders);   // the part of the district's panel about it
+  void wishes(Rows& rows, float col);
+  void people(Rows& rows);
+  std::string supplies(const Work& w) const;
+  void rebuildHere();
+  bool doneRebuilding();
+  void drawWorks();
+  std::map<std::string, ModelId> workModels_;          // by shape
+  int rebuildAt_ = -1;                                 // the district being rebuilt in the client
   void beginning(Rect r);
   void battle(Rect r, bool go);
   void happening(Rect r);

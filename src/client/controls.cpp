@@ -381,7 +381,8 @@ void Client::rightDown(const InputEvent& e) {
   lastRight_ = time_;
   lastRightAt_ = {e.x, e.y};
   o.pos = g;
-  if (twice) o.type = Order::TravelTo;
+  if (const int site = game_->rebuilding() ? game_->siteAt(g) : -1; site >= 0) { o.type = Order::Mend; o.prop = site; o.pos = game_->sites[size_t(site)].middle(); }
+  else if (twice) o.type = Order::TravelTo;
   give(o, e.shift);
 }
 
@@ -403,6 +404,11 @@ void Client::input(const InputState& in, float dt, int fbW, int fbH, float uiSca
         if (e.button == MouseButton::Middle) { panning_ = true; dragFrom_ = {e.x, e.y}; break; }
         const MouseButton orderBtn = controls.swapMouseButtons ? MouseButton::Left : MouseButton::Right;
         if (uiClick(e.x, e.y, e.button == orderBtn)) break;
+        if (!pickedWork_.empty()) {
+          Vec3 p;
+          if (const int lot = e.button != orderBtn && groundAt(e.x, e.y, p) ? game_->lotAt(p) : -1; lot >= 0) putHere(pickedWork_, lot); else pickedWork_.clear();
+          break;
+        }
         if (e.button == orderBtn) { rightDown(e); break; }
         if (mode_ != Mode::Normal) {
           Order o;
@@ -459,6 +465,7 @@ void Client::input(const InputState& in, float dt, int fbW, int fbH, float uiSca
   }
   clampCamera();
   hover_ = unitAt(mx_, my_, true);
+  { Vec3 p; siteHover_ = game_->rebuilding() && hover_ < 0 && groundAt(mx_, my_, p) ? game_->siteAt(p) : -1; lotHover_ = !pickedWork_.empty() && groundAt(mx_, my_, p) ? game_->lotAt(p) : -1; }
   const Unit* a = lead();
   Order ride;
   rideHint_ = a && !a->machine() && !strategic() && rideUnder(mx_, my_, ride) && (ride.prop >= 0 || game_->units[size_t(ride.target)].riders.empty() || game_->freeSeats(game_->units[size_t(ride.target)]) > 0 || hostile(Team::Heroes, game_->units[size_t(ride.target)].team));

@@ -48,7 +48,8 @@ static const char* kUsage =
     "  --campaign N      the campaign's map, after N nights played by themselves\n"
     "  --lead ID         how that campaign is led: army, for one with no heroes\n"
     "  --scale ID        of that campaign: city, region or world\n"
-    "  --sheet NAME      open on the map: projects, operations, rivals, team, news or new\n"
+    "  --sheet NAME      open on the map: projects, operations, rivals, team, news, headquarters or new\n"
+    "  --rebuild WORK    go down and rebuild --district, where WORK stands already (or: nothing)\n"
     "  --district ID     chosen on the map\n"
     "  --career FILE     levels and injuries to start with, as in career.txt\n"
     "  --custom          sandbox test mode: no default bank job, robot or kaiju stages\n"
@@ -112,7 +113,8 @@ int main(int argc, char** argv) {
   bool battle = false, creating = false, lurking = false, savedTeam = false, custom = false;
   std::vector<SpawnEntry> spawns;
   int chapter = 0, nights = -1;
-  std::string sheet, district, scale, lesson, lead;
+  std::string sheet, district, scale, lesson, lead, standing;
+  bool rebuild = false;
   std::string page = "heroes", heroId, beastId, career;
   std::filesystem::path heroDir = userDataDir() / "heroes", beastDir = userDataDir() / "creatures";
   int dice = -1, points = 100, pose = 0;
@@ -161,6 +163,7 @@ int main(int argc, char** argv) {
     else if (a == "--scale") scale = next();
     else if (a == "--lead") lead = next();
     else if (a == "--sheet") sheet = next();
+    else if (a == "--rebuild") { rebuild = true; standing = next(); }
     else if (a == "--district") district = next();
     else if (a == "--career") career = next();
     else if (a == "--custom") { custom = true; battle = true; }
@@ -346,6 +349,7 @@ int main(int argc, char** argv) {
     if (!sheet.empty() && sheet != "news" && !c.s.happening.empty()) c.answer(0);
     warMap.open(sheet);
     if (!district.empty()) warMap.select(district);
+    if (rebuild) warMap.stageRebuild(standing);
   }
   if (savedTeam) { if (!creator.enlistTeam(error)) { showError(error); return 1; } screen = Screen::Battle; }
   for (auto& id : team) if (!client.unitDefs().find(id)) { showError("There is no character called " + id); return 1; }
@@ -401,6 +405,7 @@ int main(int argc, char** argv) {
           saves.save("autosave", "Autosave", client, creator.roster().team, ignoredErr, true);
         }
         if (client.skirmish && client.game().outcome != Outcome::Playing) warMap.conclude();   // at once, so that nothing is lost if the lid closes
+        if (client.wantMap && client.hasBattle() && client.game().rebuilding()) warMap.conclude();   // going home early keeps what was done
         if (std::exchange(client.wantMap, false)) { client.skirmish.reset(); client.map = map; screen = Screen::Map; openMap(""); warMap.showNews(); }
         if (std::exchange(client.wantMapLesson, false)) { client.skirmish.reset(); screen = Screen::Map; openMap(""); warMap.teach(); }
         if (std::exchange(client.wantHeroes, false)) { screen = Screen::HeroCreator; creator.open("heroes"); }
@@ -460,6 +465,7 @@ int main(int argc, char** argv) {
           client.skirmish = std::make_unique<Skirmish>(warMap.briefing.fight);
           screen = Screen::Battle;
           client.newBattle(warMap.briefing.seed, warMap.briefing.fight.heroes);
+          if (scripted) { client.skip(skip); if (zoom > 0) client.setZoom(zoom); if (fx >= 0) client.focusOn({fx, client.focusHeight(fx, fz), fz}); }
           last = timeSeconds();
         }
         break;

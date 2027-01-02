@@ -284,6 +284,12 @@ class Client {
   // training.cpp
   void did(const char* what);                // tells the lesson
   void watchLesson();
+  void drawSites();    // build_hud.cpp, all three
+  void drawOffers();
+  void drawSiteMarks();
+  int siteHover_ = -1, lotHover_ = -1;
+  std::string pickedWork_;              // the building that waits for a lot
+  void putHere(const std::string& work, int lot);
   void drawLesson();
   void finishLesson(bool all);
   void pointAt(const char* what, float x, float y, float w, float h);   // lights it up when the lesson is about it

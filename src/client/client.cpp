@@ -70,6 +70,7 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   const auto ours = std::find_if(game_->units.begin(), game_->units.end(), [](const Unit& u) { return u.active && u.team == Team::Heroes; });
   const Vec3 first = ours == game_->units.end() ? game_->units[0].pos : ours->pos;
   focusOn({first.x, focusHeight(first.x, first.z), first.z + (game_->world.map.biome == Biome::City ? -6.f : 6.f)});
+  if (pickedWork_.clear(); game_->rebuilding() && !game_->lots.empty()) { const Building& b = w.buildings[size_t(game_->lots[0])]; const float x = (float(b.lo.x + b.hi.x) * .25f * kVoxel + first.x * .5f), z = (float(b.lo.z + b.hi.z) * .25f * kVoxel + first.z * .5f); focusOn({x, focusHeight(x, z), z}); }
   accumulator_ = 0;
   miniAge_ = 99;
   quality_.restart();
@@ -625,7 +626,9 @@ void Client::groundRing(Vec3 c, float radius, float width, Color col) {
 void Client::drawGroundMarks(float alpha) {
   const Game& g = *game_;
   const World& w = g.world;
+  if (g.rebuilding()) drawSiteMarks();
   for (auto& m : g.markers) {   // where the story wants the player
+    if (g.rebuilding() && m.guard) continue;
     const Color c = m.guard ? rgb(0x70e8ff) : rgb(0xffc040);
     const float beat = std::fmod(time_, 1.4f) / 1.4f, wide = std::max(.16f, 1.2f / zoom_);
     groundRing({m.at.x, w.openHeight(m.at.x, m.at.z), m.at.z}, m.radius, wide, withAlpha(c, .75f));

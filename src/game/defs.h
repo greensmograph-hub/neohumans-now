@@ -40,6 +40,7 @@ struct UnitDef {
   int seats = 0;                            // above 0 it does nothing until somebody gets in
   std::vector<std::string> crew;            // who is in it when the other side brings it
   Drive drive = Drive::Legs;
+  float builder = 1;                        // a minion who knows the trade puts up this much more
   float turnCircle = 5;                     // metres, for wheels
   float grip = 42;                          // how fast a sideways slide is caught, metres a second each second
   float crush = 0;                          // walls weaker than this give way to it at any speed

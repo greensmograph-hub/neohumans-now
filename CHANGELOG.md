@@ -3,6 +3,41 @@
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
+## 0.9.2 (2027-01-02)
+
+Armies, for you and for everybody else (from Claude):
+
+- **Lead an army instead of heroes:** choose "An army" when you start a campaign. You begin with six squads, a barracks
+  and no heroes at all, and you can win the whole campaign that way. Recruit up to three heroes later if you want them
+- **Squads on the map:** click a squad, then right-click a district to send it. You see the odds first, and where it can
+  get to. Squads can attack and defend with nobody from your hero team there. Four or more can catch a villain
+- **Squads in battle:** every squad has its own card. Drag a box, press its number or double-click a soldier to pick it.
+  Five are on the street at once and you call in the rest
+- **Gear and vehicles:** give a squad rifles, nets, rockets, marksmen or armored suits, and a truck, tank or gunship.
+  New projects open them up: barracks, motor pool, hangar and command center
+- **Veterans:** squads that win and survive get better, three ranks of it
+- **Workers** in every district: they earn money, mend damage and help you build, or dig in. They and your squads come
+  along when you go down and rebuild, so you can do that without a hero too
+- **Everybody does it:** rival factions hire workers, equip their squads and bring their own vehicles
+- The price: more than six squads cost extra to supply, and a district full of troops gets nervous
+## 0.9.1 (2027-01-02)
+
+Your headquarters, and rebuilding the city (from Claude):
+
+- Battles leave real damage. Go back to a district and the same buildings are still broken, until somebody mends them
+- **Go down and rebuild:** take your heroes into the same streets they fight in. Strong heroes clear the wreckage, flyers
+  raise the walls, electric heroes bring the power back, and somebody may turn up to spoil it
+- **Empty lots:** up to three in a district, and a battle can clear a new one. Pick a building, click the lot, and your
+  heroes put it up. Fourteen to choose from, and most of the best ones have to be researched first
+- **People need things:** homes, power, health, jobs and safety. Each district says what it wants most. Some buildings
+  help next door, some do harm, most cost money to run. Meet the demand and a district grows and pays more; ignore it
+  and you get blackouts, crime and empty streets
+- **Who you become:** there is no menu for it. What you build and decide makes you the builders of the future, the
+  protectors of your own kind, or a regime with watch posts and a technoprison. Each has a price, mixtures have names of
+  their own, and there is a way back. You can state a belief in the first two nights if you want to
+- **Headquarters:** a page for your base, with eight wings. The building grows on the map and in the street
+- Rule by force and the police come for your heroes, people stop believing in you, and districts rise up
+- Projects have three new lines and a fourth for building better
 ## 0.9.0 (2027-01-02)
 
 A new story, told like a comic series (from Claude):

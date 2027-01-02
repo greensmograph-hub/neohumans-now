@@ -36,6 +36,14 @@ bool autoplay(Game& g, float& next) {
       if (u.orders.empty() || u.orders.front().type != go.order.type || distXZ(u.orders.front().pos, go.order.pos) > 6) g.command(go);
       continue;
     }
+    // Nobody to fight: to work.
+    if (g.rebuilding() && (!best || bd > 25)) {
+      if (g.mayChoose()) for (auto& o : g.skirmish()->offers) if (o.why.empty()) { Command pick; pick.type = Command::Choose; pick.word = o.id; g.command(pick); break; }
+      int site = -1;
+      for (size_t i = 0; i < g.sites.size(); i++) if (!g.sites[i].whole() && (site < 0 || distXZ(g.sites[i].middle(), u.pos) < distXZ(g.sites[size_t(site)].middle(), u.pos))) site = int(i);
+      if (site >= 0 && (u.orders.empty() || u.orders.front().type != Order::Mend)) { Command go; go.units = {u.id}; go.order.type = Order::Mend; go.order.prop = site; go.order.pos = g.sites[size_t(site)].middle(); g.command(go); }
+      if (site >= 0) continue;
+    }
     if (!best) continue;
     Command c;
     c.units = {u.id};

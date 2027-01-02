@@ -8,5 +8,7 @@ namespace neo {
 struct Briefing { Skirmish fight; MapSpec map; uint32_t seed = 1; };
 Briefing brief(const Campaign& c);             // of the battle that waits
 Result debrief(const SkirmishResult& r);
+Briefing briefRebuild(const Campaign& c, int at);   // going down to mend that district
+Rebuilt debriefRebuild(const SkirmishResult& r);
 
 }  // namespace neo

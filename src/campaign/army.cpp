@@ -205,7 +205,7 @@ void Campaign::equip(int f, Rng& r) {
   // Workers pay for themselves sooner or later, so they come out of what is left.
   int best = -1;
   for (size_t i = 0; i < s.districts.size(); i++) if (const DistrictState& d = s.districts[i]; d.owner == f && d.crews < kMostCrews && d.unrest < 50 && (best < 0 || d.crews < s.districts[size_t(best)].crews)) best = int(i);
-  if (best < 0 || me.funds < crewCost(best) * 1.5f || !r.chance(.35f)) return;
+  if (best < 0 || me.funds < crewCost(best) * 1.5f || !r.chance(.18f)) return;
   DistrictState& d = s.districts[size_t(best)];
   me.funds -= crewCost(best);
   d.crews++;
@@ -230,6 +230,14 @@ bool Campaign::hireCrew(int at) {
 bool Campaign::setJob(int at, Job j) {
   if (s.phase != Phase::Orders || at < 0 || s.districts[size_t(at)].owner != kPlayer) return false;
   s.districts[size_t(at)].job = j;
+  return true;
+}
+bool Campaign::handOver(int at, size_t squad, int to) {
+  DistrictState& d = s.districts[size_t(at)];
+  const int home = to >= 0 && to != d.owner ? homeOf(to) : -1;
+  if (home < 0 || squad >= d.squads.size() || s.districts[size_t(home)].squads.size() >= size_t(kMostSquads)) return false;
+  s.districts[size_t(home)].squads.push_back(d.squads[squad]);
+  d.squads.erase(d.squads.begin() + long(squad));
   return true;
 }
 int Campaign::crowd(int at) const { const DistrictState& d = s.districts[size_t(at)]; return d.owner < 0 || at == homeOf(d.owner) ? 0 : std::max(0, int(d.squads.size()) - 5) * 4; }

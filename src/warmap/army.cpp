@@ -124,8 +124,8 @@ void WarMap::crewRows(Rows& rows, bool orders, float col) {
   heading(rows, "Workers (" + std::to_string(s.crews) + " of " + std::to_string(kMostCrews) + ")");
   if (s.crews) rows.push_back({15, [this, &s, orders](Rect q) {
     static constexpr struct { const char* name; const char* tip; Job job; } jobs[] = {
-        {"Earn", "They keep shops, trucks and docks running: 2 funds a night from each crew.", Job::Earn},
-        {"Mend", "They clear streets and mend roofs. Each crew brings unrest down by 4 a night and helps with your project.", Job::Build},
+        {"Earn", "They keep shops, trucks and docks running: 2 funds a night from each crew, and work for people who ask for it.", Job::Earn},
+        {"Mend", "They clear streets and mend roofs. Each crew brings damage and unrest down by 4 a night, speeds up what is being built here and helps with your project.", Job::Build},
         {"Dig in", "They work on a stronghold, for nothing but their time.", Job::DigIn}};
     const float w = (q.w - 4) / 3;
     for (int i = 0; i < 3; i++) {

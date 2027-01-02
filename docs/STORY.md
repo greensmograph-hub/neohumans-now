@@ -32,7 +32,7 @@ If one ladder, or one rival, holds enough landmarks, you have 6 nights (Calm), 4
 - **A new villain** is a block: a few names, looks, powers and the lines they say. `rules` names one of the `saga_` units
   in `battle.def`, which carry the numbers.
 - **A new turn of the story** is an `[issue name]` block and a call of `issue("name", ...)` where it happens.
-  `[issue name_rule]`, `_future` or `_kin` is used instead when the player leads that way (`CampaignState::path`).
-  Nothing sets the path yet; the headquarters will.
+  `[issue name_rule]`, `_future` or `_kin` is used instead when the player leads that way (`House::path`).
+  What they build and decide sets it: see [HEADQUARTERS.md](HEADQUARTERS.md).
 - Look at it: `build/tools/balance/campaigns story 1 2` prints the comics of two campaigns, `campaigns villains 1 6` sends
   four heroes against each villain, and `neohumans --campaign 14 --sheet comic` opens the pages.

@@ -759,6 +759,18 @@ pattern = 2
 hair_style = short
 weapon = bat
 
+# Hired hands. They come along when a street is rebuilt, and hit back with what they are holding.
+[unit site_worker]
+like = watch_member
+name = Site Worker
+role = Work Crew
+skin = #c89878
+torso = #d86a28
+legs = #3a5078
+accent = #f0e060
+pattern = 2
+builder = 2.5
+
 [unit police_officer]
 rules = crew_officer
 name = Police Officer

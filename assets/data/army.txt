@@ -163,6 +163,12 @@ grade = 6
 
 # ------------------------------------------------------------------ squads of your own that take some planning
 #   rides   it comes with a vehicle, so there is no room for another
+# Who comes when a street is rebuilt by hand, one for each crew there. Nobody can train them.
+[troop work_crew]
+name = Work Crew
+units = site_worker site_worker site_worker site_worker
+text = Hard hats, a truck full of beams, and opinions about all of it.
+strength = 2
 [troop field_agents]
 name = Field Agents
 faction = watch
@@ -232,4 +238,4 @@ funds = 50
 crews = 2
 squads = field_agents, field_agents, field_agents, watch_patrol+rifles, watch_patrol+rifles, watch_patrol+nets
 done = barracks
-effects = funds 14, thrift 20, drill 3
+effects = funds 18, thrift 20, drill 3
