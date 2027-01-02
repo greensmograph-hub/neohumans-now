@@ -10,6 +10,31 @@ keep the two apart when you add to this page, and move a line up only when Ashan
 **In one sentence:** you run a hero institution in a living world, every new game writes its own comic series, and how you
 fight, build and rule decides what you become.
 
+## The guiding goal
+
+**Decided**
+
+The engine is a base. The campaign should be so open-ended that players come up with plenty of creative ways to play, and
+every part should be shaped to allow that. Three examples of what should be possible:
+
+- Capture a kaiju, and use technology to control it and attack your enemies.
+- Annex an alien faction, or trade it a resource so that it fights for you.
+- Go full Avengers, and send out teams of neohumans to deal with threats.
+
+**Suggested**
+
+Get there with a few rules that work on everything, instead of scripting each moment. Whatever you build, ask whether
+these work on it:
+
+- **Anything can change sides.** Every creature, squad and machine has somebody in control. Weaken a kaiju, cage it and
+  fit a control collar, and it is yours, until a rival hacks the collar or smashes it.
+- **Anything can be traded.** Factions want different things. Supply an alien hive with biomass and it fights for you; miss
+  a payment and the deal is off. Annexing a faction means keeping its people happy too.
+- **Anyone can be sent.** Put a team together, match its powers to the threat and send it. Play the mission yourself, or
+  leave it to them.
+
+The rules stack: trade with the aliens for the technology that controls the kaiju, then send both at the supervillain.
+
 ## Who is building what
 
 Please don't start on a piece that somebody has. If you have an idea for one, or need something from it, say so in a pull
