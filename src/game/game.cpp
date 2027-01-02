@@ -26,15 +26,21 @@ UnitId Game::spawn(const std::string& defId, Team team, Vec3 pos, float yaw, Com
   u.combat = combat >= 0 ? combat : rules->add({d->rules, int(team), pos});
   u.vitals = rules->vitals(u.combat);
   units.push_back(std::move(u));
-  if (team == Team::Heroes) applyCareer(units.back());
-  else if (team != Team::Civilians) harden(units.back());
-  return units.back().id;
+  Unit& made = units.back();
+  if (team == Team::Heroes) applyCareer(made);
+  else if (team != Team::Civilians) harden(made);
+  if (d->seats > 0) {   // the other side brings its own drivers; anything else stands there empty
+    if (hostile(Team::Heroes, team)) for (auto& who : d->crew) if (Unit* c = unit(spawn(who, team, pos, yaw))) climbIn(*c, made);
+    if (made.riders.empty()) { made.team = Team::Civilians; rules->setTeam(made.combat, int(made.team)); }
+  }
+  return made.id;
 }
 
 void Game::setHeight(Unit& u, float h) {
   u.height = h;
   u.scale = scaleFor(h, u.def->density);
   if (u.def->beam > 0) u.scale.radius = u.def->beam * .5f * h / u.def->height;
+  u.scale.treadForce = std::max(u.scale.treadForce, u.def->crush);
 }
 
 const PowerDef* Game::slotPower(const Unit& u, int slot) const {
@@ -73,6 +79,12 @@ void Game::command(const Command& c) {
   Vec3 side{fwd.z, 0, -fwd.x};
   int k = 0;
   for (UnitId id : c.units) {
+    if (c.type == Command::GetOut) {   // the machine, or one of those in it
+      if (id < 0 || id >= int(units.size())) continue;
+      if (Unit& u = units[size_t(id)]; u.aboard >= 0) stepOut(u); else if (u.active && !u.down) everyoneOut(u);
+      continue;
+    }
+    if (c.type == Command::PickPerk && id >= 0 && id < int(units.size()) && units[size_t(id)].aboard >= 0) { pickPerk(units[size_t(id)], c.order.power); continue; }
     Unit* u = unit(id);
     if (!u || (u->down && c.type != Command::PickPerk)) continue;
     switch (c.type) {
@@ -83,6 +95,7 @@ void Game::command(const Command& c) {
       case Command::PutDown: letGo(*u); break;
       case Command::Follow: if (!u->minion) break; u->orders.clear(); u->path.clear(); u->posted = u->held = u->placed = false; u->target = -1; if (unit(c.order.target)) u->leader = c.order.target; break;
       case Command::PickPerk: pickPerk(*u, c.order.power); break;
+      case Command::GetOut: break;   // above
       case Command::Give: {
         Order o = c.order;
         if (u->minion && o.type != Order::UsePower && o.type != Order::Attack) { u->posted = true; u->home = o.pos; }
@@ -135,6 +148,7 @@ void Game::tick() {
     disturb(u);
     disturbWater(u);
   }
+  tickMachines();
   world.water.tick();
   separate();
   tickStorms();

@@ -49,10 +49,11 @@ void Game::perceive(Unit& u) {
 }
 
 void Game::think(Unit& u) {
+  if (u.empty() || u.gripped >= 0) return;
   if (u.team == Team::Heroes && u.minion) { thinkMinion(u); return; }
   if (u.team == Team::Heroes) {
     // Heroes pick up a target by themselves only when idle, and only close by.
-    if (u.orders.empty() && !u.crouched && (tickCount + u.id) % 6 == 0) {
+    if (u.orders.empty() && !u.crouched && (tickCount + u.id) % 6 == 0 && !(u.drives() && !basicPower(u))) {   // a car runs nobody down unasked
       const Unit* t = unit(u.target);
       if ((!t || t->down) && !followTemper(u)) {
         const PowerDef* p = basicPower(u);
@@ -115,6 +116,10 @@ void Game::think(Unit& u) {
     if (!t) { u.target = nearestEnemy(u, u.def->boss ? 500.f : 60.f, false); if (u.target < 0) { u.alert = Alert::Calm; moveGround(u, {}); } return; }
     if (u.move != Move::Ground && u.move != Move::Air && u.move != Move::Water && u.move != Move::Travel) return;
     if (u.dazed > 0 || vitals(u).stunned) return;
+    if (!u.machine() && !u.def->boss) {   // an empty gun truck is there for the taking
+      if (u.fetch < 0 && (tickCount + u.id) % 30 == 0) if (const UnitId m = spareMachine(u, 18); m >= 0 && rng.chance(.5f)) u.fetch = m;
+      if (u.fetch >= 0) { if (boardStep(u, u.fetch)) u.fetch = -1; return; }
+    }
     if (useSurroundings(u, *t)) return;
     if (u.think <= 0 && !u.pending) {
       u.think = rng.range(.35f, .8f);

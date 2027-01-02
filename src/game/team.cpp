@@ -154,7 +154,7 @@ void Game::harden(Unit& u) {
 
 // The crew comes up round the heroes. Called again at each chapter, it makes up the losses.
 void Game::muster() {
-  for (auto& u : units) if (u.active && u.minion && u.crew) { if (!u.down) letGo(u); u.active = false; }
+  for (auto& u : units) if (u.here() && u.minion && u.crew) { if (u.aboard >= 0) stepOut(u); if (!u.down) letGo(u); u.active = false; }
   const Crew* crew = defs.team.crew(record.crew);
   const Unit* lead = nullptr;
   for (auto& u : units) if (!lead && u.active && !u.down && u.team == Team::Heroes && u.def->hero && !u.def->aquatic) lead = &u;
@@ -187,6 +187,8 @@ void Game::thinkMinion(Unit& u) {
     u.leader = lead ? lead->id : -1;
   }
   const bool follows = lead && !u.posted && !u.held;
+  // Room in the leader's car, and it is standing still: in they get.
+  if (follows && lead->machine() && freeSeats(*lead) > 0 && lead->gripped < 0 && length(lead->vel) < 3 && mayBoard(u, *lead->def) && distXZ(lead->pos, u.pos) < 14) { boardStep(u, lead->id); return; }
   const float away = follows ? distXZ(lead->pos, u.pos) : 0;
   const bool scared = u.vitals.fleeing;
   const PowerDef* weapon = basicPower(u);
@@ -246,7 +248,7 @@ bool Game::followTemper(Unit& u) {
 // ---- talking ----
 // Chatter has its own dice, so that words never change how a battle goes.
 bool Game::say(const Unit& u, const char* when, float chance, bool sure) {
-  if (!u.active || u.minion || !u.def->hero || (u.down && !sure) || !chatter_.chance(chance)) return false;
+  if (!u.here() || u.minion || !u.def->hero || (u.down && !sure) || !chatter_.chance(chance)) return false;
   if (time < (sure ? quietUntil_ - 2.5f : quietUntil_)) return false;
   const std::vector<std::string>* words = nullptr;
   if (const Personality* p = temperOf(u)) if (auto i = p->lines.find(when); i != p->lines.end()) words = &i->second;
@@ -263,7 +265,7 @@ void Game::speak(UnitId who, const std::string& words) {
 
 const Unit* Game::anyHero(UnitId but) {
   std::vector<const Unit*> up;
-  for (auto& u : units) if (u.active && !u.down && u.team == Team::Heroes && u.def->hero && !u.minion && u.id != but) up.push_back(&u);
+  for (auto& u : units) if (u.here() && !u.down && u.team == Team::Heroes && u.def->hero && !u.minion && u.id != but) up.push_back(&u);
   return up.empty() ? nullptr : up[size_t(chatter_.range(0, int(up.size()) - 1))];
 }
 
@@ -272,7 +274,7 @@ void Game::openWithTalk() {
   std::vector<const Talk*> fit;
   for (auto& t : defs.team.talks) {
     bool ok = !t.lines.empty() && std::find(talked_.begin(), talked_.end(), t.id) == talked_.end();
-    for (auto& [who, words] : t.lines) ok = ok && std::any_of(units.begin(), units.end(), [&, &who = who](const Unit& u) { return u.active && !u.down && u.team == Team::Heroes && u.def->id == who; });
+    for (auto& [who, words] : t.lines) ok = ok && std::any_of(units.begin(), units.end(), [&, &who = who](const Unit& u) { return u.here() && !u.down && u.team == Team::Heroes && u.def->id == who; });
     if (ok && t.bond > 0) ok = bondLevel(record, t.lines[0].first, t.lines[std::min<size_t>(1, t.lines.size() - 1)].first) >= t.bond;
     if (ok) fit.push_back(&t);
   }
@@ -300,13 +302,13 @@ void Game::shareExperience(const Unit& fallen) {
   if (custom_ || !hostile(Team::Heroes, fallen.team)) return;
   std::vector<Unit*> team;
   float faster = 1;
-  for (auto& u : units) if (u.active && u.team == Team::Heroes && u.def->hero && !u.minion) {
+  for (auto& u : units) if (u.here() && u.team == Team::Heroes && u.def->hero && !u.minion) {
     team.push_back(&u);
     for (auto& id : record.of(u.def->id).perks) if (const Perk* p = defs.team.perk(id)) faster = std::max(faster, p->xp);
   }
   if (team.empty()) return;
   const float worth = float(std::clamp(rules->worth(fallen.combat), fallen.def->boss ? kBossWorth : 1, kBossWorth)) * faster;
-  Unit* by = unit(fallen.lastHitBy);
+  Unit* by = const_cast<Unit*>(driver(unit(fallen.lastHitBy)));   // running somebody over is the driver's doing
   if (by && (by->minion || !by->def->hero || by->team != Team::Heroes)) by = nullptr;
   if (by) record.careers[by->def->id].takedowns++;
   for (Unit* u : team) { const Personality* p = temperOf(*u); learn(*u, (worth * (by ? .5f : 1.f) / float(team.size()) + (u == by ? worth * .5f : 0)) * (p ? p->xp : 1)); }
@@ -331,7 +333,7 @@ void Game::settle(bool won) {
   report.clear();
   std::vector<std::string> here;
   for (auto& u : units) {
-    if (!u.active || u.team != Team::Heroes || !u.def->hero || u.minion) continue;
+    if (!u.here() || u.team != Team::Heroes || !u.def->hero || u.minion) continue;
     if (std::find(here.begin(), here.end(), u.def->id) != here.end()) continue;
     here.push_back(u.def->id);
     Career& c = record.careers[u.def->id];
@@ -386,7 +388,7 @@ void Game::tickTeam() {
   if (talk_ && time >= quietUntil_ - 1.7f) {
     const auto& [who, words] = talk_->lines[talkAt_++];
     const Unit* by = nullptr;
-    for (auto& u : units) if (u.active && !u.down && u.team == Team::Heroes && u.def->id == who) by = &u;
+    for (auto& u : units) if (u.here() && !u.down && u.team == Team::Heroes && u.def->id == who) by = &u;
     if (by) speak(by->id, words);
     if (!by || talkAt_ >= talk_->lines.size()) talk_ = nullptr;
   }

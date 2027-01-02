@@ -23,7 +23,7 @@ class NavGrid {
   // Call after changing costs in [lo,hi]; refreshes clearance around it.
   void refresh(IVec2 lo, IVec2 hi);
 
-  bool walkable(IVec2 c, float radius) const { return inside(c) && float(clear_[index(c)]) * kNavCell >= radius + .01f; }
+  bool walkable(IVec2 c, float radius) const { return inside(c) && float(clear_[index(c)]) * kNavCell >= radius + .01f && cost_[index(c)] <= worst_; }
   bool walkable(Vec3 p, float radius) const { return walkable(cell(p), radius); }
   // Nearest walkable cell centre within maxDist, or the point itself if there is none.
   Vec3 nearestWalkable(Vec3 p, float radius, float maxDist = 8) const;
@@ -31,6 +31,8 @@ class NavGrid {
   // Smoothed waypoints from a to b, excluding a. Goes as close as it can if b is out of reach.
   // Returns false only if there is nowhere to go.
   bool findPath(Vec3 a, Vec3 b, float radius, std::vector<Vec3>& out, int maxNodes = 15000);
+  // The same for what cannot go everywhere: cells that cost more than worst are as good as walls.
+  bool findPath(Vec3 a, Vec3 b, float radius, std::vector<Vec3>& out, int maxNodes, uint8_t worst) { worst_ = worst; const bool found = findPath(a, b, radius, out, maxNodes); worst_ = 255; return found; }
   int visited() const { return visited_; }   // cells the last findPath looked at: what it cost
 
  private:
@@ -46,6 +48,7 @@ class NavGrid {
   std::vector<int> flood_;
   uint32_t stamp_ = 0;
   int visited_ = 0;
+  uint8_t worst_ = 255;
 };
 
 }  // namespace neo

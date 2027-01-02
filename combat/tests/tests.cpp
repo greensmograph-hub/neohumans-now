@@ -231,6 +231,47 @@ static void machinesNeedPilots() {
     w.damageFromWorld(tank, 2000, Element::Blunt);
     CHECK(w.get(thief)->life == Life::Active);  // thrown clear
 }
+static void hatchesCanBeWrested() {
+    int strong = 0, weak = 0;
+    for (int i = 0; i < 60; ++i) {
+        World w(db(), cfg(uint64_t(i + 1)));
+        UnitId tank = w.spawn(U("battle_tank"), 1, {0, 0, 0}), titan = w.spawn(U("bruiser"), 0, {4, 0, 0}), goon = w.spawn(U("thug"), 0, {0, 4, 0});
+        strong += w.wrest(titan, tank) > 0;
+        weak += w.wrest(goon, tank) > 0;
+        w.leaveVehicle(w.get(tank)->pilot);
+        CHECK(w.wrest(goon, tank) > 0);  // nobody to stop them
+        w.setTeam(tank, 3);
+        CHECK(w.get(tank)->team == 3);
+    }
+    CHECK(strong > weak);
+    CHECK(weak > 0);  // there is always a chance
+}
+// One thing starts it, another finishes it; and nanites mend metal and flesh alike.
+static void machinePeopleReact() {
+    World w(db(), cfg());
+    UnitId tank = w.spawn(U("battle_tank"), 1, {0, 0, 0}), man = w.spawn(U("bruiser"), 1, {30, 0, 0});
+    still(w, tank); still(w, man);
+    CHECK(w.applyStatus(tank, S("magnetised"), 5, 0, tank));
+    w.damageFromWorld(tank, 5, Element::Shock);
+    CHECK(w.hasStatus(tank, S("shorted")) && !w.hasStatus(tank, S("magnetised")));
+    CHECK(w.applyStatus(man, S("magnetised"), 5, 0, man));
+    w.damageFromWorld(man, 5, Element::Shock);
+    CHECK(!w.hasStatus(man, S("shorted")));  // nothing in him to short out
+    CHECK(w.applyStatus(tank, S("overheated"), 5, 0, tank));
+    w.damageFromWorld(tank, 5, Element::Cold);
+    CHECK(w.hasStatus(tank, S("exposed")));
+    for (const char* kind : {"battle_tank", "bruiser"}) {
+        UnitDef d = db().units[U(kind)];
+        d.id = std::string("nanite_") + kind;
+        d.traits.push_back(db().traits.find("nanite_repair"));
+        World own(db(), cfg());
+        UnitId u = own.spawn(db().addUnit(d), 0, {0, 0, 0});
+        own.damageFromWorld(u, kind[0] == 'b' && kind[1] == 'a' ? 90.f : 18.f, Element::Cosmic);
+        const float hurt = own.get(u)->hp;
+        run(own, 5);
+        CHECK(own.get(u)->hp > hurt);
+    }
+}
 static void controlEnds() {
     World w(db(), cfg());
     UnitId t = w.spawn(U("bruiser"), 1, {5, 0, 0}), v = w.spawn(U("the_actuary"), 0, {0, 0, 0});
@@ -752,7 +793,7 @@ int main() {
 #define T(f) {#f, f}
         T(badDataIsExplained), T(swingIsOpenEnded), T(sameSeedSameBattle), T(thugsDropHeroesDuel), T(scaleDecidesWhatYouCanReach), T(growingIsReal),
         T(instantPowersLandInTheOrder), T(elementsReact), T(waterHasItsOwnRules), T(currentSpreadsThroughWater), T(flyersFallAndCrash), T(wingedCraftNeverHover),
-        T(bodiesGoThroughWalls), T(machinesNeedPilots), T(controlEnds), T(headlinersGetBackUp), T(secondForm), T(togglesAndBreath), T(linkedMindsRaiseTheCeiling),
+        T(bodiesGoThroughWalls), T(machinesNeedPilots), T(hatchesCanBeWrested), T(machinePeopleReact), T(controlEnds), T(headlinersGetBackUp), T(secondForm), T(togglesAndBreath), T(linkedMindsRaiseTheCeiling),
         T(hidingWorksFromBehind), T(engineCanOwnMovementAndShots), T(canUsePowerSaysNo), T(payForPowerChargesAndDoesNotDeliver), T(powerHitsOneVictimAwayFromTheBlast),
         T(powerLandsOnceWithoutBreakingWalls), T(weaponHitsOneContact), T(weaponLandsLeavesFire), T(magazinesRunDryAndReload), T(returningWeaponsMustBeCaught),
         T(silencedGunsKeepYouHidden), T(incomingFirePinsPeople), T(riflesDoNotHurtTanksButMissilesDo), T(missilesNeedALockAndChase), T(flaresFoolMissiles),

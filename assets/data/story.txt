@@ -3,6 +3,7 @@
 #             hold: keep them out of the circle round `at` until `seconds` are up
 #             stop: bring down `march` before it reaches `at`
 #   group     x, z | units               patrol  x, z | x, z | units
+#   parked    x, z | machines nobody is in yet, for the taking
 #   wave      seconds | x, z | units     say     seconds | words      (a wave comes early when nobody is left)
 # Places are metres from the north-west corner of the city. Streets run at x 20, 72, 124, 176, 228
 # and z 16, 64, 112, 160. The river is south of z 170.
@@ -14,6 +15,7 @@ goal = clear
 left = 1
 start = 72, 148
 civilians = 72, 118 | 7
+parked = 66, 140 | long_bonnet
 civilians = 124, 158 | 7
 civilians = 40, 64 | 6
 group = 72, 110 | thug thug gunner thug enforcer gunner thug
@@ -64,7 +66,8 @@ group = 150, 103 | enforcer rocketeer thug enforcer gunner hornet
 patrol = 176, 104 | 176, 72 | gunner gunner thug rocketeer
 wave = 25 | 124, 112 | thug thug gunner enforcer
 wave = 45 | 176, 112 | thug gunner rocketeer enforcer
-wave = 65 | 124, 64 | enforcer grenadier gunner thug thug
+parked = 170, 72 | police_cruiser motorcycle
+wave = 65 | 124, 64 | gun_truck grenadier gunner thug
 wave = 80 | 176, 160 | enforcer hornet rocketeer enforcer
 wave = 95 | 124, 112 | enforcer enforcer gunner gunner thug thug
 say = 0 | Dispatch: That jammer was cover. They are in the bank right now.
@@ -88,7 +91,8 @@ wave = 40 | 176, 80 | enforcer thug thug enforcer thug
 wave = 62 | 104, 112 | enforcer gunner grenadier thug enforcer gunner grenadier
 wave = 62 | 196, 112 | thug rocketeer thug gunner thug rocketeer thug
 wave = 85 | 124, 150 | hornet gunner thug thug hornet gunner thug
-wave = 85 | 176, 144 | thug thug grenadier gunner thug thug grenadier
+parked = 158, 118 | sunday
+wave = 85 | 176, 144 | gun_truck clockwork_man clockwork_man gunner thug thug grenadier
 wave = 105 | 104, 112 | enforcer rocketeer gunner enforcer rocketeer
 wave = 105 | 196, 112 | enforcer thug thug gunner enforcer thug thug
 say = 0 | Dispatch: Armored cars are two minutes out. Nobody gets into that plaza.
@@ -103,7 +107,7 @@ objective = Catch the Paymaster before the bridge
 goal = stop
 fail = The Paymaster got over the bridge with the keys to every vault in town.
 start = 150, 108
-march = paymaster | 30, 16
+march = paymaster_van | 30, 16
 at = 124, 196
 radius = 8
 left = 2
@@ -111,7 +115,9 @@ wave = 1 | 36, 20 | enforcer gunner gunner thug thug hornet
 wave = 12 | 72, 64 | thug thug gunner rocketeer enforcer thug gunner
 wave = 24 | 124, 64 | grenadier gunner thug thug enforcer hornet
 wave = 36 | 124, 150 | enforcer enforcer rocketeer gunner gunner thug thug
-say = 0 | Dispatch: Their Paymaster is running for the bridge with the vault keys. Cut them off!
+parked = 158, 104 | motorcycle long_bonnet
+say = 0 | Dispatch: Their Paymaster is driving for the bridge with the vault keys. Stop that van!
+say = 10 | Dispatch: Press {board} next to a car to take it. Pull the driver out of theirs, if you like.
 say = 24 | Dispatch: They are throwing everyone they have in your way.
 
 [chapter scrapjack]
@@ -126,7 +132,7 @@ radius = 8
 left = 2
 wave = 3 | 214, 104 | enforcer gunner rocketeer gunner
 wave = 30 | 124, 40 | hornet rocketeer enforcer thug thug
-wave = 45 | 72, 100 | enforcer grenadier gunner enforcer
+wave = 45 | 72, 100 | helicopter grenadier gunner
 wave = 70 | 20, 64 | hornet enforcer rocketeer thug gunner
 wave = 90 | 72, 64 | enforcer gunner gunner thug grenadier
 say = 0 | Dispatch: Something big just walked out of the warehouse. It is heading west for the power station.
@@ -146,6 +152,20 @@ wave = 14 | 228, 100 | enforcer rocketeer gunner thug thug
 wave = 50 | 124, 64 | enforcer grenadier gunner thug thug
 say = 0 | Dispatch: There are two more machines warming up in the freight yard. Hit them before they roll out.
 say = 32 | Dispatch: The second one is moving! Throw a car at it. Trust me.
+
+[chapter foreclosure]
+title = FORECLOSURE
+objective = Beat the Syndicate's collectors: a battlesuit and a mecha
+goal = clear
+left = 1
+start = 176, 72
+group = 150, 112 | foreclosure clockwork_man
+parked = 166, 66 | tank
+patrol = 124, 112 | 172, 112 | clockwork_man gunner clockwork_man
+wave = 32 | 124, 64 | overtime
+wave = 45 | 176, 160 | clockwork_man clockwork_man
+say = 0 | Dispatch: The Syndicate has sent its collectors. One flies, and it says it owns the bank.
+say = 32 | Dispatch: The other one is six meters tall. Magnets, lightning, anything you have got!
 
 [chapter brine]
 title = OLD BRINE RISES

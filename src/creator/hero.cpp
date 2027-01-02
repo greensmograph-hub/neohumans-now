@@ -227,10 +227,14 @@ std::string rigOf(const Rulebook& r, const Hero& h) { const DataBlock* f = findB
 
 DataBlock wornLook(const Rulebook& r, const Hero& h) {
   DataBlock look = h.look;
-  for (auto g : h.build.gear) if (g < r.combat.gear.size()) if (const DataBlock* w = r.catalog.wornGear(r.combat.gear[g].id)) {
+  auto wear = [&](const std::string& id) {
+    const DataBlock* w = r.catalog.wornGear(id);
+    if (!w) return;
     // Gear shows up in an empty hand or on a bare back; a part the player chose for the look stays.
     for (auto& kv : w->values) if (const std::string now = look.str(kv.first); now.empty() || now == "none") setValue(look, kv.first, kv.second);
-  }
+  };
+  for (auto g : h.build.gear) if (g < r.combat.gear.size()) wear(r.combat.gear[g].id);
+  for (auto t : h.build.traits) if (t < r.combat.traits.size()) wear(r.combat.traits[t].id);   // a machine arm shows
   return look;
 }
 

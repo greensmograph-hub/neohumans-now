@@ -400,6 +400,97 @@ torso = #a8562c
 accent = #d8a838
 legs = #4a4e52
 
+# ---- Machine people ----
+[unit clockwork_man]
+like = gunner
+rules = clockwork_man
+name = Clockwork Man
+role = Android with a laser
+body = heroic_m
+basic =
+density = 2
+skin = #c8d0d8
+torso = #6c7478
+legs = #3a3e42
+gloves = #b87830
+boots = #b87830
+accent = #ff6030
+mask = #b87830
+mask_style = featureless
+pattern = relay grid
+arm_pattern = circuit
+finish_torso = metal
+finish_gloves = metal
+finish_boots = metal
+finish_mask = metal
+glow_eyes = true
+weapon = rifle
+
+[unit foreclosure]
+rules = foreclosure
+name = Foreclosure
+role = Flying battlesuit
+boss = true
+body = heroic_m
+height = 2.3
+density = 2.4
+travel = suit_jets
+flies = true
+speed = 7
+fly_speed = 24
+fly_accel = 30
+fly_turn = 2.8
+cruise = 8
+sight = 60
+skin = #d09a74
+torso = #1c1e22
+legs = #44484e
+second = #c4c6c8
+gloves = #1c1e22
+boots = #1c1e22
+accent = #d83028
+mask = #1c1e22
+mask_style = helmet
+pattern = plates
+leg_pattern = plates
+arm_pattern = plates
+glove_style = plated
+glove_start = 0.42
+boot_style = plated
+boot_start = 0.42
+shoulders_part = suit plates
+shoulders_color = #d83028
+wrist_part = repulsor gauntlets
+shin_part = jet greaves
+back_part = reactor pack
+finish_torso = metal
+finish_legs = metal
+finish_gloves = metal
+finish_boots = metal
+finish_mask = metal
+emblem = disc
+emblem_color = #ffe0a0
+emblem_size = 0.022
+glow_emblem = true
+glow_eyes = true
+
+[unit overtime]
+rules = overtime
+name = Overtime
+role = Duelling mecha
+boss = true
+body = champion
+height = 6.5
+density = 2
+speed = 9
+swims = false
+accel = 28
+turn = 6
+sight = 60
+basic = claw_swipe
+torso = #6a1c28
+accent = #f0a020
+
 # ---- Monsters ----
 [unit old_brine]
 rules = old_brine
@@ -679,3 +770,248 @@ swims = false
 torso = #d8a020
 accent = #80e0ff
 legs = #3a3e42
+
+# ---- Machines ----
+# seats makes a machine: it stands empty until somebody gets in. crew is who is in it when the other
+# side brings it. drive is wheels or tracks; without it, it walks or flies like anybody else.
+# density is what gives it its weight: kilos = 85 x (height / 1.8)^3 x density.
+[unit sedan]
+rules = city_car
+name = Car
+role = Runs things over
+body = sedan
+parked = sedan
+seats = 4
+drive = wheels
+height = 1.45
+length = 4.5
+beam = 1.9
+density = 29
+speed = 21
+accel = 13
+turn = 2.9
+turn_circle = 4.5
+grip = 34
+powers = ram
+seat = 0.4, 0.5, 0.3
+torso = #c8ccd0
+accent = #d0ccc0
+
+[unit van]
+like = sedan
+rules = city_van
+name = Van
+body = van
+parked = van
+seats = 6
+height = 2.1
+length = 4.75
+beam = 2
+density = 15.6
+speed = 17
+accel = 9
+turn_circle = 5.5
+
+[unit pickup]
+like = sedan
+rules = city_pickup
+name = Pickup
+body = pickup
+parked = pickup
+seats = 3
+height = 1.8
+length = 5
+beam = 2
+density = 21
+speed = 19
+accel = 11
+turn_circle = 5
+
+[unit police_cruiser]
+like = sedan
+rules = patrol_car
+name = Police Cruiser
+body = cruiser
+parked =
+height = 1.55
+density = 27
+speed = 25
+accel = 17
+turn_circle = 4
+torso = #f0f0ec
+accent = #1c2438
+
+[unit motorcycle]
+like = sedan
+rules = street_bike
+name = Motorcycle
+role = Fast and bare
+body = motorcycle
+parked =
+seats = 2
+open = true
+height = 1.2
+length = 2.1
+beam = 0.7
+density = 9
+speed = 29
+accel = 24
+turn = 4
+turn_circle = 2.6
+grip = 46
+seat = 0, 0.52, -0.15
+torso = #b02820
+accent = #f0c030
+
+[unit long_bonnet]
+like = sedan
+rules = long_bonnet
+name = The Long Bonnet
+role = Hero car
+body = long_bonnet
+parked =
+height = 1.5
+length = 5.5
+beam = 2
+density = 35
+speed = 29
+accel = 24
+turn = 3.4
+turn_circle = 4
+grip = 46
+crush = 20
+basic = mounted_gun
+powers = ram, smoke_screen
+torso = #1f2f5c
+accent = #e8b030
+
+[unit gun_truck]
+like = sedan
+rules = syndicate_truck
+name = Syndicate Gun Truck
+role = Gun on wheels
+body = gun_truck
+parked =
+seats = 4
+crew = thug, gunner
+height = 2.4
+length = 5.6
+beam = 2.2
+density = 22
+speed = 17
+accel = 11
+turn_circle = 5
+sight = 34
+basic = mounted_gun
+powers = ram
+torso = #5a4a38
+accent = #b87830
+
+[unit bullion_van]
+like = gun_truck
+rules = bullion_van
+name = Bullion Van
+role = Somebody else's money
+body = bullion_van
+crew = enforcer, gunner
+height = 2.6
+length = 6
+beam = 2.4
+density = 28
+speed = 12
+accel = 7
+crush = 20
+basic =
+torso = #707a68
+accent = #d8b040
+
+[unit paymaster_van]
+like = bullion_van
+name = Paymaster's Van
+role = The keys are in it
+crew = paymaster, gunner
+speed = 7.5
+
+[unit tank]
+rules = siege_tank
+name = Siege Tank
+role = Armor and a big gun
+body = tank
+seats = 3
+crew = gunner, gunner
+drive = tracks
+height = 2.5
+length = 6.8
+beam = 3.4
+density = 175
+speed = 9
+accel = 9
+turn = 1.3
+grip = 60
+crush = 48
+sight = 44
+basic = tank_shell
+torso = #5c5f45
+accent = #b87830
+
+[unit helicopter]
+rules = gunship_copter
+name = Gunship
+role = Flies, and hovers
+body = helicopter
+seats = 3
+crew = gunner
+flies = true
+height = 3.5
+length = 8
+beam = 2.6
+density = 6.4
+speed = 3
+fly_speed = 24
+fly_accel = 16
+fly_turn = 2.1
+turn = 2.6
+cruise = 11
+sight = 44
+basic = chopper_gun
+powers = pod_rockets
+torso = #3c4448
+accent = #b87830
+
+[unit strider]
+rules = strike_frame
+name = Syndicate Strider
+role = Walking gun platform
+body = strider
+seats = 1
+crew = thug
+height = 5
+density = 2
+speed = 7.5
+accel = 26
+turn = 6
+sight = 40
+basic = frame_fist
+powers = pod_rockets
+torso = #5a4a38
+accent = #b87830
+legs = #3a3c3e
+
+[unit sunday]
+like = strider
+rules = sunday_frame
+name = Rescue Frame "Sunday"
+role = Rescue mecha
+body = sunday
+crew =
+open = true
+seats = 1
+seat = 0, 3.25, 0.55
+height = 5.4
+density = 2.2
+speed = 8.5
+basic = frame_fist
+powers = ram, stand_clear, patch_up
+torso = #d8402c
+accent = #f0e6c8
+legs = #44484e

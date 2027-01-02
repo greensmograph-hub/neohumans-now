@@ -790,9 +790,11 @@ void Creator::customDetail(Rect r) {
   };
 
   groupHead("Syndicate");
-  for (const char* id : {"thug", "gunner", "rocketeer", "grenadier", "hornet", "enforcer"}) unitRow(id);
+  for (const char* id : {"thug", "gunner", "rocketeer", "grenadier", "hornet", "enforcer", "clockwork_man"}) unitRow(id);
+  groupHead("Vehicles and mecha");
+  for (const char* id : {"gun_truck", "bullion_van", "tank", "helicopter", "strider"}) unitRow(id);
   groupHead("Bosses");
-  for (const char* id : {"scrapjack", "old_brine", "nobody_home", "iron_commuter"}) unitRow(id);
+  for (const char* id : {"scrapjack", "old_brine", "nobody_home", "iron_commuter", "foreclosure", "overtime"}) unitRow(id);
   groupHead("Water");
   for (const char* id : {"gunboat", "brass_pike", "mother_eel"}) unitRow(id);
 

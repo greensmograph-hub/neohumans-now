@@ -87,7 +87,7 @@ class Rules final : public CombatRules {
     const nh::Unit* u = world_.get(b.unit);
     v.maxHealth = b.maxHealth;
     v.team = b.team;
-    if (!u || u->life != nh::Life::Active) { v.down = true; return v; }
+    if (!u || (u->life != nh::Life::Active && u->life != nh::Life::Aboard)) { v.down = true; return v; }
     const nh::StatBlock &now = world_.stats(b.unit), &fresh = db_.units[u->originalDef].stats;
     v.health = std::max(u->hp, 0.f);
     v.maxHealth = std::max(float(now[Stat::Hp]), 1.f);
@@ -223,6 +223,17 @@ class Rules final : public CombatRules {
   void drop(CombatId id) override { world_.drop(unitOf(id)); }
   void lumpHits(CombatId src, CombatId dst, const Lump& l, Vec3 from, float speed, bool thrown, float strength, bool surprise) override { world_.propHits(unitOf(src), prop(l), unitOf(dst), out(from), speed, thrown, strength, surprise); collect(); }
   void lumpLands(CombatId src, const Lump& l, Vec3 at) override { world_.propLands(unitOf(src), prop(l), out(at)); collect(); }
+  bool board(CombatId who, CombatId machine) override {
+    const nh::Unit* m = world_.get(unitOf(machine));
+    if (!m) return false;
+    world_.setPosition(unitOf(who), m->pos, m->facing);   // the engine has seen to it that they are close enough
+    const bool ok = world_.board(unitOf(who), unitOf(machine));
+    collect();
+    return ok;
+  }
+  void leave(CombatId who) override { world_.leaveVehicle(unitOf(who)); collect(); }
+  int wrest(CombatId who, CombatId machine) override { return world_.wrest(unitOf(who), unitOf(machine)); }
+  void setTeam(CombatId id, int team) override { world_.setTeam(unitOf(id), team); }
   bool startTravel(CombatId id, const std::string& travel) override {
     const nh::DefId t = db_.travels.find(travel);
     const bool ok = t != nh::kNone && world_.startTravel(unitOf(id), t);

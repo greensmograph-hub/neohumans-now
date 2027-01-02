@@ -949,3 +949,117 @@ cost = 7
 effect = damage 34+3L blunt
 effect = knock 32
 effect = structure 75
+# ---------------------------------------------------------------- MACHINE, worn and built in
+[power chest_beam]
+name = Core Beam
+text = Everything the reactor has, out of the front.
+source = machine 3
+delivery = beam
+range = 50
+radius = 1
+exertion = 20
+cast = 0.35
+cooldown = 9
+effect = damage 34+5L radiant ap
+effect = knock 14
+effect = structure 90
+[power rocket_fist]
+name = Rocket Fist
+text = It comes back. Usually.
+source = machine 2
+delivery = bolt
+range = 34
+speed = 46
+radius = 1.2
+aim = 3
+exertion = 10
+cast = 0.15
+cooldown = 4
+effect = damage 24+4L blunt
+effect = knock 24+2L
+effect = structure 45
+[power plasma_lance]
+name = Plasma Cutter
+source = machine 2
+delivery = beam
+range = 22
+exertion = 9
+cast = 0.1
+cooldown = 2.4
+effect = damage 16+3L fire ap
+effect = status burning for=4 chance=45
+effect = structure 30
+[power rail_shot]
+name = Rail Shot
+text = One slug. It does not stop for walls.
+source = machine 3
+delivery = bolt
+range = 90
+speed = 260
+aim = 5
+exertion = 14
+cast = 0.4
+cooldown = 6
+effect = damage 38+5L pierce an
+effect = structure 120
+[power magnet_pull]
+name = Magnet Grip
+text = Drags them into one pile, and leaves them pulling in every shot.
+source = machine 2
+delivery = burst
+range = 35
+radius = 7
+ai = control
+exertion = 12
+cast = 0.2
+cooldown = 9
+effect = pull 20
+effect = status magnetised
+effect = damage 8+1L blunt
+[power short_circuit]
+name = Short Circuit
+source = machine 1
+delivery = bolt
+range = 40
+speed = 120
+aim = 4
+ai = control
+exertion = 7
+cast = 0
+cooldown = 5
+effect = damage 12+2L shock
+effect = status shorted only=machine
+[power nanite_cloud]
+name = Nanite Cloud
+text = Eats armor first and works inwards.
+source = machine 3
+delivery = burst
+range = 38
+radius = 6
+exertion = 14
+cast = 0.2
+cooldown = 9
+effect = damage 6+1L acid an
+effect = status nanite_swarm
+[power hard_light_shield]
+name = Hard Light Shield
+source = machine 2
+delivery = self
+target = self
+ai = buff
+exertion = 10
+cast = 0
+cooldown = 14
+effect = status hard_light
+[power limiter_off]
+name = Limiter Off
+text = Everything in the red for a few seconds.
+source = machine 2
+delivery = self
+target = self
+ai = buff
+exertion = 8
+cast = 0
+cooldown = 18
+effect = status overdriven
+effect = repair 15+3L

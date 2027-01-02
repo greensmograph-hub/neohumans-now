@@ -37,7 +37,7 @@ void Client::watchTeam(float dt) {
 }
 
 bool Client::mayPick(const Unit& u) const {
-  if (!counts_ || !u.active || !u.def->hero || u.minion || u.team != Team::Heroes) return false;
+  if (!counts_ || !u.here() || !u.def->hero || u.minion || u.team != Team::Heroes) return false;
   const Career& c = game_->record.of(u.def->id);
   const auto asked = picked_.find(u.id);
   return perksToPick(c) > 0 && (asked == picked_.end() || asked->second != c.perks.size());   // while paused, a choice waits for the next tick
@@ -46,8 +46,9 @@ bool Client::mayPick(const Unit& u) const {
 void Client::openPerks(UnitId id) {
   if (perkFor_ >= 0) { closePerks(); return; }
   if (id < 0) for (auto& u : game_->units) if (id < 0 && mayPick(u)) id = u.id;
-  const Unit* u = game_->unit(id);
-  if (!u || !mayPick(*u)) return;
+  if (id < 0) return;
+  const Unit* u = &game_->units[size_t(id)];
+  if (!mayPick(*u)) return;
   perkFor_ = id;
   pausedBefore_ = paused;
   paused = true;
@@ -56,8 +57,8 @@ void Client::openPerks(UnitId id) {
 void Client::closePerks() { if (perkFor_ >= 0) { perkFor_ = -1; paused = pausedBefore_; } }
 
 void Client::choosePerk(int which) {
-  const Unit* u = game_->unit(perkFor_);
-  if (!u) { closePerks(); return; }
+  if (perkFor_ < 0) return;
+  const Unit* u = &game_->units[size_t(perkFor_)];
   const Career& c = game_->record.of(u->def->id);
   if (which < 0 || which >= int(perkOffer(defs_.team, u->def->id, c).size())) return;
   picked_[u->id] = c.perks.size();
@@ -94,10 +95,11 @@ void Client::callMinions() {
 void Client::drawSpeech() {
   const float u = ui_, W = float(w_), H = float(h_);
   for (auto& s : game_->speech) {
-    const Unit* who = game_->unit(s.who);
-    if (!who || !who->active) continue;
+    const Unit* by = s.who >= 0 && s.who < int(game_->units.size()) ? &game_->units[size_t(s.who)] : nullptr;
+    if (!by || !by->here()) continue;
+    const Unit* who = by->aboard >= 0 ? game_->machineOf(*by) : by;   // from the driver's window
     const auto lines = wrapped(s.text, 30);
-    float w = Renderer::textWidth(who->def->name, u);
+    float w = Renderer::textWidth(by->def->name, u);
     for (auto& l : lines) w = std::max(w, Renderer::textWidth(l, u));
     w += 12 * u;
     const float h = (float(lines.size()) * 10 + 15) * u;
@@ -109,7 +111,7 @@ void Client::drawSpeech() {
     r_->rect(x - u, y - u, w + 2 * u, h + 2 * u, ink);
     r_->rect(x, y, w, h, paper);
     if (seen && p.y > y + h) { const float tx = std::clamp(p.x, x + 8 * u, x + w - 8 * u); r_->triangle({tx - 4 * u, y + h}, {tx + 4 * u, y + h}, {tx, y + h + 6 * u}, paper); }
-    r_->text(x + 6 * u, y + 3 * u, u, who->def->name, withAlpha(rgb(0xa03820), a));
+    r_->text(x + 6 * u, y + 3 * u, u, by->def->name, withAlpha(rgb(0xa03820), a));
     for (size_t i = 0; i < lines.size(); i++) r_->text(x + 6 * u, y + (13 + float(i) * 10) * u, u, lines[i], ink);
   }
 }
@@ -144,7 +146,7 @@ void Client::drawMinionCard(float x, float y, float w, float h) {
   float health = 0, most = 0;
   int up = 0, all = 0;
   bool posted = false, chosen = false;
-  for (auto& m : game_->units) if (m.active && m.minion && m.team == Team::Heroes) {
+  for (auto& m : game_->units) if (m.here() && m.minion && m.team == Team::Heroes) {
     all++;
     const Vitals v = game_->vitals(m);
     most += v.maxHealth;
@@ -191,8 +193,7 @@ void Client::drawChapterNews() {
 }
 
 void Client::drawPerkChoice() {
-  const Unit* t = game_->unit(perkFor_);
-  if (!t) return;
+  const Unit* t = &game_->units[size_t(perkFor_)];
   const Career& c = game_->record.of(t->def->id);
   const auto offer = perkOffer(defs_.team, t->def->id, c);
   const float u = ui_, W = float(w_), H = float(h_), bw = 142 * u, gap = 6 * u, n = float(offer.size()), w = n * (bw + gap) - gap + 20 * u, h = 112 * u, x = (W - w) / 2, y = (H - h) / 2 - 10 * u;

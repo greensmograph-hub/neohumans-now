@@ -30,6 +30,12 @@ void Game::startMission(const std::vector<std::string>& heroes) {
   group(bank + Vec3{8, 0, 0}, {"gunner", "thug", "gunner", "enforcer", "thug", "thug", "gunner"}, 0);
   group(bank + Vec3{0, 0, -6}, {"enforcer", "rocketeer", "thug", "enforcer", "gunner", "hornet"}, 0);
 
+  // Machines stand about for whoever wants them, and the Syndicate came in one.
+  spawn("long_bonnet", Team::Civilians, {sx + 4, 0, sz + 13}, kPi);
+  spawn("sunday", Team::Civilians, {sx - 5, 0, 120}, kPi / 2);
+  spawn("police_cruiser", Team::Civilians, {132, 0, 109}, kPi / 2);
+  group({108, 0, Layout::streetZ[2]}, {"gun_truck"}, -kPi / 2);
+
   for (int i = 0; i < 26; i++) {
     const int s = rng.range(0, 3);
     Vec3 p{rng.range(30.f, 220.f), 0, Layout::streetZ[s] + (rng.chance(.5f) ? 5.7f : -5.7f)};
@@ -59,8 +65,9 @@ void Game::tickMission() {
     // It was waiting in the warehouse, and it does not use the door.
     UnitId id = spawn("scrapjack", Team::Villains, {190, 0, 80}, -kPi / 2);
     wake(id);
-    static const char* const crew[] = {"thug", "gunner", "enforcer", "rocketeer", "thug", "grenadier", "enforcer", "hornet"};
+    static const char* const crew[] = {"thug", "gunner", "enforcer", "rocketeer", "thug", "grenadier", "clockwork_man", "clockwork_man"};
     for (int i = 0; i < 8; i++) wake(spawn(crew[i % 8], Team::Villains, {172 + float(i / 6) * 2.5f, 0, 94 + float(i % 6) * 2.4f}, -kPi / 2));
+    wake(spawn("strider", Team::Villains, {178, 0, 108}, -kPi / 2));
     objective = "Scrap the Syndicate's war machine";
     emit({Fx::Message, {}, {}, 1, {}, "SCRAPJACK IS LOOSE"});
   } else if (stage == 1 && villains == 0) {

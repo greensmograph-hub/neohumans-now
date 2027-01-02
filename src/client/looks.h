@@ -60,6 +60,7 @@ class Looks {
   void buildMecha(Renderer& r);
   void buildKaiju(Renderer& r);
   void buildSea(Renderer& r);    // sea.cpp
+  void buildMachines(Renderer& r);   // machines.cpp
   std::map<std::string, Rig> rigs_;
   std::map<std::string, Look> looks_;
   ModelId props_[int(PropType::Count)] = {};

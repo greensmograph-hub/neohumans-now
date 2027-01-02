@@ -27,7 +27,7 @@ enum class Team : uint8_t { Heroes, Villains, Monsters, Civilians };
 inline bool hostile(Team a, Team b) { return a != b && a != Team::Civilians && b != Team::Civilians; }
 
 struct Order {
-  enum Type { Move, AttackMove, Attack, AttackGround, UsePower, TravelTo, Patrol, Grab, Throw } type = Move;
+  enum Type { Move, AttackMove, Attack, AttackGround, UsePower, TravelTo, Patrol, Grab, Throw, Board } type = Move;   // Board: get into the machine `target`, or the parked car `prop`
   Vec3 pos;
   UnitId target = -1;
   int prop = -1;
@@ -35,7 +35,7 @@ struct Order {
 };
 
 struct Command {
-  enum Type { Give, Stop, Hold, Crouch, Land, PutDown, Follow, PickPerk } type = Give;   // Follow: minions, after order.target. PickPerk: number order.power of perkOffer()
+  enum Type { Give, Stop, Hold, Crouch, Land, PutDown, Follow, PickPerk, GetOut } type = Give;   // Follow: minions, after order.target. PickPerk: number order.power of perkOffer(). GetOut: everyone out of these machines
   std::vector<UnitId> units;
   Order order;
   bool queue = false;  // add after the current orders
@@ -129,6 +129,23 @@ struct Unit {
   bool complained = false, announced = false;
   std::vector<std::string> scars;        // injuries as they were when it went down
 
+  // Machines, and those aboard them (machines.cpp).
+  UnitId aboard = -1;                    // in this machine. `active` is false meanwhile: they are not on the map
+  std::vector<UnitId> riders;            // who is in this one; the first drives
+  Vec3 wheel;                            // where the driver wants to go, and how fast; asked for anew every tick
+  float reversing = 0, turret = 0, prevTurret = 0;
+  UnitId clinging = -1;                  // on the outside of this machine, working on the hatch
+  float grapple = 0; int heaves = 0;     // until the next heave; how many went well
+  UnitId fetch = -1;                     // an empty machine it is running for
+  int gripped = -1;                      // id of the Object it is, in somebody's hands or in the air
+  Team lastTeam = Team::Civilians;       // whose it was before it was left
+  UnitId lastDriver = -1;
+  Color tint{0, 0, 0, 0};                        // paint, for what was a parked car
+  bool machine() const { return def->seats > 0; }
+  bool empty() const { return def->seats > 0 && riders.empty(); }
+  bool drives() const { return def->drive != Drive::Legs; }
+  bool here() const { return active || aboard >= 0; }   // in the battle, if perhaps not to be seen
+
   Vec3 chest() const { return {pos.x, pos.y + height * .62f, pos.z}; }
   float radius() const { return scale.radius; }
   Vec3 nearest(Vec3 p) const;   // the point on the middle of the body closest to p; long bodies are long
@@ -179,6 +196,7 @@ struct FallingPiece {
 struct Object {
   int id = 0;
   bool chunk = false;           // a piece of the map, with its own blocks, rather than a prop
+  UnitId machine = -1;          // a whole machine, perhaps with people in it, rather than a prop
   PropType type{};
   Volume volume;
   float scale = 1;
@@ -299,8 +317,18 @@ class Game {
   // carry.cpp
   Object* held(const Unit& u) const;
   bool canLift(const Unit& u, const Prop& p) const;
+  bool canLift(const Unit& u, const Unit& machine) const;
   int nearestLiftable(const Unit& u, float range, float minTonnes = 0) const;   // index of a prop, or -1
   float throwRange(const Object& o) const;
+
+
+  // machines.cpp
+  const UnitDef* carFrom(const Prop& p) const;              // what somebody getting in would drive off in, or null
+  bool mayBoard(const Unit& u, const UnitDef& machine) const;   // of a size and kind to get in at all
+  int freeSeats(const Unit& machine) const { return machine.def->seats - int(machine.riders.size()); }
+  // Who to ask for: the driver of a machine, and anybody else themselves.
+  const Unit* driver(const Unit* u) const { return u && !u->riders.empty() ? &units[size_t(u->riders[0])] : u; }
+  const Unit* machineOf(const Unit& u) const { return u.aboard >= 0 ? &units[size_t(u.aboard)] : nullptr; }
 
  private:
   friend struct TestAccess;
@@ -410,6 +438,26 @@ class Game {
   void wearCover(const Cover& c, float force, UnitId by);
   bool useSurroundings(Unit& u, Unit& target);   // enemies reach for cars and walls too
 
+  void knockProp(const Unit& by, size_t i, Vec3 vel, bool hard);   // sends a parked car on its way
+  bool grabMachine(Unit& u, Unit& m);
+  void dropMachine(Unit& m);                     // out of whoever's hands it is in
+
+  // machines.cpp
+  bool climbIn(Unit& u, Unit& m);
+  void stepOut(Unit& u, Vec3 thrown = {});       // thrown: how hard, or nothing for the door
+  void everyoneOut(Unit& m);
+  void wreck(Unit& m);
+  bool boardStep(Unit& u, UnitId machine);       // one tick of going there and getting in; true when finished
+  bool boardOrder(Unit& u, Order& o);
+  void heave(Unit& u, Unit& m, bool& done);
+  bool driveTo(Unit& u, Vec3 goal, float closeEnough);
+  void drive(Unit& u);
+  bool crash(Unit& u, Vec3 at);                  // false when that stopped it
+  void shoulder(Unit& u);                        // whoever and whatever is in front of it
+  bool driveAt(Unit& u, Unit& t, const PowerDef* gun);
+  UnitId spareMachine(const Unit& u, float range) const;
+  void tickMachines();
+
   // wake.cpp
   void disturb(Unit& u);        // wind, water, broken glass and torn streets behind anything big or fast
 
@@ -444,6 +492,7 @@ class Game {
   void tickWilds();
   void tickStory();
   void openChapter(int n);
+  void countFoe(UnitId id);
   void restHeroes();
   void lose(const std::string& why);
   bool story_ = false;

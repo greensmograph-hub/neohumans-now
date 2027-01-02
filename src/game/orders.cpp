@@ -35,7 +35,8 @@ bool Game::tryPower(Unit& u, const PowerDef& p, Vec3 at, UnitId target) {
   u.pendingIn = p.windup;
   u.pendingPos = at;
   u.pendingTarget = target;
-  if (!u.def->aquatic) u.yaw = lerp(0, 1, 1) * dirYaw(length(xz(at - u.pos)) > .2f ? at - u.pos : yawDir(u.yaw));  // snap round: hits should feel instant
+  if (u.drives()) { if (length(xz(at - u.pos)) > .2f) u.turret = dirYaw(at - u.pos); }   // the gun turns, not the car
+  else if (!u.def->aquatic) u.yaw = lerp(0, 1, 1) * dirYaw(length(xz(at - u.pos)) > .2f ? at - u.pos : yawDir(u.yaw));  // snap round: hits should feel instant
   Act a = Act::Cast;
   float len = p.windup + .3f;
   switch (p.shape) {
@@ -55,7 +56,9 @@ bool Game::tryPower(Unit& u, const PowerDef& p, Vec3 at, UnitId target) {
 bool Game::engage(Unit& u, UnitId id) {
   Unit* t = unit(id);
   const PowerDef* p = basicPower(u);
-  if (!t || t->down || !p) return false;
+  if (!t || t->down) return false;
+  if (u.drives()) return driveAt(u, *t, p);
+  if (!p) return false;
   const Vec3 flat = t->pos - u.pos;
   const float vertMargin = t->move == Move::Thrown ? u.height * 1.6f : u.height;
   const float d = p->shape == PowerShape::Strike ? std::max(distXZ(u.pos, t->pos), std::fabs(flat.y) - vertMargin) : length(flat);
@@ -69,7 +72,8 @@ bool Game::engage(Unit& u, UnitId id) {
   }
   if (d < p->minRange && !u.held) { steerTo(u, u.pos - normalize(Vec3{flat.x, 0, flat.z}) * 6.f, .5f); return true; }   // too close to lob at
   if (d <= r && sight) {
-    if (u.move == Move::Air) u.pathGoal = u.pos; else if (u.def->aquatic && !u.held) circleWater(u, t->pos, r); else moveGround(u, {});
+    if (u.move == Move::Air && u.machine() && !u.held) u.pathGoal = t->pos + yawDir(dirYaw(flat * -1.f) + .5f) * std::min(r * .6f, 18.f);   // an aircraft circles what it shoots at
+    else if (u.move == Move::Air) u.pathGoal = u.pos; else if (u.def->aquatic && !u.held) circleWater(u, t->pos, r); else moveGround(u, {});
     if (u.act == Act::None) faceTowards(u, t->pos, 1.5f);
     tryPower(u, *p, t->chest(), id);
   } else if (!u.held) {
@@ -105,6 +109,7 @@ void Game::fireOnTheMove(Unit& u) {
 }
 
 void Game::runOrders(Unit& u) {
+  if (u.clinging >= 0 && (u.orders.empty() || u.orders.front().type != Order::Board)) launch(u, yawDir(u.yaw + kPi / 2) * 4.f + Vec3{0, 3, 0});   // told to do something else: lets go
   if (u.move == Move::Thrown || u.move == Move::Leap || u.move == Move::Dash || u.dazed > 0 || vitals(u).stunned) { if (u.move == Move::Air) u.pathGoal = u.pos; return; }
   while (!u.orders.empty() && u.orders.front().type == Order::Attack) {
     const Unit* t = unit(u.orders.front().target);
@@ -163,6 +168,7 @@ void Game::runOrders(Unit& u) {
       break;
     }
     case Order::Grab: if (grabOrder(u, o)) finishOrder(u); break;
+    case Order::Board: if (boardOrder(u, o)) finishOrder(u); break;
     case Order::Throw: if (throwOrder(u, o)) finishOrder(u); break;
     case Order::TravelTo:   // in style even when it is near
       fireOnTheMove(u);

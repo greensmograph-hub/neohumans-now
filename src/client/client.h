@@ -39,7 +39,7 @@ enum class Action : int {
   SpeedDown, SpeedUp,
   Mute, VolDown, VolUp,
   Help, Options,
-  Minions, CallMinions, LevelUp,
+  Minions, CallMinions, LevelUp, Board,
   Count
 };
 
@@ -97,6 +97,7 @@ struct ControlConfig {
     key[int(Action::Minions)] = Key::K;
     key[int(Action::CallMinions)] = Key::J;
     key[int(Action::LevelUp)] = Key::L;
+    key[int(Action::Board)] = Key::N;
   }
   void resetDefaults() { resetMouse(); resetKeys(); }
 };
@@ -173,6 +174,7 @@ class Client {
   void setYaw(float y) { cam_.yaw = wantYaw_ = y; }
   void undercutTallest();
   void stageLifting();
+  void stageMachines();
   // How fast the battle runs: 1 is as designed. The player's own pace, kept between .3 and 1.5 in tenths.
   void setSpeed(float s) { speed_ = std::clamp(std::round(s * 10) / 10, .3f, 1.5f); }
   float speed() const { return speed_; }
@@ -214,6 +216,16 @@ class Client {
   void drawSea(float dt);
   void drawDiverMark(const Unit& u, Vec3 at, Color c);
   void drawSpine(const Unit& u, const Look& l, float alpha, float flash);
+
+  // machines.cpp
+  Look paintOf(const Unit& u);
+  void drawRiders(const Unit& m, const Look& l, const Mat4 bones[kBones], float flash);
+  void drawCarried(const Unit& m, const Mat4& at);
+  UnitId machineAt(float x, float y) const;
+  bool rideUnder(float x, float y, Order& o) const;
+  void boardOrLeave(bool queue);
+  void followSeats();
+  bool rideHint_ = false;    // the mouse is on something the selected could get into
 
   // controls.cpp
   void keyDown(const InputEvent& e);

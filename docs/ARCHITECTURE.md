@@ -50,6 +50,10 @@ Each folder is a static library. The `DEPS` line in its `CMakeLists.txt` lists t
 
 **A boat, submarine or sea creature:** a `[unit]` with water keys (`hull`, `aquatic`, `length`, `beam`, `draught`, `dive`, `swim_*`, `spine`; see `game/defs.h`) and a model in `client/sea.cpp`. `gunboat`, `brass_pike` and `mother_eel` are the ones to copy.
 
+**A vehicle or a mecha to pilot:** a `[unit]` in `units.txt` with `seats`, and in `battle.def` its rules unit, based on `road_machine` or `battle_frame`. `drive = wheels` or `tracks` makes it steer like a car (`turn_circle`, `grip`, `length`, `beam`); without `drive` it walks or flies like anybody else. `crew` is who brings it to a fight, `open` shows who is inside at `seat`, and `parked = sedan` lets people get into that prop. Its model is a rig in `client/machines.cpp`: a turret goes on the `Chest` bone, a main rotor on `Head`. `game/machines.cpp` is the rest: `Order::Board`, `climbIn`, `stepOut`, `heave` (pulling the crew out), `crash` and `wreck`. A machine nobody is in belongs to nobody (`Team::Civilians`). Somebody aboard is a unit with `aboard` set that is not `here()`, so loops over people who can be seen or hit ask `here()`. See them all with `neohumans --machines`.
+
+**An android, cyborg, battlesuit or mecha hero:** nothing in C++. Traits, suits and machine powers are in `combat/data`; `flags = machine` is what Repair, Kill Switch and Short Circuit look for. The `champion` rig in `client/machines.cpp` is the tall mecha.
+
 **An animal, monster or kaiju:** a `[beast id]` block in `assets/data/beasts.txt`, or make it in the game. See [CREATURES_GUIDE.md](CREATURES_GUIDE.md).
 
 **Something for the hero creator:** see [HERO_CREATOR.md](HERO_CREATOR.md). Nearly all of it is data in `assets/data/creator.txt`.
@@ -105,4 +109,4 @@ The scene is drawn at about 360 lines and enlarged with hard pixel edges, so a w
 
 ## Testing
 
-`neo_tests` checks each module and plays whole battles with no window. `neohumans --demo --skip 20 --shot 30:a.png` saves a picture of any moment. `--creator PAGE` does the same for the hero creator, and `--lair PAGE` for the creature creator. `--click F:X,Y` presses a button there and `--drag` pulls something.
+`neo_tests` checks each module and plays whole battles with no window. `neohumans --demo --skip 20 --shot 30:a.png` saves a picture of any moment. `--creator PAGE` does the same for the hero creator, and `--lair PAGE` for the creature creator. `--press F:KEY` presses a key on frame F, `--click F:X,Y` a button there and `--drag` pulls something.

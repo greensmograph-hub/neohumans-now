@@ -1,4 +1,6 @@
+#include <cstdlib>
 #include "game/defs.h"
+#include "world/world.h"
 
 namespace neo {
 
@@ -59,6 +61,21 @@ Defs loadDefs(const std::vector<DataBlock>& data, std::vector<std::string>& erro
     u.swimAccel = b.num("swim_accel", u.swimAccel > 0 ? u.swimAccel : u.swimSpeed * 1.6f); u.swimTurn = b.num("swim_turn", u.swimTurn > 0 ? u.swimTurn : 5);
     u.draught = std::clamp(b.num("draught", u.draught), .1f, .95f); u.dive = b.num("dive", u.dive);
     u.length = b.num("length", u.length); u.beam = b.num("beam", u.beam); u.spine = b.integer("spine", u.spine);
+    u.seats = b.integer("seats", u.seats);
+    if (b.find("crew")) u.crew = b.list("crew");
+    if (const std::string* how = b.find("drive")) {
+      if (*how == "wheels") u.drive = Drive::Wheels; else if (*how == "tracks") u.drive = Drive::Tracks; else if (*how == "legs") u.drive = Drive::Legs;
+      else errors.push_back(b.where + ": drive is wheels, tracks or legs");
+    }
+    u.turnCircle = b.num("turn_circle", u.turnCircle); u.grip = b.num("grip", u.grip); u.crush = b.num("crush", u.crush); u.open = b.flag("open", u.open);
+    if (const auto at = b.list("seat"); at.size() == 3) u.seat = {float(std::atof(at[0].c_str())), float(std::atof(at[1].c_str())), float(std::atof(at[2].c_str()))};
+    if (const std::string* what = b.find("parked")) {
+      u.parked = -1;
+      for (int i = 0; i < int(PropType::Count); i++) if (*what == propDef(PropType(i)).name) u.parked = i;
+      if (u.parked < 0 && !what->empty()) errors.push_back(b.where + ": there is no prop called '" + *what + "'");
+    }
+    if (u.seats > 0) u.swims = false;
+    if (u.drive != Drive::Legs && (u.seats <= 0 || u.length <= 0 || u.beam <= 0)) errors.push_back(b.where + ": wheels and tracks need seats, a length and a beam");
     u.sight = b.num("sight", u.sight); u.sightAngle = b.num("sight_angle", u.sightAngle);
     u.rules = b.str("rules", u.rules);
     u.basic = b.str("basic", u.basic);
@@ -71,6 +88,10 @@ Defs loadDefs(const std::vector<DataBlock>& data, std::vector<std::string>& erro
     u.look = look;
     if (u.height <= 0 || u.rules.empty()) errors.push_back(b.where + ": a unit needs a height above 0 and a rules unit");
     d.units[u.id] = u;
+  }
+  for (auto& [id, u] : d.units) {
+    if (int(u.crew.size()) > u.seats) errors.push_back("unit " + id + ": more crew than seats");
+    for (auto& c : u.crew) if (const UnitDef* who = d.find(c); !who || who->seats > 0) errors.push_back("unit " + id + ": crew '" + c + "' is not somebody who can drive");
   }
   for (auto& c : d.story) {
     std::vector<std::string> who = c.march.empty() ? std::vector<std::string>{} : std::vector<std::string>{c.march};
