@@ -802,3 +802,61 @@ eye=#79fff3
 pattern=patches
 pattern_strength=0.3
 surface=hide
+
+# ---- What wakes up when the campaign gets bigger than a city ----
+# The same recipes at another size. Weight, strength and health follow from it (src/beast/nature.cpp).
+[beast ashmother]
+like = ashwing
+name = Ashmother
+grounded = true
+hp = 4600
+might = 26
+hide = 17
+text = The one you fought was a chick. She is too heavy to fly now, and it has not improved her temper.
+size = 34
+belly=#d08048
+eye=#ffd040
+glowing=0.6
+
+[beast the_rime]
+like = frostfang
+name = The Rime
+hp = 5200
+might = 30
+hide = 18
+text = Winter, standing up.
+size = 32
+gifts = flash_freeze
+
+[beast drowned_shelf]
+like = iron_reef
+name = The Drowned Shelf
+hp = 7400
+might = 34
+hide = 20
+text = Forty wrecks and the thing that collected them.
+size = 38
+temper = fierce
+
+[beast fourth_voice]
+like = night_choir
+name = The Fourth Voice
+hp = 4800
+might = 27
+hide = 18
+text = There were only ever supposed to be three.
+size = 42
+glowing=0.5
+
+[beast visitor]
+like = void_walker
+name = The Visitor
+hp = 8000
+might = 36
+hide = 20
+text = It has come a very long way to collect something.
+size = 52
+base=#181420
+belly=#ff60c0
+glow=#ff60c0
+glowing=0.6

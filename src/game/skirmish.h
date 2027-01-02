@@ -14,14 +14,15 @@ struct Skirmish {
   bool defending = false;                    // they come to us
   int fort = 0;                              // whoever defends fights from strong positions: 0 to 2
   int grade = 0;                             // how hardened they are
-  float kaiju = 0;                           // above 0: Old Brine is here, with this share of its health
+  std::string brute, bruteName;              // one huge thing that is on nobody's side: its unit, and what to call it
+  float bruteHealth = 1;                     // the share of its health it still has
   int place = 0;                             // which part of the map; any number
 };
 struct SkirmishResult {
   bool won = false;
   std::vector<bool> oursLeft, theirsLeft, heroDown;   // a squad is left when half of it still stands
   int saved = 0;
-  float damage = 0, kaiju = 0;
+  float damage = 0, brute = 0;               // brute: what is left of it
 };
 
 }  // namespace neo

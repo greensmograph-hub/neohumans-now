@@ -1366,3 +1366,19 @@ mask_style = none
 pattern = tiger
 skirt_style = tattered
 glow_eyes = true
+
+[unit iron_commuter_late]
+rules = iron_commuter_late
+name = The Iron Commuter
+role = Kaiju with super speed
+boss = true
+body = kaiju
+height = 38
+travel = super_speed
+speed = 14
+accel = 20
+turn = 4
+sight = 200
+torso = #7a4a34
+accent = #c8b070
+legs = #4a3a34

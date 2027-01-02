@@ -1,4 +1,4 @@
-// The campaign's screen: the city as a small model with its districts, and the panels round it.
+// The campaign's screen: the city, coast or world as a small model, and the panels round it.
 // Draws and asks; every rule is in src/campaign. Uses the hero creator's controls (creator/ui.h).
 #pragma once
 #include "campaign/brief.h"
@@ -9,11 +9,12 @@ namespace neo {
 
 class WarMap {
  public:
-  WarMap(Renderer& r, Client& client, const CampaignRules& rules);
+  WarMap(Renderer& r, Client& client, const std::vector<CampaignRules>& scales);   // smallest first, at least one
 
   void input(const InputState& in) { ui_.input(in); }
   void frame(float dt, int fbW, int fbH);
   void open(const std::string& sheet = "");            // by name: projects, operations, rivals, team, news, new
+  bool setScale(const std::string& id);                // what begin() starts; false when there is none by that name
   void begin(uint32_t seed, int rivals, int daring);   // with `team`
   bool load(const std::vector<DataBlock>& data);       // false when it is damaged
   std::string text() const { return saveCampaign(c_.s, c_.rules); }
@@ -31,10 +32,11 @@ class WarMap {
  private:
   enum class Sheet { None, Projects, Operations, Rivals, Team, News, New };
   // model.cpp: the city on the table
-  void build();
+  void build();                                        // the board of the scale being shown
+  void landmark(Volume& v, const District& d, int half, Rng& r);
   void drawMap(float dt, int fbW, int fbH);
   void drawHeroes(float dt);
-  void drawKaiju(float dt);
+  void drawThreats(float dt);
   Vec3 spot(int district) const;                       // the middle of it, in the scene
   Vec2 onScreen(Vec3 p) const;                         // in interface units
   int districtAt(Vec2 mouse) const;                    // -1 for the sea
@@ -54,6 +56,10 @@ class WarMap {
   void battle(Rect r, bool go);
   void happening(Rect r);
   void ending(Rect r);
+  void show(size_t scale);                             // puts its map on the table, with no campaign on it
+  void start(const std::vector<std::string>& units, uint32_t seed, int rivals, int daring, float moreSparks);
+  const CampaignRules* next() const;                   // the scale after this one, if there is one
+  std::string words(const std::string& t) const { return c_.rules.words(t); }
   void sendTo(int district);
   void endNight();
   void refresh();                                      // levels and speed from the team's record, and what a night's rest did for it
@@ -68,7 +74,9 @@ class WarMap {
   Renderer& r_;
   Client& client_;
   Ui ui_;
+  const std::vector<CampaignRules>& scales_;
   Campaign c_;
+  size_t scale_ = 0, pick_ = 0;                        // the one shown, and the one a new campaign would have
   Sheet sheet_ = Sheet::None;
   float scroll_ = 0, sideScroll_ = 0, teamScroll_ = 0;
   float sheetW_ = 300;
@@ -85,13 +93,17 @@ class WarMap {
   Camera cam_;
   float time_ = 0, zoom_ = 1;
   Vec2 pan_;
-  std::vector<ModelId> tiles_;                         // one for each district
-  ModelId flag_ = -1, pawn_ = -1, tower_ = -1, star_ = -1;
-  std::vector<uint8_t> land_;                          // whose ground each cell is, 255 for the sea
-  std::vector<float> tall_;                            // ground height of each district
+  struct Board {                                       // built once for each scale, when it is first shown
+    std::vector<ModelId> tiles;                        // one for each district
+    std::vector<uint8_t> land;                         // whose ground each cell is, 255 for the sea
+    std::vector<std::pair<int, int>> lanes;            // links that cross the sea
+  };
+  std::vector<Board> boards_;
+  const Board& board() const { return boards_[scale_]; }
+  ModelId flag_ = -1, pawn_ = -1, tower_ = -1;
   struct Walker { Vec3 at; bool fresh = true; float yaw = 0, stride = 0; Pose pose; };
   std::vector<Walker> walkers_;
-  Walker kaiju_;
+  std::vector<Walker> beasts_;                         // one for each threat
 };
 
 }  // namespace neo

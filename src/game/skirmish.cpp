@@ -62,11 +62,11 @@ void Game::startSkirmish(const Skirmish& s) {
     groups_.clear();
   }
   groups_.insert(groups_.end(), late.begin(), late.end());
-  if (s.kaiju > 0) {
+  if (!s.brute.empty()) {
     const Spawn* lair = city ? nullptr : world.findSpawn("lair");
-    brute_ = spawn("old_brine_woken", Team::Monsters, lair ? lair->pos : from, yaw + kPi);
+    brute_ = spawn(s.brute, Team::Monsters, lair ? lair->pos : from, yaw + kPi);
     if (Unit* u = unit(brute_)) {
-      if (s.kaiju < 1) { rules->worldDamage(u->combat, -1, u->vitals.maxHealth * (1 - s.kaiju)); u->vitals = rules->vitals(u->combat); }
+      if (s.bruteHealth < 1) { rules->worldDamage(u->combat, -1, u->vitals.maxHealth * (1 - s.bruteHealth)); u->vitals = rules->vitals(u->combat); }
       u->alert = Alert::Fighting; u->marching = true; u->march = s.defending ? here : start;
       emit({Fx::Roar, u->chest(), {}, u->scale.ratio, {}, {}, u->id});
     }
@@ -135,7 +135,7 @@ void Game::tickSkirmish() {
   for (const Unit* f : foes) if (std::none_of(markers.begin(), markers.end(), [&](const Marker& m) { return distXZ(m.at, f->pos) < 18; })) markers.push_back({f->pos});
   if (s.defending) markers.push_back({scene0_, 14, true});
   char buf[96];
-  if (brute) std::snprintf(buf, sizeof buf, "Old Brine: %d%% left in it", std::max(1, int(100 * brute->vitals.health / brute->vitals.maxHealth)));
+  if (brute) std::snprintf(buf, sizeof buf, "%s: %d%% left in it", s.bruteName.c_str(), std::max(1, int(100 * brute->vitals.health / brute->vitals.maxHealth)));
   else if (coming) std::snprintf(buf, sizeof buf, "%d to go, and more coming", int(foes.size()));
   else std::snprintf(buf, sizeof buf, "%d to go", int(foes.size()));
   progress = buf;
@@ -159,7 +159,7 @@ SkirmishResult Game::skirmishResult() const {
     r.heroDown.push_back(down);
   }
   r.saved = tally.saved; r.damage = tally.damage;
-  if (const Unit* u = brute_ >= 0 ? &units[size_t(brute_)] : nullptr) r.kaiju = u->down ? 0 : u->vitals.health / std::max(1.f, u->vitals.maxHealth);
+  if (const Unit* u = brute_ >= 0 ? &units[size_t(brute_)] : nullptr) r.brute = u->down ? 0 : u->vitals.health / std::max(1.f, u->vitals.maxHealth);
   return r;
 }
 

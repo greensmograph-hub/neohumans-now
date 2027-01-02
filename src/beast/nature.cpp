@@ -46,6 +46,10 @@ BeastNature natureOf(const nh::Database& db, const Beast& b, const BeastShape& s
   n.fight = b.temper == "fierce" ? 13 : b.temper == "timid" ? 8 : 10;
   n.resolve = b.temper == "fierce" ? 17 : b.temper == "timid" ? 7 : 12;
 
+  if (b.hp) n.hp = b.hp;
+  if (b.might) n.might = b.might;
+  if (b.hide) n.hide = b.hide;
+
   // ---- getting about ----
   bool stiff = false, fin = false;
   float wing = 0;
@@ -66,7 +70,7 @@ BeastNature natureOf(const nh::Database& db, const Beast& b, const BeastShape& s
   n.swimSpeed = std::clamp((fluke || tailFin ? 7.5f : fin ? 6.f : sk.legs ? 2.2f : 3.5f) * body, 1.f, 24.f);
   for (auto& l : b.limbs) if (l.kind == LimbKind::Tentacle) n.swimSpeed = std::max(n.swimSpeed, 5 * body);
   // Comic-book flight: the wings only have to look as if they could.
-  n.flies = wing > sk.length * .75f;
+  n.flies = wing > sk.length * .75f && !b.grounded;
   if (n.flies) { n.hover = insect || wing * k < 1.2f; n.flySpeed = std::clamp(15 * std::pow(wing * k, .25f), 9.f, 42.f); }
 
   // ---- natural weapons ----

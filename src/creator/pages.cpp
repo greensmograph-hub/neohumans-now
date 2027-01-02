@@ -134,13 +134,13 @@ void Creator::heroesPage(Rows& rows) {
     if (ui_.button({r.x, r.y + 1, w, 14}, "New hero")) { edit(newHero(book())); saved_.clear(); open("origin"); }
     if (ui_.button({r.x + w + 4, r.y + 1, w, 14}, "Surprise me")) { edit(randomHero(book(), ++dice_, hero_.build.budget, hero_.build.villain)); saved_.clear(); }
   }});
-  heading(rows, "Campaign: The Long Night");
+  heading(rows, "Campaign");
   rows.push_back({18, [this](Rect r) {
     const Rect b{r.x, r.y + 1, r.w, 15};
-    if (ui_.hover(b)) ui_.tip("Six sides fight over a city, one night at a time. You plan on the map, and fight the battles your heroes are in. Starts with the heroes ticked below.");
+    if (ui_.hover(b)) ui_.tip("Six sides fight over a city, a coast or the whole world, one night at a time. You plan on the map, and fight the battles your heroes are in. Starts with the heroes ticked below.");
     std::string error;
     remember();
-    if (ui_.button(b, campaignNight ? "Continue: night " + std::to_string(campaignNight) : "Take the city", true)) { travelTeam_ = false; if (enlistTeam(error)) wantCampaign = true; else say(error, true); }
+    if (ui_.button(b, campaignNight ? "Continue: night " + std::to_string(campaignNight) : "New campaign", true)) { travelTeam_ = false; if (enlistTeam(error)) wantCampaign = true; else say(error, true); }
   }});
   heading(rows, "Story: The Clockwork Night");
   const auto& chapters = client_.unitDefs().story;

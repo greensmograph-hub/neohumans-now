@@ -408,6 +408,9 @@ hp = 3000
 [unit old_brine_woken : old_brine]
 name = Old Brine
 hp = 4200
+[unit iron_commuter_late : iron_commuter]
+name = The Iron Commuter
+hp = 3400
 
 # ---------------------------------------------------------------- on and under the water
 [weapon undertow]

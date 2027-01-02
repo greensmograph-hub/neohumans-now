@@ -45,6 +45,7 @@ static const char* kUsage =
     "  --play ID,ID      fight as these creatures instead of the heroes\n"
     "  --story N         play the story from chapter N\n"
     "  --campaign N      the campaign's map, after N nights played by themselves\n"
+    "  --scale ID        of that campaign: city, region or world\n"
     "  --sheet NAME      open on the map: projects, operations, rivals, team, news or new\n"
     "  --district ID     chosen on the map\n"
     "  --career FILE     levels and injuries to start with, as in career.txt\n"
@@ -106,7 +107,7 @@ int main(int argc, char** argv) {
   bool battle = false, creating = false, lurking = false, savedTeam = false, custom = false;
   std::vector<SpawnEntry> spawns;
   int chapter = 0, nights = -1;
-  std::string sheet, district;
+  std::string sheet, district, scale;
   std::string page = "heroes", heroId, beastId, career;
   std::filesystem::path heroDir = userDataDir() / "heroes", beastDir = userDataDir() / "creatures";
   int dice = -1, points = 100, pose = 0;
@@ -151,6 +152,7 @@ int main(int argc, char** argv) {
     else if (a == "--saved-team") savedTeam = true;
     else if (a == "--story") { chapter = std::max(1, std::atoi(next())); battle = true; }
     else if (a == "--campaign") nights = std::max(0, std::atoi(next()));
+    else if (a == "--scale") scale = next();
     else if (a == "--sheet") sheet = next();
     else if (a == "--district") district = next();
     else if (a == "--career") career = next();
@@ -288,9 +290,9 @@ int main(int argc, char** argv) {
   lair.open(page);
   lair.pose(pose);
   std::vector<std::string> wrong;
-  const CampaignRules campaignRules = readCampaign(loadData(assets + "/data/campaign.txt", wrong), wrong);
+  const std::vector<CampaignRules> scales = readCampaigns(assets + "/data", wrong);
   if (!wrong.empty()) { showError("Could not read the campaign: " + wrong[0]); return 1; }
-  WarMap warMap(*renderer, client, campaignRules);
+  WarMap warMap(*renderer, client, scales);
   if (!scripted && std::filesystem::exists(campaignFile())) {
     // One that cannot be read is kept beside the new one, in case a later version can.
     const auto data = loadData(campaignFile().string(), unread);
@@ -313,6 +315,7 @@ int main(int argc, char** argv) {
     screen = Screen::Map;
     openMap("");
     if (!team.empty()) warMap.team = team;
+    if (!scale.empty() && !warMap.setScale(scale)) { std::fprintf(stderr, "no such scale: %s\n", scale.c_str()); return 2; }
     Campaign& c = warMap.campaign();
     if (nights > 0 || !sheet.empty()) warMap.begin(seed, 4, 1);
     for (int i = 1; i < nights; i++) { planNight(c); c.endNight(); while (c.s.phase == Phase::Battle) c.settle(); }

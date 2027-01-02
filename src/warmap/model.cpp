@@ -1,4 +1,4 @@
-// The city as a model on a table: one block model for each district, the sea round it, and whoever is out there.
+// The map as a model on a table: one block model for each district, the sea round it, and whoever is out there.
 #include <cmath>
 #include "client/figure.h"
 #include "core/random.h"
@@ -17,6 +17,10 @@ constexpr float kFigure = 6.f;           // how tall a hero stands on it
 // Ground goes to the nearest district, with a wandering border; too far from all of them is sea.
 void WarMap::build() {
   const auto& all = c_.rules.districts;
+  Board& made = boards_[scale_];
+  std::vector<uint8_t>& land_ = made.land;
+  // From further off a town is a patch of streets in open country. In blocks, from its middle.
+  const float town = c_.rules.look == "region" ? 19.f : c_.rules.look == "world" ? 13.f : 1e3f;
   land_.assign(size_t(kCellsX * kCellsZ), kSea);
   auto wobble = [](float x, float z, int salt) {
     const int ix = int(std::floor(x)), iz = int(std::floor(z));
@@ -29,7 +33,7 @@ void WarMap::build() {
     const float qx = px + wobble(px / 5, pz / 5, 1) * 5, qz = pz + wobble(px / 5, pz / 5, 2) * 5;
     float best = 1e9f;
     int who = -1;
-    for (size_t i = 0; i < all.size(); i++) { const float d = std::hypot(qx - all[i].x, qz - all[i].y); if (d < best) { best = d; who = int(i); } }
+    for (size_t i = 0; i < all.size(); i++) { const float d = std::hypot(qx - all[i].x, qz - all[i].y) * 12.5f / all[i].size; if (d < best) { best = d; who = int(i); } }
     if (best < 12.5f + wobble(px / 4, pz / 4, 3) * 4) land_[size_t(z * kCellsX + x)] = uint8_t(who);
   }
   auto at = [&](int x, int z) { return x < 0 || z < 0 || x >= kCellsX || z >= kCellsZ ? kSea : land_[size_t(z * kCellsX + x)]; };
@@ -56,8 +60,9 @@ void WarMap::build() {
         case Biome::Desert: top = r.chance(.1f) ? int(mat::SandstoneRed) : int(mat::SandstonePale); break;
         case Biome::Mountains: top = h > kBase + 5 ? mat::SnowCap : h > kBase + 1 ? mat::Stone : mat::Moss; break;
         case Biome::Coast: top = r.chance(.25f) ? mat::Moss : mat::Sandstone; break;
-        default: top = (cx + x) % 9 == 0 || (cz + z) % 9 == 0 ? mat::Asphalt : mat::ConcreteDark; break;
+        default: top = std::hypot(float(x - half), float(z - half)) > town + wobble(float(x) / 5, float(z) / 5, int(i)) * 5 ? (r.chance(.12f) ? mat::LeafDark : mat::Moss) : (cx + x) % 9 == 0 || (cz + z) % 9 == 0 ? mat::Asphalt : mat::ConcreteDark; break;
       }
+      if (d.snow) top = r.chance(.08f) ? mat::Stone : mat::SnowCap;
       v.box(x, 0, z, x, h - 1, z, mat::StoneDark);
       v.set(x, h - 1, z, uint8_t(rim ? int(mat::TintA) : top));
     }
@@ -74,7 +79,7 @@ void WarMap::build() {
         if ((cx + bx) % 9 != 1 || (cz + bz) % 9 != 1) continue;   // a block between the streets, in up to four plots
         for (int plot = 0; plot < 4; plot++) {
           const int x = bx + plot % 2 * 4, z = bz + plot / 2 * 4, w = r.range(3, 4), e = r.range(3, 4);
-          if (!clear(x, z, w, e) || r.chance(.12f)) continue;
+          if (!clear(x, z, w, e) || r.chance(.12f) || std::hypot(float(x - half), float(z - half)) > town) continue;
           const float near = 1 - std::min(1.f, std::hypot(float(x - half), float(z - half)) / 26);
           const int h = r.range(2, 4) + int(near * rich * r.range(4.f, 20.f)) + (r.chance(.1f) ? 3 : 0);
           const uint8_t wall = h > 11 ? (r.chance(.5f) ? int(mat::Glass) : int(mat::Steel)) : walls[size_t(r.range(0, 7))];
@@ -84,10 +89,11 @@ void WarMap::build() {
           if (h > 14) v.box(x + 1, kBase + h, z + 1, x + 1, kBase + h + 3, z + 1, mat::Metal);
         }
       }
-    } else for (int n = 0; n < 130; n++) {
+    }
+    if (biome != Biome::City || town < 100) for (int n = 0; n < 130; n++) {
       const int x = r.range(3, v.nx - 4), z = r.range(3, v.nz - 4), g = groundAt(x, z);
-      if (!clear(x, z, 1, 1)) continue;
-      if (biome == Biome::Forest || (biome == Biome::Mountains && g < kBase + 4) || (biome == Biome::Coast && n % 3 == 0)) {
+      if (!clear(x, z, 1, 1) || (biome == Biome::City && (n % 2 || std::hypot(float(x - half), float(z - half)) < town + 3))) continue;
+      if (biome == Biome::Forest || biome == Biome::City || (biome == Biome::Mountains && g < kBase + 4) || (biome == Biome::Coast && n % 3 == 0)) {
         const int h = r.range(3, 6);
         const uint8_t leaf = r.chance(.5f) ? mat::Leaf : mat::LeafDark;
         v.box(x, g, z, x, g + 1, z, mat::Trunk);
@@ -95,25 +101,16 @@ void WarMap::build() {
       } else if (biome == Biome::Desert && n % 3 == 0) v.box(x, g, z, x, g + r.range(1, 3), z, r.chance(.5f) ? mat::CactusGreen : mat::SandstoneRed);
       else if (n % 5 == 0) v.ellipsoid({float(x), float(g), float(z)}, {2.2f, r.range(1.f, 3.f), 1.8f}, biome == Biome::Desert ? mat::SandstoneRed : mat::Stone, uint32_t(n), .3f);
     }
-    if (mark) {   // landmarks stand up behind the middle, each its own shape by what the place is
-      const int x = half, z = half - 11;
-      auto col = [&](int w, int y0, int y1, uint8_t m) { v.box(x - w, kBase + y0, z - w, x + w, kBase + y1, z + w, m); };
-      const int kind = int(i) % 4;
-      if (biome == Biome::City) v.box(x - 5, kBase, z - 5, x + 5, high - 1, z + 5, mat::Air);
-      col(4, 0, 1, mat::Trim);
-      if (d.id == "breakwater") { col(2, 2, 15, mat::StuccoWhite); col(2, 6, 8, mat::Red); col(2, 12, 13, mat::Red); col(1, 16, 18, mat::LampGlow); col(2, 19, 19, mat::MetalDark); }
-      else if (d.id == "hartwood") { col(1, 2, 14, mat::Trunk); v.ellipsoid({float(x), float(kBase + 19), float(z)}, {9, 8, 9}, mat::Leaf, 3, .3f); }
-      else if (d.id == "glass_basin") { v.ellipsoid({float(x), float(kBase), float(z)}, {7, 2, 7}, mat::CyanGlow, 5, .3f); for (int k = 0; k < 7; k++) { const int a = x + r.range(-5, 5), b = z + r.range(-5, 5); v.box(a, kBase, b, a, kBase + r.range(4, 13), b, mat::CyanGlow); } }
-      else if (d.id == "signal_ridge") { for (int k = -1; k <= 1; k++) { v.box(x + k * 6, kBase, z, x + k * 6, kBase + 8, z, mat::Metal); v.box(x + k * 6 - 2, kBase + 8, z - 1, x + k * 6 + 2, kBase + 11, z - 1, mat::White); v.set(x + k * 6, kBase + 10, z + 1, mat::RedGlow); } }
-      else if (d.id == "downtown") { col(5, 2, 7, mat::StuccoWhite); for (int k = -4; k <= 4; k += 2) v.box(x + k, kBase + 2, z + 5, x + k, kBase + 7, z + 5, mat::Trim); v.ellipsoid({float(x), float(kBase + 9), float(z)}, {4, 5, 4}, mat::Gold); col(0, 13, 17, mat::Gold); }
-      else if (d.id == "saltmarsh") { for (int k = 0; k < 12; k++) { const int a = x + r.range(-9, 9), b = z + r.range(-4, 5); v.box(a, kBase, b, a + 1, kBase + 3, b, mat::Stone); } col(2, 2, 7, mat::StoneDark); col(1, 8, 9, mat::StoneDark); v.box(x, kBase + 2, z + 3, x, kBase + 5, z + 3, mat::GlassLit); }
-      else if (kind == 0) { col(3, 2, 12, mat::BrickRed); col(2, 13, 19, mat::BrickRed); col(1, 20, 23, mat::RoofTile); v.box(x - 1, kBase + 15, z + 2, x + 1, kBase + 17, z + 2, mat::GlassLit); }
-      else if (kind == 1) { col(4, 2, 6, mat::BrickBrown); for (int k : {-3, 0, 3}) v.box(x + k, kBase + 7, z - 1, x + k + 1, kBase + 20, z, mat::BrickRed); for (int k : {-3, 0, 3}) v.set(x + k, kBase + 21, z, mat::RedGlow); }
-      else if (kind == 2) { col(4, 2, 10, mat::ConcreteDark); col(3, 11, 20, mat::Gold); v.box(x - 2, kBase + 13, z + 4, x + 2, kBase + 17, z + 4, mat::LampGlow); }
-      else { col(4, 2, 9, mat::StuccoCream); col(2, 10, 13, mat::RoofTile); col(0, 14, 18, mat::LampGlow); }
-    }
-    tiles_.push_back(r_.addModel(v, kCell, {float(half) + .5f, 0, float(half) + .5f}));
+    if (mark) landmark(v, d, half, r);
+    made.tiles.push_back(r_.addModel(v, kCell, {float(half) + .5f, 0, float(half) + .5f}));
   }
+  for (size_t i = 0; i < all.size(); i++) for (int n : c_.rules.links[i]) if (n > int(i)) {
+    const District &a = all[i], &b = all[size_t(n)];
+    bool wet = std::fabs(a.x - b.x) > 50;   // round the back of the world
+    for (float t = .2f; t < .81f && !wet; t += .05f) wet = at(int(lerp(a.x, b.x, t) / kCell) + 4, int(lerp(a.y, b.y, t) / kCell) + 6) == kSea;
+    if (wet) made.lanes.push_back({int(i), n});
+  }
+  if (flag_ >= 0) return;   // the pieces are the same on every board
   Volume flag(7, 15, 2);
   flag.box(0, 0, 0, 0, 14, 0, mat::Chrome); flag.box(1, 9, 0, 6, 14, 0, mat::TintA); flag.box(2, 11, 0, 4, 12, 0, mat::TintB);
   flag_ = r_.addModel(flag, .3f, {.5f, 0, .5f});
@@ -124,6 +121,26 @@ void WarMap::build() {
   tower.box(0, 0, 0, 6, 6, 6, mat::Concrete); for (int k = 0; k < 7; k += 2) for (int z : {0, 6}) { tower.set(k, 7, z, mat::Concrete); tower.set(z, 7, k, mat::Concrete); }
   tower.box(2, 0, 6, 4, 3, 6, mat::TintA);
   tower_ = r_.addModel(tower, .3f, {3.5f, 0, 3.5f});
+}
+
+// Landmarks stand up behind the middle. A new shape is one more line here, and its name in the data.
+void WarMap::landmark(Volume& v, const District& d, int half, Rng& r) {
+  const int x = half, z = half - 11, high = v.ny;
+  auto col = [&](int w, int y0, int y1, uint8_t m) { v.box(x - w, kBase + y0, z - w, x + w, kBase + y1, z + w, m); };
+  const std::string& s = d.shape;
+  if (d.map == "city") v.box(x - 5, kBase, z - 5, x + 5, high - 1, z + 5, mat::Air);
+  col(4, 0, 1, mat::Trim);
+  if (s == "lighthouse") { col(2, 2, 15, mat::StuccoWhite); col(2, 6, 8, mat::Red); col(2, 12, 13, mat::Red); col(1, 16, 18, mat::LampGlow); col(2, 19, 19, mat::MetalDark); }
+  else if (s == "tree") { col(1, 2, 14, mat::Trunk); v.ellipsoid({float(x), float(kBase + 19), float(z)}, {9, 8, 9}, mat::Leaf, 3, .3f); }
+  else if (s == "glass") { v.ellipsoid({float(x), float(kBase), float(z)}, {7, 2, 7}, mat::CyanGlow, 5, .3f); for (int k = 0; k < 7; k++) { const int a = x + r.range(-5, 5), b = z + r.range(-5, 5); v.box(a, kBase, b, a, kBase + r.range(4, 13), b, mat::CyanGlow); } }
+  else if (s == "dishes") { for (int k = -1; k <= 1; k++) { v.box(x + k * 6, kBase, z, x + k * 6, kBase + 8, z, mat::Metal); v.box(x + k * 6 - 2, kBase + 8, z - 1, x + k * 6 + 2, kBase + 11, z - 1, mat::White); v.set(x + k * 6, kBase + 10, z + 1, mat::RedGlow); } }
+  else if (s == "dome") { col(5, 2, 7, mat::StuccoWhite); for (int k = -4; k <= 4; k += 2) v.box(x + k, kBase + 2, z + 5, x + k, kBase + 7, z + 5, mat::Trim); v.ellipsoid({float(x), float(kBase + 9), float(z)}, {4, 5, 4}, mat::Gold); col(0, 13, 17, mat::Gold); }
+  else if (s == "graves") { for (int k = 0; k < 12; k++) { const int a = x + r.range(-9, 9), b = z + r.range(-4, 5); v.box(a, kBase, b, a + 1, kBase + 3, b, mat::Stone); } col(2, 2, 7, mat::StoneDark); col(1, 8, 9, mat::StoneDark); v.box(x, kBase + 2, z + 3, x, kBase + 5, z + 3, mat::GlassLit); }
+  else if (s == "works") { col(4, 2, 6, mat::BrickBrown); for (int k : {-3, 0, 3}) v.box(x + k, kBase + 7, z - 1, x + k + 1, kBase + 20, z, mat::BrickRed); for (int k : {-3, 0, 3}) v.set(x + k, kBase + 21, z, mat::RedGlow); }
+  else if (s == "clock") { col(4, 2, 10, mat::ConcreteDark); col(3, 11, 20, mat::Gold); v.box(x - 2, kBase + 13, z + 4, x + 2, kBase + 17, z + 4, mat::LampGlow); }
+  else if (s == "hall") { col(4, 2, 9, mat::StuccoCream); col(2, 10, 13, mat::RoofTile); col(0, 14, 18, mat::LampGlow); }
+  else if (s == "rig") { for (int a : {-4, 4}) for (int b : {-4, 4}) v.box(x + a, kBase, z + b, x + a, kBase + 6, z + b, mat::MetalDark); col(5, 6, 7, mat::Steel); for (int y = 8; y < 24; y++) { const int w = (24 - y) / 5; for (int a : {-w, w}) for (int b : {-w, w}) v.set(x + a, kBase + y, z + b, mat::Red); } v.set(x, kBase + 24, z, mat::RedGlow); }
+  else { col(3, 2, 12, mat::BrickRed); col(2, 13, 19, mat::BrickRed); col(1, 20, 23, mat::RoofTile); v.box(x - 1, kBase + 15, z + 2, x + 1, kBase + 17, z + 2, mat::GlassLit); }   // "tower"
 }
 
 Vec3 WarMap::spot(int i) const {
@@ -138,11 +155,12 @@ int WarMap::districtAt(Vec2 m) const {
   const Vec3 p = o + dir * ((kTable.y + kBase * kCell - o.y) / dir.y) - kTable;
   const int x = int(std::floor(p.x / kCell)) + 4, z = int(std::floor(p.z / kCell)) + 6;
   if (x < 0 || z < 0 || x >= kCellsX || z >= kCellsZ) return -1;
-  const uint8_t who = land_[size_t(z * kCellsX + x)];
+  const uint8_t who = board().land[size_t(z * kCellsX + x)];
   return who == kSea ? -1 : int(who);
 }
 
 void WarMap::drawMap(float dt, int fbW, int fbH) {
+  if (board().tiles.empty()) build();
   constexpr float left = 132, right = 174, top = 20, bottom = 38;
   const float s = ui_.scale(), px = std::max(1.f, std::round(float(fbH) / 360));
   const float freeW = (ui_.width() - left - right) * s / px, freeH = (ui_.height() - top - bottom) * s / px;
@@ -168,22 +186,42 @@ void WarMap::drawMap(float dt, int fbW, int fbH) {
   }
   r_.solid(v.data(), int(v.size()));
   v.clear();
-  const Vec3 deep{48, .35f, 66};
-  for (int ring = 0; ring < 3; ring++) for (int i = 0; i < 24; i++) {
-    const float a = float(i) * kTau / 24, b = a + kTau / 24, q = (4 + float(ring) * 3.5f) * (1 + .08f * std::sin(time_ * 1.3f + float(ring)));
-    const Color c = rgb(0x2fd0b0, uint8_t(c_.started() && c_.s.kaiju.stage == Kaiju::Stirring ? 34 : 12));
-    for (Vec3 p : {deep, deep + Vec3{std::cos(a) * q * 1.6f, 0, std::sin(a) * q * .7f}, deep + Vec3{std::cos(b) * q * 1.6f, 0, std::sin(b) * q * .7f}}) v.push_back({kTable + p, c});
+  // Lights under the water: where something fell, and where something is stirring.
+  auto deep = [&](Vec3 at, Color c, float size) {
+    for (int ring = 0; ring < 3; ring++) for (int i = 0; i < 24; i++) {
+      const float a = float(i) * kTau / 24, b = a + kTau / 24, q = (4 + float(ring) * 3.5f) * size * (1 + .08f * std::sin(time_ * 1.3f + float(ring)));
+      for (Vec3 p : {at, at + Vec3{std::cos(a) * q * 1.6f, 0, std::sin(a) * q * .7f}, at + Vec3{std::cos(b) * q * 1.6f, 0, std::sin(b) * q * .7f}}) v.push_back({kTable + p, c});
+    }
+  };
+  if (c_.rules.look == "city") deep({48, .35f, 66}, rgb(0x2fd0b0, 12), 1);
+  for (size_t i = 0; i < c_.s.threats.size(); i++) if (c_.s.threats[i].stage == ThreatState::Stirring) {
+    const Threat& t = c_.rules.threats[i];
+    if (c_.rules.look == "city") deep({48, .35f, 66}, withAlpha(t.glow, .1f), 1);
+    else if (const int at = c_.rules.district(t.land); at >= 0) deep(spot(at) - kTable + Vec3{0, .3f, 0}, withAlpha(t.glow, .12f), .7f);
   }
   r_.glow(v.data(), int(v.size()));
   v.clear();
 
+  // Ways over the water.
+  for (auto [a, b] : board().lanes) {
+    Vec3 p = spot(a) - kTable, q = spot(b) - kTable;
+    p.y = q.y = .3f;
+    auto dashes = [&](Vec3 from, Vec3 to) { const Vec3 dir = normalize(to - from), side = Vec3{dir.z, 0, -dir.x} * .16f; for (float t = 1, all = distXZ(from, to); t < all; t += 2.2f) quad(from + dir * t - side, from + dir * t + side, from + dir * std::min(t + 1, all) + side, from + dir * std::min(t + 1, all) - side, rgb(0x7fb0c4)); };
+    if (std::fabs(p.x - q.x) < 50) { dashes(p, q); continue; }
+    if (p.x > q.x) std::swap(p, q);   // off one edge and in at the other
+    const float mid = (p.z + q.z) / 2;
+    dashes(p, {-3, .3f, mid}); dashes(q, {103, .3f, mid});
+  }
+  if (!v.empty()) r_.solid(v.data(), int(v.size()));
+  v.clear();
+
   const auto& s0 = c_.s;
-  for (size_t i = 0; i < tiles_.size(); i++) {
+  for (size_t i = 0; i < board().tiles.size(); i++) {
     const bool on = c_.started();
     const bool known = !on || c_.visible(int(i));
     const int owner = on ? (known ? s0.districts[i].owner : s0.districts[i].rememberedOwner) : kNobody;
     ModelInstance m;
-    m.model = tiles_[i];
+    m.model = board().tiles[i];
     m.xform = makeTransform(kTable + Vec3{c_.rules.districts[i].x, 0, c_.rules.districts[i].y}, Quat{});
     m.tintA = colorOf(owner); m.tintB = m.tintA;
     m.flash = int(i) == over_ ? .10f : int(i) == district_ ? .06f : 0;
@@ -225,7 +263,7 @@ void WarMap::drawMap(float dt, int fbW, int fbH) {
     }
     if (!marks.empty()) r_.overlay(marks.data(), int(marks.size()));
     drawHeroes(dt);
-    drawKaiju(dt);
+    drawThreats(dt);
   }
   r_.end();
 }
@@ -264,28 +302,34 @@ void WarMap::drawHeroes(float dt) {
   }
 }
 
-void WarMap::drawKaiju(float dt) {
-  const Kaiju& k = c_.s.kaiju;
-  const UnitDef* d = k.stage == Kaiju::Awake && k.at >= 0 ? client_.unitDefs().find("old_brine_woken") : nullptr;
-  if (!d) { kaiju_.fresh = true; return; }
-  const Vec3 want = spot(k.at) + Vec3{0, 0, -3.5f};
-  if (kaiju_.fresh) kaiju_.at = want;
-  const Vec3 to = want - kaiju_.at;
-  const float far = length(to);
-  if (far > .01f) kaiju_.at += to * (std::min(far, dt * 9) / far);
-  const Look& l = client_.looks().forUnit(r_, *d);
-  Unit u;
-  u.id = 99; u.def = d; u.height = 12; u.scale = scaleFor(u.height); u.yaw = u.prevYaw = far > .3f ? dirYaw(to) : .3f; u.pos = u.prevPos = kaiju_.at; u.alert = Alert::Fighting;
-  if (far > .3f) { u.vel = normalize(to) * 9.f; kaiju_.stride += dt; u.stridePhase = kaiju_.stride; }
-  const Pose p = targetPose(u, time_);
-  if (kaiju_.fresh) kaiju_.pose = p; else blendPose(kaiju_.pose, p, dt, 3);
-  kaiju_.fresh = false;
-  Mat4 bones[kBones];
-  poseToMatrices(kaiju_.pose, l.rig->joints, l.rig->body >= 0 ? l.rig->align : nullptr, rootTransform(u, 1, l.rig->baseHeight), bones);
-  FigureLight light;
-  light.outline = Outline::Target;
-  drawFigure(r_, l, bones, light, time_, 9);
-  r_.light({kaiju_.at + Vec3{0, 6, 4}, 16, {.3f, 1.1f, .9f}});
+void WarMap::drawThreats(float dt) {
+  beasts_.resize(c_.s.threats.size());
+  for (size_t i = 0; i < c_.s.threats.size(); i++) {
+    const ThreatState& k = c_.s.threats[i];
+    const Threat& t = c_.rules.threats[i];
+    Walker& w = beasts_[i];
+    const UnitDef* d = k.stage == ThreatState::Awake && k.at >= 0 ? client_.unitDefs().find(t.unit) : nullptr;
+    if (!d) { w.fresh = true; continue; }
+    const Vec3 want = spot(k.at) + Vec3{0, 0, -3.5f};
+    if (w.fresh) w.at = want;
+    const Vec3 to = want - w.at;
+    const float far = length(to);
+    if (far > .01f) w.at += to * (std::min(far, dt * 9) / far);
+    const Look& l = client_.looks().forUnit(r_, *d);
+    Unit u;
+    u.id = 99 + int(i); u.def = d; u.height = t.height; u.scale = scaleFor(u.height); u.yaw = u.prevYaw = far > .3f ? dirYaw(to) : .3f; u.pos = u.prevPos = w.at; u.alert = Alert::Fighting;
+    if (far > .3f) { u.vel = normalize(to) * 9.f; w.stride += dt; u.stridePhase = w.stride; }
+    const Pose p = targetPose(u, time_);
+    if (w.fresh) w.pose = p; else blendPose(w.pose, p, dt, 3);
+    w.fresh = false;
+    Mat4 bones[kBones];
+    poseToMatrices(w.pose, l.rig->joints, l.rig->body >= 0 ? l.rig->align : nullptr, rootTransform(u, 1, l.rig->baseHeight), bones);
+    FigureLight light;
+    light.outline = Outline::Target;
+    drawFigure(r_, l, bones, light, time_, 9 + float(i));
+    const Vec3 g = toVec3(t.glow);
+    r_.light({w.at + Vec3{0, 6, 4}, 16, g * 1.4f});
+  }
 }
 
 }  // namespace neo
