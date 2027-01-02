@@ -46,7 +46,7 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   game_->formationConfig = formationConfig;
   game_->rules->setBleedOutScale(difficulty.bleedOutScale);
   tour_ = false;
-  perkFor_ = -1; picked_.clear(); settledSeen_ = 0; picksSeen_ = 0; reportAge_ = 99;
+  perkFor_ = -1; pauseMenu_ = false; picked_.clear(); settledSeen_ = 0; picksSeen_ = 0; reportAge_ = 99;
   counts_ = !plain && part_.empty();
   if (counts_) { game_->record = record; game_->record.careers.erase("hero:"); }
   game_->cityLife = !part_.empty() ? 0 : plain ? 2 : cityLife;

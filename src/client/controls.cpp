@@ -211,7 +211,29 @@ void Client::castPower(int slot, bool queue) {
   audio_.playUi("ui_power");
 }
 
+void Client::openPauseMenu() {
+  if (pauseMenu_) return;
+  pausedBeforeMenu_ = paused;
+  paused = true;
+  pauseMenu_ = true;
+  showHelp = false;
+  audio_.playUi("ui_select");
+}
+
+void Client::closePauseMenu() {
+  if (!pauseMenu_) return;
+  pauseMenu_ = false;
+  paused = pausedBeforeMenu_;
+  audio_.playUi("ui_select");
+}
+
 void Client::keyDown(const InputEvent& e) {
+  if (pauseMenu_) {
+    if (e.key == Key::Escape) closePauseMenu();
+    else if (e.key == Key::F11) wantFullscreen = true;
+    else if (e.key != Key::None && e.key == controls.key[int(Action::Options)]) { closePauseMenu(); wantOptions = true; }
+    return;
+  }
   auto group = [&](int n) {
     if (e.ctrl) { groups_[n] = selected_; return; }
     if (groups_[n].empty() && n >= squadKey_) { pickSquad(n - squadKey_, e.shift); return; }
@@ -305,7 +327,12 @@ void Client::keyDown(const InputEvent& e) {
   switch (e.key) {
     case Key::Minus: wantZoom_ = std::max(wantZoom_ / 1.25f, 1.9f); break;
     case Key::Equals: wantZoom_ = std::min(wantZoom_ * 1.25f, 30.f); break;
-    case Key::Escape: if (showHelp) showHelp = false; else if (mode_ != Mode::Normal) mode_ = Mode::Normal; else selected_.clear(); break;
+    case Key::Escape:
+      if (showHelp) showHelp = false;
+      else if (mode_ != Mode::Normal) mode_ = Mode::Normal;
+      else if (!selected_.empty()) selected_.clear();
+      else openPauseMenu();
+      break;
     case Key::F1: showHelp = !showHelp; break;
     case Key::F3: case Key::P: showPerf = !showPerf; break;
     case Key::F4: {   // automatic, then from the best picture to the fastest
@@ -400,6 +427,7 @@ void Client::input(const InputState& in, float dt, int fbW, int fbH, float uiSca
     switch (e.type) {
       case InputEvent::KeyDown: if (showHelp && e.key != controls.key[int(Action::Help)] && e.key != Key::F1 && e.key != Key::Escape) showHelp = false; keyDown(e); break;
       case InputEvent::MouseDown: {
+        if (pauseMenu_) { uiClick(e.x, e.y, false); break; }
         if (showHelp) { showHelp = false; break; }
         if (e.button == MouseButton::Middle) { panning_ = true; dragFrom_ = {e.x, e.y}; break; }
         const MouseButton orderBtn = controls.swapMouseButtons ? MouseButton::Left : MouseButton::Right;
@@ -452,6 +480,7 @@ void Client::input(const InputState& in, float dt, int fbW, int fbH, float uiSca
     }
   }
   // Scrolling by camera keys and by pushing the edge of the screen.
+  if (pauseMenu_) return;
   float x = 0, y = 0;
   if (in.down[int(controls.key[int(Action::CamLeft)])]) x -= 1;
   if (in.down[int(controls.key[int(Action::CamRight)])]) x += 1;

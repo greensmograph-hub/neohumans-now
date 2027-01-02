@@ -18,6 +18,7 @@ class Options {
 
   bool wantClose = false;
   bool wantFullscreen = false;
+  bool wantSpeedTest = false;
   bool wantSyncLegacy = false;   // a save was loaded: sync story.txt / team.txt
   bool wantStartStory = false;   // load a story save directly into battle
   SaveSlot loaded;               // the save that battle comes from
