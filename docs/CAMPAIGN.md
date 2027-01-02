@@ -122,6 +122,8 @@ The rules are in `src/campaign/army.cpp`, the content in `assets/data/army.txt`,
   and `squads` how many squads supply 1 of it.
 - **Changing sides:** `Campaign::handOver` gives a squad to another faction on the map, and `Game::changeSides` does it
   with any person, creature or machine in a battle. Whatever captures, hires or controls something ends in one of these.
+- **Cover** is in `src/game/cover.cpp`: who goes behind what, and how far. What stops a shot is `Game::coverFor`, the same
+  for a parked car and for one that somebody holds up.
 - **How strong soldiers are** is set by the `army_*` units in `units.txt` and `battle.def`, `strength` in `army.txt`, and
   `funds`, `thrift` and `drill` of the way. `WAY=army build/tools/balance/campaigns map 1 40` plays 40 campaigns without
   heroes; `campaigns squads` fights one real battle. At Tense it should win a little over half.
