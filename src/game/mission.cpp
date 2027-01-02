@@ -233,8 +233,9 @@ void Game::startBattleRoom(const std::vector<std::string>& heroes, const BattleR
     objective = "Race: capture all " + std::to_string(brCheckpoints_.size()) + " checkpoints";
     emit({Fx::Message, {}, {}, 1, {}, "BATTLE ROOM: RACE"});
   } else {
+    brWave_ = std::max(0, cfg.startWave - 1);
     spawnBattleWave();
-    emit({Fx::Message, {}, {}, 1, {}, cfg.mode == BattleMode::IronMan ? "IRON MAN — WAVE 1" : "ACTION — WAVE 1"});
+    emit({Fx::Message, {}, {}, 1, {}, (cfg.mode == BattleMode::IronMan ? "IRON MAN — WAVE " : "ACTION — WAVE ") + std::to_string(brWave_)});
   }
 }
 
@@ -315,10 +316,10 @@ void Game::spawnBattleWave() {
     return openGround(p);
   };
 
-  // Scale wave size smoothly with both wave number and squad size (1..4+ heroes).
-  const float squadScale = std::clamp(0.30f + 0.175f * float(std::max(1, nHeroes)), 0.48f, 1.2f);
+  // Scale wave size smoothly with wave number, user waveScale, and optional squad-size scaling.
+  const float squadScale = brCfg_.scaleToSquad ? std::clamp(0.30f + 0.175f * float(std::max(1, nHeroes)), 0.48f, 1.2f) : 1.0f;
   const int rawCount = std::min(3 + brWave_ * 2, 18);
-  const int totalCount = std::max(2, int(std::round(float(rawCount) * squadScale)));
+  const int totalCount = std::clamp(int(std::round(float(rawCount) * squadScale * brCfg_.waveScale)), 2, 36);
   const int heavyCount = brWave_ >= 3 ? std::min(1 + (brWave_ - 2) / 2, std::max(1, totalCount / 3)) : 0;
   const float baseAngle = rng.range(0.f, kTau);
 
@@ -350,16 +351,18 @@ void Game::spawnBattleWave() {
     }
   }
 
-  // Tiered boss schedule: Wave 3 = mini-boss, Wave 6 = supervillain boss, Wave 9+ = Kaiju / apex threat!
-  // (In Bosses theme, bosses appear every wave starting with mid-tier, unlocking Kaiju at Wave 6.)
+  // Tiered boss schedule driven by BattleRoomConfig escalation parameters.
   const std::vector<std::string>* bossPool = nullptr;
   int numBosses = 0;
+  const bool apexUnlocked = brCfg_.apexWave > 0 && brWave_ >= brCfg_.apexWave;
+  const bool midUnlocked = brWave_ >= brCfg_.midBossWave;
   if (brCfg_.theme == 3) {
-    bossPool = brWave_ >= 6 ? &apexBoss : brWave_ >= 3 ? &midBoss : &miniBoss;
+    const bool themeApex = brCfg_.apexWave > 0 && brWave_ >= std::max(2, brCfg_.apexWave - 3);
+    bossPool = themeApex ? &apexBoss : brWave_ >= std::max(2, brCfg_.midBossWave - 3) ? &midBoss : &miniBoss;
     numBosses = (brWave_ >= 8 && nHeroes >= 3) ? 2 : 1;
-  } else if (brWave_ % 3 == 0) {
-    if (brWave_ >= 9) { bossPool = &apexBoss; numBosses = (brWave_ >= 12 && nHeroes >= 3) ? 2 : 1; }
-    else if (brWave_ >= 6) { bossPool = &midBoss; numBosses = 1; }
+  } else if (brCfg_.bossEvery > 0 && brWave_ % brCfg_.bossEvery == 0) {
+    if (apexUnlocked) { bossPool = &apexBoss; numBosses = (brWave_ >= brCfg_.apexWave + 3 && nHeroes >= 3) ? 2 : 1; }
+    else if (midUnlocked) { bossPool = &midBoss; numBosses = 1; }
     else { bossPool = &miniBoss; numBosses = 1; }
   }
   if (bossPool && !bossPool->empty()) {

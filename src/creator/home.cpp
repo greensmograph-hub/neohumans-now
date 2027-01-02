@@ -542,6 +542,59 @@ void Home::battleRoomRows(Rows& rows) {
         if (ui_.button(b, themes[i], client_.battleTheme == i)) client_.battleTheme = i;
       }
     }});
+    if (client_.battleMode == BattleMode::Action || client_.battleMode == BattleMode::IronMan) {
+      rows.push_back({17, [this](Rect r) {
+        const Rect b{r.x, r.y + 1, r.w, 14};
+        if (ui_.hover(b)) ui_.tip("Adjust wave starting point, enemy count scaling, boss cadence, and Kaiju unlock wave.");
+        if (ui_.button(b, showWaveAdv_ ? "- Advanced Escalation" : "+ Advanced Escalation", showWaveAdv_)) showWaveAdv_ = !showWaveAdv_;
+      }});
+      if (showWaveAdv_) {
+        rows.push_back({15, [this](Rect r) {
+          auto& bp = client_.battleParams;
+          if (ui_.hover({r.x, r.y, r.w - 50, r.h})) ui_.tip("Which wave to begin on (1..15).");
+          const int hit = ui_.stepper(r, "Start wave", std::to_string(bp.startWave), bp.startWave > 1, bp.startWave < 15);
+          if (hit) bp.startWave = std::clamp(bp.startWave + hit, 1, 15);
+        }});
+        rows.push_back({16, [this](Rect r) {
+          auto& bp = client_.battleParams;
+          if (ui_.hover(r)) ui_.tip("Enemy count multiplier per wave (0.5x to 2.5x). Right-click to reset.");
+          ui_.slider(r, "Wave size", bp.waveScale, 0.5f, 2.5f, 1.0f);
+        }});
+        rows.push_back({15, [this](Rect r) {
+          auto& bp = client_.battleParams;
+          if (ui_.hover({r.x, r.y, r.w - 50, r.h})) ui_.tip("Spawn a boss every N waves (0 = Off).");
+          const std::string val = bp.bossEvery == 0 ? "Off" : ("Every " + std::to_string(bp.bossEvery));
+          const int hit = ui_.stepper(r, "Boss cadence", val, bp.bossEvery > 0, bp.bossEvery < 6);
+          if (hit) bp.bossEvery = std::clamp(bp.bossEvery + hit, 0, 6);
+        }});
+        rows.push_back({15, [this](Rect r) {
+          auto& bp = client_.battleParams;
+          if (ui_.hover({r.x, r.y, r.w - 50, r.h})) ui_.tip("Wave when Supervillain bosses unlock (2..12).");
+          const int hit = ui_.stepper(r, "Boss tier wave", "Wave " + std::to_string(bp.midBossWave), bp.midBossWave > 2, bp.midBossWave < 12);
+          if (hit) bp.midBossWave = std::clamp(bp.midBossWave + hit, 2, 12);
+        }});
+        rows.push_back({15, [this](Rect r) {
+          auto& bp = client_.battleParams;
+          if (ui_.hover({r.x, r.y, r.w - 50, r.h})) ui_.tip("Wave when Kaiju / Apex threats unlock (0 = Never, or 3..15).");
+          const std::string val = bp.apexWave == 0 ? "Never" : ("Wave " + std::to_string(bp.apexWave));
+          const int hit = ui_.stepper(r, "Kaiju / Apex", val, bp.apexWave > 0, bp.apexWave < 15);
+          if (hit) {
+            if (bp.apexWave == 0 && hit > 0) bp.apexWave = 3;
+            else if (bp.apexWave == 3 && hit < 0) bp.apexWave = 0;
+            else bp.apexWave = std::clamp(bp.apexWave + hit, 0, 15);
+          }
+        }});
+        rows.push_back({16, [this](Rect r) {
+          auto& bp = client_.battleParams;
+          const float w = (r.w - 4) / 2;
+          const Rect a{r.x, r.y + 1, w, 14}, b{r.x + w + 4, r.y + 1, w, 14};
+          if (ui_.hover(a)) ui_.tip("Scale enemy counts down when bringing fewer than 4 heroes.");
+          if (ui_.button(a, bp.scaleToSquad ? "Squad Scale: On" : "Squad Scale: Off", bp.scaleToSquad)) bp.scaleToSquad = !bp.scaleToSquad;
+          if (ui_.hover(b)) ui_.tip("Reset all escalation parameters to their balanced defaults.");
+          if (ui_.button(b, "Reset Curve")) bp.resetWaveCurve();
+        }});
+      }
+    }
   }
 
   heading("Map & Environment");

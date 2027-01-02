@@ -55,7 +55,7 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   else if (skirmish) game_->startSkirmish(*skirmish);
   else if (story.on) game_->startStory(heroes_, story.chapter, story.time, story.clean);
   else if (battleMode == BattleMode::Action || battleMode == BattleMode::IronMan || battleMode == BattleMode::Race) {
-    BattleRoomConfig cfg;
+    BattleRoomConfig cfg = battleParams;
     cfg.mode = battleMode;
     cfg.theme = battleTheme;
     cfg.harbour = harbour;
