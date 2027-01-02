@@ -4,6 +4,9 @@ The newest version comes first. The game and the Windows download take their num
 
 ## 0.6.2 (not handed out yet)
 
+- Made the level-up banner (`LEVEL UP! Click/<key>` with hover highlight) and perk-choice popup (`Click a perk below to
+  level up`) explicitly tell players they can click to level up, and ensured the formation bar lifts cleanly above any
+  card banners (from Antigravity)
 - Added a global team formation & rescue bar above the hero cards in battle: **Free** (default movement), **Stay Close**
   (stragglers automatically regroup into a tight formation around the team/fight), **Spread Out** (keeps wide anti-splash
   spacing on moves and mid-fight), **Grounded** (keeps flying heroes on the ground), and an independent **+ Rescue**
