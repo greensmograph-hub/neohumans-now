@@ -60,6 +60,12 @@ bool Game::climbIn(Unit& u, Unit& m) {
   return true;
 }
 
+bool Game::putAboard(UnitId who, UnitId machine) {
+  Unit* u = unit(who);
+  Unit* m = unit(machine);
+  return u && m && climbIn(*u, *m);
+}
+
 void Game::stepOut(Unit& u, Vec3 thrown) {
   if (u.aboard < 0) return;
   Unit& m = units[size_t(u.aboard)];
@@ -302,7 +308,7 @@ bool Game::driveTo(Unit& u, Vec3 goal, float closeEnough) {
 void Game::drive(Unit& u) {
   const UnitDef& d = *u.def;
   const Vec3 wish = std::exchange(u.wheel, Vec3{});
-  const bool manned = !u.riders.empty() && !u.down && !vitals(u).stunned && u.dazed <= 0;
+  const bool manned = (d.seats == 0 || !u.riders.empty()) && !u.down && !vitals(u).stunned && u.dazed <= 0;
   Vec3 nose = yawDir(u.yaw);
   float fwd = u.vel.x * nose.x + u.vel.z * nose.z;
   Vec3 slide = Vec3{u.vel.x, 0, u.vel.z} - nose * fwd;
@@ -434,7 +440,7 @@ void Game::shoulder(Unit& u) {
       if (kg > 45) { u.vel = u.vel * (1 - .3f * std::min(kg / u.scale.mass, 1.f)); rules->worldDamage(u.combat, -1, speed * .05f); }
     } else { if (speed > 6) { emit({Fx::Impact, p.pos + Vec3{0, 1, 0}, {}, 1.4f, rgb(0xd0c8b8)}); rules->worldDamage(u.combat, -1, (speed - 6) * .6f); } u.vel = u.vel * -.15f; u.reversing = .6f; u.stuck += .3f; return; }
   }
-  const Team side_ = u.riders.empty() ? u.lastTeam : u.team;
+  const Team side_ = u.def->seats > 0 && u.riders.empty() ? u.lastTeam : u.team;
   const int by = u.riders.empty() && u.lastDriver >= 0 ? u.lastDriver : u.id;
   for (auto& o : units) {
     if (!o.active || o.down || o.id == u.id || o.clinging >= 0 || o.gripped >= 0) continue;
@@ -504,7 +510,7 @@ void Game::tickMachines() {
       u.vel = m->vel;
       continue;
     }
-    if (!u.active || !u.machine()) continue;
+    if (!u.active || !(u.machine() || u.drives())) continue;
     for (UnitId r : u.riders) {
       Unit& p = units[size_t(r)];
       p.prevPos = u.prevPos; p.pos = u.pos; p.prevYaw = u.prevYaw; p.yaw = u.yaw;

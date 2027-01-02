@@ -16,6 +16,7 @@ struct Skirmish {
   int grade = 0;                             // how hardened they are
   std::string brute, bruteName;              // one huge thing that is on nobody's side: its unit, and what to call it
   float bruteHealth = 1;                     // the share of its health it still has
+  uint32_t maker = 0;                        // not 0: the other side's vehicles are of its own making, the same for the same number
   int place = 0;                             // which part of the map; any number
   // How the streets look, and the peaceful kind of visit: game/rebuild.cpp.
   std::vector<std::pair<int, int>> scars;    // buildings by number, and the share of each that is gone, in %

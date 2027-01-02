@@ -12,6 +12,13 @@ Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes a
   Hero Studio and Creature Lair) into their own sub-menus with `< Back` / `Esc` navigation, scoped **Organize Team** to
   Campaign and Quick Battle, and removed redundant `Heroes` / `Team` / `Creatures` buttons from the top-right bars
   (from Antigravity)
+- **The Garage:** build your own vehicles and robots, under Registry on the main menu. Seven frames (wheels, bike,
+  tracks, skimmer, copter, jet and walker), piloted or robot, with weapons, gadgets, extras and paint. Weight, health,
+  armor and speed follow from what you build. Drive it or fight it straight from the page, or add it to a Quick Battle
+  (from Claude)
+- Eleven designs come with it, and one button makes up a new one (from Claude)
+- In campaign battles each enemy faction's trucks and tanks are its own design, and you can give your army's truck,
+  tank and gunship the shape of one of yours. Only the looks change, so battles play as before (from Claude)
 
 ## 0.9.12 (2027-01-02)
 

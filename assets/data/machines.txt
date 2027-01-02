@@ -1,0 +1,140 @@
+# Vehicles and robots that come with the garage. Make more in the game, or here: docs/MACHINES.md.
+[machine night_runner]
+name = Night Runner
+text = A hero's coupe. Low, fast, and not licensed anywhere.
+frame = wheels
+body = 0
+size = 4.8
+gun = 1
+gadget = 1
+extras = 3
+paint = #17161a
+trim = #c83028
+glow = 1
+
+[machine squad_hauler]
+name = Squad Hauler
+text = Six seats, a gun on top and no excuses.
+frame = wheels
+body = 2
+size = 6
+axles = 3
+armor = 2
+gun = 1
+extras = 4
+paint = #4a5a34
+trim = #e8b030
+
+[machine sky_hornet]
+name = Sky Hornet
+text = A fast bike with a gun either side of the wheel.
+frame = bike
+body = 2
+size = 2.3
+gun = 1
+extras = 1
+paint = #d89820
+trim = #17161a
+
+[machine bulwark]
+name = Bulwark
+text = A siege tank for whoever has run out of patience.
+frame = tracks
+body = 2
+size = 7.5
+armor = 3
+gun = 3
+mount = 1
+paint = #50545a
+trim = #c83028
+glow = 1
+
+[machine manta]
+name = Manta Skimmer
+text = Rides a hand's width over anything, water included.
+frame = skimmer
+body = 0
+size = 5
+gun = 6
+mount = 2
+paint = #2a7078
+trim = #e8e4d8
+glow = 2
+
+[machine dragonfly]
+name = Dragonfly
+text = A light gunship.
+frame = copter
+body = 0
+size = 8
+gun = 1
+mount = 1
+paint = #2a4a7a
+trim = #e8e4d8
+
+[machine comet]
+name = Comet
+text = One seat, and it does not like to stop.
+frame = jet
+body = 1
+size = 9
+gun = 2
+mount = 1
+extras = 1
+paint = #d8d4c8
+trim = #c83028
+glow = 2
+
+[machine sentry]
+name = Sentry Drone
+text = A small tracked robot that watches a doorway and means it.
+frame = tracks
+body = 0
+size = 3.5
+armor = 1
+gun = 1
+robot = true
+paint = #b0b4bc
+trim = #e8b030
+glow = 1
+
+[machine warden]
+name = Warden
+text = A man-high security robot with a sweet voice and a hard grip.
+frame = walker
+body = 1
+size = 2.1
+gun = 0
+arms = 0
+gadget = 2
+robot = true
+paint = #d8d4c8
+trim = #2a4a7a
+glow = 2
+
+[machine goliath]
+name = Goliath
+text = Ten metres of walking machine, somebody inside, both fists free.
+frame = walker
+body = 2
+size = 10
+armor = 2
+gun = 0
+arms = 2
+mount = 1
+gadget = 3
+head = 2
+paint = #a02c24
+trim = #e8b030
+
+[machine reaper_drone]
+name = Reaper Drone
+text = A pilotless gunship with a red eye.
+frame = copter
+body = 1
+size = 6
+gun = 1
+robot = true
+paint = #2c2c32
+trim = #d83838
+glow = 1

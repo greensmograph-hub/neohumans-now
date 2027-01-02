@@ -11,6 +11,7 @@
 #include "creator/creator.h"
 #include "creator/home.h"
 #include "creator/options.h"
+#include "garage/garage.h"
 #include "lair/lair.h"
 #include "platform/platform.h"
 #include "warmap/warmap.h"
@@ -18,7 +19,7 @@
 using namespace neo;
 
 // Which screen has the window. Each has its own input and frame calls in the loop below.
-enum class Screen { Home, Battle, HeroCreator, Lair, SpeedTest, Options, Map };
+enum class Screen { Home, Battle, HeroCreator, Lair, Garage, SpeedTest, Options, Map };
 
 static const char* kUsage =
     "neohumans [options]\n"
@@ -67,6 +68,8 @@ static const char* kUsage =
     "  --undercut         cut the legs off the tallest building first\n"
     "  --lift            heroes, a mecha and a kaiju hold something up, to look at\n"
     "  --machines        every vehicle and mecha in a row, some with somebody in\n"
+    "  --garage PAGE     the vehicle and robot builder: designs, build, arms or paint\n"
+    "  --machine ID      start it on that design\n"
     "  --zoom Z --focus X,Z --yaw DEG --no-hud\n"
     "  --hero ID         the saved hero to show in the creator, or to fight with\n"
     "  --random N        a random hero instead, always the same for one N\n"
@@ -114,13 +117,13 @@ int main(int argc, char** argv) {
   bool bench = false;
   float benchScale = 1;
   std::string quality;
-  bool battle = false, creating = false, lurking = false, savedTeam = false, custom = false;
+  bool battle = false, creating = false, lurking = false, garaged = false, savedTeam = false, custom = false;
   std::vector<SpawnEntry> spawns;
   int chapter = 0, nights = -1;
   std::string sheet, district, scale, preset, lesson, lead, standing;
   bool rebuild = false;
-  std::string page = "heroes", heroId, beastId, career;
-  std::filesystem::path heroDir = userDataDir() / "heroes", beastDir = userDataDir() / "creatures";
+  std::string page = "heroes", heroId, beastId, machineId, career;
+  std::filesystem::path heroDir = userDataDir() / "heroes", beastDir = userDataDir() / "creatures", machineDir = userDataDir() / "machines";
   int dice = -1, points = 100, pose = 0;
   struct Click { int frame; float x, y; MouseButton button = MouseButton::Left; };
   struct Drag { int frame; float x, y, toX, toY; };
@@ -156,6 +159,9 @@ int main(int argc, char** argv) {
     else if (a == "--creator") { creating = true; page = next(); }
     else if (a == "--lair") { lurking = true; page = next(); }
     else if (a == "--beast") beastId = next();
+    else if (a == "--garage") { garaged = true; page = next(); }
+    else if (a == "--machine") machineId = next();
+    else if (a == "--machine-dir") machineDir = next();
     else if (a == "--beasts") beastDir = next();
     else if (a == "--heroes") heroDir = next();
     else if (a == "--hero") heroId = next();
@@ -309,6 +315,9 @@ int main(int argc, char** argv) {
   if (!dress.values.empty()) { Hero h = creator.hero(); mergeValues(h.look, dress); if (const std::string* b = dress.find("body")) h.body = *b; if (const std::string* f = dress.find("form")) h.form = *f; creator.edit(h); }
   creator.open(page);
   creator.pose(pose);
+  Garage garage(*renderer, client, machineDir);
+  if (!machineId.empty() && !garage.show(machineId)) { showError("There is no vehicle or robot called " + machineId); return 1; }
+  garage.open(page);
   Lair lair(*renderer, client, beastDir);
   if (!beastId.empty() && !lair.show(beastId)) { showError("There is no creature called " + beastId); return 1; }
   lair.open(page);
@@ -339,11 +348,12 @@ int main(int argc, char** argv) {
   Options options(*renderer, client, saves, creator.roster());
   Screen optionsReturn = Screen::Home;
   // Normal launch opens the Play / Home main menu; --creator/--hero/--dice open the Hero Studio; demos/scripted runs go straight to battle.
-  const bool explicitCreator = creating || !heroId.empty() || dice >= 0 || !dress.values.empty() || page != "heroes";
+  const bool explicitCreator = creating || !heroId.empty() || dice >= 0 || !dress.values.empty() || (!garaged && !lurking && page != "heroes");
   Screen screen = explicitCreator ? Screen::HeroCreator
       : (!battle && !demo && !scripted && team.empty() && tour < 0) ? Screen::Home
       : Screen::Battle;
   if (lurking) screen = Screen::Lair;
+  if (garaged) screen = Screen::Garage;
   if (bench) screen = Screen::SpeedTest;
   if (lesson == "campaign") {
     screen = Screen::Map;
@@ -383,7 +393,7 @@ int main(int argc, char** argv) {
   if (screen == Screen::Battle) { if (undercut) client.undercutTallest(); if (lift) client.stageLifting(); if (motors) client.stageMachines(); client.skip(skip); }
   if (zoom > 0) client.setZoom(zoom);
   if (fx >= 0) client.focusOn({fx, screen == Screen::Battle ? client.focusHeight(fx, fz) : kCityLevel, fz});
-  if (yaw < 1e8f) { client.setYaw(yaw); creator.turn(yaw); lair.turn(yaw); }
+  if (yaw < 1e8f) { client.setYaw(yaw); creator.turn(yaw); lair.turn(yaw); garage.turn(yaw); }
   win->setVsync(!scripted && !bench);
   if (bench) speed.start(benchScale);
   auto menu = [&] { screen = Screen::Home; home.open(); };
@@ -418,6 +428,7 @@ int main(int argc, char** argv) {
         if (std::exchange(home.wantSaves, false)) { optionsReturn = Screen::Home; options.open(true); screen = Screen::Options; break; }
         if (std::exchange(home.wantHeroes, false)) { screen = Screen::HeroCreator; creator.open("heroes"); break; }
         if (std::exchange(home.wantTeam, false)) { screen = Screen::HeroCreator; creator.open("team"); break; }
+        if (std::exchange(home.wantGarage, false)) { screen = Screen::Garage; garage.open("designs"); break; }
         if (std::exchange(home.wantLair, false)) { screen = Screen::Lair; lair.open("creatures"); break; }
         if (std::exchange(home.wantCampaign, false)) { client.skirmish.reset(); screen = Screen::Map; openMap(""); break; }
         if (std::exchange(home.wantNewCampaign, false)) { client.skirmish.reset(); screen = Screen::Map; openMap("new"); break; }
@@ -486,6 +497,21 @@ int main(int argc, char** argv) {
           client.story.on = false;
           startBattle(side);
           if (!lair.playAs) client.unleash(lair.unit, lair.howMany);
+          last = timeSeconds();
+        }
+        break;
+      case Screen::Garage:
+        garage.input(in);
+        garage.frame(dt, fw, fh);
+        if (std::exchange(garage.wantHome, false)) { menu(); break; }
+        if (std::exchange(garage.wantOptions, false)) { optionsReturn = Screen::Garage; options.open(false); screen = Screen::Options; break; }
+        if (std::exchange(garage.wantSaves, false)) { optionsReturn = Screen::Garage; options.open(true); screen = Screen::Options; break; }
+        if (std::exchange(garage.wantBattle, false)) {
+          if (!creator.enlistTeam(error)) creator.battleTeam.clear();
+          screen = Screen::Battle;
+          client.story.on = false;
+          startBattle(creator.battleTeam);
+          client.deploy(garage.unit, garage.playAs ? 1 : garage.howMany, garage.playAs, garage.playAs);
           last = timeSeconds();
         }
         break;

@@ -47,6 +47,7 @@ Briefing brief(const Campaign& c) {
   Skirmish& s = out.fight;
   const int them = b.defending() ? b.attacker : b.defender;
   const Threat* t = b.threat >= 0 ? &c.rules.threats[size_t(b.threat)] : nullptr;
+  if (!t && them >= 0) s.maker = c.s.seed * 7919u + uint32_t(them) + 1;
   const std::string who = t ? t->name : b.attacker == kNobody ? c.unclaimed(b.theirs, false) : them < 0 ? "whoever is left here" : c.nameOf(them);
   for (char ch : d.name) s.title += char(ch >= 'a' && ch <= 'z' ? ch - 32 : ch);
   s.objective = t ? "Bring down " + t->name : b.defending() ? "Hold " + d.name + " against " + who : "Take " + d.name + " from " + who;

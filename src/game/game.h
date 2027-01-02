@@ -427,6 +427,7 @@ class Game {
   // machines.cpp
   const UnitDef* carFrom(const Prop& p) const;              // what somebody getting in would drive off in, or null
   bool mayBoard(const Unit& u, const UnitDef& machine) const;   // of a size and kind to get in at all
+  bool putAboard(UnitId who, UnitId machine);   // in at once, with no walk to the door
   int freeSeats(const Unit& machine) const { return machine.def->seats - int(machine.riders.size()); }
   // Who to ask for: the driver of a machine, and anybody else themselves.
   const Unit* driver(const Unit* u) const { return u && !u->riders.empty() ? &units[size_t(u->riders[0])] : u; }
