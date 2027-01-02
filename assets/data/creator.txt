@@ -32,6 +32,12 @@ names = none, long, short, tattered, split, scarf, pennant, shell, fork, streame
 [style cape_weave]
 names = plain, piping, checks, chevrons, sunrise, diamonds, lattice, bars, ombre, stars, steps
 
+[style power_fx]
+names = as_power, fire, ice, lightning, toxic, void, ki, psychic, cosmic, sonic, tech
+
+[style aura]
+names = none, flames, frost, toxic, void, ki, lightning, cosmic, radiant
+
 [palette skin]
 colors = #f6dcc8, #f0c8a8, #e0b090, #d09a74, #c08460, #a86c48, #8a5434, #6e4028, #543020, #3c2218, #2c1810, #8fa8c8, #7098b0, #5a9a60, #88b050, #b04a3c, #c89030, #9070b0, #c8d0d8, #6c7478
 [palette hair]
@@ -140,6 +146,22 @@ flies = true
 traits = thrusters
 gear = jetpack, battlesuit
 text = Boot jets and a back pack. Loud, hot and very fast.
+[travel hover]
+name = Hover
+engine = hover
+flies = true
+traits = flight
+text = Upright psychic or magnetic levitation, gliding smoothly above the ground.
+[travel burrow]
+name = Burrow
+engine = burrow
+traits = leaper
+text = Dives underground and tunnels beneath the street, bursting out at the target.
+[travel roll]
+name = Spin roll
+engine = spin_roll
+traits = acrobat
+text = Curls into a high-speed spinning ball and tears across the streets.
 
 # How strong a hero may be, in creator points.
 [level street]

@@ -391,6 +391,9 @@ class Game {
   void travelTeleport(Unit& u, const TravelStyle& s);
   void travelSprint(Unit& u, const TravelStyle& s);
   void travelJet(Unit& u, const TravelStyle& s);
+  void travelHover(Unit& u, const TravelStyle& s);
+  void travelBurrow(Unit& u, const TravelStyle& s);
+  void travelRoll(Unit& u, const TravelStyle& s);
   enum Touch { Clear = 0, Floor = 1, Wall = 2, Wet = 4 };
   int fly(Unit& u);                              // one tick of vel; stops at walls and floors
   void climbWall(Unit& u, const TravelStyle& s);

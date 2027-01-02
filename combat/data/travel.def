@@ -59,3 +59,27 @@ trail = damage 4 fire ap chance=50
 trail = status burning chance=25
 trail = knock 9
 trail_radius = 1.6
+[travel hover]
+name = Levitation
+text = Upright psychic or magnetic levitation gliding above the ground.
+needs = flyer
+exertion = 2
+upkeep = 1
+flags = flyer
+mods = evade +2, stability +4
+[travel burrow]
+name = Burrowing
+text = Dives underground and tunnels beneath the street, erupting at the target.
+needs = leaper
+exertion = 4
+upkeep = 2
+mods = evade +8, stability +4
+finish = knock 8 radius=2.2 not=flyer
+[travel roll]
+name = Spin Roll
+text = Curls into a high-speed spinning ball and bowls through the street.
+needs = acrobat
+exertion = 2
+upkeep = 2
+mods = speed_pct +90, evade +4
+finish = knock 7 radius=1.8 not=flyer
