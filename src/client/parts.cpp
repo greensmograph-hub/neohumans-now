@@ -1,5 +1,6 @@
 #include "client/parts.h"
 #include <functional>
+#include <string_view>
 #include "core/random.h"
 
 namespace neo {
@@ -905,7 +906,9 @@ ModelId sample(Renderer& r, const Part& p, float s, bool flip) {
     if (const uint8_t m = p.at(q)) v.set(flip ? v.nx - 1 - x : x, y, z, m);
   }
   const Vec3 o = p.lo * (-1 / s);
-  return r.addModel(v, s, flip ? Vec3{float(v.nx) - o.x, o.y, o.z} : o);
+  const bool rounded = p.place == FittedHead || p.place == EitherHand ||
+                       std::string_view(p.slot) == "hair_style" || std::string_view(p.name) == "canvas pack";
+  return r.addModel(v, s, flip ? Vec3{float(v.nx) - o.x, o.y, o.z} : o, rounded);
 }
 
 }  // namespace

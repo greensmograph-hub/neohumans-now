@@ -124,13 +124,14 @@ class GlRenderer final : public Renderer {
   std::string chip() const override { return chip_; }
 
   // ---- assets ----
-  ModelId addModel(const Volume& v, float size, Vec3 origin) override {
+  ModelId addModel(const Volume& v, float size, Vec3 origin, bool rounded) override {
     std::vector<VoxelVertex> verts;
-    meshVolume(v, verts);
+    auto mesh = rounded ? meshRounded : meshVolume;
+    mesh(v, verts);
     Model m;
     buildMesh(m.mesh[0], verts);
     verts.clear();
-    meshVolume(halved(v, false), verts);
+    mesh(halved(v, false), verts);
     buildMesh(m.mesh[1], verts);
     m.voxel = size;
     m.origin = origin;
