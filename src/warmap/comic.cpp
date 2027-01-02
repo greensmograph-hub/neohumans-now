@@ -6,7 +6,6 @@ namespace neo {
 namespace {
 const Color kPaper = rgb(0xefe3c2), kCaption = rgb(0xf6dc7c), kInk = rgb(0x1a1614), kRed = rgb(0xb8281e);
 constexpr float kBoxEvery = .45f;   // seconds between one caption and the next
-std::string caps(std::string s) { for (char& c : s) if (c >= 'a' && c <= 'z') c = char(c - 32); return s; }
 }  // namespace
 
 // What came out since the player last looked, and then the news.

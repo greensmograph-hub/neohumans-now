@@ -10,7 +10,7 @@ inline const Defs& defs() {
   static Defs d = [] { std::vector<std::string> e; Defs r = loadDefs(kData, e); CHECK(e.empty()); return r; }();
   return d;
 }
-inline std::unique_ptr<Game> newGame(uint32_t seed = 7) {
+inline std::unique_ptr<Game> newGame(uint32_t seed = 7, const MapSpec& map = {}) {
   std::vector<std::string> e;
   static nh::combat::Database db;
   if (!db.units.size()) {
@@ -22,7 +22,7 @@ inline std::unique_ptr<Game> newGame(uint32_t seed = 7) {
   auto rules = makeRules(db, loadData(kData + "powers.txt", e), seed, e);
   for (auto& x : e) std::printf("  %s\n", x.c_str());
   CHECK(e.empty());
-  return std::make_unique<Game>(defs(), std::move(rules), seed);
+  return std::make_unique<Game>(defs(), std::move(rules), seed, map);
 }
 inline void run(Game& g, float seconds) { for (int i = 0; i < int(seconds / kTick); i++) { g.tick(); g.takeFx(); } }
 inline void order(Game& g, UnitId id, Order o, bool queue = false) { Command c; c.units = {id}; c.order = o; c.queue = queue; g.command(c); }

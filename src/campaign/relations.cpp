@@ -15,15 +15,10 @@ constexpr int kDriftBack = -20;   // better than this again, and a feud is over
 // ------------------------------------------------------------------ looking
 const DealState* Campaign::dealWith(int f) const { for (auto& d : s.deals) if (d.faction == f) return &d; return nullptr; }
 const MissionState* Campaign::missionAt(int at) const { for (auto& m : s.missions) if (m.at == at) return &m; return nullptr; }
-float Campaign::apart(int f) const {
-  const std::string& theirs = rules.factions[size_t(f)].belief;
-  if (s.path.empty()) return theirs.empty() ? .2f : .45f;
-  return theirs == s.path ? .05f : theirs.empty() ? .55f : .85f;
-}
 bool Campaign::peace(int f) const {
   const FactionState& x = s.factions[size_t(f)];
   if (x.truce > 0 || dealWith(f)) return true;
-  return outsider(f) && !x.hostile() && !(team(f) && s.path == "rule");
+  return outsider(f) && !x.hostile() && !(team(f) && house().path == "rule");
 }
 int Campaign::sorePoint() const {
   int best = -1;
@@ -68,7 +63,7 @@ const char* Campaign::whyNoDeal(int f, const Deal& d) const {
   if (dealWith(f)) return "You have a deal with them already.";
   if (x.grudge > 0) return "They have not forgotten the last time.";
   if (x.regard < float(d.regard)) return d.regard > 0 ? "They would have to like you better first." : "They don't trust you enough.";
-  if (team(f) && s.path == "rule") return "Nobody shakes hands with a tyrant.";
+  if (team(f) && house().path == "rule") return "Nobody shakes hands with a tyrant.";
   for (auto& [k, v] : d.effects) { if (k == "funds" && s.factions[kPlayer].funds < -v) return "Not enough funds."; if (k == "sparks" && s.factions[kPlayer].sparks < -v) return "Not enough sparks."; }
   for (auto& [k, v] : d.effects) {
     if ((k == "strike" || k == "sabotage") && sorePoint() < 0) return "There is nobody to do it to.";
@@ -193,7 +188,7 @@ void Campaign::job(const Battle& b, const Result& x) {
 
 // ------------------------------------------------------------------ at dawn
 void Campaign::meet(Rng& r) {
-  const bool tyrant = s.path == "rule";
+  const bool tyrant = house().path == "rule";
   // Deals: pay, or lose it.
   for (size_t i = s.deals.size(); i-- > 0;) {
     const DealState x = s.deals[i];
@@ -212,7 +207,7 @@ void Campaign::meet(Rng& r) {
     if (x.chain >= 0) { if (x.known) x.regard = std::min(x.regard, -50.f); continue; }
     // Towards what they make of somebody like the player.
     const float deal = dealWith(f) ? 30.f : 0.f, friction = rules.preset.friction;
-    const float to = team(f) ? (tyrant ? -100.f : 65 - 120 * apart(f) + 25 * hope()) + deal : (who.role.empty() ? -20.f : 0.f) + deal * 1.5f;
+    const float to = team(f) ? (tyrant ? -100.f : 65 - 120 * apart(kPlayer, f) + 25 * hope()) + deal : (who.role.empty() ? -20.f : 0.f) + deal * 1.5f;
     const float before = x.regard, step = (tyrant && team(f) ? 12.f : 1.2f) * friction;
     x.regard += std::clamp(to - x.regard, -step, step);
     if (!team(f)) continue;
@@ -269,7 +264,7 @@ void Campaign::flash(Rng& r) {
     if (h.from > s.night || holds(s.told, h.id)) continue;
     if (h.team.empty()) { may.push_back(&h); continue; }
     const int f = rules.faction(h.team);
-    if (s.factions[size_t(f)].in && outsider(f) && s.path != "rule" && holds(s.beats, "met " + h.team)) hot.push_back(&h);
+    if (s.factions[size_t(f)].in && outsider(f) && house().path != "rule" && holds(s.beats, "met " + h.team)) hot.push_back(&h);
   }
   const bool heat = !hot.empty() && s.night - s.flashed >= int(5 / rules.preset.friction) && (may.empty() || r.chance(.7f));
   auto& from = heat ? hot : may;
