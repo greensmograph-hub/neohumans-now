@@ -125,6 +125,7 @@ class World {
   // Checks one queued building for collapse. Call once a tick.
   std::vector<LoosePiece> updateStructures();
   // Leaves a low mound of rubble voxels where a piece landed.
+  bool settling() const { return !checkQueue_.empty(); }   // updateStructures() still has something to look at
   void undercut(const Building& b);   // knocks out the west side of the ground floor, for tests and pictures
   void depositRubble(const LoosePiece& piece, const Mat4& placed);   // placed: from the piece's corner to the world
   void paint(Vec3 centre, float radius, Ground g, float raggedness = .35f);

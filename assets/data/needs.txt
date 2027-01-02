@@ -1,0 +1,53 @@
+# What the people of a district need. Every night src/campaign/needs.cpp adds up what each district wants and
+# what it gets, and the need it is shortest of is what its people ask for.
+#   Each district wants 0 to 3 of everything, a different mix in every campaign; more as people move in.
+#   A work (institution.txt) says what it supplies with `gives`, and what reaches the districts next door that
+#   belong to the same side with `near`. Less than 0 takes away: nobody wants to live beside a prison.
+#   word     one or two words for the map          ask     what people say about it, split by |
+#   short    what it does when nobody listens, in words
+#   After 7 nights of asking, every night until it is met:
+#   and up to three times as much as the weeks go by:
+#     income   a share of the income lost, in %     unrest   added       people   how many move out, in %
+#     doubt    the chance in % that somebody stops believing in the owner
+#   crisis   the news when half of somebody's districts, and at least 3, are short of it at once
+[need homes]
+name = Homes
+word = homes
+ask = There are four families in the laundromat. | The waiting list for a flat is older than my daughter. | We sleep in shifts.
+short = People move away.
+people = 6
+doubt = 20
+crisis = Whole streets have packed up and gone. Every district short of homes loses people tonight.
+[need power]
+name = Power
+word = power
+ask = The lights went out again at nine. | We do the dishes by candle. It was funny the first week. | The elevator has had somebody in it since Tuesday.
+short = Blackouts. A good part of the income is lost.
+income = -25
+doubt = 15
+crisis = The grid went down all over. It went down in order, like dominoes.
+[need health]
+name = Health
+word = a clinic
+ask = The nearest doctor is a vet. A good one, but a vet. | Everybody on our stairs has the same cough. | My arm has been like this since the last time you were here.
+short = The sick stay home, and blame whoever is in charge.
+income = -12
+people = 3
+doubt = 35
+crisis = The cough is in every district now. The pharmacies are out of everything but sunglasses.
+[need jobs]
+name = Jobs
+word = work
+ask = The gang on the corner pays by the hour. Nobody else does. | I can fix anything. Ask me what I fixed this year. | Three hundred people came for one job at the bakery.
+short = The gangs are hiring. Unrest climbs.
+income = -15
+unrest = 10
+crisis = Nobody went to work today, because there is none. They marched instead.
+[need safety]
+name = Safety
+word = safe streets
+ask = We carry the shopping home in groups. | Somebody stole the door. Not through the door. The door. | The last policeman here asked us for directions.
+short = Crime. Unrest climbs, and people stop trusting you.
+unrest = 12
+doubt = 25
+crisis = Every window on every main street, in one night. Somebody is keeping count.

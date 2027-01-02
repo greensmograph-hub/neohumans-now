@@ -262,6 +262,7 @@ void WarMap::drawMap(float dt, int fbW, int fbH) {
       for (Vec3 e : {tip, back - side, back + side}) marks.push_back({e + Vec3{0, .2f, 0}, rgb(0xffe070, 240)});
     }
     if (!marks.empty()) r_.overlay(marks.data(), int(marks.size()));
+    drawWorks();
     drawHeroes(dt);
     drawThreats(dt);
     drawVillains(dt);

@@ -118,7 +118,7 @@ TEST(villains_left_alone_come_to_the_player) {
 }
 TEST(a_tyrant_faces_the_people_last) {
   Campaign c = started(5);
-  c.s.path = "rule";
+  c.house().path = "rule";
   for (auto& x : c.s.chains) x.stage = ChainState::Broken;
   for (auto& f : c.s.factions) if (&f != &c.s.factions[0]) { f.in = false; f.chain = -1; }
   c.endNight(); while (c.s.phase == Phase::Battle) c.settle();

@@ -1,6 +1,7 @@
 // Plays campaigns with no window and says how they went.
 //   campaigns map FIRST COUNT          whole campaigns, every battle settled by dice: who wins, and when
 //   campaigns battles FIRST COUNT      a handful of nights each, every battle of the heroes fought for real
+// WAY=future, kin or rule: builds that way, instead of for everybody.
 //   campaigns villains FIRST COUNT     four heroes against the villains made up for each seed, with their guard: lieutenant,
 //                                      mastermind and, in the world, what comes last. GRADE=n hardens them
 //   campaigns story FIRST COUNT        the comic of whole campaigns, as it came out
@@ -33,6 +34,7 @@ int main(int argc, char** argv) {
   // SCALE=region in the environment plays that one instead of the city.
   const auto scales = readCampaigns(root + "/assets/data", errors);
   const char* wanted = std::getenv("SCALE");
+  const std::string way = std::getenv("WAY") ? std::getenv("WAY") : "";
   const auto found = std::find_if(scales.begin(), scales.end(), [&](auto& r) { return r.id == (wanted ? wanted : "city"); });
   if (found == scales.end()) { std::fprintf(stderr, "no such scale\n"); return 2; }
   CampaignRules rules = castRules(*found, argc > 2 && what != "troop" ? uint32_t(std::atoi(argv[2])) : 1, 4, errors);
@@ -109,7 +111,7 @@ int main(int argc, char** argv) {
   const bool real = what == "battles", tell = what == "story";
   for (int daring = 0; daring < 3; daring++) {
     if (real && std::getenv("DARING") && std::atoi(std::getenv("DARING")) != daring) continue;
-    int won = 0, lost = 0, kaiju = 0, battles = 0, battlesWon = 0, falls = 0; double nights = 0, length = 0;
+    int won = 0, lost = 0, kaiju = 0, battles = 0, battlesWon = 0, falls = 0, works = 0, wings = 0; std::map<std::string, int> names; double nights = 0, length = 0;
     std::map<std::string, int> winners;
     int stages[5]{};
     for (int s = first; s < first + n; s++) {
@@ -120,7 +122,7 @@ int main(int argc, char** argv) {
       if (tell) for (auto& h : c.s.heroes) h.name = defs.find(h.unit)->name;
       while (c.s.night < 90 && (c.s.phase == Phase::Orders || c.s.phase == Phase::Battle)) {
         if (real) levels(c); else for (auto& h : c.s.heroes) h.level = 1 + std::min(8, c.s.night / 3);
-        planNight(c);
+        planNight(c, pathFrom(way));
         c.endNight();
         while (c.s.phase == Phase::Battle) {
           battles++;
@@ -135,6 +137,8 @@ int main(int argc, char** argv) {
           c.finish(debrief(r));
         }
       }
+      for (auto& d : c.s.districts) if (d.owner == kPlayer) for (auto& w : d.lots) works += !w.empty();
+      wings += int(c.house().wings.size()); names[c.house().stand.empty() ? "no name" : c.house().stand]++;
       if (tell) { std::printf("\n======== seed %d, mood %d: %s\n", s, daring, c.s.ending.c_str()); for (auto& x : c.s.issues) { std::printf("#%d, night %d: %s [%s]\n", x.number, x.night, x.what.title.c_str(), x.what.face.c_str()); for (auto& l : x.what.text) std::printf("    %s\n", l.c_str()); } }
       for (auto& k : c.s.chains) stages[size_t(k.stage)]++;
       won += c.s.phase == Phase::Won; lost += c.s.phase == Phase::Lost; nights += c.s.night; for (auto& t : c.s.threats) kaiju += t.stage == ThreatState::Gone;
@@ -144,6 +148,8 @@ int main(int argc, char** argv) {
     std::printf("daring %d: won %d, lost %d of %d; %.1f nights, %.1f battles, threats beaten %d", daring, won, lost, n, nights / n, double(battles) / n, kaiju);
     std::printf("; ladders ended hidden %d, lieutenant %d, gap %d, mastermind %d, broken %d", stages[0], stages[1], stages[2], stages[3], stages[4]);
     if (real) std::printf("; battles won %d of %d, %.0f s each, %.1f falls", battlesWon, battles, length / std::max(1, battles), double(falls) / std::max(1, battles));
+    std::printf("; %.1f works, %.1f wings", double(works) / n, double(wings) / n);
+    for (auto& [who, k] : names) std::printf(", %s %d", who.c_str(), k);
     for (auto& [who, k] : winners) std::printf("; %s won %d", who.c_str(), k);
     std::puts("");
   }

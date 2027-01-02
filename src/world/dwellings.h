@@ -8,5 +8,6 @@
 namespace neo {
 // The way in faces -z. sunk: layers of foundation below the ground, for uneven land. Empty for a name it does not know.
 Volume makeDwelling(const std::string& shape, Rng& r, int sunk = 0);
+std::string dwellingName(const std::string& shape);   // as the player reads it
 bool isDwelling(const std::string& shape);
 }
