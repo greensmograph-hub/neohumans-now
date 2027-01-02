@@ -3,7 +3,7 @@
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
-## 0.9.13 (not handed out yet)
+## 0.9.13 (2027-01-02)
 
 - Added a live **Team Comparison & Matchup Dataviz** in the **Battle Room** right-hand panel (and as a `Matchup` /
   `Spawns` tab in Sandbox): shows a **Power Balance** tug-of-war bar, 6 mirrored **Head-to-Head** stat bars (Total HP,
