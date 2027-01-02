@@ -16,7 +16,7 @@ Learn to play (from Claude):
 - Each lesson ticks off what you do, uses the keys you have chosen in Options, and can be skipped. Nobody can lose, and
   nothing in the two street parts counts for levels, injuries or reputation
 
-## 0.7.2 (not handed out yet)
+## 0.7.2 (2027-01-02)
 
 - Added a multi-slot **Save Game Manager** (`Saves` button in the Hero Creator, `Manage saves` under Story, and `Options
   → Saves` via `F10` even mid-battle): create named saves, load or jump straight into a saved story chapter (`Play`),
