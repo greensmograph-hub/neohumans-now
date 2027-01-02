@@ -117,6 +117,26 @@ void World::restore(UnitId id) {
     u->hp = float(st(*u)[Stat::Hp]);
 }
 
+float World::bleedOutLeft(UnitId id) const {
+    const Unit* u = get(id);
+    if (!u || u->life != Life::Downed || u->stateUntil <= tick_) return 0.0f;
+    return float(u->stateUntil - tick_) / float(tps_);
+}
+
+bool World::revive(UnitId target, UnitId by, float healthShare) {
+    Unit* t = find(target);
+    if (!t || t->life != Life::Downed) return false;
+    t->life = Life::Active;
+    t->dirty = true;
+    refresh(*t);
+    const float maxHp = float(st(*t)[Stat::Hp]);
+    t->hp = std::clamp(maxHp * healthShare, 1.0f, maxHp);
+    t->exertion = 50;
+    teamLost_[t->homeTeam] -= maxHp;
+    emit(EventType::Revived, by, t->id, t->hp, t->pos);
+    return true;
+}
+
 // ---------------------------------------------------------------- scores
 int World::attackScore(const Unit& u, int weapon) const { return st(u)[Stat::Fight] + weapon - fatigued(u, 20) + (u.flags & bit(Flag::Berserk) ? st(u)[Stat::Fury] : 0); }
 int World::evadeScore(const Unit& u) const {
@@ -557,7 +577,8 @@ void World::apply(const Effect& e, Unit* src, UnitId target, Vec3 pos, float lev
 void World::applyTo(const Effect& e, Unit* src, Unit& t, Vec3 pos, float level, float scale) {
     // The punch that finishes someone still sends them flying.
     bool shove = e.op == Op::Knock || e.op == Op::Launch || e.op == Op::Pull || e.op == Op::Throw;
-    if (t.life != Life::Active && !(e.op == Op::Revive && t.life == Life::Downed) && !(shove && (t.life == Life::Downed || t.life == Life::Dead))) return;
+    bool reviveHeal = (e.op == Op::Revive || e.op == Op::Heal || e.op == Op::Repair) && t.life == Life::Downed;
+    if (t.life != Life::Active && !reviveHeal && !(shove && (t.life == Life::Downed || t.life == Life::Dead))) return;
     if (e.only && !(t.flags & e.only)) return;
     if (t.flags & e.without) return;
     UnitId sid = src ? src->id : 0;
@@ -592,6 +613,17 @@ void World::applyTo(const Effect& e, Unit* src, Unit& t, Vec3 pos, float level, 
     }
     case Op::Heal: case Op::Repair:
         if ((e.op == Op::Heal) == machine || (t.flags & bit(Flag::Unhealing))) break;
+        if (t.life == Life::Downed) {
+            t.life = Life::Active;
+            t.dirty = true;
+            refresh(t);
+            const float maxHp = float(st(t)[Stat::Hp]);
+            t.hp = std::clamp(v, std::max(1.0f, maxHp * 0.25f), maxHp);
+            t.exertion = 50;
+            teamLost_[t.homeTeam] -= maxHp;
+            emit(EventType::Revived, sid, t.id, t.hp, t.pos);
+            break;
+        }
         if (t.hp >= float(s[Stat::Hp])) break;
         v = std::min(v, float(s[Stat::Hp]) - t.hp);
         t.hp += v;

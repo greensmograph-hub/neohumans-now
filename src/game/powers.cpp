@@ -162,11 +162,12 @@ void Game::releasePower(Unit& u) {
       break;
     case PowerShape::Ward: {
       auto help = [&](Unit& o) { hitUnit(&u, o, p, u.pos, 1); emit({Fx::Shield, o.pos, {}, 6, p.color, p.fx, o.id}); };
-      if (p.radius > 0) { for (size_t i = 0; i < units.size(); i++) if (Unit& o = units[i]; o.active && o.down == p.fallen && o.team == u.team && distXZ(o.pos, u.pos) < p.radius) help(o); }
+      auto eligible = [&](const Unit& o) { return o.active && o.team == u.team && (o.down == p.fallen || (!p.fallen && o.down && o.vitals.bleedOut > 0)); };
+      if (p.radius > 0) { for (size_t i = 0; i < units.size(); i++) if (Unit& o = units[i]; eligible(o) && distXZ(o.pos, u.pos) < p.radius) help(o); }
       else {  // whichever friend is nearest to where it was aimed
         Unit* best = p.fallen ? nullptr : &u;
         float near = 4;
-        for (auto& o : units) if (o.active && o.down == p.fallen && o.team == u.team) if (const float d = distXZ(o.pos, at); d < near) { near = d; best = &o; }
+        for (auto& o : units) if (eligible(o)) if (const float d = distXZ(o.pos, at); d < near) { near = d; best = &o; }
         if (best) help(*best);
       }
       rules->landed(u.combat, p, u.pos);
@@ -241,11 +242,18 @@ void Game::applyCombatEvents() {
         }
         case CombatEvent::Fall: if (!t->down && t->move == Move::Air) { launch(*t, t->vel); emit({Fx::Launch, t->chest(), t->vel, 8, {}, {}, t->id}); } break;
         case CombatEvent::TravelCut: if (!t->down && t->move == Move::Travel && !t->trip.ending) { endTrip(*t, 2); } break;
-        case CombatEvent::Revived: t->down = false; t->dazed = .3f; break;
+        case CombatEvent::Revived:
+          t->down = false;
+          t->dazed = .3f;
+          t->reviveProgress = 0;
+          shout(t->chest() + Vec3{0, 1.4f, 0}, "BACK UP!", rgb(0x80ff90), 1.1f);
+          emit({Fx::Heal, t->chest(), {}, 1, rgb(0x80ff90), {}, t->id});
+          break;
         case CombatEvent::Down:
           if (t->down) break;
           t->down = true;
           if (t->def->boss && teamDid(t->lastHitBy) && hostile(Team::Heroes, t->team)) deed("boss");
+          t->reviveProgress = 0;
           t->orders.clear();
           t->pending = nullptr;
           t->act = Act::None;

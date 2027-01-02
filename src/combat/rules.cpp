@@ -86,8 +86,13 @@ class Rules final : public CombatRules {
     const Body& b = bodies_[size_t(id)];
     const nh::Unit* u = world_.get(b.unit);
     v.maxHealth = b.maxHealth;
+    v.bleedOutMax = db_.rules.bleed_out_seconds;
     v.team = b.team;
-    if (!u || (u->life != nh::Life::Active && u->life != nh::Life::Aboard)) { v.down = true; return v; }
+    if (!u || (u->life != nh::Life::Active && u->life != nh::Life::Aboard)) {
+      v.down = true;
+      if (u && u->life == nh::Life::Downed) v.bleedOut = world_.bleedOutLeft(b.unit);
+      return v;
+    }
     const nh::StatBlock &now = world_.stats(b.unit), &fresh = db_.units[u->originalDef].stats;
     v.health = std::max(u->hp, 0.f);
     v.maxHealth = std::max(float(now[Stat::Hp]), 1.f);
@@ -135,6 +140,11 @@ class Rules final : public CombatRules {
   }
   void take(CombatId id, const std::string& status) override { if (const nh::DefId d = db_.statuses.find(status); d != nh::kNone) { world_.removeStatus(unitOf(id), d); collect(); } }
   void restore(CombatId id) override { world_.restore(unitOf(id)); }
+  bool revive(CombatId id, CombatId by, float healthShare) override {
+    const bool ok = world_.revive(unitOf(id), by >= 0 ? unitOf(by) : 0, healthShare);
+    if (ok) collect();
+    return ok;
+  }
   int worth(CombatId id) const override { const nh::Unit* u = world_.get(unitOf(id)); return u ? db_.units[u->originalDef].value : 0; }
   std::vector<std::string> scenes() const override {
     std::vector<std::string> ids;

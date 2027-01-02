@@ -108,9 +108,30 @@ void Client::drawPortrait(const Unit& u, float x, float y, float s) {
 void Client::drawUnitTags() {
   const float u1 = ui_;
   for (auto& u : game_->units) {
-    if (!u.active || u.down || u.team == Team::Civilians || (u.team == Team::Police && u.vitals.health > u.vitals.maxHealth * .99f) || !r_->visible(u.pos, 1)) continue;
-    UnitView& v = views_[u.id];
+    if (!u.active || u.team == Team::Civilians || (u.team == Team::Police && u.vitals.health > u.vitals.maxHealth * .99f) || !r_->visible(u.pos, 1)) continue;
     const Vitals vit = game_->vitals(u);
+    if (u.down) {
+      if (u.team == Team::Heroes && vit.bleedOut > 0) {
+        const Vec2 p = r_->project(u.pos + Vec3{0, .95f * u.scale.ratio, 0});
+        const float w = 28.f * u1, h = 2.5f * u1;
+        const float x = std::round(p.x - w / 2), y = std::round(p.y - h);
+        const bool urgent = vit.bleedOut < 8.f;
+        const float pulse = .55f + .45f * std::sin(time_ * (urgent ? 12.f : 5.f));
+        const float frac = clamp01(vit.bleedOut / std::max(vit.bleedOutMax, 1.f));
+        r_->rect(x - u1 * .5f, y - u1 * .5f, w + u1, h + u1, rgb(0x080c0e, 220));
+        r_->rect(x, y, w * frac, h, mix(kBad, kWarn, frac));
+        if (u.reviveProgress > 0) {
+          r_->rect(x, y + h + u1 * .5f, w * clamp01(u.reviveProgress / 2.5f), u1 * 1.4f, kGood);
+        }
+        char buf[32];
+        if (u.reviveProgress > 0) std::snprintf(buf, sizeof buf, "REVIVING %ds", int(std::ceil(vit.bleedOut)));
+        else std::snprintf(buf, sizeof buf, "DOWN %ds", int(std::ceil(vit.bleedOut)));
+        const float k = std::max(1.f, std::round(u1 * .85f));
+        r_->text(std::round(p.x - Renderer::textWidth(buf, k) / 2), y - 9 * k, k, buf, u.reviveProgress > 0 ? kGood : mix(kBad, rgb(0xffe090), pulse));
+      }
+      continue;
+    }
+    UnitView& v = views_[u.id];
     const float f = vit.health / vit.maxHealth;
     v.shownHealth = lerp(v.shownHealth, f, .12f);
     const Vec2 p = r_->project(u.pos + Vec3{0, u.height + .45f * u.scale.ratio, 0});
@@ -263,18 +284,29 @@ void Client::drawHud() {
     panel(x, y, cw, ch, act);
     if (chosen) r_->rect(x, y, cw, 1.5f * u, kAmber);
     drawPortrait(*t, x + 4 * u, y + 5 * u, 24 * u);
-    if (t->down) r_->rect(x + 4 * u, y + 5 * u, 24 * u, 24 * u, rgb(0x400808, 170));
+    const Vitals v = g.vitals(*t);
+    const bool bleeding = t->down && v.bleedOut > 0;
+    if (bleeding) {
+      const float pulse = .5f + .5f * std::sin(time_ * (v.bleedOut < 8.f ? 12.f : 5.f));
+      r_->rect(x + 4 * u, y + 5 * u, 24 * u, 24 * u, rgb(0x601808, uint8_t(120 + 65 * pulse)));
+      char sec[16];
+      std::snprintf(sec, sizeof sec, "%ds", int(std::ceil(v.bleedOut)));
+      label(x + 16 * u - Renderer::textWidth(sec, u) / 2, y + 13 * u, sec, t->reviveProgress > 0 ? kGood : kAmber);
+    } else if (t->down) {
+      r_->rect(x + 4 * u, y + 5 * u, 24 * u, 24 * u, rgb(0x400808, 185));
+      label(x + 16 * u - Renderer::textWidth("OUT", std::max(1.f, std::round(u * .75f))) / 2, y + 14 * u, "OUT", kBad, .75f);
+    }
     label(x + 31 * u, y + 5 * u, std::to_string(n), kAmber, .75f);
     // Split long names over two lines.
     std::string name = t->def->name;
     if (size_t sp = name.find(' '); sp != std::string::npos) name[sp] = '\n';
-    label(x + 31 * u, y + 12 * u, name, t->down ? kBad : kInk, .75f);
-    const Vitals v = g.vitals(*t);
-    const float f = v.health / v.maxHealth;
+    label(x + 31 * u, y + 12 * u, name, bleeding ? kWarn : t->down ? kBad : kInk, .75f);
+    const float f = bleeding ? clamp01(v.bleedOut / std::max(v.bleedOutMax, 1.f)) : v.health / v.maxHealth;
     r_->rect(x + 4 * u, y + 32 * u, cw - 8 * u, 3 * u, rgb(0x282c2e));
-    r_->rect(x + 4 * u, y + 32 * u, (cw - 8 * u) * f, 3 * u, healthColor(f));
+    r_->rect(x + 4 * u, y + 32 * u, (cw - 8 * u) * f, 3 * u, bleeding ? mix(kBad, kWarn, f) : healthColor(f));
     r_->rect(x + 4 * u, y + 36.5f * u, cw - 8 * u, 2 * u, rgb(0x20282e));
-    r_->rect(x + 4 * u, y + 36.5f * u, (cw - 8 * u) * v.energy / v.maxEnergy, 2 * u, rgb(0x60b0e8));
+    if (bleeding && t->reviveProgress > 0) r_->rect(x + 4 * u, y + 36.5f * u, (cw - 8 * u) * clamp01(t->reviveProgress / 2.5f), 2 * u, kGood);
+    else r_->rect(x + 4 * u, y + 36.5f * u, (cw - 8 * u) * v.energy / v.maxEnergy, 2 * u, rgb(0x60b0e8));
     if (ride) {
       const Vitals m = g.vitals(*ride);
       r_->rect(x, y - 13 * u, cw, 13 * u, rgb(0x14181c, 215));
@@ -284,7 +316,8 @@ void Client::drawHud() {
     const UnitId id = ride ? ride->id : t->id;
     buttons_.push_back({x, y, cw, ch, [this, id](bool) {
       const Unit* u = game_->unit(id);
-      if (!u || u->down) return;
+      if (!u) return;
+      if (u->down) { wantFocus_ = u->pos; return; }
       const bool dbl = (id == lastCard_ && time_ - lastCardTime_ < .35f);
       lastCard_ = id;
       lastCardTime_ = time_;

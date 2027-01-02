@@ -70,6 +70,7 @@ struct Unit {
   bool hardThrown = false;      // thrown by a blow, rather than stepping off a ledge
   int juggles = 0;              // blows taken since leaving the ground; each lifts less than the last
   float dazed = 0;              // lying on the ground
+  float reviveProgress = 0;     // seconds an ally has spent stabilizing this downed unit (revives at 2.5s)
   // In water (water.cpp).
   bool diving = false;          // wants to be under
   float sinking = 0;            // a wreck going down, 0 to 1

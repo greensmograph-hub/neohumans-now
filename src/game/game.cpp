@@ -143,6 +143,25 @@ void Game::tick() {
     u.sinceHit += kTick;
     u.travelRest = std::max(0.f, u.travelRest - kTick);
     if (u.act != Act::None && (u.actTime += kTick) > u.actLength) u.act = Act::None;
+    if (u.down && u.vitals.bleedOut > 0 && u.team == Team::Heroes) {
+      const Unit* helper = nullptr;
+      bool medic = false;
+      for (const auto& o : units) {
+        if (!o.active || o.down || o.team != Team::Heroes || o.id == u.id || o.machine() || o.dazed > 0 || o.move == Move::Thrown) continue;
+        if (distXZ(o.pos, u.pos) < 2.8f) { helper = &o; if (o.def->id == "field_medic") { medic = true; break; } }
+      }
+      if (helper) {
+        u.reviveProgress += kTick * (medic ? 2.f : 1.f);
+        if (u.reviveProgress >= 2.5f) {
+          rules->revive(u.combat, helper->combat, .35f);
+          u.reviveProgress = 0;
+        }
+      } else {
+        u.reviveProgress = std::max(0.f, u.reviveProgress - kTick * .5f);
+      }
+    } else if (u.reviveProgress > 0) {
+      u.reviveProgress = 0;
+    }
     if (!u.down) { perceive(u); think(u); }
     if (u.pending && !u.down && (u.pendingIn -= kTick) <= 0) releasePower(u);
     moveUnit(u);
