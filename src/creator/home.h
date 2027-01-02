@@ -50,6 +50,7 @@ class Home {
   void campaignRows(Rows& rows);
   void battleRoomRows(Rows& rows);
   void customSandboxRows(Rows& rows);
+  void matchupRows(Rows& rows);
   void registryRows(Rows& rows);
   void learnRows(Rows& rows);
   void say(const std::string& s, bool bad = false) { message_ = s; messageBad_ = bad; messageAge_ = 0; }
@@ -67,6 +68,8 @@ class Home {
   float leftScroll_ = 0, rightScroll_ = 0;
   bool startOver_ = false;
   bool travelTeam_ = false;
+  bool showMatchup_ = true;
+  int sandboxTab_ = 1;  // 0: Matchup dataviz, 1: Spawns editor
   uint32_t dice_ = 1;
   std::string message_;
   bool messageBad_ = false;
