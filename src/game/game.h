@@ -251,6 +251,12 @@ enum class Outcome { Playing, Won, Lost };
 // Global team formation presets toggled from the battle HUD.
 enum class Formation : uint8_t { Free, StayClose, SpreadOut, Grounded };
 
+struct FormationConfig {
+  float stayCloseMax = 7.5f;   // 3..20 m: max drift from team/fight before regrouping
+  float spreadOutMin = 8.5f;   // 3..24 m: min separation between allies in Spread Out
+  void reset() { *this = FormationConfig{}; }
+};
+
 struct SpawnEntry {
   std::string unit;
   int count = 1;
@@ -300,6 +306,7 @@ class Game {
   float time = 0;
   int tickCount = 0;
   DifficultyConfig difficulty;
+  FormationConfig formationConfig;
   Formation formation = Formation::Free;
   bool autoRescue = false;
 

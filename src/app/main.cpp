@@ -258,6 +258,9 @@ int main(int argc, char** argv) {
           d.destruction = std::clamp(b.num("destruction", 1.f), 0.25f, 2.5f);
           d.bleedOutScale = std::clamp(b.num("bleed_out", 1.f), 0.35f, 3.f);
           d.xpScale = std::clamp(b.num("xp_scale", 1.f), 0.50f, 3.f);
+        } else if (b.type == "settings" && b.id == "formation") {
+          client.formationConfig.stayCloseMax = std::clamp(b.num("stay_close_max", 7.5f), 3.f, 20.f);
+          client.formationConfig.spreadOutMin = std::clamp(b.num("spread_out_min", 8.5f), 3.f, 24.f);
         }
       }
     }
@@ -494,7 +497,10 @@ int main(int argc, char** argv) {
         << "knockback = " << client.difficulty.knockback << "\n"
         << "destruction = " << client.difficulty.destruction << "\n"
         << "bleed_out = " << client.difficulty.bleedOutScale << "\n"
-        << "xp_scale = " << client.difficulty.xpScale << "\n";
+        << "xp_scale = " << client.difficulty.xpScale << "\n\n"
+        << "[settings formation]\n"
+        << "stay_close_max = " << client.formationConfig.stayCloseMax << "\n"
+        << "spread_out_min = " << client.formationConfig.spreadOutMin << "\n";
     writeText(settingsFile(), out.str());
   }
   if (raw) std::fclose(raw);
