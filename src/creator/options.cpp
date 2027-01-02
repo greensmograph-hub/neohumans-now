@@ -79,6 +79,10 @@ void Options::generalRows(Rows& rows) {
     if (ui_.hover(r)) ui_.tip("How many people and cars are in the streets, from the next battle on. Quiet is easiest on the computer.");
     if (const int hit = ui_.chooser({r.x + 2, r.y + 1, r.w - 4, 13}, "City life", names[std::clamp(client_.cityLife, 1, 3) - 1])) client_.cityLife = (client_.cityLife - 1 + (hit < 0 ? 2 : 1)) % 3 + 1;
   }});
+
+  heading(rows, "Team Formations (live)");
+  sliderRow(rows, "Stay close max radius (m)", client_.formationConfig.stayCloseMax, 3.0f, 20.0f, 7.5f, "Max distance (metres) a hero can drift from the team/fight before regrouping in Stay Close.");
+  sliderRow(rows, "Spread out min radius (m)", client_.formationConfig.spreadOutMin, 3.0f, 24.0f, 8.5f, "Minimum spacing (metres) heroes keep apart from each other in Spread Out to avoid splash.");
 }
 
 void Options::mouseRows(Rows& rows) {
@@ -227,6 +231,7 @@ void Options::frame(float dt, int fbW, int fbH) {
       client_.audio().setVolume(0.85f);
       client_.showPerf = false;
       client_.cityLife = 2;
+      client_.formationConfig.reset();
     } else if (tab_ == Mouse) {
       client_.controls.resetMouse();
     } else if (tab_ == Controls) {

@@ -175,33 +175,33 @@ bool Game::runFormation(Unit& u) {
     }
     if (allN < 2) return false;
     const Vec3 anchor = fightN > 0 ? fightMid * (1.f / float(fightN)) : allMid * (1.f / float(allN));
-    const float maxRadius = 7.5f + u.radius();
+    const float maxRadius = std::clamp(formationConfig.stayCloseMax, 3.f, 20.f) + u.radius();
     const float d = distXZ(u.pos, anchor);
     if (d > maxRadius) {
       fireOnTheMove(u);
-      steerTo(u, anchor, 3.6f);
+      steerTo(u, anchor, std::min(3.6f, maxRadius * .5f));
       return true;
     }
     return false;
   }
   if (formation == Formation::SpreadOut) {
-    // Push apart from any living ally closer than kSpreadMin so splash damage cannot clump-wipe the team.
-    constexpr float kSpreadMin = 8.5f;
+    // Push apart from any living ally closer than spreadMin so splash damage cannot clump-wipe the team.
+    const float spreadMin = std::clamp(formationConfig.spreadOutMin, 3.f, 24.f);
     Vec3 push{};
     float nearest = 1e9f;
     for (const auto& o : units) {
       if (!o.active || o.down || o.team != Team::Heroes || o.id == u.id) continue;
       const Vec3 diff{u.pos.x - o.pos.x, 0, u.pos.z - o.pos.z};
       const float d = length(diff);
-      if (d < kSpreadMin) {
+      if (d < spreadMin) {
         nearest = std::min(nearest, d);
         Vec3 dir = d > .05f ? diff * (1.f / d) : yawDir(float(u.id) * 2.39996f);
-        push += dir * ((kSpreadMin - d) / kSpreadMin);
+        push += dir * ((spreadMin - d) / spreadMin);
       }
     }
-    if (nearest < kSpreadMin - .4f && length(push) > .01f) {
+    if (nearest < spreadMin - .4f && length(push) > .01f) {
       const Vec3 dir = normalize(push);
-      const float step = std::clamp(kSpreadMin - nearest + 1.f, 1.5f, 4.5f);
+      const float step = std::clamp(spreadMin - nearest + 1.f, 1.5f, 5.f);
       Vec3 dest = u.pos + dir * step;
       dest.x = std::clamp(dest.x, 4.f, kWorldSize - 4.f);
       dest.z = std::clamp(dest.z, 4.f, kWorldSize - 4.f);
