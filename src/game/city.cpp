@@ -27,7 +27,7 @@ std::vector<std::string> choices(const std::string& s) {
   return out;
 }
 struct Wanted { int walkers, cars; };
-Wanted wanted(int life) { static const Wanted w[] = {{0, 0}, {16, 5}, {34, 11}, {56, 18}}; return w[std::clamp(life, 0, 3)]; }
+Wanted wanted(int life) { static const Wanted w[] = {{0, 0}, {20, 6}, {44, 14}, {70, 22}}; return w[std::clamp(life, 0, 3)]; }
 }  // namespace
 
 // ------------------------------------------------------------------ what there is to have
