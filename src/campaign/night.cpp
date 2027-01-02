@@ -163,7 +163,8 @@ void Campaign::begin(uint32_t seed, int rivals, int daring, const std::vector<He
   for (int f : who) if (const Path p = rules.factions[size_t(f)].belief; p != Path::None) s.factions[size_t(f)].house.sway[size_t(p)] = 3;   // they know what they stand for
   for (int f : who) s.factions[size_t(f)].regard = rules.factions[size_t(f)].role.empty() ? -20 : r.range(-5.f, 10.f);
   // The first issue is about whoever is on the streets.
-  for (int f : who) if (rules.factions[size_t(f)].street) { issue(rules.chains ? "opening" : "opening_free", wordsFor(-1, f, homeOf(f)), f); break; }
+  for (int f : who) if (rules.factions[size_t(f)].street) { issue(escaping() ? "opening_doom" : rules.chains ? "opening" : "opening_free", wordsFor(-1, f, homeOf(f)), f); break; }
+  if (escaping()) for (size_t i = 0; i < s.districts.size(); i++) s.districts[i].souls = rules.districts[i].income;   // roughly one unit of people for each of income
   look();
 }
 
@@ -336,6 +337,7 @@ void Campaign::answer(size_t choice) {
 void Campaign::push(int at, int f, int times) {
   if (f < 0) return;
   DistrictState& d = s.districts[size_t(at)];
+  if (d.gone) return;
   for (; times < 0; times++) if (d.believer == f && d.influence > 0 && --d.influence == 0) d.believer = kNobody;
   for (; times > 0; times--) {
     if (d.believer == f) d.influence = std::min(kMostInfluence, d.influence + 1);
@@ -822,11 +824,12 @@ void Campaign::dawn() {
     d.unrest = std::clamp(u, 0, 100);
   }
   buildOn(r);
+  if (escaping()) doom(r);
   // An empty district that believes in somebody else goes over to them.
   for (size_t i = 0; i < s.districts.size(); i++) {
     DistrictState& d = s.districts[i];
     const int to = d.believer;
-    if (to < 0 || to == d.owner || allied(to, d.owner) || d.influence < 8 || !d.squads.empty() || !s.factions[size_t(to)].in || threatAt(int(i)) >= 0) continue;
+    if (to < 0 || d.gone || to == d.owner || allied(to, d.owner) || d.influence < 8 || !d.squads.empty() || !s.factions[size_t(to)].in || threatAt(int(i)) >= 0) continue;
     if (d.owner == kPlayer && std::any_of(s.heroes.begin(), s.heroes.end(), [&](const HeroState& h) { return h.at == int(i); })) continue;
     if (to != kPlayer && std::none_of(rules.links[i].begin(), rules.links[i].end(), [&](int n) { return s.districts[size_t(n)].owner == to; })) continue;
     say(rules.districts[i].name + " has gone over to " + nameOf(to) + " without a fight.", to == kPlayer ? 1 : d.owner == kPlayer ? -1 : 0, int(i));
@@ -875,6 +878,14 @@ void Campaign::judge() {
     lose(nameOf(kPlayer) + " has nowhere left to stand.", most, -1);
     return;
   }
+  if (escaping()) {
+    if (nightsLeft() > 0) return;
+    if (s.ark >= int(rules.ark.size()) && shareAboard() >= rules.preset.enough) { launch(); return; }
+    s.phase = Phase::Lost;
+    s.ending = s.ark < int(rules.ark.size()) ? "The ship was never finished. The ground under " + rules.city + " opens, and there is nowhere to go." : "The ship left with " + std::to_string(shareAboard()) + "% of the people on it. It was not enough to start again.";
+    issue("too_late", wordsFor(-1, -1, -1), -1);
+    return;
+  }
   if (rules.preset.goal == Preset::Unity) {
     int teams = 0, friends = 0;
     for (int f = 1; f < int(s.factions.size()); f++) if (team(f) && s.factions[size_t(f)].in) { teams++; friends += s.factions[size_t(f)].friendly(); }
@@ -920,6 +931,7 @@ void planNight(Campaign& c, Path way) {
     for (auto& h : c.rules.happenings) if (h.id == s.happening && way != Path::None) for (size_t i = 0; i < h.choices.size(); i++) for (auto& [k, n] : h.choices[i].effects) if (k == pathId(way) && n > 0) pick = i;
     c.answer(pick);
   }
+  if (c.escaping()) { c.buildArk(); if (!c.whyNoLaunch() && (c.shareAboard() >= 60 || c.nightsLeft() <= 1)) { c.launch(); return; } }
   if (s.project.empty() && c.way()) for (auto& p : c.rules.projects) if (p.school == "Army" && c.canStudy(p)) { c.study(p.id); break; }
   planArmy(c);
   // The strongest group takes the best place it can expect to win; the rest stand where it is thin.

@@ -121,14 +121,19 @@ CampaignRules readRules(std::vector<DataBlock> raw, std::vector<std::string>& er
       known({"title", "text", "foes", "strength", "nights", "from", "win", "lose", "good", "bad"});
       r.missions.push_back({b.id, b.str("title"), text, b.str("foes", "none"), b.str("good"), b.str("bad"), std::max(1.f, b.num("strength", 20)), std::max(1, b.integer("nights", 2)), b.integer("from", 1), readEffects(b.str("win"), b.where, errors), readEffects(b.str("lose"), b.where, errors)});
     } else if (b.type == "preset") {
-      known({"name", "text", "goal", "chains", "finale", "teams", "hirelings", "nations", "takeover", "friction", "rivals"});
+      known({"name", "text", "goal", "chains", "finale", "teams", "hirelings", "nations", "takeover", "friction", "rivals", "countdown", "collapse", "enough"});
       Preset q;
       q.id = b.id; q.name = name; q.text = text;
       const std::string goal = b.str("goal", "ladders");
-      if (goal == "unity") q.goal = Preset::Unity; else if (goal == "none") q.goal = Preset::None; else if (goal != "ladders") errors.push_back(b.where + ": unknown goal '" + goal + "'");
+      if (goal == "unity") q.goal = Preset::Unity; else if (goal == "none") q.goal = Preset::None; else if (goal == "escape") q.goal = Preset::Escape; else if (goal != "ladders") errors.push_back(b.where + ": unknown goal '" + goal + "'");
       q.chains = std::clamp(b.integer("chains", -1), -1, 4); q.finale = b.find("finale") ? b.flag("finale") : -1; q.teams = b.integer("teams", -1); q.hirelings = b.integer("hirelings", -1); q.nations = b.integer("nations", -1);
       q.takeover = b.flag("takeover", true); q.friction = std::max(.1f, b.num("friction", 1)); q.rivals = std::max(1, b.integer("rivals", 1));
+      q.countdown = b.integer("countdown"); q.firstCollapse = b.integer("collapse", 8); q.enough = std::clamp(b.integer("enough", 30), 1, 100);
+      if (q.goal == Preset::Escape && q.countdown <= q.firstCollapse) errors.push_back(b.where + ": an escape needs a countdown that ends after the first collapse");
       r.presets.push_back(q);
+    } else if (b.type == "ark") {
+      known({"name", "text", "funds", "sparks", "nights", "landmarks"});
+      r.ark.push_back({b.id, name, text, b.num("funds", 30), b.num("sparks", 10), std::max(1, b.integer("nights", 3)), std::max(0, b.integer("landmarks", 1))});
     } else if (b.type == "troop") {
       known({"name", "text", "faction", "units", "cost", "strength", "from", "needs", "champion", "villain", "rides", "queen"});
       r.troops.push_back({b.id, name, text, b.str("faction"), cut(b.str("units"), ' '), b.num("cost", 10), b.num("strength", 5), b.integer("from"), b.str("needs"), b.flag("champion"), b.str("villain"), b.flag("rides")});
@@ -289,6 +294,7 @@ std::string saveCampaign(const CampaignState& s, const CampaignRules& r) {
   n("dice_high", int(s.dice >> 48)); n("dice_mid", int((s.dice >> 24) & 0xffffff)); n("dice_low", int(s.dice & 0xffffff));
   put("done", join(s.done)); put("project", s.project); f("work", s.work); put("happening", s.happening); put("told", join(s.told)); put("spent", join(s.spent));
   n("scan", s.scan); n("won", s.won); n("lost", s.lost); put("ending", s.ending); n("read", s.read); put("beats", join(s.beats)); put("preset", r.preset.id); put("way", s.way);
+  if (r.preset.goal == Preset::Escape) { n("ark", s.ark); n("ark_left", s.arkLeft); f("aboard", s.aboard); f("perished", s.perished); }
   for (auto& b : r.made) o += saveBlock(b, "made_");
   for (size_t i = 0; i < s.chains.size(); i++) {
     const ChainState& x = s.chains[i];
@@ -325,6 +331,9 @@ std::string saveCampaign(const CampaignState& s, const CampaignRules& r) {
     if (!lots.empty()) put("ground", lots);
     n("people", x.people); if (x.lot) n("lot", x.lot); if (x.waited) n("waited", x.waited);
     if (x.mark) { n("mark", x.mark); n("marker", x.marker); }
+    if (x.gone) n("gone", 1);
+    if (x.cracking) n("cracking", 1);
+    if (x.souls > 0) f("souls", x.souls);
   }
   for (auto& h : s.heroes) {
     o += "\n[hero " + h.unit + "]\n";
@@ -379,6 +388,7 @@ bool loadCampaign(const CampaignRules& scale, const std::vector<DataBlock>& data
       if (!s.project.empty()) ok = ok && r.project(s.project);
       if (!s.happening.empty()) ok = ok && std::any_of(r.happenings.begin(), r.happenings.end(), [&](const Happening& h) { return h.id == s.happening; });
       s.scan = b.integer("scan"); s.won = b.integer("won"); s.lost = b.integer("lost"); s.ending = b.str("ending"); s.read = std::max(0, b.integer("read")); s.beats = b.list("beats"); s.way = b.str("way"); ok = ok && (s.way.empty() || r.way(s.way));
+      s.ark = within(b.integer("ark"), 0, int(r.ark.size())); s.arkLeft = within(b.integer("ark_left", -1), -1, 99); s.aboard = std::clamp(b.num("aboard"), 0.f, 1e6f); s.perished = std::clamp(b.num("perished"), 0.f, 1e6f);
     } else if (b.type == "ladder") {
       size_t i = 0;
       while (i < r.chainsIn.size() && r.chainsIn[i].id != b.id) i++;
@@ -420,6 +430,7 @@ bool loadCampaign(const CampaignRules& scale, const std::vector<DataBlock>& data
       ok = ok && int(d.lots.size()) <= kMostLots;
       d.lot = within(b.integer("lot"), 0, int(d.lots.size()) - 1); d.people = within(b.integer("people", 50), 0, 100); d.waited = within(b.integer("waited"), 0, 9999);
         d.mark = within(b.integer("mark"), 0, kDeepest); d.marker = d.mark ? within(b.integer("marker"), 1, nf - 1) : kNobody;
+      d.gone = b.flag("gone"); d.cracking = b.flag("cracking"); d.souls = std::clamp(b.num("souls"), 0.f, 9999.f);
       ok = ok && (d.plan.empty() || r.work(d.plan));
     } else if (b.type == "treaty") { s.deals.push_back({b.id, within(b.integer("faction", 1), 1, nf - 1), b.integer("until"), within(b.integer("kept"), 0, 999)}); ok = ok && r.deal(b.id); }
     else if (b.type == "job") { s.missions.push_back({b.id, within(b.integer("at"), 0, nd - 1), b.integer("until"), squads(b, "squads")}); ok = ok && r.mission(b.id); }
@@ -446,6 +457,7 @@ bool loadCampaign(const CampaignRules& scale, const std::vector<DataBlock>& data
   s.read = std::min(s.read, int(s.issues.size()));
   out.rules = r;
   out.s = std::move(s);
+  out.sever();
   return true;
 }
 
