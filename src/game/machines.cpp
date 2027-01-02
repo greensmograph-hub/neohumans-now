@@ -37,6 +37,7 @@ bool Game::climbIn(Unit& u, Unit& m) {
   if (m.riders.empty()) {
     m.citizen = {};
     m.team = u.team;
+    m.minion = u.minion; m.leader = u.leader; m.rank = u.rank; m.posted = u.posted; m.placed = false;   // theirs to drive
     m.home = m.pos; m.homeYaw = m.yaw;
     m.orders.clear(); m.path.clear();
     m.target = -1;
@@ -99,8 +100,8 @@ void Game::stepOut(Unit& u, Vec3 thrown) {
 
   // The chase goes on with whoever was driving.
   if (drove && quarry == m.id) { quarry = u.id; u.marching = m.marching; u.march = m.march; m.marching = false; }
-  // Minions are passengers. With no hero left they get out as well.
-  if (!m.riders.empty() && std::all_of(m.riders.begin(), m.riders.end(), [&](UnitId r) { return units[size_t(r)].minion; })) everyoneOut(m);
+  // In a hero's machine, minions are passengers. With no hero left they get out as well.
+  if (!m.minion && !m.riders.empty() && std::all_of(m.riders.begin(), m.riders.end(), [&](UnitId r) { return units[size_t(r)].minion; })) everyoneOut(m);
   if (drove) m.lastDriver = u.id;
   if (!m.riders.empty() || m.team == Team::Civilians) return;
   m.lastTeam = m.team;

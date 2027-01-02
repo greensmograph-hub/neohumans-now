@@ -7,7 +7,7 @@
 namespace neo {
 
 struct Skirmish {
-  struct Squad { std::string name; std::vector<std::string> who; };
+  struct Squad { std::string name; std::vector<std::string> who; int grade = 0; };   // grade: how hardened these are
   std::string title, objective, won, lost;   // lost: what the defeat screen says
   std::vector<std::string> heroes;
   std::vector<Squad> ours, theirs;

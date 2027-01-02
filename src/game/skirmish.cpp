@@ -24,22 +24,9 @@ void Game::startSkirmish(const Skirmish& s) {
   for (size_t i = 0; i < s.heroes.size(); i++) spawn(s.heroes[i], Team::Heroes, start + side * (float(i % 3) * 4 - 4) + ahead * (4 - float(i / 3) * 4), yaw);
   wakeCity(here, true);
   muster();
-  UnitId lead = -1;
-  for (auto& u : units) if (lead < 0 && u.team == Team::Heroes && !u.minion) lead = u.id;
-  ourSquads_.assign(s.ours.size(), {}); theirSquads_.assign(s.theirs.size(), {});
+  theirSquads_.assign(s.theirs.size(), {});
   challenge_ = std::max(0, s.grade + (s.defending ? 0 : s.fort));
-  int rank = 8;   // behind the crew
-  for (size_t q = 0; q < s.ours.size(); q++) for (size_t i = 0; i < s.ours[q].who.size(); i++) {
-    // Those who hold a place stand round it; those who came along walk behind.
-    const float turn = float(q) * kTau / float(s.ours.size()) + float(i) * .22f;
-    const Vec3 at = s.defending ? here + yawDir(turn) * (10 + float(i % 2) * 2) : start - ahead * (9 + float(q / 2) * 5 + float(i / 4) * 2) + side * ((q % 2 ? 4.f : -10.f) + float(i % 4) * 2);
-    const UnitId id = spawn(s.ours[q].who[i], Team::Heroes, at, s.defending ? turn : yaw);
-    Unit* u = unit(id);
-    if (!u) continue;
-    u->minion = true; u->leader = lead; u->rank = rank++; u->posted = s.defending;
-    if (s.defending && s.fort > 0) { rules->give(u->combat, "seasoned", 0, s.fort * 2); rules->restore(u->combat); u->vitals = rules->vitals(u->combat); }
-    ourSquads_[q].push_back(id);
-  }
+  placeArmy(start, yaw);
   // Every squad comes in two halves. The first halves hold the place, or are the first to attack it; the
   // others follow, whoever leads a squad among them.
   std::vector<Group> late;
@@ -78,7 +65,9 @@ void Game::startSkirmish(const Skirmish& s) {
 void Game::sendGroup(const Group& g, Vec3 at, bool coming) {
   const auto& who = g.who;
   const size_t q = g.squad;
+  at = openGround(at);
   const float yaw = coming ? dirYaw(scene0_ - at) : rng.range(0.f, kTau);
+  const int before = std::exchange(challenge_, challenge_ + skirmish_->theirs[q].grade);
   for (int i = 0; i < int(who.size()); i++) {
     const UnitId id = spawn(who[size_t(i)], Team::Villains, at + Vec3{float(i % 3) * 2.2f - 2.2f, 0, float(i / 3) * 2.2f}, yaw + rng.range(-.5f, .5f));
     Unit* u = unit(id);
@@ -87,6 +76,7 @@ void Game::sendGroup(const Group& g, Vec3 at, bool coming) {
     for (UnitId r : units[size_t(id)].riders) theirSquads_[q].push_back(r);
     if (coming) { u->alert = Alert::Fighting; u->marching = true; u->march = scene0_; }
   }
+  challenge_ = before;
   if (!coming || who.empty()) return;
   if (!theirSquads_[q].empty()) emit({Fx::Alerted, at + Vec3{0, 3, 0}, {}, 1, {}, "!", theirSquads_[q].back()});
   if (const UnitDef* d = defs.find(who[0]); d && d->boss) {
@@ -105,7 +95,8 @@ void Game::tickSkirmish() {
     if (!won) defeat = s.lost;
     emit({Fx::Message, {}, {}, 1, {}, won ? "VICTORY!" : "DRIVEN BACK"});
   };
-  if (!standing()) { end(false); return; }
+  tickArmy();
+  if (!standing() && !armyStands()) { end(false); return; }
   // Those who have run are beaten too, so that nobody has to hunt the last one down.
   auto fights = [&](UnitId id) { const Unit* u = unit(id); return u && !u->down && hostile(Team::Heroes, u->team) && !(u->vitals.fleeing && !u->def->boss); };
   std::vector<const Unit*> foes;
@@ -139,7 +130,10 @@ void Game::tickSkirmish() {
   else if (coming) std::snprintf(buf, sizeof buf, "%d to go, and more coming", int(foes.size()));
   else std::snprintf(buf, sizeof buf, "%d to go", int(foes.size()));
   progress = buf;
-  if (!brute && !coming && foes.empty()) end(true);
+  // The last few are somewhere nobody can get at, and do not come out either: they have had enough.
+  const bool blows = std::any_of(units.begin(), units.end(), [](const Unit& u) { return u.active && !u.down && u.citizen.role == Civic::None && u.sinceHit < 3; });
+  quiet_ = blows || coming || brute || foes.size() > 3 ? 0 : quiet_ + 5 * kTick;
+  if (!brute && !coming && (foes.empty() || quiet_ > 75)) end(true);
 }
 
 SkirmishResult Game::skirmishResult() const {
@@ -147,7 +141,7 @@ SkirmishResult Game::skirmishResult() const {
   if (!skirmish_) return r;
   r.won = outcome == Outcome::Won;
   auto left = [&](const std::vector<UnitId>& ids) { int up = 0; for (UnitId id : ids) { const Unit& u = units[size_t(id)]; up += u.here() && !u.down; } return ids.empty() || up * 2 >= int(ids.size()); };
-  for (auto& q : ourSquads_) r.oursLeft.push_back(left(q));
+  for (auto& q : squads) r.oursLeft.push_back(q.waiting || left(q.ids));
   for (size_t q = 0; q < theirSquads_.size(); q++) {
     bool waiting = false;   // those who had not come yet are still there
     for (size_t k = nextGroup_; k < groups_.size(); k++) waiting |= groups_[k].squad == q;

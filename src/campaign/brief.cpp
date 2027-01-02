@@ -16,7 +16,7 @@ Briefing brief(const Campaign& c) {
   s.won = t ? t->name + " is beaten" : d.name + " is yours";
   s.lost = t ? t->name + " goes on." : d.name + " is lost for tonight.";
   for (int h : b.heroes) s.heroes.push_back(c.s.heroes[size_t(h)].unit);
-  auto squads = [&](const std::vector<std::string>& from, std::vector<Skirmish::Squad>& to) { for (auto& id : from) { const Troop* t = c.rules.troop(id); to.push_back(t ? Skirmish::Squad{t->name, t->units} : Skirmish::Squad{}); } };
+  auto squads = [&](const std::vector<std::string>& from, std::vector<Skirmish::Squad>& to) { for (auto& id : from) { const Troop* t = c.rules.troop(id); to.push_back(t ? Skirmish::Squad{t->name, t->units, t->grade + (&from == &b.ours ? int(c.has("drill")) : 0)} : Skirmish::Squad{}); } };
   squads(b.ours, s.ours); squads(b.theirs, s.theirs);
   s.defending = b.defending(); s.fort = b.fort; s.grade = b.grade;
   if (t) { s.brute = t->unit; s.bruteName = t->name; s.bruteHealth = c.s.threats[size_t(b.threat)].health; }

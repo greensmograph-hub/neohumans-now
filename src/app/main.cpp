@@ -46,6 +46,7 @@ static const char* kUsage =
     "  --story N         play the story from chapter N\n"
     "  --lesson PART     the tutorial: basics or powers, or campaign for the one on the map\n"
     "  --campaign N      the campaign's map, after N nights played by themselves\n"
+    "  --lead ID         how that campaign is led: army, for one with no heroes\n"
     "  --scale ID        of that campaign: city, region or world\n"
     "  --sheet NAME      open on the map: projects, operations, rivals, team, news or new\n"
     "  --district ID     chosen on the map\n"
@@ -111,7 +112,7 @@ int main(int argc, char** argv) {
   bool battle = false, creating = false, lurking = false, savedTeam = false, custom = false;
   std::vector<SpawnEntry> spawns;
   int chapter = 0, nights = -1;
-  std::string sheet, district, scale, lesson;
+  std::string sheet, district, scale, lesson, lead;
   std::string page = "heroes", heroId, beastId, career;
   std::filesystem::path heroDir = userDataDir() / "heroes", beastDir = userDataDir() / "creatures";
   int dice = -1, points = 100, pose = 0;
@@ -158,6 +159,7 @@ int main(int argc, char** argv) {
     else if (a == "--lesson") { lesson = next(); if (lesson != "basics" && lesson != "powers" && lesson != "campaign") { std::fprintf(stderr, "no such lesson: %s\n", lesson.c_str()); return 2; } battle = true; }
     else if (a == "--campaign") nights = std::max(0, std::atoi(next()));
     else if (a == "--scale") scale = next();
+    else if (a == "--lead") lead = next();
     else if (a == "--sheet") sheet = next();
     else if (a == "--district") district = next();
     else if (a == "--career") career = next();
@@ -338,6 +340,7 @@ int main(int argc, char** argv) {
     if (!team.empty()) warMap.team = team;
     if (!scale.empty() && !warMap.setScale(scale)) { std::fprintf(stderr, "no such scale: %s\n", scale.c_str()); return 2; }
     Campaign& c = warMap.campaign();
+    warMap.lead = lead;
     if (nights > 0 || !sheet.empty()) warMap.begin(seed, 4, 1);
     for (int i = 1; i < nights; i++) { planNight(c); c.endNight(); while (c.s.phase == Phase::Battle) c.settle(); }
     if (!sheet.empty() && sheet != "news" && !c.s.happening.empty()) c.answer(0);

@@ -8,6 +8,7 @@
 // and added to the rules as if it had been in the files. series.cpp plays that story.
 // Same seed and same orders give the same campaign. docs/CAMPAIGN.md has the rules in plain words.
 #pragma once
+#include <algorithm>
 #include <map>
 #include <string>
 #include <vector>
@@ -27,7 +28,23 @@ struct Troop {
   std::string needs;                               // the player needs this project first
   bool champion = false;                           // one of a kind: once beaten, gone for good
   std::string villain;                             // led by this one
+  bool rides = false;                              // comes with a vehicle
+  float upkeep = 1;                                // the next ones only change with what it has been given
+  int grade = 0;
+  bool swift = false;
 };
+// What a squad can be given, and what it earns: army.txt. A squad that has some is one string all the same, such
+// as "officers+rockets+veteran", and rules.troop() answers for it like for any other.
+struct Kit {
+  enum Slot { Weapons, Vehicle, Rank } slot = Weapons;
+  std::string id, name, text, needs, swap;         // needs: the player's project. swap: the unit some of them turn into
+  std::vector<std::string> who, of, add;           // who: player, street, hidden or a faction. of: those who can be swapped
+  int swaps = 0, from = 0, grade = 0;
+  float cost = 0, strength = 0, upkeep = 0;
+  bool swift = false;
+};
+// Another way to lead a campaign than with heroes.
+struct Way { std::string id, name, text; std::vector<std::string> squads, done; int heroes = 4, most = 99, crews = 1; float funds = 0; std::vector<std::pair<std::string, float>> effects; };
 struct Faction {
   std::string id, name, motto, text, trait, home;
   Color color;
@@ -104,6 +121,14 @@ struct CampaignRules {
   std::vector<District> districts;
   std::vector<Troop> troops;
   std::vector<Project> projects;
+  std::vector<Kit> kits;
+  std::vector<Way> ways;
+  const Kit* kit(const std::string& id) const;
+  const Way* way(const std::string& id) const;
+  const Troop* outfit(const std::string& id) const;
+  std::string withKit(const std::string& squad, const Kit& k) const;   // the squad with it, in place of what was in that slot
+  bool fits(const Kit& k, const std::string& squad, int faction) const;
+  mutable std::map<std::string, Troop> outfits;    // squads with equipment, made when first asked for
   std::vector<Operation> operations;
   std::vector<Site> sites;
   std::vector<Happening> happenings;
@@ -124,6 +149,9 @@ struct CampaignRules {
 };
 // The shared data, and the data of one scale, which adds to it. A block there with the same id as a shared
 // one changes only the keys it names.
+std::vector<Effect> readEffects(const std::string& s, const std::string& where, std::vector<std::string>& errors);
+bool readArmy(const DataBlock& b, CampaignRules& r, std::vector<std::string>& errors);   // army.cpp. False: not a block of this kind
+void checkArmy(const CampaignRules& r, std::vector<std::string>& errors);
 CampaignRules readCampaign(const std::vector<DataBlock>& shared, const std::vector<DataBlock>& scale, std::vector<std::string>& errors);
 CampaignRules readRules(std::vector<DataBlock> data, std::vector<std::string>& errors);
 // The same scale with villains of its own, made up from the seed; and with those of a save.
@@ -137,8 +165,11 @@ std::vector<CampaignRules> readCampaigns(const std::string& folder, std::vector<
 
 // ---- how one campaign stands ----
 constexpr int kPlayer = 0, kNobody = -1, kThreat = -2;
-constexpr int kMostSquads = 8, kMostInfluence = 10, kMostFort = 2, kHeroesPerBattle = 6, kBelieves = 3;
+constexpr int kMostSquads = 8, kMostInfluence = 10, kMostFort = 2, kHeroesPerBattle = 6, kBelieves = 3, kMostCrews = 3;
+constexpr size_t kCompany = 4;                     // so many squads can catch a villain without a hero
 
+// What a district's work crews do, for whichever faction has them there.
+enum class Job : uint8_t { Earn, Build, DigIn };
 struct DistrictState {
   int owner = kNobody;
   std::vector<std::string> squads;                 // troop ids of whoever owns it
@@ -149,7 +180,11 @@ struct DistrictState {
   int seen = 0;                                    // the night the player last saw who is here
   std::vector<std::string> remembered;             // and what was there then
   int rememberedOwner = kNobody;
+  int crews = 0;                                   // workers, see army.cpp
+  Job job = Job::Earn;
 };
+// Squads on their way without a hero, until the night begins.
+struct March { int from = -1, to = -1; std::vector<std::string> squads; };
 // What a hero does tonight. Move goes anywhere that is joined up with theirs by your own districts, or next
 // door (two away for the quick), and fights whoever is there.
 enum class Task : uint8_t { Guard, Move, Rally, Search, Rest };
@@ -237,6 +272,8 @@ struct CampaignState {
   int scan = 0;                                    // nights everything can be seen
   std::vector<Attack> pending;                     // still to happen tonight
   Battle battle;                                   // in Phase::Battle, the one that waits
+  std::string way;                                 // how it is led: a Way, or empty for heroes
+  std::vector<March> marches;
   std::vector<News> news;                          // of the night that just ended
   std::string ending;                              // why it was won or lost
   int won = 0, lost = 0;                           // battles of the player's heroes
@@ -251,7 +288,7 @@ class Campaign {
 
   // moreSparks: brought along from a campaign won at a smaller scale.
   // Casts new villains first, which are then in `rules`: enlist() them before a battle.
-  void begin(uint32_t seed, int rivals, int daring, const std::vector<HeroState>& team, float moreSparks = 0);
+  void begin(uint32_t seed, int rivals, int daring, const std::vector<HeroState>& team, float moreSparks = 0, const std::string& way = {});
   bool started() const { return !s.districts.empty(); }
 
   // ---- the player's turn ----
@@ -260,6 +297,25 @@ class Campaign {
   const char* whyNot(const Troop& t, int at) const;   // nullptr when the player can hire it there
   bool hire(const std::string& troop, int at);
   bool dismiss(int at, size_t squad);
+  // army.cpp: squads by themselves, what they carry, and the workers.
+  std::vector<int> marchReach(int from, bool swift) const;
+  bool swift(const std::string& squad) const { const Troop* t = rules.troop(squad); return t && t->swift; }
+  bool march(int from, const std::vector<size_t>& squads, int to);   // to their own district calls them back
+  std::vector<int> bound(int at) const;            // for each squad there, where it goes tonight, or -1
+  float kitCost(const Kit& k) const { return k.cost * (1 - has("thrift") / 100); }
+  const char* whyNotKit(const Kit& k, int at, size_t squad) const;
+  bool giveKit(const std::string& kit, int at, size_t squad);
+  float crewCost(int at) const { return 12.f + 6.f * float(s.districts[size_t(at)].crews); }
+  const char* whyNotCrew(int at) const;
+  bool hireCrew(int at);
+  bool setJob(int at, Job j);
+  int crewWork(int at, Job j) const { const DistrictState& d = s.districts[size_t(at)]; return d.owner >= 0 && d.job == j ? d.crews : 0; }
+  int crowd(int at) const;                         // unrest a night from more soldiers than people like to see
+  int homeOf(int f) const;                         // where its money comes from, -1 without one
+  float supply() const;                            // what every squad of yours costs more, because there are so many
+  float upkeepOf(const std::vector<std::string>& squads) const;
+  const Way* way() const { return rules.way(s.way); }
+  int beds() const { const Way* w = way(); return w ? std::min(rules.mostHeroes, w->most) : rules.mostHeroes; }
   const char* whyNotFort(int at) const;
   bool fortify(int at);
   float fortCost(int at) const { return 30.f + 30.f * float(s.districts[size_t(at)].fort); }
@@ -305,6 +361,12 @@ class Campaign {
   std::string nameOf(int faction) const { return faction < 0 ? "Locals" : rules.factions[size_t(faction)].name; }
 
  private:
+  std::vector<Attack> takeMarches();
+  void join(std::vector<Attack>& mine, std::vector<Attack> squads) const;
+  void arrange(int from, const std::vector<int>& to);   // the other way round from bound()
+  void season(std::vector<std::string>& squads, int faction, Rng& r);   // those who came through a fight they won
+  void equip(int faction, Rng& r);                 // what a rival spends on its people
+  void workCrews(Rng& r);                          // a morning's work that is neither money nor quiet
   Rng roll() { return Rng(s.dice = s.dice * 6364136223846793005ull + 1442695040888963407ull); }
   void say(const std::string& t, int tone = 0, int at = -1) { s.news.push_back({rules.words(t), tone, at}); }
   void look();                                     // brings what the player remembers up to date
@@ -317,7 +379,6 @@ class Campaign {
   bool meetThreat(const Attack& a);
   // A wounded giant hits as hard as before, so it only loses part of its strength.
   float threatStrength(int threat) const { return rules.threats[size_t(threat)].strength * (.35f + .65f * s.threats[size_t(threat)].health); }
-  int homeOf(int faction) const;                   // its home, or the best it has left; -1 for nothing
   void apply(const Battle& b, const Result& r);
   int gradeOf(const Battle& b) const;
   Result dice(const Battle& b, Rng& r);
@@ -351,5 +412,6 @@ bool loadCampaign(const CampaignRules& scale, const std::vector<DataBlock>& data
 
 // A simple player, for tests and the balance tool: gives the orders for one night.
 void planNight(Campaign& c);
+void planArmy(Campaign& c);                        // army.cpp, its part with squads and crews
 
 }  // namespace neo
