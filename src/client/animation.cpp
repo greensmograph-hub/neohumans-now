@@ -631,9 +631,9 @@ Mat4 rootTransform(const Unit& u, float alpha, float base) {
   const float yaw = u.prevYaw + wrapAngle(u.yaw - u.prevYaw) * alpha;
   const float s = u.height / base;
   Quat lean;
-  float pivot = base * .55f;
+  float pivot = base * .55f, sink = 0;
   if (u.move == Move::Air) lean = rotZ(lerp(u.prevBank, u.bank, alpha)) * rotX(lerp(u.prevPitch, u.pitch, alpha));
-  else if (u.move == Move::Travel) lean = leanTravel(u, alpha);
+  else if (u.move == Move::Travel) { lean = leanTravel(u, alpha); if (u.def->travel[size_t(u.trip.style)].motion == Motion::Roll) sink = base * .24f; }   // a curled-up body is lower
   else if (u.move == Move::Water && (u.def->aquatic || !u.down)) { lean = rotZ(lerp(u.prevBank, u.bank, alpha)) * rotX(lerp(u.prevPitch, u.pitch, alpha)); if (u.def->hull) pivot = base * u.def->draught; else if (u.def->aquatic) pivot = base * .5f; }
   else if (u.move == Move::Dash && u.def->flies) lean = rotX(1.25f);
   else if (u.move == Move::Ground && (u.drives() || (u.machine() && u.def->flies))) { lean = rotZ(lerp(u.prevBank, u.bank, alpha)) * rotX(lerp(u.prevPitch, u.pitch, alpha)); pivot = base * .1f; }
@@ -642,7 +642,7 @@ Mat4 rootTransform(const Unit& u, float alpha, float base) {
   else if (u.down || (u.dazed > 0 && u.move == Move::Ground)) { lean = rotX(-kPi / 2); pivot = base * .07f; }
   const Quat q = rotY(yaw) * lean;
   // Turn about the middle of the body, not the feet. A body lying down rests on its back.
-  const Mat4 m = makeTransform(pos + Vec3{0, pivot * s, 0}, q, {s, s, s});
+  const Mat4 m = makeTransform(pos + Vec3{0, (pivot - sink) * s, 0}, q, {s, s, s});
   const bool lying = u.down && !u.def->aquatic && !u.drives() && !(u.machine() && u.def->flies) && u.move != Move::Thrown;
   return m * translation({0, lying ? -base * .5f : -pivot, 0});
 }

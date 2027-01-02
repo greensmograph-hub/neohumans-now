@@ -6,7 +6,8 @@ namespace neo {
 
 static TravelStyle readStyle(const DataBlock& b, std::vector<std::string>& errors) {
   static const std::pair<const char*, Motion> motions[] = {{"leap", Motion::Leap}, {"flip", Motion::Flip}, {"swing", Motion::Swing}, {"surf", Motion::Surf},
-                                                           {"teleport", Motion::Teleport}, {"sprint", Motion::Sprint}, {"jet", Motion::Jet}};
+                                                           {"teleport", Motion::Teleport}, {"sprint", Motion::Sprint}, {"jet", Motion::Jet},
+                                                           {"hover", Motion::Hover}, {"burrow", Motion::Burrow}, {"roll", Motion::Roll}};
   TravelStyle s;
   s.id = b.id;
   s.name = b.str("name", b.id);

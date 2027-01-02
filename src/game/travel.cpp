@@ -41,9 +41,9 @@ bool Game::startTrip(Unit& u, Vec3 goal, float closeEnough, bool anyDistance) {
     u.trip.wanted = true;
     u.trip.heading = dirYaw(goal - u.pos);
     u.trip.speed = length(flat(u.vel));
-    if (u.move == Move::Air && s.motion != Motion::Jet) continue;
-    if (u.move == Move::Water && (s.motion == Motion::Flip || s.motion == Motion::Sprint)) continue;   // nothing to push off
-    if (indoors && s.motion != Motion::Sprint && s.motion != Motion::Teleport) continue;   // walk out first
+    if (u.move == Move::Air && s.motion != Motion::Jet && s.motion != Motion::Hover) continue;
+    if (u.move == Move::Water && (s.motion == Motion::Flip || s.motion == Motion::Sprint || s.motion == Motion::Burrow || s.motion == Motion::Roll)) continue;   // nothing to push off
+    if (indoors && s.motion != Motion::Sprint && s.motion != Motion::Teleport && s.motion != Motion::Roll && s.motion != Motion::Burrow) continue;   // walk out first
     if (u.holding >= 0 && (s.motion == Motion::Swing || s.motion == Motion::Flip)) continue;   // no free hand
     if (s.motion == Motion::Leap && !planLeap(u, s)) continue;
     if (s.motion == Motion::Swing && !findAnchor(u, s, u.pos + Vec3{0, u.height * .9f + 3 * u.scale.span, 0})) continue;
@@ -96,7 +96,7 @@ void Game::moveTravel(Unit& u) {
   t.ending = !std::exchange(t.wanted, false);
   // No nearer for three seconds means this way is not working.
   const Vec3 aimed = t.aim;
-  takeAim(u, s.motion == Motion::Leap ? s.range * u.scale.span * .8f : s.motion == Motion::Swing ? 14 * u.scale.span : s.motion == Motion::Flip ? 5 * u.scale.span : 1e9f);
+  takeAim(u, s.motion == Motion::Leap ? s.range * u.scale.span * .8f : s.motion == Motion::Swing ? 14 * u.scale.span : s.motion == Motion::Flip ? 5 * u.scale.span : s.motion == Motion::Burrow ? 1.5f : 1e9f);
   if (distXZ(aimed, t.aim) > 3) t.best = 1e9f;
   const float d = distXZ(u.pos, t.aim);
   t.best += kTick;
@@ -110,6 +110,9 @@ void Game::moveTravel(Unit& u) {
     case Motion::Teleport: travelTeleport(u, s); break;
     case Motion::Sprint: travelSprint(u, s); break;
     case Motion::Jet: travelJet(u, s); break;
+    case Motion::Hover: travelHover(u, s); break;
+    case Motion::Burrow: travelBurrow(u, s); break;
+    case Motion::Roll: travelRoll(u, s); break;
   }
   if (u.move == Move::Travel) u.trip.airborne = u.pos.y > world.floorHeight(u.pos.x, u.pos.y, u.pos.z) + .4f * u.scale.span;
 }
@@ -744,6 +747,163 @@ void Game::travelJet(Unit& u, const TravelStyle& s) {
   if (touch & Wet) { endTrip(u, 2); return; }
   if (t.phase == Trip::Landing && (touch & Floor)) { touchDown(u, s, 8); endTrip(u, fuel < .2f ? 5.f : 0.f); }
   else if (touch & Floor) u.vel.y = std::max(u.vel.y, 4.f);
+}
+
+// ---------------------------------------------------------------- hovering (Magneto / M. Bison style)
+void Game::travelHover(Unit& u, const TravelStyle& s) {
+  Trip& t = u.trip;
+  const float top = s.speed * u.scale.pace * std::clamp(vitals(u).speed, .25f, 1.f);
+  const float accel = s.accel * u.scale.pace;
+  const Vec3 to = flat(t.goal - u.pos);
+  const float left = std::max(0.f, length(to) - t.closeEnough);
+  t.phase = Trip::Airborne;
+  const float off = wrapAngle(dirYaw(to) - t.heading);
+  const float rate = s.turn / std::max(1.f, std::sqrt(u.scale.span));
+  const float turned = std::clamp(off, -rate * kTick, rate * kTick);
+  t.heading = wrapAngle(t.heading + turned);
+  const float want = std::min(top * std::max(.45f, std::cos(off)), t.ending ? 0.f : std::sqrt(1.8f * accel * left) + 1.5f);
+  t.speed = approach(t.speed, want, accel * (want < t.speed ? 1.5f : 1.f) * kTick);
+
+  // Float steadily above ground, water, and upcoming obstacles with a subtle levitation bob.
+  float crest = std::max(world.floorHeight(u.pos.x, u.pos.y, u.pos.z, u.scale.stepUp), world.openHeight(u.pos.x, u.pos.z));
+  const Vec3 on = yawDir(t.heading);
+  for (float k : {.15f, .35f, .6f, .9f}) if (const float x = t.speed * k; x < left + 1.5f) crest = std::max(crest, topAt(u.pos + on * x));
+  const float bob = std::sin(time * 3.6f + float(u.id)) * .22f * u.scale.span;
+  const float ride = s.height * u.scale.span * clamp01(.35f + left / (10 * u.scale.span)) + bob;
+  const float up = crest + ride - u.pos.y;
+  u.vel = on * t.speed + Vec3{0, std::clamp(up * 5.5f, -14.f * u.scale.pace, 22.f * u.scale.pace), 0};
+  const int touch = fly(u);
+  if (touch & Wall) { u.pos.y += 16 * u.scale.pace * kTick; t.speed *= .85f; }
+  if (u.act == Act::None) u.yaw = t.heading;
+  // Commanding upright posture: slight bank on turns, very gentle forward lean.
+  u.bank = lerp(u.bank, std::clamp(-turned / kTick * t.speed * .018f, -.32f, .32f), .22f);
+  u.pitch = lerp(u.pitch, std::clamp(t.speed / std::max(top, 1.f) * .16f, -.12f, .22f), .2f);
+  if (left < 1.f || (t.ending && t.speed < 4.f)) endTrip(u, 0);
+}
+
+// ---------------------------------------------------------------- burrowing / digging
+void Game::travelBurrow(Unit& u, const TravelStyle& s) {
+  Trip& t = u.trip;
+  const float top = s.speed * u.scale.pace * std::clamp(vitals(u).speed, .25f, 1.f);
+  const float accel = s.accel * u.scale.pace;
+  // Phase 1: dive into the earth.
+  if (t.phase == Trip::Ready) {
+    u.vel *= .7f;
+    if (t.phaseTime == kTick) {
+      emit({Fx::Ring, u.pos, {}, 1.8f * u.scale.ratio, s.color});
+      emit({Fx::Footfall, u.pos, {}, 2.2f * u.scale.ratio, s.color, {}, u.id});
+    }
+    if (t.phaseTime < .20f) return;
+    t.phase = Trip::Gone;
+    t.phaseTime = 0;
+    return;
+  }
+  // Phase 3: burst back up out of the earth.
+  if (t.phase == Trip::Landing) {
+    u.vel = {};
+    if (t.phaseTime >= .18f) endTrip(u, t.bounds ? 3.f : 0.f);   // after surfacing at a river, long enough to wade in
+    return;
+  }
+  // Phase 2: tunnel underground (body hidden, churning mound drawn on the surface).
+  const Vec3 to = flat(t.aim - u.pos);
+  const float distAim = length(to);
+  const float left = std::max(0.f, distXZ(u.pos, t.goal) - t.closeEnough);
+  const bool arrive = t.ending || left < 1.2f || (distAim < .6f && left < 2.f);
+  if (arrive) {
+    u.pos.y = world.floorHeight(u.pos.x, u.pos.y, u.pos.z, u.scale.stepUp);
+    u.vel = {};
+    emit({Fx::Ring, u.pos, {}, 2.4f * u.scale.ratio, s.color});
+    emit({Fx::Footfall, u.pos, {}, 3.f * u.scale.ratio, s.color, {}, u.id});
+    // Erupting from below jolts adjacent enemies.
+    for (auto& o : units)
+      if (o.active && !o.down && hostile(u.team, o.team) && distXZ(o.pos, u.pos) < u.radius() * 1.8f + o.radius() + .8f)
+        launch(o, normalize(flat(o.pos - u.pos) + Vec3{.01f, 0, 0}) * std::min(5.5f * std::sqrt(u.scale.ratio) * o.scale.knockScale, 18.f) + Vec3{0, 5.f, 0});
+    t.phase = Trip::Landing;
+    t.phaseTime = 0;
+    return;
+  }
+  const Vec3 dir = distAim > .05f ? to * (1.f / distAim) : yawDir(t.heading);
+  t.heading = dirYaw(dir);
+  t.speed = approach(t.speed, std::min(top, std::sqrt(2.f * accel * std::max(left, .5f)) + 3.f), accel * kTick);
+  const Vec3 next = u.pos + dir * (t.speed * kTick);
+  if (world.waterDepth(next.x, next.z) > u.height * .6f) {
+    // Cannot tunnel under deep water: surface, and go on foot for a while.
+    u.pos.y = world.floorHeight(u.pos.x, u.pos.y, u.pos.z, u.scale.stepUp);
+    t.phase = Trip::Landing;
+    t.phaseTime = 0;
+    t.bounds = 1;
+    return;
+  }
+  const Vec3 was = u.pos;
+  u.pos = next;
+  u.pos.y = world.groundHeight(u.pos.x, u.pos.z);
+  u.vel = (u.pos - was) * (1.f / kTick);
+  u.yaw = t.heading;
+  if (tickCount % 6 == 0) emit({Fx::Footfall, u.pos, {}, 1.2f * u.scale.ratio, s.color, {}, u.id});
+}
+
+// ---------------------------------------------------------------- spin roll (rolling hedgehog style)
+void Game::travelRoll(Unit& u, const TravelStyle& s) {
+  Trip& t = u.trip;
+  const float top = s.speed * u.scale.pace * std::clamp(vitals(u).speed, .25f, 1.f);
+  const float accel = s.accel, brake = s.accel / std::sqrt(std::max(u.scale.span, .5f));
+  const float skims = 18 * u.scale.pace;
+  if (u.scale.usesPaths && (t.phase == Trip::Ready || distXZ(t.goal, t.to) > std::max(2.f, distXZ(u.pos, t.goal) * .15f) || t.stall > .4f) && pathsThisTick_ < 6 && t.aimIn % 4 == 0) {
+    t.to = t.goal; t.routeAt = 0; t.stall = 0;
+    const Vec3 way = flat(t.goal - u.pos);
+    bool open = true;
+    for (float x = 0, d = length(way); x < d && open; x += .5f) { const Vec3 p = u.pos + way * (x / d); open = world.nav.walkable(p, .1f) || world.waterDepth(p.x, p.z) > .1f; }
+    if (open) t.route = {t.goal}; else if (!findRoute(u, t.goal, t.route)) { endTrip(u, 3); return; }
+  } else if (!u.scale.usesPaths) { t.route = {t.goal}; t.routeAt = 0; }
+  if (t.phase == Trip::Ready && t.route.empty()) return;
+  t.phase = Trip::Running;
+  float left = -t.closeEnough;
+  Vec3 from = u.pos;
+  for (size_t i = t.routeAt; i < t.route.size(); i++) { left += distXZ(from, t.route[i]); from = t.route[i]; }
+  float want = t.ending ? 0 : std::min(top, std::sqrt(2 * brake * std::max(left, 0.f)) + 1.5f);
+  if (t.routeAt + 1 < t.route.size()) {
+    const Vec3 a = normalize(flat(t.route[t.routeAt] - u.pos)), b = normalize(flat(t.route[t.routeAt + 1] - t.route[t.routeAt]));
+    const float through = top * lerp(.45f, 1, clamp01(dot(a, b)));
+    want = std::min(want, std::sqrt(through * through + 2 * brake * distXZ(u.pos, t.route[t.routeAt])));
+  }
+  t.speed = approach(t.speed, want, (want > t.speed ? accel : brake) * kTick);
+  float go = t.speed * kTick;
+  const Vec3 was = u.pos;
+  while (go > 1e-3f && t.routeAt < t.route.size()) {
+    const Vec3 to = flat(t.route[t.routeAt] - u.pos);
+    const float d = length(to);
+    if (d < .05f) { t.routeAt++; continue; }
+    const float step = std::min({go, d, std::max(.4f, u.radius())});
+    Vec3 next = u.pos + to * (step / d);
+    const auto shut = [&](Vec3 p) { return u.scale.usesPaths && !world.nav.walkable(p, .05f) && world.nav.walkable(u.pos, .05f) && world.waterDepth(p.x, p.z) < .1f; };
+    if (shut(next)) {
+      const Vec3 nx{next.x, next.y, u.pos.z}, nz{u.pos.x, next.y, next.z};
+      if (!shut(nx) && std::fabs(to.x) > .05f) next = nx; else if (!shut(nz) && std::fabs(to.z) > .05f) next = nz;
+      else { if (++t.bounds > 4) { endTrip(u, 3); return; } t.to = {}; t.speed *= .5f; break; }
+    }
+    float floor = world.floorHeight(next.x, u.pos.y, next.z, u.scale.stepUp);
+    if (const float w = world.waterSurface(u.pos.x, u.pos.z); w - floor > u.height * .3f && world.waterDepth(u.pos.x, u.pos.z) > .02f && t.speed > skims) floor = w;
+    next.y = std::max(floor, u.pos.y - 14 * u.scale.pace * kTick);
+    if (next.y < u.pos.y - u.height * 2) next.y = floor;
+    u.pos = next;
+    t.heading = dirYaw(to);
+    go -= step;
+    if (d - step < .05f) t.routeAt++;
+  }
+  u.vel = (u.pos - was) * (1.f / kTick);
+  u.vel.y = 0;
+  // Spin head-over-heels proportionally to ground speed.
+  t.spinRate = std::max(10.f, t.speed * 1.15f / std::max(u.scale.ratio, .3f));
+  t.spin += t.spinRate * kTick;
+  if (u.act == Act::None) u.yaw = wrapAngle(u.yaw + std::clamp(wrapAngle(t.heading - u.yaw), -.6f, .6f));
+  // Bowling through enemies at high speed bumps them aside.
+  if (t.speed > 16 * u.scale.pace && tickCount % 3 == 0) {
+    for (auto& o : units)
+      if (o.active && !o.down && hostile(u.team, o.team) && distXZ(o.pos, u.pos) < u.radius() + o.radius() + .45f && std::fabs(o.pos.y - u.pos.y) < u.height)
+        launch(o, normalize(flat(o.pos - u.pos) + yawDir(t.heading) * .5f) * std::min(7.f * std::sqrt(u.scale.ratio) * o.scale.knockScale, 20.f) + Vec3{0, 4.f, 0});
+  }
+  if (world.waterDepth(u.pos.x, u.pos.z) > u.height * .6f && u.pos.y < world.waterSurface(u.pos.x, u.pos.z) - .1f && u.scale.usesPaths) { endTrip(u, 1); return; }
+  if (t.ending ? t.speed < u.def->speed : left < .6f || t.routeAt >= t.route.size()) endTrip(u, distXZ(u.pos, t.goal) > t.closeEnough + 1.5f ? 3.f : 0.f);
 }
 
 }  // namespace neo

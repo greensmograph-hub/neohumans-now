@@ -5,6 +5,10 @@ What changed in the code, by branch. The plain-language list with version number
 ## [Unreleased] — `merge/integration`
 
 ### Added
+- **Power Element Themes, Costume Elemental Auras & New Traversal Styles (`assets/data/creator.txt`, `assets/data/travel.txt`, `combat/data/travel.def`, `src/creator/*`, `src/client/*`, `src/game/*`)**:
+  - Added `[style power_fx]` (`as_power`, `fire`, `ice`, `lightning`, `toxic`, `void`, `ki`, `psychic`, `cosmic`, `sonic`, `tech`) on the Powers page (`src/creator/pages.cpp`), persisted via `lookKey()`/`wearOutfit()` (`src/creator/hero.cpp`), and applied via `applyPowerTheme()`/`themeTag()` across explosions, impacts, muzzles, beams, slashes, waves, projectiles, and element-matched SFX in `src/client/client.cpp`.
+  - Added `[style aura]` (`none`, `flames`, `frost`, `toxic`, `void`, `ki`, `lightning`, `cosmic`, `radiant`) on the Costume page, rendered via `drawAura()`/`auraTint()` (`src/client/figure.h`, `src/client/figure.cpp`) in both `Creator::drawStage()` and `Client::drawUnit()`.
+  - Added `Motion::Hover`, `Motion::Burrow`, and `Motion::Roll` in `src/game/travel.h`, `src/game/defs.cpp`, `src/game/game.cpp`, `src/game/travel.cpp`, `src/client/travel_look.cpp`, `assets/data/travel.txt`, `assets/data/creator.txt`, and `combat/data/travel.def` (with upright levitation rings, subterranean mound + eruption knockback, and high-speed spin-dash energy shell + knockback).
 - **Global Live Difficulty Tuners (`src/game/game.h`, `src/game/powers.cpp`, `src/game/physics.cpp`, `src/game/team.cpp`, `combat/*`, `src/creator/options.*`, `src/app/main.cpp`)**:
   - Added `DifficultyConfig` (hero damage, hero toughness, enemy damage, enemy toughness, knockback force, destruction force, bleed-out timer scale, XP gain scale) synced live to `Game` and `CombatRules::setBleedOutScale()`.
   - Added a 4th **Difficulty** tab in `Options` with `Easy` / `Standard` / `Heroic` / `Brutal` presets, 8 sliders, `Reset defaults`, and `[settings difficulty]` persistence in `settings.txt`.

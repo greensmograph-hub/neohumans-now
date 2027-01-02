@@ -77,6 +77,36 @@ void poseTravel(Pose& p, const Unit& u, float time) {
       p.r[FootL] = p.r[FootR] = rotX(.8f);
       break;
     }
+    case Motion::Hover: {
+      // Commanding upright Magneto / M. Bison levitation pose.
+      p = {};
+      const float drift = .04f * std::sin(time * 3.2f + float(u.id));
+      p.r[Spine] = rotX(-.08f); p.r[Head] = rotX(.06f);
+      p.r[ArmL] = rotZ(.42f + drift) * rotX(-.22f); p.r[ArmR] = rotZ(-.42f - drift) * rotX(-.22f);
+      p.r[ForearmL] = rotX(-.95f) * rotY(.35f); p.r[ForearmR] = rotX(-.95f) * rotY(-.35f);
+      p.r[ThighL] = rotX(-.28f) * rotZ(.06f); p.r[ThighR] = rotX(.06f) * rotZ(-.06f);
+      p.r[ShinL] = rotX(.48f); p.r[ShinR] = rotX(.16f);
+      p.r[FootL] = p.r[FootR] = rotX(.72f);
+      break;
+    }
+    case Motion::Burrow: {
+      // Diving headfirst in or erupting upward out of the ground.
+      p = {};
+      if (t.phase == Trip::Ready) {
+        p.r[Spine] = rotX(1.1f); p.r[Head] = rotX(-.3f);
+        p.r[ArmL] = rotX(-2.6f) * rotZ(.15f); p.r[ArmR] = rotX(-2.6f) * rotZ(-.15f);
+        p.r[ThighL] = rotX(-.4f); p.r[ThighR] = rotX(.3f);
+        p.offset.y = -clamp01(t.phaseTime / .2f) * .9f;
+      } else {
+        p.r[Spine] = rotX(-.2f); p.r[ArmL] = rotZ(1.1f) * rotX(-.8f); p.r[ArmR] = rotZ(-1.1f) * rotX(-.8f);
+        p.r[ThighL] = rotX(-.8f); p.r[ShinL] = rotX(1.2f);
+        p.offset.y = -(1.f - clamp01(t.phaseTime / .18f)) * .8f;
+      }
+      break;
+    }
+    case Motion::Roll:
+      tuck();   // rootTransform lowers the ball to the street
+      break;
   }
 }
 
@@ -93,7 +123,8 @@ Quat leanTravel(const Unit& u, float alpha) {
       }
       return rotX(lerp(t.prevSpin, t.spin, alpha));
     case Motion::Surf: return rotZ(lerp(u.prevBank, u.bank, alpha)) * rotX(lerp(u.prevPitch, u.pitch, alpha)) * rotY(1.15f);
-    case Motion::Jet: return rotZ(lerp(u.prevBank, u.bank, alpha)) * rotX(lerp(u.prevPitch, u.pitch, alpha));
+    case Motion::Jet: case Motion::Hover: return rotZ(lerp(u.prevBank, u.bank, alpha)) * rotX(lerp(u.prevPitch, u.pitch, alpha));
+    case Motion::Roll: return rotX(lerp(t.prevSpin, t.spin, alpha));
     default: return {};
   }
 }
@@ -110,7 +141,7 @@ void Client::drawTravel(const Unit& u, UnitView& v, const Look& l, const Mat4* b
   v.wakeline.erase(v.wakeline.begin(), v.wakeline.begin() + long(gone));
   const float ratio = u.scale.ratio, size = std::max(ratio, .25f);
   const Vec3 feet = lerp(u.prevPos, u.pos, alpha);
-  const bool ribbon = ice || water || v.wakeFx == "streak" || v.wakeFx == "light";
+  const bool ribbon = ice || water || v.wakeFx == "streak" || v.wakeFx == "light" || v.wakeFx == "roll" || v.wakeFx == "hover";
   if (going && ribbon && u.trip.phase != Trip::Gone && length(u.vel) > 4 * u.scale.pace && (v.wakeline.empty() || length(v.wakeline.back().pos - feet) > .6f * size)) v.wakeline.push_back({feet, 0});
   if (v.wakeline.size() > 1 && ribbon) {
     std::vector<Vertex3> t;
@@ -144,8 +175,73 @@ void Client::drawTravel(const Unit& u, UnitView& v, const Look& l, const Mat4* b
   if (!going) return;
 
   const Trip& trip = u.trip;
+  const TravelStyle& style = styleOf(u);
+  // Burrowing underground: churning earth mound & dust trail even while the body is hidden.
+  if (style.motion == Motion::Burrow) {
+    const Vec3 on = yawDir(trip.heading), side = normalize(Vec3{on.z, 0, -on.x});
+    const float rad = (.55f + .18f * std::sin(time_ * 18 + float(u.id))) * size;
+    const Color earth = rgb(0x6b5238), rock = rgb(0x4e3c2a);
+    std::vector<Vertex3> mound;
+    const int segs = 10;
+    const Vec3 peak = feet + Vec3{0, .48f * size, 0};
+    for (int i = 0; i < segs; i++) {
+      const float a0 = kTau * float(i) / float(segs), a1 = kTau * float(i + 1) / float(segs);
+      const float r0 = rad * (.85f + .25f * hash2f(i, int(time_ * 14)));
+      const float r1 = rad * (.85f + .25f * hash2f((i + 1) % segs, int(time_ * 14)));
+      const Vec3 p0 = feet + (on * std::cos(a0) * 1.25f + side * std::sin(a0)) * r0;
+      const Vec3 p1 = feet + (on * std::cos(a1) * 1.25f + side * std::sin(a1)) * r1;
+      const Color c = i % 2 ? earth : rock;
+      mound.push_back({peak, c}); mound.push_back({p0, c}); mound.push_back({p1, c});
+    }
+    r_->solid(mound.data(), int(mound.size()));
+    if (dt > 0 && hash2f(int(time_ * 60), u.id) < .65f) fx_.trail(feet + Vec3{0, .25f * size, 0} - on * (.4f * size), .55f * size, rgb(0x988060), true);
+    if (!bones) return;
+  }
+  if (!bones) return;
+  // Hovering: pulsing psychic/magnetic levitation rings beneath the hero's feet.
+  if (style.motion == Motion::Hover) {
+    const Color col = l.costume.accent.a ? mix(v.wakeColor, l.costume.accent, .45f) : v.wakeColor;
+    std::vector<Vertex3> rings;
+    for (int ring = 0; ring < 2; ring++) {
+      const float phase = std::fmod(time_ * 1.9f + float(ring) * .5f + float(u.id) * .13f, 1.f);
+      const float rad = (.42f + phase * .65f) * size, w = .075f * size * (1.f - phase * .5f);
+      const float y = -.08f * size - phase * .45f * size;
+      const Color c = withAlpha(col, .65f * (1.f - phase));
+      const int n = 14;
+      for (int i = 0; i < n; i++) {
+        const float a0 = kTau * float(i) / float(n), a1 = kTau * float(i + 1) / float(n);
+        const Vec3 d0{std::cos(a0), 0, std::sin(a0)}, d1{std::cos(a1), 0, std::sin(a1)};
+        const Vec3 o = feet + Vec3{0, y, 0};
+        const Vec3 p0 = o + d0 * (rad - w), p1 = o + d1 * (rad - w), q0 = o + d0 * rad, q1 = o + d1 * rad;
+        rings.insert(rings.end(), {{p0, c}, {q0, c}, {q1, c}, {p0, c}, {q1, c}, {p1, c}});
+      }
+    }
+    r_->glow(rings.data(), int(rings.size()));
+    r_->light({feet + Vec3{0, -.15f * size, 0}, 3.5f + 2.f * size, toVec3(col) * .9f});
+  }
+  // Spin Roll: glowing high-speed energy shell around the curled spinning hero.
+  if (style.motion == Motion::Roll) {
+    const Color col = l.costume.accent.a ? mix(v.wakeColor, l.costume.accent, .5f) : v.wakeColor;
+    const Vec3 center = feet + Vec3{0, .55f * size, 0};
+    const float rad = .68f * size;
+    std::vector<Vertex3> shell;
+    const int n = 16;
+    const float spinOff = time_ * 14.f + float(u.id);
+    for (int i = 0; i < n; i++) {
+      const float a0 = spinOff + kTau * float(i) / float(n), a1 = spinOff + kTau * float(i + 1) / float(n);
+      const Vec3 p0 = center + (cam_.right * std::cos(a0) + cam_.up * std::sin(a0)) * rad;
+      const Vec3 p1 = center + (cam_.right * std::cos(a1) + cam_.up * std::sin(a1)) * rad;
+      const Vec3 q0 = center + (cam_.right * std::cos(a0) + cam_.up * std::sin(a0)) * (rad * .74f);
+      const Vec3 q1 = center + (cam_.right * std::cos(a1) + cam_.up * std::sin(a1)) * (rad * .74f);
+      const Color cOut = withAlpha(col, .52f), cIn = withAlpha(rgb(0xe8f8ff), .18f);
+      shell.insert(shell.end(), {{q0, cIn}, {p0, cOut}, {p1, cOut}, {q0, cIn}, {p1, cOut}, {q1, cIn}});
+    }
+    r_->glow(shell.data(), int(shell.size()));
+    r_->light({center, 3.f + 2.f * size, toVec3(col) * .85f});
+    if (dt > 0 && hash2f(int(time_ * 60), u.id) < .45f) fx_.trail(feet + Vec3{0, .2f * size, 0} - yawDir(trip.heading) * (.45f * size), .35f * size, col, true);
+  }
   // The library's own look for styles that draw nothing of theirs here.
-  if (const TravelStyle& s = styleOf(u); dt > 0 && s.fx.empty() && !s.rule.empty() && trip.phase != Trip::OnWall) fx_.sustain("travel_" + s.rule, trip.airborne ? u.chest() : feet, size, dt, s.color);
+  if (dt > 0 && style.fx.empty() && !style.rule.empty() && trip.phase != Trip::OnWall) fx_.sustain("travel_" + style.rule, trip.airborne ? u.chest() : feet, size, dt, style.color);
   const auto joint = [&](Bone b) { return transform(bones[b], l.rig->joints[b]); };
   if (trip.phase == Trip::OnLine) {
     // The line flies out to the wall, then snaps straight.
