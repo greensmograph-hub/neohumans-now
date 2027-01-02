@@ -3,7 +3,7 @@
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
-## 0.7.2 (not handed out yet)
+## 0.7.2 (2027-01-02)
 
 - Added a multi-slot **Save Game Manager** (`Saves` button in the Hero Creator, `Manage saves` under Story, and `Options
   → Saves` via `F10` even mid-battle): create named saves, load or jump straight into a saved story chapter (`Play`),
