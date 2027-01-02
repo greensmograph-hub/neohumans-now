@@ -737,7 +737,8 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
   const float flash = u.hitFlash * .7f / std::sqrt(std::max(std::max(u.height, u.def->length * .3f) / 1.8f, 1.f));
 
   // Heroes keep a bright edge whatever goes on around them. So does the enemy under the mouse.
-  const Outline edge = bleedingHero ? Outline::Target : u.down ? Outline::None : u.team == Team::Heroes ? chosen ? Outline::Chosen : Outline::Friend : u.id == hover_ ? Outline::Target : Outline::None;
+  const bool crowd = u.minion && game_->squads.size() > 1 && u.id != hover_;   // a ring and a health bar are enough for a whole army
+  const Outline edge = bleedingHero ? Outline::Target : u.down || crowd ? Outline::None : u.team == Team::Heroes ? chosen ? Outline::Chosen : Outline::Friend : u.id == hover_ ? Outline::Target : Outline::None;
 
   const BeastKind* creature = creatureOf(*u.def);
   Color streak = rgb(0xffe0a0);
