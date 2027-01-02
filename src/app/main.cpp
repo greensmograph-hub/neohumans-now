@@ -502,6 +502,7 @@ int main(int argc, char** argv) {
         if (std::exchange(options.wantSpeedTest, false)) {
           options.wantClose = false;
           client.story.on = false;
+          if (client.skirmish) { client.skirmish.reset(); client.map = map; }   // or the test would play that battle; the campaign still has it waiting
           screen = Screen::SpeedTest;
           win->setVsync(false);
           speed.start(benchScale);

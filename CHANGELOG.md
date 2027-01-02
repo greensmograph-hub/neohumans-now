@@ -3,7 +3,7 @@
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
-## 0.9.5 (not handed out yet)
+## 0.9.5 (2027-01-02)
 
 - GUI reorganization (Phase 1): added an in-battle **`Esc` Pause Menu** (`Resume`, `Save / Load`, `Options`, `Controls &
   Help`, `Return to Campaign Map / Main Menu`), clickable **`Menu` / `Options` / `Help`** buttons above the minimap,
@@ -13,6 +13,9 @@ Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes a
   use a dedicated `heavy_hit` bank (`heavy_hit_1..4.wav` from Deadly Combat), keeping `thud_1..4.wav` strictly for
   ground landings and environmental impacts (from Antigravity)
 - Replaced the four heavy ground impact (`thud_1..4.wav`) sound effects with the new normalized impact clips (from Antigravity)
+- Running the Speed test in the middle of a campaign battle now plays its own fights instead of yours, and that battle
+  still waits for you on the map. `Save Hero`, `Run Speed Test` and the buttons above the minimap fit their words (from
+  Claude)
 
 ## 0.9.4 (2027-01-02)
 

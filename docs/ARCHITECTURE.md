@@ -126,7 +126,7 @@ The scene is drawn at about 360 lines and enlarged with hard pixel edges, so a w
 
 ## Speed
 
-`neohumans --benchmark` (the "Speed test" button in the menu) plays three fights and shows frames a second, the slowest moments and the picture level; `app/benchmark.cpp` holds the scenes. `build/tools/balance/balance MAP 1 48` plays whole battles with no window and prints who won, how long each stage took and what a tick cost. Run it before and after changing numbers.
+`neohumans --benchmark` ("Run Speed Test" in Options, General) plays three fights and shows frames a second, the slowest moments and the picture level; `app/benchmark.cpp` holds the scenes. `build/tools/balance/balance MAP 1 48` plays whole battles with no window and prints who won, how long each stage took and what a tick cost. Run it before and after changing numbers.
 
 ## Testing
 

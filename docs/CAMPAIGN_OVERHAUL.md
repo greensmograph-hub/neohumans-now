@@ -45,7 +45,7 @@ request or ask Ashante to pass it on.
 |---|---|---|---|
 | Comic story and villain ladder | Claude | `claude/project-thread-1nzh6z` | Built: 0.9.0 |
 | Headquarters, rebuilding, research, needs and demand | Claude | `claude/project-thread-xi6ulp` | Built: 0.9.1, with new building models in 0.9.3 |
-| Armies for every faction | Claude | `claude/project-thread-mtzfqs` | Being built, lands next |
+| Armies for every faction | Claude | `claude/project-thread-mtzfqs` | Built: 0.9.4 |
 | Environments for each kind of faction | Claude | `claude/project-thread-uisb2f` | Built: 0.9.2. The hive, machine city and reef wait for their factions |
 | Rival hero institutions and neutral wildcards | Claude, with the story | | Next, after the story lands |
 | Nations that are not human | Claude, with the story | | After the rival institutions |
@@ -53,8 +53,8 @@ request or ask Ashante to pass it on.
 | The lab: making neohumans and creatures | nobody yet | | Waits for the headquarters |
 | Balance, speed and polish | nobody yet | | Last, before beta at 0.10.0 |
 
-Until the armies have landed, `src/campaign`, `src/warmap` and the campaign files in `assets/data` change a lot.
-Anything you change there is likely to clash.
+The rival institutions are next in `src/campaign`, `src/warmap` and the campaign files in `assets/data`, so anything you
+change there is likely to clash.
 
 ## Presets: what a campaign is about
 

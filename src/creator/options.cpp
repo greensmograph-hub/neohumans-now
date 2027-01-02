@@ -103,9 +103,9 @@ void Options::generalRows(Rows& rows) {
 
   heading(rows, "Diagnostics");
   rows.push_back({16, [this](Rect r) {
-    if (ui_.hover(r)) ui_.tip("Runs an automated battle benchmark to measure how well the game runs on this computer.");
-    ui_.textIn({r.x + 2, r.y, r.w - 92, r.h}, "Performance benchmark");
-    if (ui_.button({r.x + r.w - 88, r.y + 2, 86, 12}, "Run Speed Test")) { wantSpeedTest = true; wantClose = true; }
+    if (ui_.hover(r)) ui_.tip("Measures how well the game runs on this computer. It ends the battle you are in.");
+    ui_.textIn({r.x + 2, r.y, r.w - 100, r.h}, "Performance benchmark");
+    if (ui_.button({r.x + r.w - 96, r.y + 2, 94, 12}, "Run Speed Test")) { wantSpeedTest = true; wantClose = true; }
   }});
 }
 
