@@ -274,7 +274,7 @@ void Client::drawHud() {
     if (ride) {
       const Vitals m = g.vitals(*ride);
       r_->rect(x, y - 13 * u, cw, 13 * u, rgb(0x14181c, 215));
-      label(x + 4 * u, y - 11 * u, ride->def->name, kAmber);
+      label(x + 4 * u, y - 11 * u, ride->def->name.rfind("The ", 0) == 0 ? ride->def->name.substr(4) : ride->def->name, kAmber);
       r_->rect(x, y - 2.5f * u, cw, 2 * u, rgb(0x282c2e)); r_->rect(x, y - 2.5f * u, cw * m.health / m.maxHealth, 2 * u, rgb(0xe8a040));
     }
     const UnitId id = ride ? ride->id : t->id;
