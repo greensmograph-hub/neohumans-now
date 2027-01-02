@@ -294,6 +294,7 @@ void Game::learn(Unit& u, float xp) {
   say(u, "level", 1, true);
 }
 
+constexpr int kBossWorth = 240;   // a kaiju is worth thousands to the combat rules; nobody learns that much in a day
 // Half to whoever struck the last blow, half shared by the team, whether or not they are still standing.
 void Game::shareExperience(const Unit& fallen) {
   if (custom_ || !hostile(Team::Heroes, fallen.team)) return;
@@ -304,7 +305,7 @@ void Game::shareExperience(const Unit& fallen) {
     for (auto& id : record.of(u.def->id).perks) if (const Perk* p = defs.team.perk(id)) faster = std::max(faster, p->xp);
   }
   if (team.empty()) return;
-  const float worth = float(std::max(rules->worth(fallen.combat), fallen.def->boss ? 150 : 1)) * faster;
+  const float worth = float(std::clamp(rules->worth(fallen.combat), fallen.def->boss ? kBossWorth : 1, kBossWorth)) * faster;
   Unit* by = unit(fallen.lastHitBy);
   if (by && (by->minion || !by->def->hero || by->team != Team::Heroes)) by = nullptr;
   if (by) record.careers[by->def->id].takedowns++;

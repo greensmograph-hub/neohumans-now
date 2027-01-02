@@ -2,6 +2,7 @@
 // how long bosses stand, and what a tick costs. Run it before and after changing numbers.
 //   balance MAP FIRST_SEED COUNT [LEVEL] [CREW] [BOND]     MAP: city, story, bay, forest, desert, mountains or coast
 // LEVEL, CREW and BOND say what the team brings: 1 none 0 is a new team with nobody behind it.
+// With IDLE=1 set nobody gives orders, and CHAPTER=8 starts the story there.
 // One process per map keeps it quick. Under 48 seeds, luck alone moves the win rate by several wins.
 #include <chrono>
 #include <cstdio>
@@ -38,6 +39,8 @@ int main(int argc, char** argv) {
     while (perksToPick(c)) c.perks.push_back(perkOffer(defs.team, who, c)[size_t(level + int(c.perks.size())) % 3]->id);
     for (auto& other : usual) if (who < other) record.together[bondKey(who, other)] = bond;
   }
+  const bool idle = std::getenv("IDLE");       // nobody gives orders
+  const int from = std::getenv("CHAPTER") ? std::atoi(std::getenv("CHAPTER")) - 1 : 0;
   double reached = 0, hurts = 0, helpers = 0, helpersUp = 0;
 
   int won = 0, lost = 0, standing = 0, team = 0;
@@ -48,13 +51,13 @@ int main(int argc, char** argv) {
   for (int s = first; s < first + count; s++) {
     Game g(defs, makeRules(rules, powers, uint32_t(s), errors), uint32_t(s), map);
     g.record = record;
-    if (story) g.startStory(); else if (bay) g.startHarbour(); else if (map.biome != Biome::City) g.startWilds(); else g.startMission();
+    if (story) g.startStory({}, from); else if (bay) g.startHarbour(); else if (map.biome != Biome::City) g.startWilds(); else g.startMission();
     float next = 0, since = 0;
     int stage = 0;
     std::set<UnitId> gone;
     std::map<UnitId, float> bossFrom;
     while (g.time < (story ? 1500 : 420) && g.outcome == Outcome::Playing) {
-      autoplay(g, next);
+      if (!idle) autoplay(g, next);
       const auto t0 = std::chrono::steady_clock::now();
       g.tick();
       ticks.push_back(std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - t0).count());
