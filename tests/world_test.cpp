@@ -35,7 +35,7 @@ TEST(a_building_falls_when_its_ground_floor_goes) {
 }
 
 TEST(city_set_pieces_have_geometry_and_clear_navigation_on_removal) {
-  for (int i=int(PropType::FreightCrate);i<int(PropType::Count);i++) {
+  for (int i=int(PropType::FreightCrate);i<int(PropType::JungleTree);i++) {   // habitat_test.cpp has the rest
     auto t=PropType(i);
     Volume v=streetProp(t);
     CHECK(v.nx>0 && v.ny>0 && v.nz>0);
@@ -67,5 +67,6 @@ TEST(city_set_pieces_have_geometry_and_clear_navigation_on_removal) {
     w.killProp(i);
     CHECK(!p.alive && w.nav.cost(cell)>0);
   }
-  for (int i=int(PropType::FreightCrate);i<int(PropType::Count);i++) CHECK(seen[i]);
+  for (int i=int(PropType::FreightCrate);i<int(PropType::JungleTree);i++) CHECK(seen[i]);
+  for (int i=int(PropType::JungleTree);i<int(PropType::Count);i++) CHECK(!seen[i]);   // nothing of theirs in a human city
 }

@@ -14,6 +14,10 @@ layout(std140) uniform Frame {
   vec4 uLightCol[12];
   vec4 uMisc;      // light count, shadow texel, reveal count, 0
   vec4 uReveal[8]; // someone to keep in sight: position, radius
+  vec4 uSunCol;    // the light of the place, see Daylight in renderer.h
+  vec4 uSkyCol;
+  vec4 uBounceCol;
+  vec4 uWaterCol;
 };
 float hash(vec2 p) { p = fract(p * vec2(.1031, .1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
@@ -24,7 +28,6 @@ float bayer(vec2 p) { ivec2 i = ivec2(p) & 3; int m[16] = int[16](0, 8, 2, 10, 1
 inline const char* kLighting = R"(
 uniform sampler2DShadow uShadow;       // the city, redrawn only when the view or the city changes
 uniform sampler2DShadow uShadowMoving; // whatever moves, every frame
-const vec3 kSunColor = vec3(1.02, .92, .76), kSky = vec3(.37, .43, .54), kBounce = vec3(.25, .23, .21);
 float sunShadow(vec3 p, vec3 n) {
   vec4 s = uShadowVP * vec4(p + n * uMisc.y * 2.2 + uSun.xyz * .05, 1);
   vec3 c = s.xyz * .5 + .5;
@@ -33,7 +36,7 @@ float sunShadow(vec3 p, vec3 n) {
 }
 vec3 lit(vec3 albedo, vec3 n, vec3 p, float ao) {
   float d = max(dot(n, uSun.xyz), 0.);
-  vec3 l = kSunColor * d * (d > 0. ? sunShadow(p, n) : 0.) + mix(kBounce, kSky, n.y * .5 + .5) * (.35 + .65 * ao);
+  vec3 l = uSunCol.rgb * d * (d > 0. ? sunShadow(p, n) : 0.) + mix(uBounceCol.rgb, uSkyCol.rgb, n.y * .5 + .5) * (.35 + .65 * ao);
   for (int i = 0; i < int(uMisc.x); i++) {
     vec3 v = uLightPos[i].xyz - p;
     float q = max(1. - length(v) / uLightPos[i].w, 0.);
@@ -149,6 +152,24 @@ void main() {
     c += vec3(.17, .23, .27) * smoothstep(.35, .95, band);
     c += vec3(.22, .26, .28) * (1. - smoothstep(.025, .055, abs(band - .72)));
     n = vec3(0., 1., 0.);
+  } else if (vPat == 11) {               // chitin and resin: overlapping plates with a wet edge
+    vec2 b = vec2(uv.x * .22, uv.y * .3); b.x += mod(floor(b.y), 2.) * .5;
+    vec2 f = fract(b) - vec2(.5, 1.);
+    float e = length(f * vec2(1., .8));
+    c *= (.78 + .34 * hash(floor(b) + 5.)) * (1.16 - .42 * e);
+    if (e > .66 && e < .76) c *= .58;
+    c += vec3(.10, .07, .13) * step(.965, hash(cell + 2.)) + .05 * smoothstep(.5, .9, big);
+  } else if (vPat == 12) {               // armour plate: panels, seams and rivets
+    vec2 b = vec2(uv.x / 9., uv.y / 7.); b.x += .5 * mod(floor(b.y), 2.);
+    vec2 f = fract(b);
+    c *= .86 + .24 * hash(floor(b) + 11.);
+    if (f.x < .1 || f.y < .13) c *= .56;
+    else if (f.x < .24 && f.y < .32) c *= 1.35;
+    if (an.y < .5 && vPar.z > .5) c *= 1. - .2 * smoothstep(.55, .9, noise(vec2(uv.x * .45, uv.y * .06)));
+  } else if (vPat == 13) {               // coral: pores and pale tips
+    float pore = noise(uv * .9 + 3.);
+    c *= .74 + .5 * pore;
+    if (hash(cell) > .9) c = mix(c, vec3(1., .93, .84), .4);
   }
   glow = max(glow, vPar.y);
   vec3 r = lit(c, n, vPos, vPat == 10 ? 1. : vAo * vAo);
@@ -195,6 +216,7 @@ void main() {
   vec3 n = normalize(vec3(hAt(q - vec2(.5, 0)) - hAt(q + vec2(.5, 0)), 1., hAt(q - vec2(0, .5)) - hAt(q + vec2(0, .5))));
   float fine = hash(t), mid = noise(q * 1.3), big = noise(q * .16);
   vec3 c;
+  float glow = 0.;
   if (g <= 1) {
     c = g == 0 ? vec3(.31, .37, .19) : vec3(.44, .42, .27);
     c *= .78 + .30 * big + .14 * mid;
@@ -238,10 +260,59 @@ void main() {
   } else if (g == 16) {                                 // red rock in beds
     float bed = hash(vec2(floor(vPos.y * 1.6 + noise(q * .2) * 1.5), 3.));
     c = mix(vec3(.58, .27, .17), vec3(.80, .52, .31), bed) * (.78 + .26 * mid + .1 * fine);
+  } else if (g == 18) {                                 // jungle floor: moss, fallen leaves, wet earth
+    c = mix(vec3(.17, .29, .09), vec3(.27, .22, .11), smoothstep(.5, .72, mid)) * (.70 + .42 * big + .22 * fine);
+    float leaf = hash(floor(q * vec2(5., 4.)));
+    if (leaf > .93) c = mix(c, vec3(.44, .52, .14), .7); else if (leaf < .05) c = mix(c, vec3(.52, .25, .10), .6);
+  } else if (g == 19) {                                 // trodden earth with roots across it
+    float root = abs(noise(q * vec2(.9, .5) + noise(q * .7) * 2.) - .5);
+    c = vec3(.45, .32, .19) * (.80 + .24 * mid + .12 * fine);
+    if (root < .035) c = vec3(.30, .21, .12) * (.9 + .3 * fine); else if (root < .06) c *= .78;
+  } else if (g == 20) {                                 // creep: a living skin, veined
+    float vein = abs(noise(q * .7 + noise(q * 1.1) * 1.6) - .5), cell = noise(q * 2.6);
+    c = mix(vec3(.22, .13, .25), vec3(.36, .20, .34), cell) * (.76 + .36 * big + .10 * fine);
+    if (vein < .022) { c = vec3(.50, .60, .16); glow = .30; } else if (vein < .06) c *= .62;
+    if (hash(floor(q * 3.) + 9.) > .985) c = vec3(.62, .34, .46);
+  } else if (g == 21) {                                 // a way worn smooth, with resin poured over it
+    vec2 k = q * .9; k.x += .5 * mod(floor(k.y), 2.);
+    float e = length(fract(k) - .5);
+    c = vec3(.58, .36, .19) * (.84 + .22 * big + .07 * fine) * (e > .47 ? .62 : 1.1 - .3 * e);
+  } else if (g == 22) {                                 // deck plates
+    vec2 k = q / 2.; vec2 f = fract(k);
+    c = vec3(.34, .365, .39) * (.80 + .22 * hash(floor(k) + 3.) + .12 * big + .05 * fine);
+    if (min(f.x, f.y) < .055) c *= .5; else if (f.x < .15 && f.y < .15) c *= 1.35;
+    if (noise(q * .42 + 11.) > .74) c = mix(c, vec3(.42, .25, .15), .5);
+  } else if (g == 23) {                                 // deck with live wiring let into it
+    vec2 k = q * .5, id = floor(k), f = fract(k) - .5;
+    float h = hash(id + 21.), line = h < .5 ? abs(f.x) : abs(f.y);
+    c = vec3(.17, .19, .22) * (.85 + .25 * big + .08 * fine);
+    if (max(abs(f.x), abs(f.y)) > .47) c *= .6;
+    if (line < .05 || (h > .8 && abs(length(f) - .24) < .04)) { c = vec3(.18, .74, .88); glow = .45 + .2 * sin(uSun.w * 2. + h * 40.); }
+  } else if (g == 24) {                                 // sea bed in the open air: rippled sand, weed, shells
+    float ripple = sin(q.y * 7. + noise(q * .6) * 9.);
+    c = vec3(.70, .66, .50) * (.84 + .14 * big + .06 * ripple + .07 * fine);
+    if (noise(q * .8 + 60.) > .62) c = mix(c, vec3(.22, .42, .30), .62);
+    float shell = hash(floor(q * 4.) + 31.);
+    if (shell > .985) c = shell > .993 ? vec3(.93, .87, .84) : vec3(.86, .46, .40);
+  } else if (g == 25) {                                 // mosaic of mother of pearl
+    vec2 k = q * 1.25 + .5 * vec2(noise(q * .9), noise(q * .9 + 9.)), id = floor(k), f = fract(k);
+    float h = hash(id + 13.);
+    c = mix(vec3(.56, .71, .70), vec3(.76, .74, .71), h) * (.90 + .14 * big + .05 * fine);
+    if (h > .90) c = vec3(.34, .58, .64);
+    if (min(f.x, f.y) < .10) c *= .76;
+  } else if (g == 26) {                                 // dead grass and ash
+    c = mix(vec3(.28, .29, .27), vec3(.38, .36, .31), mid) * (.74 + .34 * big + .12 * fine);
+    float blade = hash(floor(q * vec2(8., 3.)));
+    if (blade > .92) c *= 1.3; else if (blade < .1) c *= .7;
+  } else if (g == 27) {                                 // old cobbles
+    vec2 k = q * 2.6; k.x += .5 * mod(floor(k.y), 2.);
+    vec2 f = fract(k) - .5;
+    c = vec3(.40, .41, .44) * (.72 + .42 * hash(floor(k) + 19.)) * (.9 + .16 * big);
+    if (max(abs(f.x), abs(f.y)) > .40) c = vec3(.19, .21, .18) * (.9 + .3 * fine);
   } else c = vec3(.44, .43, .40) * (.72 + .34 * hash(floor(q * 3.)) + .2 * fine);                                          // scree
   float below = uRight.w - vPos.y;
   if (below > -.25) c *= .72;
-  oCol = vec4(lit(c, n, vPos, 1.), 0.);
+  oCol = vec4(mix(lit(c, n, vPos, 1.), c, glow), glow * .6);
 }
 )";
 

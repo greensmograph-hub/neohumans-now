@@ -27,7 +27,7 @@ static TravelStyle readStyle(const DataBlock& b, std::vector<std::string>& error
 Defs loadDefs(const std::string& folder, std::vector<std::string>& errors) {
   auto data = loadData(folder + "/travel.txt", errors);
   for (auto& b : loadData(folder + "/units.txt", errors)) data.push_back(b);
-  for (const char* more : {"/lessons.txt", "/team.txt", "/city.txt"}) for (auto& b : loadData(folder + more, errors)) data.push_back(b);
+  for (const char* more : {"/lessons.txt", "/team.txt", "/city.txt", "/habitats.txt"}) for (auto& b : loadData(folder + more, errors)) data.push_back(b);
   Defs d = loadDefs(data, errors);
   d.book = loadData(folder + "/saga.txt", errors);
   castStory(d, 7, errors);
@@ -95,7 +95,7 @@ Defs loadDefs(const std::vector<DataBlock>& data, std::vector<std::string>& erro
     if (b.type == "unit") { addUnit(d, b, errors); continue; }
     if (b.type == "style") { d.styles[b.id] = readStyle(b, errors); continue; }
     if (b.type == "lesson") { d.lessons.push_back(readLesson(b, errors)); continue; }
-    if (d.team.read(b, errors) || d.city.read(b, errors)) continue;
+    if (d.team.read(b, errors) || d.city.read(b, errors) || readHabitat(b, d.habitats, errors)) continue;
     errors.push_back(b.where + ": unknown block type '" + b.type + "'");
   }
   for (auto& [id, u] : d.units) {

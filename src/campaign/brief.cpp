@@ -1,5 +1,6 @@
 // Turns a battle on the map into one on the ground, and what came of it back again.
 #include "campaign/brief.h"
+#include <algorithm>
 
 namespace neo {
 namespace {
@@ -10,6 +11,9 @@ void dress(const Campaign& c, int at, Briefing& out) {
   out.seed = 1 + (c.s.seed * 31u + uint32_t(at) * 977u) % 100000u;
   s.place = at * 5 + int(c.s.seed % 7);
   biomeFromName(c.rules.districts[size_t(at)].map, out.map.biome);
+  // Who built it shows for good; who merely holds it shows on top of what was there.
+  const std::string built = builtBy(c, at), held = d.owner > 0 ? c.rules.factions[size_t(d.owner)].habitat : "";
+  out.map.home = !built.empty(); out.map.habitat = out.map.home ? built : held;
   for (auto& x : d.scars) s.scars.push_back({x.building, x.lost});
   s.ruin = d.damage;
   for (size_t k = 0; k < d.lots.size(); k++) {
@@ -20,6 +24,13 @@ void dress(const Campaign& c, int at, Briefing& out) {
   if (const Stand* x = c.standing()) s.feared = x->feared;
 }
 }  // namespace
+
+std::string builtBy(const Campaign& c, int district) {
+  const District& d = c.rules.districts[size_t(district)];
+  if (!d.habitat.empty()) return d.habitat;
+  for (auto& f : c.rules.factions) if (f.home == d.id && !f.habitat.empty() && std::find(c.rules.cast.begin(), c.rules.cast.end(), f.id) != c.rules.cast.end()) return f.habitat;
+  return "";
+}
 
 Briefing brief(const Campaign& c) {
   const Battle& b = c.s.battle;

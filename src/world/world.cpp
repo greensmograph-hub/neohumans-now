@@ -45,6 +45,31 @@ static const PropDef kProps[int(PropType::Count)] = {
     {"plaza fountain", 1.55f, 2.000f, 3200, 180, true, false, 0, 0, {3.0f, 2.0f, 3.0f}, "rock", true},
     {"news box", 0.45f, 1.250f, 60, 18, false, true, 0, 0, {0.8f, 1.25f, 0.8f}, "steel", false},
     {"traffic light", .25f, 4.625f, 160, 30, false, true, 0, 0, {.875f, 4.625f, .875f}, "steel", true},
+    {"jungle tree", .8f, 12.f, 3200, 110, true, true, 0, 0, {6.f, 12.f, 6.f}, "timber", true},
+    {"giant fern", .6f, 1.5f, 20, 6, false, false, 0, 0, {2.f, 1.5f, 2.f}, "timber", true},
+    {"bone pile", .9f, 1.f, 260, 30, true, true, 0, 0, {2.f, 1.f, 1.75f}, "rock", false},
+    {"totem", .45f, 4.f, 700, 45, true, true, 0, 0, {1.25f, 4.f, .875f}, "timber", true},
+    {"brazier", .4f, 2.f, 130, 20, false, true, 0, 0, {.875f, 2.f, .875f}, "steel", false},
+    {"egg pod", .7f, 1.75f, 240, 20, true, true, 3.4f, 60, {1.375f, 1.75f, 1.375f}, "fuel", true},
+    {"spore stalk", .5f, 9.f, 900, 60, true, true, 0, 0, {4.f, 9.f, 4.f}, "timber", true},
+    {"glow bulb", .3f, 3.5f, 90, 18, false, true, 0, 0, {.875f, 3.5f, 1.25f}, "timber", true},
+    {"tendrils", .5f, 1.25f, 20, 6, false, false, 0, 0, {1.5f, 1.25f, 1.5f}, "timber", true},
+    {"chitin shard", .9f, 3.f, 1900, 160, true, true, 0, 0, {1.875f, 3.f, 1.625f}, "rock", true},
+    {"pylon", .6f, 6.f, 900, 80, true, true, 0, 0, {1.625f, 6.f, 1.625f}, "steel", true},
+    {"server stack", .7f, 2.5f, 420, 40, true, true, 0, 0, {1.375f, 2.5f, 1.125f}, "steel", false},
+    {"scrap heap", 1.1f, 1.25f, 700, 60, true, true, 0, 0, {2.5f, 1.25f, 2.25f}, "steel", false},
+    {"coolant tank", .8f, 2.5f, 640, 40, true, true, 4.f, 70, {1.5f, 2.5f, 1.5f}, "fuel", false},
+    {"mast", .5f, 9.f, 1400, 90, true, true, 0, 0, {2.5f, 9.f, 2.5f}, "steel", true},
+    {"coral tree", .7f, 6.f, 1500, 70, true, true, 0, 0, {4.f, 6.f, 4.f}, "rock", true},
+    {"brain coral", .9f, 1.25f, 1100, 110, true, true, 0, 0, {2.f, 1.25f, 2.f}, "rock", false},
+    {"kelp stalk", .3f, 6.f, 60, 12, false, true, 0, 0, {1.625f, 6.f, 1.625f}, "timber", true},
+    {"giant clam", .9f, 1.25f, 900, 90, true, true, 0, 0, {1.875f, 1.25f, 1.625f}, "rock", false},
+    {"pearl lamp", .3f, 3.5f, 160, 25, false, true, 0, 0, {.875f, 3.5f, .875f}, "rock", true},
+    {"headstone", .4f, 1.25f, 260, 30, false, true, 0, 0, {.875f, 1.25f, .375f}, "rock", true},
+    {"grave lantern", .25f, 3.f, 110, 20, false, true, 0, 0, {.875f, 3.f, .875f}, "steel", true},
+    {"stone angel", .7f, 4.f, 2600, 150, true, true, 0, 0, {2.375f, 4.f, 1.375f}, "rock", true},
+    {"iron fence", .9f, 1.5f, 120, 25, true, true, 0, 0, {2.f, 1.5f, .375f}, "steel", true},
+    {"black yew", .5f, 8.f, 800, 50, true, true, 0, 0, {5.f, 8.f, 5.f}, "timber", true},
 };
 static_assert(sizeof(kProps)/sizeof(kProps[0]) == int(PropType::Count));
 const PropDef& propDef(PropType t) { return kProps[int(t)]; }
@@ -56,9 +81,11 @@ bool biomeFromName(const std::string& name, Biome& out) {
   return false;
 }
 
-void World::generate(uint32_t s, MapSpec spec) {
+void World::generate(uint32_t s, MapSpec spec, const Habitats* habitats) {
   seed = s;
   map = spec;
+  look_ = {};
+  if (habitats) if (auto i = habitats->find(map.habitat); i != habitats->end()) look_ = i->second;
   blastCount_ = 0;
   buildings.clear(); props.clear(); spawns.clear(); checkQueue_.clear();
   height_.assign(size_t(kTerrainN) * size_t(kTerrainN), 0);
@@ -68,8 +95,9 @@ void World::generate(uint32_t s, MapSpec spec) {
   nav.init(int(kWorldSize / kNavCell), int(kWorldSize / kNavCell));
   navWater.init(nav.width(), nav.height());
   water.init(int(kWorldSize / kWaterCell), kWaterLevel);
-  if (map.biome == Biome::City) { generateTerrain(*this); generateCity(*this); }
+  if (map.biome == Biome::City) { generateTerrain(*this); if (habitat() && map.home) buildHome(*this); else generateCity(*this); }
   else generateWilds(*this);
+  if (habitat()) dressHabitat(*this);
   for (auto& b : buildings) {
     b.support = measureSupport(voxels, b.lo, b.hi);
     b.voxels = 0;

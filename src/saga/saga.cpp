@@ -72,7 +72,7 @@ struct Maker {
   }
 };
 
-const char* const kCopied[] = {"greed", "daring", "preach", "thrift", "grit", "mend"};
+const char* const kCopied[] = {"greed", "daring", "preach", "thrift", "grit", "mend", "habitat"};
 
 struct Gang { std::string id, name, captain, captainUnit; Words people; };
 

@@ -18,6 +18,7 @@
 # ------------------------------------------------------------------ who wants it
 #   greed   income    daring  readiness to attack   preach  influence   thrift  price of squads
 #   grit    strength  mend    share of lost squads that find their way back
+#   habitat what its home and the districts it takes look like (habitats.txt); leave it out for a human city
 [faction watch]
 name = The Beacon Institute
 motto = Somebody has to. We have the beds.
@@ -46,6 +47,7 @@ deals = secrets
 name = The Choir
 motto = You were already going to agree.
 color = #a070e0
+habitat = grave
 text = The Actuary worked out the exact date the world ends and decided to be early. Her interns share one calendar and, more and more, one voice.
 trait = Wins people over twice as fast.
 preach = 2
@@ -55,6 +57,7 @@ deals = sabotage
 name = The Long Wake
 motto = Nobody is ever really a former client.
 color = #58c0a0
+habitat = grave
 text = Madame Ossuary has buried the old families for a hundred and sixty years. Now the families are coming back to see what was done with their houses.
 trait = A third of its lost squads get up again.
 mend = .34
@@ -64,6 +67,7 @@ deals = supplies
 name = The Thicket
 motto = The roots go deeper than your foundations.
 color = #78c038
+habitat = jungle
 text = A botanist spent nine years trying to save a wetland from a parking lot. Then the wetland started trying too. It has not stopped at the lot.
 trait = Squads cost a fifth less. Quick to attack.
 thrift = .8

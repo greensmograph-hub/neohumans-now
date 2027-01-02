@@ -32,6 +32,7 @@ struct Troop {
 struct Faction {
   bool house = false; Path belief = Path::None;    // another institution like the player's: it builds, mends and is given names, and leans this way
   std::string id, name, motto, text, trait, home;
+  std::string habitat;                             // what its places look like, in habitats.txt; empty for a human city
   Color color;
   bool street = false, hidden = false;             // a street gang; a mastermind's own army, which is not there at first
   std::string role;                                // team: a hero institution like the player's; hireling: works for a price; or nothing
@@ -41,6 +42,7 @@ struct Faction {
 };
 struct District {
   std::string id, name, text, map = "city";        // map: a Biome by name
+  std::string habitat;                             // who built it, if not people; empty for its home faction's, if any
   float x = 0, y = 0, income = 8, sparks = 0;
   std::vector<std::string> near;
   std::string landmark, landmarkText;              // those with one count towards winning
