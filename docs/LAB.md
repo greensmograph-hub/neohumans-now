@@ -1,6 +1,6 @@
 # The lab
 
-Build the **Laboratory** wing at your headquarters and a **Lab** button appears on the campaign map. Research under
+Build the **Laboratory** wing at your headquarters, and **The Lab** appears at the top of the **HQ** page. Research under
 **The Lab** (Projects) unlocks its equipment. Research never hands you a finished hero or creature.
 
 | Research | What it unlocks |

@@ -243,7 +243,9 @@ void Creator::frame(float dt, int fbW, int fbH) {
     x += 38;
   }
   for (int i = 0; i < kPages; i++) {
-    const float w = float(std::string(kPageNames[i]).size()) * 6 + 7;
+    const float w = float(std::string(kPageNames[i]).size()) * 6 + 6;
+    // Three groups, set apart: your people, how they look, what they can do.
+    if (i == Origin || i == Powers) { ui_.rect({x + 1, 3, .5f, 11}, ink::Gold); x += 5; }
     if (ui_.button({x, 2, w, 13}, kPageNames[i], page_ == i)) { page_ = Page(i); colorKey_.clear(); listKey_.clear(); sideScroll_ = 0; }
     x += w + 2;
   }

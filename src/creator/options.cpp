@@ -5,7 +5,7 @@
 
 namespace neo {
 namespace {
-const char* const kTabNames[] = {"General", "Mouse & Camera", "Controls", "Difficulty", "Saves"};
+const char* const kTabNames[] = {"General", "Mouse", "Controls", "Difficulty", "Saves"};
 }  // namespace
 
 void Options::open(bool savesTab) {

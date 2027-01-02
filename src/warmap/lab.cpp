@@ -57,81 +57,65 @@ void WarMap::hatch() {
 }
 
 void WarMap::lab(Rows& rows) {
-  if (!c_.labStands()) { note(rows, "Build the Laboratory wing under Base first. It needs one other wing before it.", ink::Text, sheetW_); return; }
   const bool splice = c_.has("splice") > 0, vat = c_.has("vat") > 0, collar = c_.has("collar") > 0;
-  if (!splice) note(rows, "Research Reading Genes under Projects to make neohumans.", ink::Gold, sheetW_);
+  // A line that only says something, with the rest in the box under the list.
+  auto line = [&](const std::string& name, const std::string& value, Color c, const std::string& text) { rows.push_back({13, [this, name, value, c, text](Rect q) { item(q, name, value, c, ink::Dim, text, false); }}); };
 
   // What is in the jars. A click puts one in the mix, and another takes it out.
   std::vector<std::string> left = c_.s.samples;
   mix_.erase(std::remove_if(mix_.begin(), mix_.end(), [&](auto& id) { const auto i = std::find(left.begin(), left.end(), id); if (i == left.end()) return true; left.erase(i); return false; }), mix_.end());
-  heading(rows, "Samples  " + std::to_string(c_.s.samples.size()) + " of " + std::to_string(c_.sampleRoom()));
-  if (c_.s.samples.empty()) note(rows, "None yet. They come from battles you win and places you search.", ink::Dim, sheetW_);
-  for (auto& x : c_.rules.samples) if (c_.sampleCount(x.id)) rows.push_back({14, [this, &x](Rect q) {
-    const Rect b{q.x, q.y + 1, q.w, 12};
+  heading(rows, "Samples");
+  if (c_.s.samples.empty()) line("None yet", "", ink::Dim, "They come from battles you win and places you search.");
+  for (auto& x : c_.rules.samples) if (c_.sampleCount(x.id)) rows.push_back({13, [this, &x](Rect q) {
     const int in = int(std::count(mix_.begin(), mix_.end(), x.id)), have = c_.sampleCount(x.id);
-    ui_.rect(b, in ? rgb(0x3c3422) : ui_.hover(b) ? ink::Hot : ink::Field);
-    ui_.frame(b, in ? ink::Gold : ink::Edge);
-    ui_.text(b.x + 4, b.y + 2, x.name + (have > 1 ? "  x" + std::to_string(have) : ""), ink::Text);
-    ui_.textIn({b.x + b.w - 104, b.y + 1, 100, 9}, in ? "in the mix" : "risk " + std::to_string(x.risk), in ? ink::Gold : ink::Dim, 1);
-    if (ui_.hover(b)) ui_.tip(x.text + " Leans towards " + x.source + " powers." + (x.grows.empty() ? "" : " Grows into " + c_.rules.troop(x.grows)->name + "."));
-    if (!ui_.clicked(b)) return;
+    const std::string text = x.text + " Leans towards " + x.source + " powers." + (x.grows.empty() ? "" : " Grows into " + c_.rules.troop(x.grows)->name + ".");
+    if (!item(q, x.name + (have > 1 ? "  x" + std::to_string(have) : ""), in ? "in the mix" : "risk " + std::to_string(x.risk), ink::Text, in ? ink::Gold : ink::Dim, text, true, in > 0)) return;
     if (in >= have || (in && int(mix_.size()) >= c_.mostInMix())) mix_.erase(std::remove(mix_.begin(), mix_.end(), x.id), mix_.end());
     else { if (int(mix_.size()) >= c_.mostInMix()) mix_.erase(mix_.begin()); mix_.push_back(x.id); }
     client_.audio().playUi("ui_select");
   }});
+  if (!c_.s.subjects.empty()) line("Somebody has woken up", "no locker", ink::Bad, "They join as soon as there is a free locker.");
 
-  if (c_.s.vat.left > 0) note(rows, std::string(c_.s.vat.creature ? "A creature" : "A neohuman") + " is in the vats: " + nights(c_.s.vat.left) + " to go.", ink::Gold, sheetW_);
-  if (!c_.s.subjects.empty()) note(rows, "Somebody has woken up and waits for a free locker.", ink::Bad, sheetW_);
-
-  if (splice) {
-    heading(rows, "A neohuman");
+  heading(rows, "A neohuman");
+  if (!splice) line("Make a neohuman", "needs research", ink::Dim, "Research Reading Genes under Projects.");
+  else {
     rows.push_back({15, [this](Rect q) {
       const Rect a{q.x, q.y + 1, q.w / 2 - 2, 12}, b{q.x + q.w / 2 + 2, q.y + 1, q.w / 2 - 2, 12};
-      if (ui_.hover(a)) ui_.tip("Somebody who asked for it.");
-      if (ui_.hover(b)) ui_.tip("Somebody who did not. 10% riskier, restless neighbors, and a step towards ruling by force.");
+      about(a, "Volunteer", "Somebody who asked for it.");
+      about(b, "Prisoner", "Somebody who did not. 10% riskier, restless neighbors, and a step towards ruling by force.");
       if (ui_.button(a, "Volunteer", !forced_)) forced_ = false;
       if (ui_.button(b, "Prisoner", forced_)) forced_ = true;
     }});
-    rows.push_back({19, [this](Rect q) {
+    rows.push_back({17, [this](Rect q) {
       const Bench& bench = c_.rules.people_bench;
       const char* no = c_.whyNotBrew(mix_, false, forced_);
-      const Rect b{q.x, q.y + 2, q.w, 15};
-      if (ui_.hover(b)) ui_.tip(no ? words(no) : num(bench.funds) + " funds, " + num(bench.sparks) + " sparks, " + nights(bench.nights) + ". If it fails, they may only need a long rest, or they walk out as an enemy.");
-      if (ui_.button(b, mix_.empty() ? "MAKE A NEOHUMAN" : "MAKE A NEOHUMAN, " + std::to_string(c_.stability(mix_, false, forced_)) + "% safe", false, !no) && c_.brew(mix_, false, forced_)) { mix_.clear(); say("The procedure has begun."); client_.audio().playUi("ui_power"); changed = true; }
-    }});
-  }
-  if (vat) {
-    heading(rows, "A creature");
-    rows.push_back({19, [this](Rect q) {
-      const Bench& bench = c_.rules.creature_bench;
-      const Sample* x = mix_.size() == 1 ? c_.rules.sample(mix_[0]) : nullptr;
-      const Troop* t = x && !x->grows.empty() ? c_.rules.troop(x->grows) : nullptr;
-      const char* no = t ? c_.whyNotBrew(mix_, true, false) : "Pick one sample that something grows from.";
-      const Rect b{q.x, q.y + 2, q.w, 15};
-      if (ui_.hover(b)) ui_.tip(no ? words(no) : num(bench.funds) + " funds, " + num(bench.sparks) + " sparks, " + nights(bench.nights) + ". It comes out collared. A bad batch breaks the tank.");
-      if (ui_.button(b, t ? "GROW " + t->name + ", " + std::to_string(c_.stability(mix_, true, false)) + "% safe" : "GROW A CREATURE", false, !no) && c_.brew(mix_, true, false)) { mix_.clear(); say("Something is growing."); client_.audio().playUi("ui_power"); changed = true; }
+      const std::string price = num(bench.funds) + " funds, " + num(bench.sparks) + " sparks, " + nights(bench.nights) + ".";
+      if (item(q, "Make a neohuman", mix_.empty() ? price : std::to_string(c_.stability(mix_, false, forced_)) + "% safe", no ? ink::Dim : ink::Text, ink::Gold, (no ? words(no) + std::string(" ") : "") + price + " If it fails, they may only need a long rest, or they walk out as an enemy.", !no) && c_.brew(mix_, false, forced_)) { mix_.clear(); say("The procedure has begun."); client_.audio().playUi("ui_power"); changed = true; }
     }});
   }
 
+  heading(rows, "A creature");
+  if (!vat) line("Grow a creature", "needs research", ink::Dim, "Research Growth Vats under Projects.");
+  else rows.push_back({17, [this](Rect q) {
+    const Bench& bench = c_.rules.creature_bench;
+    const Sample* x = mix_.size() == 1 ? c_.rules.sample(mix_[0]) : nullptr;
+    const Troop* t = x && !x->grows.empty() ? c_.rules.troop(x->grows) : nullptr;
+    const char* no = t ? c_.whyNotBrew(mix_, true, false) : "Pick one sample that something grows from.";
+    const std::string price = num(bench.funds) + " funds, " + num(bench.sparks) + " sparks, " + nights(bench.nights) + ".";
+    if (item(q, t ? "Grow " + t->name : "Grow a creature", t ? std::to_string(c_.stability(mix_, true, false)) + "% safe" : price, no ? ink::Dim : ink::Text, ink::Gold, (no ? words(no) + std::string(" ") : "") + price + " It comes out collared. A bad batch breaks the tank.", !no) && c_.brew(mix_, true, false)) { mix_.clear(); say("Something is growing."); client_.audio().playUi("ui_power"); changed = true; }
+  }});
+
   heading(rows, "On a collar");
-  if (!collar) note(rows, "Research Control Collars to take creatures and giants alive.", ink::Dim, sheetW_);
+  if (!collar) { line("Take creatures alive", "needs research", ink::Dim, "Research Control Collars under Projects."); return; }
   int kept = 0;
-  for (size_t i = 0; i < c_.s.districts.size(); i++) if (c_.s.districts[i].owner == kPlayer) for (auto& q : c_.s.districts[i].squads) if (Campaign::collared(q)) if (const Troop* t = c_.rules.troop(q)) {
+  for (size_t i = 0; i < c_.s.districts.size(); i++) if (c_.s.districts[i].owner == kPlayer) for (auto& q : c_.s.districts[i].squads) if (Campaign::collared(q)) if (const Troop* t = c_.rules.troop(q.substr(0, q.find('+')))) {
     kept++;
-    const std::string name = q.substr(0, q.find('+'));
-    rows.push_back({11, [this, t, name, i](Rect r) {
-      const Troop* base = c_.rules.troop(name);
-      ui_.text(r.x, r.y + 1, base ? base->name : t->name, ink::Text);
-      ui_.textIn({r.x + r.w - 140, r.y, 136, 9}, c_.rules.districts[i].name, ink::Dim, 1);
-      if (ui_.hover(r)) ui_.tip("It marches and fights like any squad. Now and then one slips its collar; Containment makes that rare.");
-    }});
+    line(t->name, c_.rules.districts[i].name, ink::Text, "It marches and fights like any squad. Now and then one slips its collar; Containment makes that rare.");
   }
-  if (collar && !kept) note(rows, "Nothing yet. Beaten creatures are sometimes taken alive.", ink::Dim, sheetW_);
-  if (collar) rows.push_back({19, [this](Rect q) {
+  if (!kept) line("Nothing yet", "", ink::Dim, "Beaten creatures are sometimes taken alive.");
+  rows.push_back({17, [this](Rect q) {
     const char* no = c_.whyNotHunt();
-    const Rect b{q.x, q.y + 2, q.w, 15};
-    if (ui_.hover(b)) ui_.tip(no ? words(no) : "Find something very big. Send heroes to it within three nights and beat it, and it is yours.");
-    if (ui_.button(b, "TRACK A GIANT, " + num(kHuntCost) + " sparks", false, !no) && c_.hunt()) { say("Found one. Send heroes, under Operations."); client_.audio().playUi("ui_power"); changed = true; }
+    if (item(q, "Track a giant", num(kHuntCost) + " sparks", no ? ink::Dim : ink::Text, ink::Gold, no ? words(no) : "Find something very big. Send heroes to it within three nights and beat it, and it is yours.", !no) && c_.hunt()) { say("Found one. Send heroes, under Operations."); client_.audio().playUi("ui_power"); changed = true; }
   }});
 }
 

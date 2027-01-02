@@ -34,23 +34,29 @@ void WarMap::beginning(Rect r) {
   float y = r.y + 42;
   const Rect foot{x, r.y + r.h - 24, w, 17};
   // A choice: its name, and what it means under it.
-  auto card = [&](const std::string& name, const std::string& text, bool on) {
-    const auto lines = Ui::wrap(text, int((w - 12) / 6));
-    const Rect b{x, y, w, 17 + 9 * float(lines.size())};
+  std::string told;   // about the choice under the mouse, or else the one taken
+  bool pointed = false;
+  auto card = [&](const std::string& name, const std::string& facts, const std::string& text, bool on) {
+    const Rect b{x, y, w, 17};
     ui_.rect(b, on ? rgb(0x3c3422) : ui_.hover(b) ? ink::Hot : ink::Field); ui_.frame(b, on ? ink::Gold : ink::Edge);
-    ui_.text(b.x + 6, b.y + 4, name, on ? ink::Gold : ink::Text);
-    for (size_t i = 0; i < lines.size(); i++) ui_.text(b.x + 6, b.y + 14 + float(i) * 9, lines[i], on ? ink::Text : ink::Dim);
-    y += b.h + 5;
+    const float fw = float(facts.size()) * 6;
+    ui_.textIn({b.x + 6, b.y, w - fw - 18, b.h}, name, on ? ink::Gold : ink::Text);
+    if (!facts.empty()) ui_.textIn({b.x + w - fw - 6, b.y, fw, b.h}, facts, ink::Dim, 1);
+    if (ui_.hover(b)) { told = text; pointed = true; } else if (on && !pointed) told = text;
+    y += b.h + 4;
     return ui_.clicked(b);
   };
+  auto explain = [&] { y += 3; ui_.rect({x, y, w, .5f}, ink::Edge); ui_.paragraph({x, y + 6, w, foot.y - y - 22}, told, ink::Text); };
   switch (step_) {
     case 0:
-      y += ui_.paragraph({x, y, w, 0}, "How big is it? The bigger the map, the harder the people on it.", ink::Dim) + 6;
-      for (size_t i = 0; i < scales_.size(); i++) if (const CampaignRules& k = scales_[i]; card(k.scale + ": " + k.name, std::to_string(k.districts.size()) + " " + k.places + ", room for " + std::to_string(k.mostHeroes) + " heroes. " + k.blurb, pick_ == i)) { pick_ = i; if (!going()) show(i); }
+      y += ui_.paragraph({x, y, w, 0}, "How big is it? Bigger is harder.", ink::Dim) + 6;
+      for (size_t i = 0; i < scales_.size(); i++) if (const CampaignRules& k = scales_[i]; card(k.scale + ": " + k.name, std::to_string(k.districts.size()) + " " + k.places, k.blurb + " Room for " + std::to_string(k.mostHeroes) + " heroes.", pick_ == i)) { pick_ = i; if (!going()) show(i); }
+      explain();
       break;
     case 1:
-      y += ui_.paragraph({x, y, w, 0}, "What is it about? Who you meet is made up new every time.", ink::Dim) + 6;
-      for (size_t i = 0; i < c.presets.size(); i++) if (card(c.presets[i].name, c.words(c.presets[i].text), preset_ == i)) preset_ = i;
+      y += ui_.paragraph({x, y, w, 0}, "What is it about?", ink::Dim) + 6;
+      for (size_t i = 0; i < c.presets.size(); i++) if (card(c.presets[i].name, "", c.words(c.presets[i].text), preset_ == i)) preset_ = i;
+      explain();
       break;
     case 2: {
       ui_.textIn({x, y, 70, 13}, "Name", ink::Dim);
@@ -71,7 +77,7 @@ void WarMap::beginning(Rect r) {
         if (ui_.button({x + float(i) * (bw + 4), y, bw, 17}, kCreeds[i].name, belief_ == kCreeds[i].path)) belief_ = kCreeds[i].path;
         if (belief_ == kCreeds[i].path) ui_.paragraph({x, y + 24, w, 0}, kCreeds[i].text, ink::Text);
       }
-      ui_.paragraph({x, y + 62, w, 0}, "It is a start and not a promise. Other hero teams have beliefs as well, and like you more or less for yours.", ink::Dim);
+      ui_.paragraph({x, y + 58, w, 0}, "You can change course later.", ink::Dim);
       break;
     }
     case 3: {
@@ -84,7 +90,7 @@ void WarMap::beginning(Rect r) {
       std::vector<std::string> all;
       for (auto* from : {&team, &recruits}) for (auto& id : *from) if (client_.unitDefs().find(id) && std::find(all.begin(), all.end(), id) == all.end()) all.push_back(id);
       const size_t most = std::max(kStarters, std::min(team.size(), size_t(c.mostHeroes)));
-      y += ui_.paragraph({x, y, w, 0}, "Who starts? " + std::to_string(team.size()) + " of " + std::to_string(most) + " picked. More can join later, for sparks. Nobody at all works too: then it is up to your squads.", ink::Dim) + 5;
+      y += ui_.paragraph({x, y, w, 0}, "Who starts? " + std::to_string(team.size()) + " of " + std::to_string(most) + " picked. More can join later.", ink::Dim) + 5;
       std::stable_sort(all.begin(), all.end());   // so that nobody jumps about when picked
       Rows rows;
       for (size_t i = 0; i < all.size(); i += 2) rows.push_back({27, [this, all, i, most](Rect q) {
@@ -107,7 +113,8 @@ void WarMap::beginning(Rect r) {
     default: {
       static const char* const names[] = {"Calm", "Tense", "Grim"};
       static const char* const texts[] = {"Rivals start poor and think twice. To learn how it works.", "As it is meant to be.", "They are rich and hard, and come for you early."};
-      for (int i = 0; i < 3; i++) if (card(names[i], texts[i], daring_ == i)) daring_ = i;
+      for (int i = 0; i < 3; i++) if (card(names[i], "", texts[i], daring_ == i)) daring_ = i;
+      y += ui_.paragraph({x, y + 2, w, 0}, told, ink::Text) + 5;
       y += 3;
       const int least = std::max({2, about.rivals, about.chains >= 0 ? about.chains : c.chains}), most = int(c.factions.size()) - 1;
       rivals_ = std::clamp(rivals_, least, most);

@@ -50,7 +50,7 @@ request or ask Ashante to pass it on.
 | Rival hero institutions and neutral wildcards | Claude, with the story | `claude/project-thread-1nzh6z` | Built: 0.9.7 |
 | Nations that are not human | Claude, with the story | `claude/project-thread-1nzh6z` | Built: 0.9.8, the first four |
 | Presets: choosing what a campaign is about | Claude, with the story | `claude/project-thread-1nzh6z` | Built: 0.9.7 with three, and the escape in 0.9.9. More to come |
-| The lab: making neohumans and creatures, taking giants alive | Claude | `claude/project-thread-n6jglp` | Built: 0.9.10, see [LAB.md](LAB.md) |
+| The lab: making neohumans and creatures, taking giants alive | Claude | `claude/project-thread-n6jglp` | Built: 0.9.11, see [LAB.md](LAB.md) |
 | Balance, speed and polish | nobody yet | | Last, before beta at 0.10.0 |
 
 The rival institutions are next in `src/campaign`, `src/warmap` and the campaign files in `assets/data`, so anything you

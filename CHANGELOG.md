@@ -3,11 +3,11 @@
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes after 0.9 (the numbers are not decimals).
 
-## 0.9.10 (2027-01-02)
+## 0.9.11 (2027-01-02)
 
 The lab: make neohumans and creatures, and take giants alive (from Claude).
 
-- **A Lab page**, once your headquarters has its Laboratory wing. Research under **The Lab** unlocks the equipment
+- **A Lab page**, opened from the top of the HQ page once your headquarters has its Laboratory wing. Research under **The Lab** unlocks the equipment
 - **Samples** come from battles you win (villains, creatures, each people that is not human, giants) and from places
   you search
 - **Make a neohuman** from up to three samples. You pick a volunteer or a prisoner and see the chance that it goes well.
@@ -16,6 +16,19 @@ The lab: make neohumans and creatures, and take giants alive (from Claude).
 - **Grow creatures** into squads of your own
 - **Control collars** let you take beaten creatures and giants alive, and track giants down at any size of map. Now and
   then something slips its collar
+
+## 0.9.10 (2027-01-02)
+
+Tidier menus, on top of Antigravity's menu layout (from Claude):
+
+- **Campaign pages are lists now.** Projects, Operations, Headquarters and Rivals show one line for each thing: its name
+  and its price or state. Point at a line and the box under the list says what it is, always in the same place
+- **New campaign:** each choice is one line, with the explanation under the list
+- **District panel:** the descriptions and quotes moved to hover, so income, needs, buildings and squads come first
+- **Top bar:** the campaign pages are set apart from Options and Menu, Base is now HQ, and a red dot on Operations means
+  somebody is asking for your heroes
+- **Hero Studio tabs** are in three groups: your people, how they look, and what they can do
+- **Main menu:** the buttons that repeated the top bar are gone, and Quick Battle says what each pair of buttons chooses
 
 ## 0.9.9 (2027-01-02)
 
