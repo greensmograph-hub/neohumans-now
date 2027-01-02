@@ -232,31 +232,44 @@ void Home::campaignRows(Rows& rows) {
     }});
   };
 
-  const bool learned = client_.trained.count("basics") && client_.trained.count("powers") && client_.trained.count("campaign");
-  if (!learned) learnRows(rows);
-
   heading("Campaign");
+  if (campaignNight > 0) {
+    rows.push_back({24, [this](Rect r) {
+      const Rect b{r.x, r.y + 1, r.w, 20};
+      if (ui_.hover(b)) ui_.tip("Resume your current campaign on Night " + std::to_string(campaignNight) + ".");
+      if (ui_.button(b, "Continue Campaign (Night " + std::to_string(campaignNight) + ")", true)) {
+        std::string err;
+        if (creator_.enlistTeam(err)) wantCampaign = true;
+        else say(err, true);
+      }
+    }});
+  }
   rows.push_back({24, [this](Rect r) {
     const Rect b{r.x, r.y + 1, r.w, 20};
-    if (ui_.hover(b)) ui_.tip("City, Region, or World: build your headquarters, lead heroes or armies, and take down the villain ladder.");
-    if (ui_.button(b, campaignNight ? "Continue Campaign: Night " + std::to_string(campaignNight) : "New Campaign", true)) {
+    if (ui_.hover(b)) ui_.tip("Open the campaign setup wizard: pick scale (City, Region, World), preset, lead (Heroes or Army), and mood.");
+    if (ui_.button(b, "New Campaign", campaignNight == 0)) {
       std::string err;
-      if (creator_.enlistTeam(err)) wantCampaign = true;
+      if (creator_.enlistTeam(err)) wantNewCampaign = true;
       else say(err, true);
     }
   }});
-
-  heading("Team & Saves");
-  rows.push_back({19, [this](Rect r) {
-    const float w = (r.w - 4) / 2;
-    const Rect a{r.x, r.y + 1, w, 16}, b{r.x + w + 4, r.y + 1, w, 16};
-    if (ui_.hover(a)) ui_.tip("Organize your campaign squad, inspect careers, levels, perks, injuries, and bonds.");
-    if (ui_.button(a, "Organize Team")) wantTeam = true;
-    if (ui_.hover(b)) ui_.tip("Save, load, rename, copy, or delete campaign saves.");
-    if (ui_.button(b, "Manage Saves")) wantSaves = true;
+  rows.push_back({22, [this](Rect r) {
+    const Rect b{r.x, r.y + 1, r.w, 18};
+    if (ui_.hover(b)) ui_.tip("Load, manage, rename, copy, or delete campaign saves.");
+    if (ui_.button(b, "Load Save")) wantSaves = true;
+  }});
+  rows.push_back({20, [this](Rect r) {
+    const Rect b{r.x, r.y + 1, r.w, 16};
+    if (ui_.hover(b)) ui_.tip("Organize your campaign squad, inspect careers, levels, perks, injuries, and bonds.");
+    if (ui_.button(b, "Organize Team")) wantTeam = true;
+  }});
+  rows.push_back({20, [this](Rect r) {
+    const Rect b{r.x, r.y + 1, r.w, 16};
+    if (ui_.hover(b)) ui_.tip("Return to the main title screen (Esc).");
+    if (ui_.button(b, "Back")) { view_ = View::Splash; startOver_ = false; }
   }});
 
-  if (learned) learnRows(rows);
+  learnRows(rows);
 }
 
 void Home::registryRows(Rows& rows) {

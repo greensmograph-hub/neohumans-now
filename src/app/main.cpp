@@ -420,6 +420,7 @@ int main(int argc, char** argv) {
         if (std::exchange(home.wantTeam, false)) { screen = Screen::HeroCreator; creator.open("team"); break; }
         if (std::exchange(home.wantLair, false)) { screen = Screen::Lair; lair.open("creatures"); break; }
         if (std::exchange(home.wantCampaign, false)) { client.skirmish.reset(); screen = Screen::Map; openMap(""); break; }
+        if (std::exchange(home.wantNewCampaign, false)) { client.skirmish.reset(); screen = Screen::Map; openMap("new"); break; }
         if (const std::string part = std::exchange(home.wantLesson, ""); part == "campaign") { client.skirmish.reset(); screen = Screen::Map; openMap(""); warMap.teach(); break; }
         else if (!part.empty()) { client.skirmish.reset(); screen = Screen::Battle; client.train(part); last = timeSeconds(); break; }
         if (std::exchange(home.wantBattle, false)) { screen = Screen::Battle; startBattle(creator.battleTeam); last = timeSeconds(); break; }
