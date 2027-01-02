@@ -54,8 +54,14 @@ void Game::dressStreets(const Skirmish& s) {
   std::stable_sort(near.begin(), near.end(), [&](int a, int b) { return distXZ(middleOf(all[size_t(a)]), scene0_) < distXZ(middleOf(all[size_t(b)]), scene0_); });
   // Something new goes where there is room for it, close to the middle of things.
   const int least = world.map.biome == Biome::City ? 32 : 18;
-  for (int i : near) { const Building& b = all[size_t(i)]; if (b.hi.x - b.lo.x + 1 >= least && b.hi.z - b.lo.z + 1 >= least) { keySite = i; break; } }
-  if (!s.stands.empty() && keySite >= 0) putUp(keySite, s.stands);
+  for (auto& lot : s.lots) {
+    auto fits = [&](int i) { if (i < 0 || i >= int(all.size()) || !mendable(all[size_t(i)]) || std::find(lots.begin(), lots.end(), i) != lots.end()) return false; const Building& b = all[size_t(i)]; return b.hi.x - b.lo.x + 1 >= least && b.hi.z - b.lo.z + 1 >= least; };
+    int at = fits(lot.building) ? lot.building : -1;
+    for (size_t k = 0; k < near.size() && at < 0; k++) if (fits(near[k]) && std::none_of(s.lots.begin(), s.lots.end(), [&](auto& o) { return o.building == near[k]; })) at = near[k];
+    if (at < 0) break;
+    lots.push_back(at);
+  }
+  for (size_t k = 0; k < lots.size(); k++) putUp(lots[k], s.lots[k].shape);
 
   Rng r(world.seed * 13u + 5);
   std::vector<std::pair<int, int>> todo;
@@ -72,7 +78,7 @@ void Game::dressStreets(const Skirmish& s) {
   };
   if (s.rebuild) {
     for (auto& t : todo) whole.push_back(frame(all[size_t(t.first)]));
-    if (keySite >= 0) std::tie(lotAt_, lot_) = frame(all[size_t(keySite)]);
+    for (int i : lots) lotsThen_.push_back(frame(all[size_t(i)]));
   }
   // The neighbours get away with it: what is not on the list is put back as it was.
   std::vector<std::pair<IVec3, Volume>> spared;
@@ -84,7 +90,7 @@ void Game::dressStreets(const Skirmish& s) {
   for (auto& [i, lost] : todo) breakBuilding(i, lost, r);
   for (auto& [lo, v] : spared) { const IVec3 hi{lo.x + v.nx - 1, lo.y + v.ny - 1, lo.z + v.nz - 1}; world.voxels.fill(lo, hi, 0); world.voxels.stamp(v, lo); world.refreshNav(Vec3{float(lo.x), 0, float(lo.z)} * kVoxel, Vec3{float(hi.x + 1), 0, float(hi.z + 1)} * kVoxel); }
   if (s.rebuild) for (size_t k = 0; k < todo.size(); k++) {
-    if (todo[k].first == keySite && !s.going.empty()) continue;   // that one makes way
+    if (!s.going.empty() && s.goingLot < int(lots.size()) && todo[k].first == lots[size_t(s.goingLot)]) continue;   // that one makes way
     addSite(todo[k].first, whole[k].second, whole[k].first, called(all[size_t(todo[k].first)].kind), false, todo[k].second, 0);
   }
   broken_ = todo;
@@ -154,10 +160,17 @@ float Game::skill(const Unit& u, Trade t) const {
   return v;
 }
 
-void Game::choose(const std::string& id) {
-  if (!mayChoose() || keySite < 0) return;
+int Game::lotAt(Vec3 p) const {
+  for (size_t i = 0; i < lots.size(); i++) if (const Building& b = world.buildings[size_t(lots[i])]; lotOpen(int(i)) && p.x >= float(b.lo.x) * kVoxel && p.x <= float(b.hi.x + 1) * kVoxel && p.z >= float(b.lo.z) * kVoxel && p.z <= float(b.hi.z + 1) * kVoxel) return int(i);
+  return -1;
+}
+void Game::choose(const std::string& id, int lot) {
+  for (size_t i = 0; i < lots.size() && lot < 0; i++) if (lotOpen(int(i))) lot = int(i);
+  if (!mayChoose() || !lotOpen(lot)) return;
+  const int keySite = lots[size_t(lot)];
+  const auto& [corner, was] = lotsThen_[size_t(lot)];
   for (auto& o : skirmish_->offers) if (o.id == id && o.why.empty()) {
-    chosen = id;
+    chosen = id; chosenLot = lot;
     skirmish_->going = o.shape; skirmish_->goingName = o.name;
     // Whatever stood there makes way.
     sites.erase(std::remove_if(sites.begin(), sites.end(), [&](const BuildSite& s) { return s.building == keySite; }), sites.end());
@@ -165,12 +178,12 @@ void Game::choose(const std::string& id) {
     const Building& b = world.buildings[size_t(keySite)];
     const int sunk = world.map.biome == Biome::City ? 0 : 6;
     const Volume up = makeWork(o.shape, b.hi.x - b.lo.x + 1, b.hi.z - b.lo.z + 1, sunk, world.seed + uint32_t(keySite));
-    Volume want(lot_.nx, std::max(lot_.ny, up.ny), lot_.nz);
-    std::copy(lot_.v.begin(), lot_.v.end(), want.v.begin());
-    const int ox = b.lo.x - lotAt_.x, oz = b.lo.z - lotAt_.z;
+    Volume want(was.nx, std::max(was.ny, up.ny), was.nz);
+    std::copy(was.v.begin(), was.v.end(), want.v.begin());
+    const int ox = b.lo.x - corner.x, oz = b.lo.z - corner.z;
     want.box(ox, 0, oz, ox + b.hi.x - b.lo.x, want.ny - 1, oz + b.hi.z - b.lo.z, 0);
     for (int y = 0; y < up.ny; y++) for (int z = 0; z < up.nz; z++) for (int x = 0; x < up.nx; x++) if (const uint8_t m = up.v[up.idx(x, y, z)]) want.set(ox + x, y, oz + z, m);
-    addSite(keySite, want, lotAt_, o.name, true, 0, skirmish_->raised);
+    addSite(keySite, want, corner, o.name, true, 0, skirmish_->raised);
     emit({Fx::Message, {}, {}, 1, {}, "GOING UP: " + o.name});
     for (auto& u : units) if (u.active && !u.down && u.team == Team::Heroes && u.orders.empty() && !u.drives()) { Order w; w.type = Order::Mend; w.prop = int(sites.size()) - 1; w.pos = sites.back().middle(); u.orders.push_back(w); }
     return;
@@ -180,8 +193,8 @@ void Game::choose(const std::string& id) {
 void Game::startRebuild() {
   if (!skirmish_->going.empty()) {
     skirmish_->offers = {{"going", skirmish_->goingName, "", "", skirmish_->going, "", 0}};
-    choose("going");
-    chosen.clear();
+    choose("going", skirmish_->goingLot);
+    chosen.clear(); chosenLot = -1;
     skirmish_->offers.clear();
   }
   raidIn_ = 40;
@@ -262,7 +275,7 @@ void Game::tickRebuild() {
   char buf[96];
   if (foes) std::snprintf(buf, sizeof buf, "%d of them are spoiling the work", foes);
   else if (left) std::snprintf(buf, sizeof buf, "%d to put right. Right-click one to work on it", left);
-  else std::snprintf(buf, sizeof buf, "Pick what goes up on the lot, or call it a night");
+  else std::snprintf(buf, sizeof buf, "Pick a building and an empty lot, or call it a night");
   progress = buf;
   if (!left && !foes && !mayChoose()) {
     outcome = Outcome::Won;

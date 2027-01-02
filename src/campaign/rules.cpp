@@ -128,7 +128,7 @@ CampaignRules readCampaign(const std::vector<DataBlock>& shared, const std::vect
 
 std::vector<CampaignRules> readCampaigns(const std::string& folder, std::vector<std::string>& errors) {
   auto shared = loadData(folder + "/campaign.txt", errors);
-  for (auto& b : loadData(folder + "/institution.txt", errors)) shared.push_back(b);
+  for (const char* more : {"/needs.txt", "/institution.txt"}) for (auto& b : loadData(folder + more, errors)) shared.push_back(b);
   std::vector<std::string> files;
   std::error_code e;
   for (auto& f : std::filesystem::directory_iterator(folder, e)) if (const std::string n = f.path().filename().string(); n.rfind("campaign_", 0) == 0 && f.path().extension() == ".txt") files.push_back(f.path().string());
@@ -178,7 +178,14 @@ std::string saveCampaign(const CampaignState& s, const CampaignRules& r) {
     put("site", x.site); n("found", x.found); n("seen", x.seen); put("remembered", join(x.remembered)); n("remembered_owner", x.rememberedOwner);
     if (x.damage) n("damage", x.damage);
     if (x.raised) n("raised", x.raised);
-    put("scars", writeScars(x.scars)); put("work", x.work); put("plan", x.plan);
+    put("scars", writeScars(x.scars)); put("plan", x.plan);
+    std::string lots;
+    for (auto& w : x.lots) lots += (lots.empty() ? "" : ", ") + (w.empty() ? std::string("-") : w);
+    put("lots", lots);
+    lots.clear();
+    for (int g : x.ground) lots += (lots.empty() ? "" : ", ") + std::to_string(g);
+    if (!lots.empty()) put("ground", lots);
+    n("people", x.people); if (x.lot) n("lot", x.lot); if (x.waited) n("waited", x.waited);
   }
   for (auto& h : s.heroes) {
     o += "\n[hero " + h.unit + "]\n";
@@ -241,8 +248,13 @@ bool loadCampaign(const CampaignRules& r, const std::vector<DataBlock>& data, Ca
       d.unrest = within(b.integer("unrest"), 0, 100); d.fort = within(b.integer("fort"), 0, kMostFort); d.site = b.str("site"); d.found = b.flag("found"); d.seen = b.integer("seen");
       if (!d.site.empty()) ok = ok && r.site(d.site);
       d.remembered = squads(b, "remembered"); d.rememberedOwner = within(b.integer("remembered_owner", -1), -1, nf - 1);
-      d.damage = within(b.integer("damage"), 0, 100); d.raised = within(b.integer("raised"), 0, 100); d.scars = readScars(b.list("scars")); d.work = b.str("work"); d.plan = b.str("plan");
-      ok = ok && (d.work.empty() || r.work(d.work)) && (d.plan.empty() || r.work(d.plan));
+      d.damage = within(b.integer("damage"), 0, 100); d.raised = within(b.integer("raised"), 0, 100); d.scars = readScars(b.list("scars")); d.plan = b.str("plan"); d.lots = b.list("lots");
+      if (d.lots.empty()) d.lots.push_back("");   // from before there were any
+      for (auto& w : d.lots) { if (w == "-") w.clear(); ok = ok && (w.empty() || r.work(w)); }
+      for (auto& g : b.list("ground")) d.ground.push_back(std::atoi(g.c_str()));
+      ok = ok && int(d.lots.size()) <= kMostLots;
+      d.lot = within(b.integer("lot"), 0, int(d.lots.size()) - 1); d.people = within(b.integer("people", 50), 0, 100); d.waited = within(b.integer("waited"), 0, 9999);
+      ok = ok && (d.plan.empty() || r.work(d.plan));
     } else if (b.type == "hero") {
       HeroState h;
       h.unit = b.id; h.at = within(b.integer("at"), 0, nd - 1); h.task = Task(within(b.integer("task"), 0, 5)); h.to = within(b.integer("to", -1), -1, nd - 1); h.bring = b.flag("bring");

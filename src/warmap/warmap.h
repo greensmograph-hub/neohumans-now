@@ -59,6 +59,9 @@ class WarMap {
   // headquarters.cpp
   void headquarters(Rows& rows);
   void cityWorks(Rows& rows, float width, bool orders);   // the part of the district's panel about it
+  void wishes(Rows& rows, float col);
+  void people(Rows& rows);
+  std::string supplies(const Work& w) const;
   void rebuildHere();
   bool doneRebuilding();
   void drawWorks();

@@ -90,6 +90,7 @@ struct CampaignRules {
   std::vector<Work> works;                         // the institution, as the next two
   std::vector<Wing> wings;
   std::vector<Stand> stands;
+  std::vector<Need> needs;                         // kNeeds of them
   const Work* work(const std::string& id) const;
   const Wing* wing(const std::string& id) const;
   std::vector<std::vector<int>> links;             // by district: who is next door, both ways
@@ -112,6 +113,7 @@ std::vector<CampaignRules> readCampaigns(const std::string& folder, std::vector<
 
 // ---- how one campaign stands ----
 constexpr int kPlayer = 0, kNobody = -1, kThreat = -2;
+constexpr int kMostLots = 3, kPatience = 5;
 constexpr int kMostSquads = 8, kMostInfluence = 10, kMostFort = 2, kHeroesPerBattle = 6, kBelieves = 3;
 
 struct DistrictState {
@@ -127,7 +129,13 @@ struct DistrictState {
   // institution.cpp
   int damage = 0;                                  // 0 to 100, what the fighting has broken
   std::vector<Scar> scars;                         // which buildings, where a battle was fought for real
-  std::string work, plan;                          // what stands here, and what is going up
+  std::vector<std::string> lots;                   // what stands on each; nothing yet on an empty one. At somebody's home the first is the headquarters
+  std::vector<int> ground;                         // which building of the streets each was, where a battle cleared one away; else -1
+  std::string plan;                                // what is going up, and where
+  int lot = 0;
+  // needs.cpp
+  int people = 50;                                 // 0 to 100: how full it is
+  int waited = 0;                                  // nights its people have asked in vain
   int raised = 0;                                  // how far that is, 0 to 100
 };
 // What a hero does tonight. Move goes anywhere that is joined up with theirs by your own districts, or next
@@ -256,11 +264,25 @@ class Campaign {
   bool found(Path p);                              // the first nights only: what it is founded on
   int home(int f = kPlayer) const { return rules.district(rules.factions[size_t(f)].home); }
   const char* whyNot(const Work& w, int at, int f = kPlayer) const;
-  bool plan(const std::string& work, int at, int f = kPlayer);      // pays, and the building starts
+  bool plan(const std::string& work, int at, int f = kPlayer, int lot = -1);   // on the first empty lot unless one is named
+  bool tearDown(int at, int lot);
+  int freeLot(int at) const;                       // or -1
+  bool has(int at, const std::string& work) const;
+  // plan() pays, and the building starts.
   const char* whyNot(const Wing& w, int f = kPlayer) const;
   bool raise(const std::string& wing, int f = kPlayer);
   bool building(int at) const { const DistrictState& d = s.districts[size_t(at)]; return !d.plan.empty() || (d.owner >= 0 && at == home(d.owner) && !house(d.owner).wing.empty()); }
-  bool works(int at) const { const DistrictState& d = s.districts[size_t(at)]; return !d.work.empty() && d.damage < 60; }   // and does not lie in ruins
+  bool works(int at) const { return s.districts[size_t(at)].damage < 60; }   // what was built here does, unless it lies in ruins
+  float wear(int at) const;                        // what damage leaves of the income, and works add to it
+  void clearLot(int at, int building);
+  float upkeep(int f) const;
+  // needs.cpp
+  int wants(int at, int need) const;
+  int gets(int at, int need) const;
+  float patience(int at) const;                    // what being ignored does, times this
+  int ask(int at) const;                           // the need its people ask for, or -1
+  bool answers(const Work& w, int at) const;       // would be just that
+  const std::string& plea(int at) const;           // in their words
   float mendRate(const HeroState& h) const { return (14.f + 2.f * float(h.level)) * (1 + has("mend") / 100); }   // damage a hero puts right in a night
   const char* whyNotRebuild(int at) const;         // going down there in person, once a night
   std::vector<int> crewAt(int at) const;           // heroes who can
@@ -299,7 +321,6 @@ class Campaign {
  private:
   // institution.cpp, called from the night
   float built(const std::string& effect, int f = kPlayer) const;   // its part of has()
-  float wear(int at) const;                        // what damage leaves of the income, and works add to it
   float here(int at, const std::string& effect) const;
   int walls(int at) const;                         // fort levels, with those a work adds
   float envy(int at) const;                        // how much more a rival wants the place
@@ -308,6 +329,7 @@ class Campaign {
   void riseUp(Rng& r);
   void buildOn(Rng& r);                            // the institution's part of the morning
   void finishBuilding(int at);
+  void listen(Rng& r);                             // needs.cpp: one night of it
   void runHouse(int f);                            // what another institution builds tonight
   void swing(Path p, int points, int f = kPlayer);
   void nameIt(int f);                                   // a new name, when the points say so

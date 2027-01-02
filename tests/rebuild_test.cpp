@@ -43,7 +43,7 @@ TEST(a_broken_district_is_rebuilt_by_hand) {
     b.fight.theirs.clear();
     auto g = street(b);
     const size_t broken = g->sites.size();
-    CHECK(broken >= 1 && g->keySite >= 0 && g->mayChoose());
+    CHECK(broken >= 1 && !g->lots.empty() && g->mayChoose());
     for (auto& s : g->sites) CHECK(!s.whole() && !s.todo[1].empty());
     work(*g, 400);
     std::printf("  %s: %d sites and a new building in %.0f s\n", where, int(broken), double(g->time));
@@ -52,7 +52,7 @@ TEST(a_broken_district_is_rebuilt_by_hand) {
     if (!r.scars.empty()) std::printf("  still broken: %s\n", writeScars(r.scars).c_str());
     CHECK(r.scars.empty());
     c.rebuilt(at, r);
-    CHECK(d.damage == 0 && d.work == r.chosen && c.whyNotRebuild(at));
+    CHECK(d.damage == 0 && r.lot >= 0 && d.lots[size_t(r.lot)] == r.chosen);
   }
 }
 TEST(packing_up_early_keeps_what_was_done) {

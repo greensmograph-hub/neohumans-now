@@ -121,7 +121,7 @@ int main(int argc, char** argv) {
           c.finish(debrief(r));
         }
       }
-      for (auto& d : c.s.districts) works += d.owner == kPlayer && !d.work.empty();
+      for (auto& d : c.s.districts) if (d.owner == kPlayer) for (auto& w : d.lots) works += !w.empty();
       wings += int(c.house().wings.size()); names[c.house().stand.empty() ? "no name" : c.house().stand]++;
       won += c.s.phase == Phase::Won; lost += c.s.phase == Phase::Lost; nights += c.s.night; for (auto& t : c.s.threats) kaiju += t.stage == ThreatState::Gone;
       if (c.s.phase == Phase::Lost) for (size_t f = 1; f < c.s.factions.size(); f++) if (c.landmarks(int(f)) >= rules.landmarksToWin) winners[rules.factions[f].name]++;

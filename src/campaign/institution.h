@@ -16,12 +16,22 @@ const char* pathId(Path p);                        // "future", "kin", "rule" or
 Path pathFrom(const std::string& id);
 
 // Something that stands in a district, one in each.
+// What people need, in the order of the file. See needs.cpp.
+constexpr int kNeeds = 5;
+struct Need {
+  std::string id, name, word, text, crisis;        // text: what being short of it does
+  std::vector<std::string> ask;
+  float income = 0;
+  int unrest = 0, people = 0, doubt = 0;
+};
 struct Work {
   std::string id, name, text, shape;
   Path path = Path::None;
   int points = 0, needs = 0;                       // towards its path; points that path must have already
   float cost = 20;
   std::vector<Effect> effects, here;
+  int gives[kNeeds] = {}, near[kNeeds] = {};       // of each need, in its own district and in those next door
+  float upkeep = 0;
   std::string study;                               // the project that has to be finished first
   std::string captives;                            // the squad that whoever is beaten may turn into
 };
@@ -50,6 +60,7 @@ struct Rebuilt {
   std::vector<Scar> scars;
   float mended = 0;                                // the share of the damage put right, 0 to 1
   float raised = 0;                                // how far the new building has got, 0 to 1
+  int lot = -1;                                    // where
   std::string chosen;                              // a work picked on the spot, or nothing
   std::vector<bool> heroDown;
   int saved = 0;

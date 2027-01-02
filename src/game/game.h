@@ -371,11 +371,14 @@ class Game {
   bool rebuilding() const { return skirmish_ && skirmish_->rebuild; }
   const Skirmish* skirmish() const { return skirmish_.get(); }
   std::vector<BuildSite> sites;
-  std::string chosen;                   // what goes up on the empty lot, if it was decided here
+  std::string chosen;                   // what goes up on an empty lot, if it was decided here
+  int chosenLot = -1;
   bool mayChoose() const { return rebuilding() && !skirmish_->offers.empty() && chosen.empty() && outcome == Outcome::Playing; }
   int siteAt(Vec3 p) const;             // the one there, or -1
   float skill(const Unit& u, Trade t) const;   // how good they are at it; 1 is anybody
-  int keySite = -1;                     // where something new would go, a building by number
+  std::vector<int> lots;                // where the institution builds, by number of the building
+  bool lotOpen(int i) const { return i >= 0 && i < int(lots.size()) && world.buildings[size_t(lots[size_t(i)])].kind == "lot"; }
+  int lotAt(Vec3 p) const;              // the open one under that place, or -1
   Outcome outcome = Outcome::Playing;
   std::string objective;
   int stage = 0;
@@ -641,12 +644,12 @@ class Game {
   void startRebuild();
   void tickRebuild();
   void mendStep(Unit& u, Order& o, bool& finished);
-  void choose(const std::string& offer);
+  void choose(const std::string& offer, int lot);   // lot -1: the first that is open
   void packUp();
   std::vector<std::pair<int, int>> scarsNow() const;
   std::vector<std::pair<int, int>> broken_;        // as the battle began: by building, the share gone
   std::vector<int> voxelsThen_;                    // and how many voxels each building had
-  Volume lot_; IVec3 lotAt_;                       // the key site as it was when whole, with its surroundings
+  std::vector<std::pair<IVec3, Volume>> lotsThen_;  // each lot as it was when whole, with its surroundings
   float raidIn_ = 0;
   struct Group { size_t squad = 0; std::vector<std::string> who; };
   void sendGroup(const Group& g, Vec3 at, bool coming);

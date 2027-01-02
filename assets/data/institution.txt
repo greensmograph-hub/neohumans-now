@@ -85,24 +85,62 @@ doubt = 14
 envy = 40
 
 # ------------------------------------------------------------------ what can be built in a district
-#   One in each. path: future, kin, rule or nothing. points: towards that way. needs: points already there.
+#   One on each lot, up to three in a district. path: future, kin, rule or nothing. points: towards that way. needs: points already there.
 #   here     only where it stands: income (% more), calm (unrest gone a night), belief (influence a night),
 #            guard (fort levels while it stands)
+#   gives    what it supplies of the needs in needs.txt, and near: what reaches the districts next door
+#   upkeep   funds every night
 #   effects  every night, for the whole institution     shape  what it looks like, see world/works.cpp
 [work homes]
+gives = homes 3
+near = homes 1
+upkeep = 1
 name = New Homes
 text = Brick, balconies, and somebody's washing out by the weekend.
 shape = homes
 cost = 18
 here = income 25, calm 4, belief 1
 [work aid_clinic]
+gives = health 3
+near = health 1
+upkeep = 1
 name = Aid Clinic
 text = Open all night, and nobody asks who hit you.
 shape = clinic
 cost = 26
 here = income 15, calm 4, belief 1
 effects = recover 1
+[work power_station]
+name = Power Station
+text = It works, it is cheap, and you can see it from anywhere. You can also taste it.
+shape = power
+cost = 22
+gives = power 4, jobs 1, health -1
+near = power 2, health -1
+upkeep = 1
+here = income 10
+[work police_station]
+name = Police Station
+text = Two cars, nine officers, and a coffee machine that has seen everything.
+shape = police
+cost = 24
+gives = safety 3
+near = safety 1
+upkeep = 1
+here = calm 6
+[work market_hall]
+name = Market Hall
+text = Forty stalls under one roof. Somebody is always shouting about fish.
+shape = market
+cost = 24
+gives = jobs 3
+near = jobs 1
+upkeep = 1
+here = income 20, belief 1
 [work sun_hall]
+gives = power 3
+near = power 1
+upkeep = 1
 name = Sunlight Hall
 text = The roof drinks light and the whole district runs on it.
 path = future
@@ -112,6 +150,9 @@ cost = 24
 here = income 40
 effects = sparks 1
 [work maker_hall]
+gives = jobs 4, power -1
+near = jobs 1
+upkeep = 1
 study = maker_plans
 name = Maker Hall
 text = Machines that make machines, and a waiting list of children who want to see them.
@@ -122,6 +163,9 @@ cost = 30
 here = income 20, belief 1
 effects = work 2
 [work arc_tower]
+gives = power 5
+near = power 3
+upkeep = 2
 study = arc_theory
 name = The Arc Tower
 text = Clean power for everybody in sight of it. It hums in a major key.
@@ -133,6 +177,8 @@ cost = 48
 here = income 50, belief 1
 effects = funds 6, sparks 2, steady 1
 [work safehouse]
+gives = homes 2, safety 1
+upkeep = 1
 name = Safehouse
 text = A walled garden, a back door, and beds for anybody who glows.
 path = kin
@@ -142,6 +188,9 @@ cost = 20
 here = guard 1, calm 2
 effects = heroes 1
 [work gifted_school]
+gives = jobs 2, health 1
+near = health 1
+upkeep = 1
 study = open_lessons
 name = School for the Changed
 text = The gym has been rebuilt four times. Enrollment is up.
@@ -152,6 +201,9 @@ cost = 32
 here = belief 1
 effects = heroes 2, welcome 10
 [work free_quarter]
+gives = homes 4, jobs 1
+near = homes 1, safety -1
+upkeep = 2
 study = free_ground
 name = The Free Quarter
 text = A whole block where nobody hides what they can do. Everybody else goes round.
@@ -163,6 +215,9 @@ cost = 46
 here = guard 1, calm 5, belief 1
 effects = heroes 4, sparks 1
 [work watch_posts]
+gives = safety 3
+near = safety 1
+upkeep = 1
 name = Watch Posts
 text = Searchlights, checkpoints, and a very quiet street.
 path = rule
@@ -171,6 +226,9 @@ shape = posts
 cost = 18
 here = calm 14, guard 1
 [work curfew_mast]
+gives = safety 4, homes -1
+near = safety 2
+upkeep = 2
 study = one_voice
 name = Curfew Mast
 text = One voice, every evening, in every room. It can hear you too.
@@ -181,6 +239,9 @@ cost = 28
 here = calm 10, income 15
 effects = scout 1, strength 6
 [work technoprison]
+gives = safety 5, homes -2
+near = safety 2, homes -1
+upkeep = 3
 study = iron_law
 name = The Technoprison
 text = Whoever you beat ends up in here, and some of them come out working for you.

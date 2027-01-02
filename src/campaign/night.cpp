@@ -38,7 +38,7 @@ float Campaign::incomeOf(int at) const {
 float Campaign::income(int f) const {
   float v = f == kPlayer ? has("funds") : f > 0 ? built("funds", f) : 0;
   for (size_t i = 0; i < s.districts.size(); i++) if (s.districts[i].owner == f) v += incomeOf(int(i)) - float(s.districts[i].squads.size());
-  return v;
+  return v - upkeep(f);
 }
 float Campaign::sparksPerNight(int f) const {
   float v = f == kPlayer ? has("sparks") : f > 0 ? built("sparks", f) : 0;
@@ -124,6 +124,7 @@ void Campaign::begin(uint32_t seed, int rivals, int daring, const std::vector<He
     std::string guards = rules.districts[i].guards;
     for (size_t at = 0, c; at <= guards.size(); at = c + 1) { c = std::min(guards.find(',', at), guards.size()); if (const std::string g = trim(guards.substr(at, c - at)); !g.empty()) d.squads.push_back(g); }
     d.unrest = r.range(10, 30);
+    d.lots.assign(1 + hash2(int(i), int(seed % 1000000u), 21) % 2, "");
   }
   // Each hidden place is somewhere, once. Which districts have one changes from campaign to campaign.
   std::vector<int> spots;

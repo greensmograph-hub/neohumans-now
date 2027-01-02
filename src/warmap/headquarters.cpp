@@ -50,6 +50,7 @@ void WarMap::headquarters(Rows& rows) {
     }});
   } else if (!h.belief.empty()) note(rows, std::string("Founded on: ") + kPathName[size_t(pathFrom(h.belief))] + ".", ink::Dim, sheetW_);
 
+  people(rows);
   heading(rows, "Wings, one at a time");
   for (auto& w : c_.rules.wings) {
     const auto lines = Ui::wrap(w.text, int((sheetW_ - 10) / 6));
@@ -83,15 +84,22 @@ void WarMap::cityWorks(Rows& rows, float col, bool orders) {
       if (ui_.hover(q)) ui_.tip("What the fighting has broken. It costs income, keeps people restless, and from 60% on nothing you built works. Your heroes can mend it.");
     }});
   }
-  if (seen && !home) if (const Work* w = c_.rules.work(s.work)) {
-    rows.push_back({5, nullptr});
-    rows.push_back({10, [this, w](Rect q) { ui_.rect({q.x, q.y, 4, 7}, kPath[size_t(w->path)]); ui_.text(q.x + 8, q.y, w->name, ink::Text); }});
-    note(rows, c_.works(district_) ? w->text : "In ruins. It does nothing until the district is mended.", c_.works(district_) ? ink::Dim : ink::Bad, col);
+  if (seen) for (size_t k = home ? 1 : 0; k < s.lots.size(); k++) if (const Work* w = c_.rules.work(s.lots[k])) {
+    rows.push_back({12, [this, w, k, mine, orders](Rect q) {
+      const bool runs = c_.works(district_);
+      ui_.rect({q.x, q.y + 2, 4, 7}, kPath[size_t(w->path)]);
+      ui_.text(q.x + 8, q.y + 2, w->name, runs ? ink::Text : ink::Bad);
+      const Rect b{q.x + q.w - 12, q.y, 12, 11};
+      if (ui_.hover(b) && mine) ui_.tip("Tear it down. The lot is free again, and so are the points it gave you.");
+      else if (ui_.hover(q)) ui_.tip(words(runs ? w->text + supplies(*w) : "In ruins. It does nothing until the district is mended."));
+      if (mine && ui_.button(b, "x", false, orders)) { c_.tearDown(district_, int(k)); say(w->name + " is gone."); client_.audio().playUi("ui_select"); changed = true; }
+    }});
   }
+  if (seen && s.owner >= 0) wishes(rows, col);
   if (!mine) return;
   if (c_.building(district_)) {
     const Work* w = c_.rules.work(s.plan);
-    const Wing* wing = home ? c_.rules.wing(c_.house().wing) : nullptr;
+    const Wing* wing = home && !w ? c_.rules.wing(c_.house().wing) : nullptr;
     const std::string name = w ? w->name : wing ? wing->name : "";
     rows.push_back({5, nullptr});
     rows.push_back({14, [this, name, &s](Rect q) {
@@ -102,27 +110,97 @@ void WarMap::cityWorks(Rows& rows, float col, bool orders) {
     }});
   }
   const char* no = c_.whyNotRebuild(district_);
-  if (s.damage >= 5 || c_.building(district_) || (!home && s.work.empty())) rows.push_back({19, [this, no, orders](Rect q) {
+  if (s.damage >= 5 || c_.building(district_) || c_.freeLot(district_) >= 0) rows.push_back({19, [this, no, orders](Rect q) {
     const Rect b{q.x, q.y + 2, q.w, 15};
-    if (ui_.hover(b)) ui_.tip(no ? words(no) : "Take the heroes who are here down into the street: clear the wreckage, raise what fell, and put something new on the empty lot.");
+    if (ui_.hover(b)) ui_.tip(no ? words(no) : "Take the heroes who are here down into the street: clear the wreckage, raise what fell, and put something new on an empty lot.");
     if (ui_.button(b, "GO DOWN AND REBUILD", !no, orders && !no)) rebuildHere();
   }});
-  if (home || !s.plan.empty()) return;
-  heading(rows, s.work.empty() ? "The empty lot" : "Put something else there");
+  if (c_.building(district_)) return;
+  int open = 0;
+  for (size_t k = home ? 1 : 0; k < s.lots.size(); k++) open += s.lots[k].empty();
+  if (!open) { if (s.lots.size() > (home ? 1u : 0u)) note(rows, "No empty lot left.", ink::Dim, col); return; }
+  heading(rows, open > 1 ? std::to_string(open) + " empty lots" : "An empty lot");
+  // What they ask for comes first. What nobody here knows how to build yet is only counted.
+  std::vector<const Work*> list;
+  std::string later;
+  int locked = 0;
   for (auto& w : c_.rules.works) {
-    if (w.id == s.work) continue;
+    if (c_.has(district_, w.id)) continue;
+    const char* why = c_.whyNot(w, district_);
+    if (!why || c_.s.factions[kPlayer].funds < w.cost || c_.answers(w, district_)) list.push_back(&w); else { locked++; later += (later.empty() ? "" : ", ") + w.name; }
+  }
+  std::stable_sort(list.begin(), list.end(), [&](auto* a, auto* b) { return c_.answers(*a, district_) > c_.answers(*b, district_); });
+  for (const Work* each : list) {
+    const Work& w = *each;
     rows.push_back({15, [this, &w, orders](Rect q) {
       const char* why = c_.whyNot(w, district_);
       const Rect b{q.x, q.y + 1, q.w, 13};
       std::string because = why ? std::string(" ") + why : "";
       if (const Project* p = why && !w.study.empty() ? c_.rules.project(w.study) : nullptr; p && std::find(c_.s.done.begin(), c_.s.done.end(), w.study) == c_.s.done.end()) because = " Needs the project " + p->name + ".";
-      if (ui_.hover(b)) ui_.tip(words(w.text + because));
+      if (ui_.hover(b)) ui_.tip(words(w.text + supplies(w) + because));
       if (ui_.button(b, "", false, orders && !why)) { c_.plan(w.id, district_); say(w.name + " is going up."); client_.audio().playUi("ui_power"); changed = true; }
       ui_.rect({b.x + 2, b.y + 3, 3, 7}, kPath[size_t(w.path)]);
-      ui_.textIn({b.x + 8, b.y, b.w - 34, b.h}, w.name, why ? ink::Dim : ink::Text);
+      ui_.textIn({b.x + 8, b.y, b.w - 34, b.h}, w.name, why ? ink::Dim : c_.answers(w, district_) ? ink::Good : ink::Text);
       ui_.textIn({b.x + b.w - 30, b.y, 26, b.h}, num(w.cost), why ? ink::Dim : ink::Gold, 1);
     }});
   }
+  if (locked) rows.push_back({11, [this, locked, later](Rect q) { ui_.text(q.x, q.y + 2, std::to_string(locked) + " more to unlock", ink::Dim); if (ui_.hover(q)) ui_.tip("With research, and with the name you make for yourself: " + later + "."); }});
+}
+// "Homes +3, next door +1", for the tips.
+std::string WarMap::supplies(const Work& w) const {
+  std::string out;
+  for (int n = 0; n < int(c_.rules.needs.size()); n++) if (w.gives[n] || w.near[n]) {
+    out += (out.empty() ? " " : "; ") + c_.rules.needs[size_t(n)].name;
+    if (w.gives[n]) out += (w.gives[n] > 0 ? " +" : " ") + std::to_string(w.gives[n]);
+    if (w.near[n]) out += (w.gives[n] ? ", next door" : " next door") + std::string(w.near[n] > 0 ? " +" : " ") + std::to_string(w.near[n]);
+  }
+  if (!out.empty()) out += ".";
+  if (w.upkeep > 0) out += " Costs " + num(w.upkeep) + " a night to run.";
+  return out;
+}
+// What the people want: five little bars, and what they say about the worst of it.
+void WarMap::wishes(Rows& rows, float col) {
+  const int at = district_;
+  rows.push_back({5, nullptr});
+  rows.push_back({21, [this, at](Rect q) {
+    const float w = q.w / float(kNeeds);
+    const int a = c_.ask(at);
+    for (int n = 0; n < int(c_.rules.needs.size()); n++) {
+      const Rect b{q.x + float(n) * w, q.y, w - 3, 20};
+      const int want = c_.wants(at, n), got = c_.gets(at, n);
+      const Color c = got >= want ? ink::Good : n == a ? ink::Bad : ink::Gold;
+      ui_.text(b.x, b.y + 4, c_.rules.needs[size_t(n)].name, n == a ? ink::Bad : ink::Dim, std::ceil(ui_.scale() / 2) / ui_.scale());
+      ui_.rect({b.x, b.y + 11, b.w, 5}, ink::Field);
+      if (const float f = want <= 0 ? 1 : std::clamp(float(got) / float(want), 0.f, 1.f); f > 0) ui_.rect({b.x, b.y + 11, b.w * f, 5}, c);
+      else ui_.rect({b.x, b.y + 11, 2, 5}, c);
+      if (ui_.hover(b)) ui_.tip(words(c_.rules.needs[size_t(n)].name + ": they want " + std::to_string(want) + " and have " + std::to_string(got) + ". Short of it for more than " + std::to_string(kPatience) + " nights: " + c_.rules.needs[size_t(n)].text));
+    }
+  }});
+  const int a = c_.ask(at);
+  if (a < 0) { note(rows, "People here have what they need.", ink::Good, col); return; }
+  const int w = c_.s.districts[size_t(at)].waited;
+  note(rows, "They ask for " + c_.rules.needs[size_t(a)].word + (w > kPatience ? ", and are done waiting." : w ? ". Night " + std::to_string(w) + "." : "."), w > kPatience ? ink::Bad : ink::Gold, col);
+  note(rows, "\"" + c_.plea(at) + "\"", ink::Dim, col);
+}
+// The same, added up over everything that is yours.
+void WarMap::people(Rows& rows) {
+  heading(rows, "Your people");
+  int held = 0, full = 0;
+  for (auto& d : c_.s.districts) if (d.owner == kPlayer) { held++; full += d.people; }
+  if (!held) return;
+  note(rows, words("What your districts want and get, all together. Some buildings help next door as well. When half of them lack the same thing, it all goes wrong at once."), ink::Dim, sheetW_);
+  for (int n = 0; n < int(c_.rules.needs.size()); n++) {
+    int want = 0, got = 0, asking = 0;
+    for (size_t i = 0; i < c_.s.districts.size(); i++) if (c_.s.districts[i].owner == kPlayer) { const int w = c_.wants(int(i), n); want += w; got += std::clamp(c_.gets(int(i), n), 0, w); asking += c_.ask(int(i)) == n; }
+    rows.push_back({12, [this, n, want, got, asking](Rect q) {
+      ui_.text(q.x, q.y + 2, c_.rules.needs[size_t(n)].name, ink::Text);
+      ui_.rect({q.x + 60, q.y + 2, 118, 6}, ink::Field);
+      if (want > 0) ui_.rect({q.x + 60, q.y + 2, 118 * float(got) / float(want), 6}, asking ? ink::Gold : ink::Good);
+      ui_.textIn({q.x + 184, q.y + 1, q.w - 184, 9}, asking ? std::to_string(asking) + " asking" : "no complaints", asking ? ink::Gold : ink::Dim);
+      if (ui_.hover(q)) ui_.tip(c_.rules.needs[size_t(n)].text);
+    }});
+  }
+  rows.push_back({12, [this, held, full](Rect q) { ui_.text(q.x, q.y + 2, "Crowded", ink::Text); ui_.rect({q.x + 60, q.y + 2, 118, 6}, ink::Field); ui_.rect({q.x + 60, q.y + 2, 118 * float(full) / float(held * 100), 6}, ink::Text); ui_.textIn({q.x + 184, q.y + 1, q.w - 184, 9}, "upkeep " + num(c_.upkeep(kPlayer)), ink::Dim); if (ui_.hover(q)) ui_.tip("How many people live in your districts. They move in where nothing is missing and out where nobody listens, and they are your income."); }});
 }
 
 // ------------------------------------------------------------------ down into the street
@@ -136,7 +214,9 @@ void WarMap::rebuildHere() {
 void WarMap::stageRebuild(const std::string& work) {
   if (district_ < 0) district_ = c_.home();
   DistrictState& d = c_.s.districts[size_t(district_)];
-  d.owner = d.believer = kPlayer; d.influence = 5; d.damage = std::max(d.damage, 45); d.work = c_.rules.work(work) ? work : ""; d.plan.clear();
+  d.owner = d.believer = kPlayer; d.influence = 5; d.damage = std::max(d.damage, 45); d.plan.clear();
+  d.lots.resize(3); d.ground.clear();
+  if (district_ != c_.home()) d.lots[0] = c_.rules.work(work) ? work : "";
   c_.s.factions[kPlayer].funds += 200;
   for (auto& h : c_.s.heroes) { h.at = district_; h.away = 0; h.task = Task::Guard; }
   c_.s.phase = Phase::Orders;
@@ -173,11 +253,10 @@ void WarMap::drawWorks() {
     const DistrictState& d = c_.s.districts[i];
     if (!c_.visible(int(i))) continue;
     const bool home = d.owner >= 0 && int(i) == c_.home(d.owner) && (d.owner == kPlayer || c_.rules.factions[size_t(d.owner)].house);
-    const Vec3 at = spot(int(i)) + Vec3{5.4f, 0, 3.4f};
-    auto put = [&](const std::string& shape, float up) { ModelInstance m; m.model = model(shape); m.xform = makeTransform(at, Quat{}, Vec3{1, up, 1}); r_.model(m); };
+    auto put = [&](const std::string& shape, float up, size_t lot = 0) { static constexpr Vec3 where[] = {{5.4f, 0, 3.4f}, {-5.4f, 0, 3.4f}, {5.4f, 0, -3.4f}}; ModelInstance m; m.model = model(shape); m.xform = makeTransform(spot(int(i)) + where[lot % 3], Quat{}, Vec3{1, up, 1}); r_.model(m); };
     if (home) { std::string s = "hq"; for (auto& w : c_.house(d.owner).wings) s += " " + w; put(s, 1); }
-    else if (const Work* w = c_.rules.work(d.work)) put(w->shape, 1);
-    else if (const Work* p = c_.rules.work(d.plan)) put(p->shape, .15f + .85f * float(d.raised) / 100);
+    for (size_t k = home ? 1 : 0; k < d.lots.size(); k++) if (const Work* w = c_.rules.work(d.lots[k])) put(w->shape, 1, k);
+    if (const Work* p = c_.rules.work(d.plan)) put(p->shape, .15f + .85f * float(d.raised) / 100, size_t(d.lot));
     for (int k = 0; k < (d.damage + 10) / 20; k++) {   // one fire for every fifth of it
       const Vec3 from = spot(int(i)) + Vec3{float(hash2(int(i), k, 3) % 100) * .1f - 5, 1.2f, float(hash2(int(i), k, 4) % 100) * .05f - 6};
       for (int p = 0; p < 5; p++) { const float t = std::fmod(time_ * .22f + float(p) * .2f + float(k) * .13f, 1.f); smoke.push_back({from + Vec3{t * 1.6f, t * 7, 0}, .8f + t * 1.7f, rgb(0x2c2a2a, uint8_t(150 * (1 - t))), float(p), 1}); }

@@ -55,27 +55,32 @@ void Client::drawOffers() {
     buttons_.push_back({x, y, w, 15 * u, [this](bool) { Command c; c.type = Command::PackUp; game_->command(c); audio_.playUi("ui_select"); }});
     if (mx_ >= x && mx_ < x + w && my_ >= y && my_ < y + 15 * u) { const std::string tip = "Go home. What is done stays done."; const float tw = Renderer::textWidth(tip, ks) + 10 * u; panel((W - tw) / 2, y + 17 * u, tw, 13 * u); label((W - tw) / 2 + 5 * u, y + 20 * u, tip, kDim, .75f); }
   }
-  if (!g.mayChoose()) return;
+  if (!g.mayChoose()) { pickedWork_.clear(); return; }
+  int open = 0;
+  for (size_t i = 0; i < g.lots.size(); i++) open += g.lotOpen(int(i));
   const auto& offers = g.skirmish()->offers;
   int locked = 0;
   std::vector<const Skirmish::Offer*> can;
   for (auto& o : offers) if (o.why.empty()) can.push_back(&o); else locked++;
   const float w = 196 * u, row = 15 * u, x = W - w - 6 * u, h = 30 * u + float(can.size()) * row + (locked ? 11 * u : 0);
   panel(x, y, w, h, true);
-  label(x + 6 * u, y + 5 * u, "THE EMPTY LOT", kAmber);
-  label(x + 6 * u, y + 16 * u, can.empty() ? "Nothing you can afford yet" : "Pick a building to put here", kDim, .75f);
+  label(x + 6 * u, y + 5 * u, open > 1 ? "EMPTY LOTS" : "THE EMPTY LOT", kAmber);
+  label(x + 6 * u, y + 16 * u, can.empty() ? "Nothing you can afford yet" : !pickedWork_.empty() ? "Now click the lot it goes on" : open > 1 ? "Pick a building, then a lot" : "Pick a building to put here", kDim, .75f);
   y += 26 * u;
   const Skirmish::Offer* over = nullptr;
   for (auto* o : can) {
     const bool hot = mx_ >= x && mx_ < x + w && my_ >= y && my_ < y + row;
-    if (hot) { over = o; r_->rect(x + 3 * u, y, w - 6 * u, row - u, rgb(0x3c3422)); }
+    if (o->id == pickedWork_) r_->rect(x + 3 * u, y, w - 6 * u, row - u, rgb(0x5a4820));
+    else if (hot) r_->rect(x + 3 * u, y, w - 6 * u, row - u, rgb(0x3c3422));
+    if (hot) over = o;
     const Color c = o->path == "future" ? rgb(0x70e8ff) : o->path == "kin" ? rgb(0xf0c060) : o->path == "rule" ? rgb(0xf06050) : rgb(0x90e090);
     r_->rect(x + 6 * u, y + 3 * u, 4 * u, 8 * u, c);
-    label(x + 14 * u, y + 3.5f * u, o->name, kInk);
+    label(x + 14 * u, y + 3.5f * u, o->name, o->asked ? kGood : kInk);
+    if (o->asked) label(x + 18 * u + Renderer::textWidth(o->name, u), y + 5 * u, "wanted here", kGood, .75f);
     const std::string cost = std::to_string(int(o->cost));
     label(x + w - 7 * u - Renderer::textWidth(cost, u), y + 3.5f * u, cost, kAmber);
     const std::string id = o->id;
-    buttons_.push_back({x, y, w, row, [this, id](bool) { Command c; c.type = Command::Choose; c.word = id; game_->command(c); audio_.playUi("ui_power"); }});
+    buttons_.push_back({x, y, w, row, [this, id, open](bool) { if (open > 1) { pickedWork_ = pickedWork_ == id ? "" : id; audio_.playUi("ui_select"); } else putHere(id, -1); }});
     y += row;
   }
   if (locked) label(x + 6 * u, y + 3 * u, std::to_string(locked) + " more to unlock", kDim, .75f);
@@ -84,6 +89,14 @@ void Client::drawOffers() {
     panel(tx, ty, tw, 14 * u);
     label(tx + 6 * u, ty + 4 * u, over->text, kInk, .75f);
   }
+}
+
+void Client::putHere(const std::string& work, int lot) {
+  Command c;
+  c.type = Command::Choose; c.word = work; c.order.prop = lot;
+  game_->command(c);
+  audio_.playUi("ui_power");
+  pickedWork_.clear();
 }
 
 // The ground of every site, marked out in the street.
@@ -104,7 +117,7 @@ void Client::drawSiteMarks() {
     edge({x0, 0, z0}, {x1, 0, z0}, c); edge({x1, 0, z0}, {x1, 0, z1}, c); edge({x1, 0, z1}, {x0, 0, z1}, c); edge({x0, 0, z1}, {x0, 0, z0}, c);
   };
   for (size_t i = 0; i < g.sites.size(); i++) if (!g.sites[i].whole()) box(g.sites[i].lo, g.sites[i].hi, withAlpha(kTradeColor[int(g.sites[i].trade())], int(i) == siteHover_ ? .9f : .5f));
-  if (g.mayChoose() && g.keySite >= 0) { const Building& b = g.world.buildings[size_t(g.keySite)]; box(b.lo, b.hi, withAlpha(kGood, .55f + .3f * std::sin(time_ * 4))); }
+  if (g.mayChoose()) for (size_t i = 0; i < g.lots.size(); i++) if (g.lotOpen(int(i))) { const Building& b = g.world.buildings[size_t(g.lots[i])]; box(b.lo, b.hi, withAlpha(!pickedWork_.empty() && int(i) == lotHover_ ? kAmber : kGood, pickedWork_.empty() ? .5f : .7f + .3f * std::sin(time_ * 7))); }
   if (!v.empty()) r_->overlay(v.data(), int(v.size()));
 }
 

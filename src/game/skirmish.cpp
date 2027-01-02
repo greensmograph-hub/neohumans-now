@@ -162,7 +162,7 @@ SkirmishResult Game::skirmishResult() const {
     r.heroDown.push_back(down);
   }
   r.saved = tally.saved; r.damage = tally.damage;
-  r.scars = scarsNow(); r.chosen = chosen;
+  r.scars = scarsNow(); r.chosen = chosen; r.lot = chosenLot;
   float all = 0, undone = 0;
   for (auto& x : sites) if (x.fresh) r.raised = x.share(); else { all += float(x.lost); undone += float(x.lost) * (1 - x.share()); }
   if (all > 0) r.mended = 1 - undone / all;

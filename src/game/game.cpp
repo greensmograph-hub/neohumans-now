@@ -71,7 +71,7 @@ void Game::tellRules() {
 
 void Game::command(const Command& c) {
   if (c.type == Command::Did) { did(c.word); return; }
-  if (c.type == Command::Choose) { choose(c.word); return; }
+  if (c.type == Command::Choose) { choose(c.word, c.order.prop); return; }
   if (c.type == Command::PackUp) { packUp(); return; }
   // Spread a group order out so that everyone does not aim for one spot.
   const int n = int(c.units.size());

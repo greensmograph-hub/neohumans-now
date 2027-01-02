@@ -20,13 +20,15 @@ struct Skirmish {
   // How the streets look, and the peaceful kind of visit: game/rebuild.cpp.
   std::vector<std::pair<int, int>> scars;    // buildings by number, and the share of each that is gone, in %
   int ruin = 0;                              // 0 to 100: how broken it is altogether, where no battle left any scars
-  std::string stands;                        // the shape of what the institution has built here, for world/works.h
+  struct Lot { std::string shape; int building = -1; };   // building: by number, where a battle cleared one away
+  std::vector<Lot> lots;                     // what the institution has built here, for world/works.h; "lot" where nothing stands
   bool feared = false;                       // the city is against the heroes, whatever it thought of them before
   bool rebuild = false;                      // nobody to beat: `theirs` turn up later, to spoil it
   std::string going;                         // the shape of what is going up, its name, and how far it has got
   std::string goingName;
   float raised = 0;
-  struct Offer { std::string id, name, text, path, shape, why; float cost = 0; };   // why: not to be had, and why not
+  int goingLot = 0;
+  struct Offer { std::string id, name, text, path, shape, why; float cost = 0; bool asked = false; };   // asked: the people here want just that. why: not to be had, and why not
   std::vector<Offer> offers;                 // what could go up, when nothing does
 };
 struct SkirmishResult {
@@ -37,6 +39,7 @@ struct SkirmishResult {
   std::vector<std::pair<int, int>> scars;    // how the streets look now
   float mended = 0, raised = 0;              // after rebuilding: shares of the damage, and of the new building
   std::string chosen;                        // the offer taken
+  int lot = -1;                              // and where it goes
 };
 
 }  // namespace neo

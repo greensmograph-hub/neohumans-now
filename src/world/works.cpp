@@ -80,6 +80,40 @@ void clinic(Yard& k) {
   k.round(mx, mz, std::min(k.w, k.d) / 4, h + 1, h + 1, White);
   k.box(mx - 1, h + 1, mz - 5, mx + 1, h + 1, mz + 5, Red); k.box(mx - 5, h + 1, mz - 1, mx + 5, h + 1, mz + 1, Red);
 }
+void power(Yard& k) {
+  const int x1 = k.w - 3, z1 = k.d - 3, h = 22, mid = k.w / 2;
+  k.hall(2, 2, mid, z1, h, BrickBrown, MetalDark);
+  k.windows(2, 2, mid, z1, 6, 17, 3, 3, Glass, LampGlow, .5f); k.doors(2, 2, mid, z1, Steel, Door);
+  const int q = std::max(3, std::min(k.w / 4, k.d / 4) - 1);   // two stacks, striped at the top
+  for (int z : {2 + q, z1 - q}) for (int y = 0; y < 74; y++) { const int in = q - y * std::max(1, q / 2) / 74; k.round(x1 - q, z, in, y, y, y > 64 ? uint8_t(y % 6 < 3 ? Red : White) : uint8_t(Concrete), y > 3); if (y == 73) k.round(x1 - q, z, in, y, y, RedGlow, true); }
+  for (int z = 6; z < z1 - 3; z += 8) { k.box(4, h + 1, z, mid - 3, h + 3, z + 3, Steel); k.box(6, h + 4, z + 1, 7, h + 7, z + 2, Chrome); }
+  k.rim(0, 0, k.w - 1, k.d - 1, 0, 5, MetalDark); k.box(k.cx() - 3, 0, 0, k.cx() + 3, 5, 0, Air); k.box(k.cx() - 3, 0, k.d - 1, k.cx() + 3, 5, k.d - 1, Air);
+}
+void police(Yard& k) {
+  const int x0 = 2, z0 = 2, x1 = k.w - 3, z1 = k.d - 3, h = kStorey * 2;
+  k.hall(x0, z0, x1, z1, h, BrickTan, RoofGravel);
+  for (int f = 0; f < h; f += kStorey) k.windows(x0, z0, x1, z1, f + 4, f + 9, 4, 3, Glass, GlassLit, .7f);
+  k.rim(x0, z0, x1, z1, h - 1, h, StuccoBlue); k.rim(x0, z0, x1, z1, h + 1, h + 2, Trim);
+  k.doors(x0, z0, x1, z1, StuccoBlue, Door);
+  for (int z : {z0 - 1, z1 + 1}) for (int s : {-1, 1}) { const int x = k.cx() + s * 6; k.box(x, 0, z, x, 8, z, MetalDark); k.box(x - 1, 9, z - 1, x + 1, 11, z + 1, AwningBlue); }   // the two blue lamps
+  k.box(x0 + 5, h + 1, z0 + 5, x0 + 6, h + 22, z0 + 6, Steel); k.box(x0 + 2, h + 16, z0 + 5, x0 + 9, h + 16, z0 + 6, Steel); k.box(x0 + 5, h + 23, z0 + 5, x0 + 6, h + 23, z0 + 6, RedGlow);
+}
+void market(Yard& k) {
+  const int w = k.w - 2, d = k.d - 2, h = 16;
+  for (int x = 1; x <= w; x++) for (int z = 1; z <= d; z++) k.box(x, 0, z, x, 0, z, (x / 4 + z / 4) % 2 ? Concrete : Trim);
+  for (int x = 1; x <= w; x += std::max(6, (w - 1) / 4)) for (int z = 1; z <= d; z += std::max(6, (d - 1) / 4)) k.box(x, 1, z, x + 1, h, z + 1, MetalDark);
+  static constexpr uint8_t cloth[] = {Red, StuccoYellow, AwningBlue, SidingGreen, StuccoPink};   // stalls in rows
+  int n = 0;
+  for (int z = 5; z + 5 < d; z += 10) for (int x = 5; x + 6 < w; x += 9) {
+    const uint8_t c = cloth[size_t(n++) % 5];
+    k.box(x, 1, z, x + 5, 3, z + 3, WoodLight); k.box(x, 4, z, x + 5, 4, z + 3, n % 2 ? LeafGold : BrickRed);
+    k.box(x, 5, z, x, 8, z, WoodDark); k.box(x + 5, 5, z + 3, x + 5, 8, z + 3, WoodDark);
+    for (int s = 0; s < 6; s++) k.box(x + s, 9, z - 1, x + s, 9, z + 4, s % 2 ? uint8_t(White) : c);
+  }
+  // One long roof of glass and iron, round like a barrel.
+  for (int z = 0; z < k.d; z++) { const float t = float(z) / float(k.d - 1) * 2 - 1; const int y = h + 1 + int(std::sqrt(std::max(0.f, 1 - t * t)) * 13); k.box(0, y, z, k.w - 1, y, z, z % 6 == 0 ? uint8_t(MetalDark) : uint8_t(Glass)); for (int x = 0; x < k.w; x += 8) k.box(x, y, z, x, y + 1, z, MetalDark); }
+  for (int x : {0, k.w - 1}) k.box(x, h, 0, x, h + 1, k.d - 1, Gold);
+}
 // ---------------------------------------------------------------- the future
 void solar(Yard& k) {
   const int x0 = 2, z0 = 2, x1 = k.w - 3, z1 = k.d - 3, h = 14;
@@ -241,6 +275,9 @@ Volume makeWork(const std::string& shape, int w, int d, int sunk, uint32_t seed)
   if (shape.rfind("hq", 0) == 0) headquarters(k, shape);
   else if (shape == "lot") emptyLot(k);
   else if (shape == "clinic") clinic(k);
+  else if (shape == "power") power(k);
+  else if (shape == "police") police(k);
+  else if (shape == "market") market(k);
   else if (shape == "solar") solar(k);
   else if (shape == "maker") maker(k);
   else if (shape == "arc") arc(k);

@@ -429,6 +429,13 @@ void WarMap::labels() {
     float x = box.x + 3;
     if (!d.landmark.empty()) { ui_.text(x, box.y + 1, "*", rgb(0xffe070), size); x += 7 * size; }
     ui_.text(x, box.y + 1, d.name, known ? owner < 0 ? ink::Text : mix(colorOf(owner), rgb(0xffffff), .55f) : ink::Dim, size);
+    if (const int a = known && owner == kPlayer ? c_.ask(int(i)) : -1; a >= 0) {
+      const bool late = c_.s.districts[i].waited > kPatience;
+      const std::string t = "wants " + c_.rules.needs[size_t(a)].word;
+      const float tw = float(t.size()) * 6 * k;
+      const Rect under{std::clamp(p.x - tw / 2 - 2, stage.x, stage.x + stage.w - tw - 4), box.y + box.h, tw + 4, 8 * k + 2};
+      if (stage.has(under.x + 1, under.y + under.h)) { ui_.rect(under, rgb(0x0c1114, 170)); ui_.text(under.x + 2, under.y + 1, t, late ? ink::Bad : ink::Gold, k); }
+    }
   }
 }
 

@@ -21,7 +21,7 @@ static std::vector<int> give(Campaign& c, size_t n) {   // that many more distri
   for (size_t i = 0; i < c.s.districts.size() && got.size() < n; i++) if (int(i) != c.home()) { auto& d = c.s.districts[i]; d.owner = d.believer = kPlayer; d.influence = 8; d.squads = {"watch_patrol", "watch_patrol"}; d.unrest = d.damage = 0; d.scars.clear(); got.push_back(int(i)); }
   return got;
 }
-static void stands(Campaign& c, int at, const char* work) { CHECK(c.plan(work, at)); c.s.districts[size_t(at)].raised = 99; pass(c); CHECK(c.s.districts[size_t(at)].work == work); }
+static void stands(Campaign& c, int at, const char* work) { CHECK(c.plan(work, at)); c.s.districts[size_t(at)].raised = 99; pass(c); CHECK(c.has(at, work)); }
 
 TEST(wings_go_up_one_at_a_time_and_help) {
   Campaign c = begun();
@@ -51,7 +51,7 @@ TEST(what_is_built_gives_a_name_and_tearing_down_takes_it_away) {
     stands(c, at[2], w.work);
     CHECK(c.house().stand == w.stand && c.house().path == w.stand && c.standing());
     if (std::string(w.stand) == "rule") CHECK(c.standing()->feared && briefRebuild(c, at[2]).fight.feared);
-    for (int i = 0; i < 2; i++) { c.s.districts[size_t(at[size_t(i)])].owner = kPlayer; CHECK(c.plan("homes", at[size_t(i)])); }
+    for (int i = 0; i < 2; i++) { c.s.districts[size_t(at[size_t(i)])].owner = kPlayer; CHECK(c.tearDown(at[size_t(i)], 0)); }
     CHECK(c.house().stand.empty());
   }
 }
@@ -115,7 +115,73 @@ TEST(another_institution_builds_as_well) {
   c.s.factions[2].in = true;
   for (int i = 0; i < 20; i++) { c.s.factions[2].funds = 200; pass(c); }
   int works = 0;
-  for (auto& d : c.s.districts) works += d.owner == 2 && !d.work.empty();
+  for (auto& d : c.s.districts) works += d.owner == 2 && std::any_of(d.lots.begin(), d.lots.end(), [](auto& w) { return !w.empty(); });
   std::printf("  %d wings, %d works, leaning %d\n", int(c.house(2).wings.size()), works, c.house(2).sway[1]);
   CHECK(!c.house(2).wings.empty() && works > 0 && c.house(2).sway[1] > 0 && c.apart(kPlayer, 2) > 0 && c.house().sway[1] == 0);
+}
+// ------------------------------------------------------------------ what the people want
+static int askingFor(Campaign& c, const std::vector<int>& at, int need) { for (int i : at) if (c.ask(i) == need) return i; return -1; }
+TEST(every_need_can_be_met_by_somebody_for_everybody) {
+  for (auto& r : maps()) {
+    CHECK(int(r.needs.size()) == kNeeds);
+    for (int n = 0; n < kNeeds; n++) CHECK(std::any_of(r.works.begin(), r.works.end(), [&](const Work& w) { return w.path == Path::None && w.study.empty() && w.gives[n] >= 3; }));
+  }
+}
+TEST(people_ask_and_the_right_building_settles_it) {
+  for (int need = 0; need < kNeeds; need++) {
+    int at = -1;
+    for (uint32_t seed = 1; seed < 40 && at < 0; seed++) {
+      Campaign c = begun(seed);
+      if ((at = askingFor(c, give(c, 8), need)) < 0) continue;
+      CHECK(!c.plea(at).empty());
+      const Work* fit = nullptr;
+      const Work* not_it = nullptr;
+      for (auto& w : c.rules.works) if (w.path == Path::None) { if (c.answers(w, at)) fit = &w; else not_it = &w; }
+      CHECK(fit && not_it);
+      Campaign other = c;
+      stands(c, at, fit->id.c_str()); stands(other, at, not_it->id.c_str());
+      CHECK(c.ask(at) != need && other.ask(at) == need);
+    }
+    CHECK(at >= 0);
+  }
+}
+TEST(nobody_listening_has_a_price) {
+  Campaign c = begun();
+  const auto at = give(c, 8);
+  int asks = -1, fine = -1;
+  for (int i : at) (c.ask(i) >= 0 ? asks : fine) = i;
+  CHECK(asks >= 0);
+  const int a = c.ask(asks), people = c.s.districts[size_t(asks)].people;
+  const float pays = c.wear(asks);
+  pass(c, kPatience + 4);
+  const DistrictState& d = c.s.districts[size_t(asks)];
+  CHECK(d.waited > kPatience);
+  CHECK(c.rules.needs[size_t(a)].income == 0 || c.wear(asks) < pays);
+  CHECK(c.rules.needs[size_t(a)].people == 0 || d.people < people);
+}
+TEST(buildings_reach_next_door_both_ways) {
+  Campaign c = begun();
+  const int a = give(c, 1)[0];
+  const int b = c.rules.links[size_t(a)][0];
+  c.s.districts[size_t(b)].owner = kPlayer;
+  const int power = c.gets(b, 1), health = c.gets(b, 2), homes = c.gets(a, 0);
+  c.s.districts[size_t(a)].lots = {"power_station", "technoprison"};
+  CHECK(c.gets(b, 1) == power + 2 && c.gets(b, 2) == health - 1 && c.gets(a, 0) == homes - 2);
+  c.s.districts[size_t(b)].owner = 2;   // not for the other side
+  CHECK(c.gets(b, 1) == power && c.upkeep(kPlayer) > 0);
+}
+TEST(lots_survive_saving_and_a_battle_makes_one) {
+  Campaign c = begun();
+  const int at = give(c, 1)[0];
+  DistrictState& d = c.s.districts[size_t(at)];
+  d.lots = {"homes", ""}; d.people = 71; d.waited = 3;
+  c.clearLot(at, 17);
+  CHECK(d.lots.size() == 3 && c.freeLot(at) == 1);
+  Campaign back(maps()[0]);
+  std::vector<std::string> errors;
+  CHECK(loadCampaign(maps()[0], parseData(saveCampaign(c.s, maps()[0]), "save", errors), back.s));
+  const DistrictState& e = back.s.districts[size_t(at)];
+  CHECK(e.lots == d.lots && e.ground == d.ground && e.people == 71 && e.waited == 3);
+  CHECK(briefRebuild(back, at).fight.lots.size() == 3 && briefRebuild(back, at).fight.lots[2].building == 17);
+  CHECK(c.tearDown(at, 0) && c.freeLot(at) == 0);
 }

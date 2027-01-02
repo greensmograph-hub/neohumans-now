@@ -34,10 +34,27 @@ bool readInstitution(const DataBlock& b, CampaignRules& r, std::vector<std::stri
   auto known = [&](std::initializer_list<const char*> keys) { for (auto& kv : b.values) if (std::none_of(keys.begin(), keys.end(), [&](const char* k) { return kv.first == k; })) errors.push_back(b.where + ": unknown key '" + kv.first + "'"); };
   auto path = [&](const char* key) { const std::string p = b.str(key); if (!p.empty() && pathFrom(p) == Path::None) errors.push_back(b.where + ": unknown path '" + p + "'"); return pathFrom(p); };
   const std::string name = b.str("name", b.id), text = b.str("text");
+  if (b.type == "need") {
+    known({"name", "word", "ask", "short", "income", "unrest", "people", "doubt", "crisis"});
+    Need n;
+    n.id = b.id; n.name = name; n.word = b.str("word", name); n.text = b.str("short"); n.crisis = b.str("crisis"); n.income = b.num("income"); n.unrest = b.integer("unrest"); n.people = b.integer("people"); n.doubt = b.integer("doubt");
+    const std::string all = b.str("ask");
+    for (size_t at = 0, c; at <= all.size(); at = c + 1) { c = std::min(all.find('|', at), all.size()); std::string one = all.substr(at, c - at); while (!one.empty() && one[0] == ' ') one.erase(0, 1); while (!one.empty() && one.back() == ' ') one.pop_back(); if (!one.empty()) n.ask.push_back(one); }
+    if (n.ask.empty()) n.ask.push_back(n.name + "!");
+    if (r.needs.size() >= size_t(kNeeds)) errors.push_back(b.where + ": there is room for " + std::to_string(kNeeds) + " needs"); else r.needs.push_back(std::move(n));
+    return true;
+  }
   if (b.type == "work") {
-    known({"name", "text", "path", "points", "needs", "shape", "cost", "here", "effects", "captives", "study"});
+    known({"name", "text", "path", "points", "needs", "shape", "cost", "here", "effects", "captives", "study", "gives", "near", "upkeep"});
     Work w;
-    w.id = b.id; w.name = name; w.text = text; w.shape = b.str("shape", b.id); w.path = path("path"); w.points = b.integer("points"); w.needs = b.integer("needs"); w.cost = b.num("cost", 20); w.captives = b.str("captives"); w.study = b.str("study");
+    w.id = b.id; w.name = name; w.text = text; w.shape = b.str("shape", b.id); w.path = path("path"); w.points = b.integer("points"); w.needs = b.integer("needs"); w.cost = b.num("cost", 20); w.captives = b.str("captives"); w.study = b.str("study"); w.upkeep = b.num("upkeep");
+    for (const char* key : {"gives", "near"}) for (auto& one : b.list(key)) {
+      const size_t sp = one.find(' ');
+      size_t n = 0;
+      while (n < r.needs.size() && r.needs[n].id != one.substr(0, sp)) n++;
+      if (sp == std::string::npos || n >= size_t(kNeeds) || n >= r.needs.size()) { errors.push_back(b.where + ": unknown need '" + one + "'"); continue; }
+      (key[0] == 'g' ? w.gives : w.near)[n] = std::atoi(one.c_str() + sp);
+    }
     w.effects = readEffects(b.str("effects"), b.where, errors);
     // What it does where it stands has keys of its own.
     for (auto& one : b.list("here")) {
@@ -84,22 +101,44 @@ float Campaign::apart(int a, int b) const {
 
 float Campaign::built(const std::string& what, int f) const {
   float v = 0;
-  for (size_t i = 0; i < s.districts.size(); i++) if (s.districts[i].owner == f && works(int(i))) if (const Work* w = rules.work(s.districts[i].work)) v += sum(w->effects, what);
+  for (size_t i = 0; i < s.districts.size(); i++) if (s.districts[i].owner == f && works(int(i))) for (auto& id : s.districts[i].lots) if (const Work* w = rules.work(id)) v += sum(w->effects, what);
   for (auto& id : house(f).wings) if (const Wing* w = rules.wing(id)) v += sum(w->effects, what);
   if (const Stand* x = standing(f)) v += sum(x->effects, what);
   return v;
 }
 float Campaign::here(int at, const std::string& what) const {
   const DistrictState& d = s.districts[size_t(at)];
-  const Work* w = d.owner >= 0 && works(at) ? rules.work(d.work) : nullptr;
-  return w ? sum(w->here, what) : 0;
+  float v = 0;
+  if (d.owner >= 0 && works(at)) for (auto& id : d.lots) if (const Work* w = rules.work(id)) v += sum(w->here, what);
+  return v;
 }
-float Campaign::wear(int at) const { return (1 - float(s.districts[size_t(at)].damage) / 400) * (1 + here(at, "income") / 100); }
+float Campaign::upkeep(int f) const {
+  float v = 0;
+  for (auto& d : s.districts) if (d.owner == f) for (auto& id : d.lots) if (const Work* w = rules.work(id)) v += w->upkeep;
+  return v;
+}
+int Campaign::freeLot(int at) const {
+  const DistrictState& d = s.districts[size_t(at)];
+  for (size_t i = d.owner >= 0 && at == home(d.owner) ? 1 : 0; i < d.lots.size(); i++) if (d.lots[i].empty() && (d.plan.empty() || d.lot != int(i))) return int(i);
+  return -1;
+}
+void Campaign::clearLot(int at, int building) {
+  DistrictState& d = s.districts[size_t(at)];
+  d.ground.resize(d.lots.size(), -1);
+  d.lots.push_back(""); d.ground.push_back(building);
+  if (visible(at)) say("One building in " + rules.districts[size_t(at)].name + " was past saving. Where it stood is an empty lot now.", 0, at);
+}
+bool Campaign::has(int at, const std::string& work) const { return holds(s.districts[size_t(at)].lots, work); }
+float Campaign::wear(int at) const {
+  const DistrictState& d = s.districts[size_t(at)];
+  const int a = d.waited > kPatience ? ask(at) : -1;
+  return (1 - float(d.damage) / 400) * (1 + here(at, "income") / 100) * (.6f + .008f * float(d.people)) * (a < 0 ? 1 : std::max(.1f, 1 + rules.needs[size_t(a)].income * patience(at) / 100));
+}
 int Campaign::walls(int at) const { return std::min(kMostFort, s.districts[size_t(at)].fort + int(here(at, "guard"))); }
 float Campaign::envy(int at) const {
   const int f = s.districts[size_t(at)].owner;
   const Stand* x = f < 0 ? nullptr : standing(f);
-  return x && works(at) ? 1 + float(x->envy) / 100 : 1;
+  return x && works(at) && std::any_of(s.districts[size_t(at)].lots.begin(), s.districts[size_t(at)].lots.end(), [](auto& w) { return !w.empty(); }) ? 1 + float(x->envy) / 100 : 1;
 }
 
 std::string Campaign::rank() const {
@@ -111,9 +150,9 @@ std::string Campaign::rank() const {
 const char* Campaign::whyNot(const Work& w, int at, int f) const {
   const DistrictState& d = s.districts[size_t(at)];
   if (d.owner != f) return "Only in your own districts.";
-  if (at == home(f)) return "Your headquarters stands here.";
-  if (d.work == w.id) return "It stands here already.";
-  if (!d.plan.empty()) return "Something is going up here already.";
+  if (has(at, w.id)) return "It stands here already.";
+  if (freeLot(at) < 0) return d.lots.size() < 2 && at == home(f) ? "There is only room for your headquarters." : "No empty lot. Tear something down first.";
+  if (building(at)) return "Something is going up here already.";
   if (w.path != Path::None && house(f).sway[size_t(w.path)] < w.needs) return w.path == Path::Future ? "You have not built enough for the future yet." : w.path == Path::Kin ? "You have not done enough for your own kind yet." : "You have not taken enough control yet.";
   if (f == kPlayer && !w.study.empty() && !holds(s.done, w.study)) return "Your people have to work out how first. See Projects.";
   if (s.factions[size_t(f)].funds < w.cost) return "Not enough funds.";
@@ -124,14 +163,24 @@ std::string Campaign::whyNotStudy(const Project& p) const {
   if (!p.wing.empty() && !holds(house().wings, p.wing)) { const Wing* w = rules.wing(p.wing); return "Needs the " + (w ? w->name : p.wing) + " at headquarters"; }
   return "";
 }
-bool Campaign::plan(const std::string& id, int at, int f) {
+bool Campaign::plan(const std::string& id, int at, int f, int lot) {
   const Work* w = rules.work(id);
   if (!w || (f == kPlayer && s.phase != Phase::Orders) || at < 0 || whyNot(*w, at, f)) return false;
-  s.factions[size_t(f)].funds -= w->cost;
   DistrictState& d = s.districts[size_t(at)];
-  // Tearing something down is a decision as well.
-  if (const Work* old = rules.work(d.work); old && old->path != Path::None) swing(old->path, -old->points, f);
-  d.work.clear(); d.plan = id; d.raised = 0;
+  if (lot < 0) lot = freeLot(at);
+  if (lot >= int(d.lots.size()) || !d.lots[size_t(lot)].empty() || (lot == 0 && at == home(f))) return false;
+  s.factions[size_t(f)].funds -= w->cost;
+  d.plan = id; d.lot = lot; d.raised = 0;
+  return true;
+}
+// A decision as well: it takes back what building it said about you.
+bool Campaign::tearDown(int at, int lot) {
+  DistrictState& d = s.districts[size_t(at)];
+  if (s.phase != Phase::Orders || d.owner != kPlayer || lot < 0 || lot >= int(d.lots.size())) return false;
+  const Work* w = rules.work(d.lots[size_t(lot)]);
+  if (!w) return false;
+  d.lots[size_t(lot)].clear();
+  swing(w->path, -w->points);
   return true;
 }
 const char* Campaign::whyNot(const Wing& w, int f) const {
@@ -139,6 +188,7 @@ const char* Campaign::whyNot(const Wing& w, int f) const {
   if (holds(house(f).wings, w.id)) return "It stands already.";
   if (at < 0 || s.districts[size_t(at)].owner != f) return "You have lost your headquarters.";
   if (!house(f).wing.empty()) return "One wing at a time.";
+  if (building(at)) return "Something else is going up at home.";
   if (int(house(f).wings.size()) < w.after) return "The headquarters is too small for it yet.";
   if (w.path != Path::None && house(f).sway[size_t(w.path)] < w.needs) return "That is not who you are. Not yet.";
   if (s.factions[size_t(f)].funds < w.cost) return "Not enough funds.";
@@ -167,9 +217,11 @@ void Campaign::finishBuilding(int at) {
     say("Your headquarters has a new wing: " + w->name + ". " + w->text, 1, at);
     if (rank() != before) say("It is not what it was. People have started to call it a proper place: " + rank() + ".", 1, at);
   } else if (const Work* w = rules.work(d.plan)) {
-    d.work = std::exchange(d.plan, "");
+    const bool asked = answers(*w, at);
+    d.lots[size_t(std::clamp(d.lot, 0, int(d.lots.size()) - 1))] = std::exchange(d.plan, "");
     push(at, f, w->path == Path::Rule ? 0 : 2);
     if (f == kPlayer) say("Finished in " + place + ": " + w->name + ". " + w->text, 1, at); else if (visible(at)) say(nameOf(f) + " finished something in " + place + ": " + w->name + ".", 0, at);
+    if (asked) { d.waited = 0; d.unrest = std::max(0, d.unrest - 25); push(at, f, 3); if (f == kPlayer) { s.factions[kPlayer].funds += 12; say("It is just what " + place + " asked for. They took up a collection: 12 funds.", 1, at); } }
     if (w->path == Path::None) { if (house(f).sway[size_t(Path::Rule)] > 0) swing(Path::Rule, -1, f); } else swing(w->path, w->points, f);
   }
 }
@@ -233,12 +285,15 @@ void Campaign::wreck(const Battle& b, const Result& x) {
       all += k.lost;
     }
     d.damage = std::clamp(std::max(all / 4, d.damage * 3 / 4), 0, 100);   // four buildings flattened is as bad as it gets
+    // What is past saving gets cleared away, and leaves room.
+    if (int(d.lots.size()) < kMostLots) for (size_t k = 0; k < d.scars.size(); k++) if (d.scars[k].lost >= 60) { clearLot(b.at, d.scars[k].building); d.scars.erase(d.scars.begin() + long(k)); break; }
   } else hurt(b.at, b.threat >= 0 ? 25 : 4 + int(std::min<size_t>(6, b.theirs.size())));
+  if (!x.fought && d.damage >= 50 && int(d.lots.size()) < kMostLots) clearLot(b.at, -1);
   // Those who are beaten where there is a place to put them.
   if (!x.won || b.threat >= 0) return;
-  for (size_t i = 0; i < s.districts.size(); i++) if (const Work* w = s.districts[i].owner == kPlayer && works(int(i)) ? rules.work(s.districts[i].work) : nullptr; w && !w->captives.empty()) {
+  for (size_t i = 0; i < s.districts.size(); i++) if (s.districts[i].owner == kPlayer && works(int(i))) for (auto& id : s.districts[i].lots) if (const Work* w = rules.work(id); w && !w->captives.empty()) {
     if (const Troop* t = rules.troop(w->captives)) { station(kPlayer, int(i), {t->id}); say("The prisoners from " + rules.districts[size_t(b.at)].name + " went to " + w->name + ". A squad of " + t->name + " came out.", 0, int(i)); }
-    break;
+    return;
   }
 }
 
@@ -251,7 +306,7 @@ const char* Campaign::whyNotRebuild(int at) const {
   const DistrictState& d = s.districts[size_t(at)];
   if (d.owner != kPlayer) return "Only in your own districts.";
   if (threatAt(at) >= 0) return "Not with that standing in the street.";
-  if (d.damage < 5 && !building(at) && (at == home() || !d.work.empty())) return "Nothing is broken here.";
+  if (d.damage < 5 && !building(at) && freeLot(at) < 0) return "Nothing is broken here, and there is no empty lot.";
   if (holds(s.spent, "rebuild " + rules.districts[size_t(at)].id)) return "Done for tonight.";
   if (crewAt(at).empty()) return "None of your heroes is here. Send some first, they can start tomorrow.";
   return nullptr;
@@ -277,7 +332,7 @@ void Campaign::rebuilt(int at, const Rebuilt& x) {
   const std::string place = rules.districts[size_t(at)].name;
   const std::vector<int> crew = crewAt(at);
   s.spent.push_back("rebuild " + rules.districts[size_t(at)].id);
-  if (!x.chosen.empty()) plan(x.chosen, at);
+  if (!x.chosen.empty()) plan(x.chosen, at, kPlayer, x.lot);
   const int before = d.damage;
   d.scars = x.scars;
   d.damage = std::clamp(int(std::lround(float(d.damage) * (1 - clamp01(x.mended)))), 0, 100);
@@ -317,14 +372,15 @@ void Campaign::runHouse(int f) {
   for (auto& w : rules.wings) if ((w.path == Path::None || w.path == way) && !whyNot(w, f)) { raise(w.id, f); break; }
   for (size_t i = 0; i < s.districts.size(); i++) {
     const DistrictState& d = s.districts[i];
-    if (d.owner != f || !d.work.empty() || d.believer != f || d.influence < kBelieves) continue;
+    if (d.owner != f || building(int(i)) || freeLot(int(i)) < 0 || d.believer != f || d.influence < kBelieves) continue;
     const Work* best = nullptr;
-    for (auto& w : rules.works) if (w.path == way && !whyNot(w, int(i), f) && (!best || w.cost > best->cost)) best = &w;
+    for (auto& w : rules.works) if ((w.path == way || answers(w, int(i))) && !whyNot(w, int(i), f) && (!best || answers(w, int(i)) > answers(*best, int(i)) || (answers(w, int(i)) == answers(*best, int(i)) && w.cost > best->cost))) best = &w;
     if (best) { plan(best->id, int(i), f); return; }
   }
 }
 
 void Campaign::buildOn(Rng& r) {
+  listen(r);
   for (size_t f = 1; f < s.factions.size(); f++) if (rules.factions[f].house && s.factions[f].in) runHouse(int(f));
   const Stand* x = standing();
   for (size_t i = 0; i < s.districts.size(); i++) {
@@ -348,8 +404,7 @@ void Campaign::buildOn(Rng& r) {
     d.unrest = std::max(std::clamp(d.unrest - int(here(int(i), "calm")), 0, 100), d.damage / 8);
     push(int(i), kPlayer, int(here(int(i), "belief")));
     if (d.damage >= 50 && r.chance(.3f)) push(int(i), kPlayer, -1);   // nobody came
-    const Work* w = rules.work(d.work);
-    if (!x || (w && w->path != Path::None && (w->path == x->path || w->path == x->also)) || int(i) == home()) continue;
+    if (!x || int(i) == home() || std::any_of(d.lots.begin(), d.lots.end(), [&](auto& id) { const Work* w = rules.work(id); return w && w->path != Path::None && (w->path == x->path || w->path == x->also); })) continue;
     d.unrest = std::min(100, d.unrest + x->neglect);
     if (r.chance(float(x->doubt) / 100)) push(int(i), kPlayer, -1);
   }
@@ -369,9 +424,10 @@ void planBuilding(Campaign& c, Path way) {
   for (auto& w : c.rules.wings) if (!c.whyNot(w) && (w.path == Path::None || w.path == way) && (!wing || w.cost < wing->cost)) wing = &w;
   if (wing) c.raise(wing->id);
   for (size_t i = 0; i < s.districts.size(); i++) {
-    if (s.districts[i].owner != kPlayer || !s.districts[i].work.empty() || s.districts[i].influence < kBelieves) continue;
+    if (s.districts[i].owner != kPlayer || c.building(int(i)) || c.freeLot(int(i)) < 0 || s.districts[i].influence < kBelieves) continue;
+    // What they ask for first, and what it wants for itself where nobody asks.
     const Work* best = nullptr;
-    for (auto& w : c.rules.works) if (w.path == way && !c.whyNot(w, int(i)) && (!best || w.cost > best->cost)) best = &w;
+    for (auto& w : c.rules.works) if (!c.whyNot(w, int(i)) && (c.answers(w, int(i)) || (c.ask(int(i)) < 0 && w.path == way && way != Path::None))) if (!best || (w.path == way) > (best->path == way) || ((w.path == way) == (best->path == way) && w.cost < best->cost)) best = &w;
     if (best && s.factions[kPlayer].funds > best->cost + 10) { c.plan(best->id, int(i)); break; }
   }
 }
