@@ -282,6 +282,7 @@ void Game::runOrders(Unit& u) {
       break;
     }
     case Order::Grab: if (grabOrder(u, o)) finishOrder(u); break;
+    case Order::Mend: { bool done = false; mendStep(u, o, done); if (done) finishOrder(u); break; }
     case Order::Board: if (boardOrder(u, o)) finishOrder(u); break;
     case Order::Throw: if (throwOrder(u, o)) finishOrder(u); break;
     case Order::TravelTo:   // in style even when it is near
