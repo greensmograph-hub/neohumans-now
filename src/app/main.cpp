@@ -9,6 +9,7 @@
 #include "client/client.h"
 #include "core/png.h"
 #include "creator/creator.h"
+#include "creator/home.h"
 #include "creator/options.h"
 #include "lair/lair.h"
 #include "platform/platform.h"
@@ -17,7 +18,7 @@
 using namespace neo;
 
 // Which screen has the window. Each has its own input and frame calls in the loop below.
-enum class Screen { Battle, HeroCreator, Lair, SpeedTest, Options, Map };
+enum class Screen { Home, Battle, HeroCreator, Lair, SpeedTest, Options, Map };
 
 static const char* kUsage =
     "neohumans [options]\n"
@@ -331,10 +332,14 @@ int main(int argc, char** argv) {
   saves.campaign.text = [&] { return warMap.campaign().started() ? warMap.text() : std::string(); };
   saves.campaign.title = [&] { return warMap.title(); };
   saves.campaign.restore = [&](const std::vector<DataBlock>& data) { const bool ok = warMap.load(data); warMap.changed |= ok; return ok; };
+  Home home(*renderer, client, creator);
   Options options(*renderer, client, saves, creator.roster());
-  Screen optionsReturn = Screen::HeroCreator;
-  // Players meet their heroes first; demos and scripted runs go straight to the fight.
-  Screen screen = creating || (!battle && !demo && !scripted && team.empty() && tour < 0) ? Screen::HeroCreator : Screen::Battle;
+  Screen optionsReturn = Screen::Home;
+  // Normal launch opens the Play / Home main menu; --creator/--hero/--dice open the Hero Studio; demos/scripted runs go straight to battle.
+  const bool explicitCreator = creating || !heroId.empty() || dice >= 0 || !dress.values.empty() || page != "heroes";
+  Screen screen = explicitCreator ? Screen::HeroCreator
+      : (!battle && !demo && !scripted && team.empty() && tour < 0) ? Screen::Home
+      : Screen::Battle;
   if (lurking) screen = Screen::Lair;
   if (bench) screen = Screen::SpeedTest;
   if (lesson == "campaign") {
@@ -376,7 +381,7 @@ int main(int argc, char** argv) {
   if (yaw < 1e8f) { client.setYaw(yaw); creator.turn(yaw); lair.turn(yaw); }
   win->setVsync(!scripted && !bench);
   if (bench) speed.start(benchScale);
-  auto menu = [&] { screen = Screen::HeroCreator; creator.open("heroes"); };
+  auto menu = [&] { screen = Screen::Home; home.open(); };
 
   InputState in;
   double began = timeSeconds(), last = began, simMax = 0, total = 0;
@@ -400,6 +405,22 @@ int main(int argc, char** argv) {
     }
     client.audio().setAmbientEnabled(screen == Screen::Battle);
     switch (screen) {
+      case Screen::Home:
+        home.campaignNight = warMap.going() ? warMap.campaign().s.night : 0;
+        home.input(in);
+        home.frame(dt, fw, fh);
+        if (std::exchange(home.wantOptions, false)) { optionsReturn = Screen::Home; options.open(false); screen = Screen::Options; break; }
+        if (std::exchange(home.wantSaves, false)) { optionsReturn = Screen::Home; options.open(true); screen = Screen::Options; break; }
+        if (std::exchange(home.wantHeroes, false)) { screen = Screen::HeroCreator; creator.open("heroes"); break; }
+        if (std::exchange(home.wantTeam, false)) { screen = Screen::HeroCreator; creator.open("team"); break; }
+        if (std::exchange(home.wantLair, false)) { screen = Screen::Lair; lair.open("creatures"); break; }
+        if (std::exchange(home.wantCampaign, false)) { client.skirmish.reset(); screen = Screen::Map; openMap(""); break; }
+        if (const std::string part = std::exchange(home.wantLesson, ""); part == "campaign") { client.skirmish.reset(); screen = Screen::Map; openMap(""); warMap.teach(); break; }
+        else if (!part.empty()) { client.skirmish.reset(); screen = Screen::Battle; client.train(part); last = timeSeconds(); break; }
+        if (std::exchange(home.wantBattle, false)) { screen = Screen::Battle; startBattle(creator.battleTeam); last = timeSeconds(); break; }
+        if (std::exchange(home.wantReturn, false)) { screen = Screen::Battle; break; }
+        if (std::exchange(home.wantQuit, false)) { in.quit = true; break; }
+        break;
       case Screen::Battle:
         client.input(in, dt, fw, fh, std::max(1.f, std::round(float(fh) / 540)));
         client.frame(dt, fw, fh);
@@ -412,13 +433,14 @@ int main(int argc, char** argv) {
         if (client.wantMap && client.hasBattle() && client.game().rebuilding()) warMap.conclude();   // going home early keeps what was done
         if (std::exchange(client.wantMap, false)) { client.skirmish.reset(); client.map = map; screen = Screen::Map; openMap(""); warMap.showNews(); }
         if (std::exchange(client.wantMapLesson, false)) { client.skirmish.reset(); screen = Screen::Map; openMap(""); warMap.teach(); }
-        if (std::exchange(client.wantHeroes, false)) { screen = Screen::HeroCreator; creator.open("heroes"); }
+        if (std::exchange(client.wantHeroes, false)) menu();
         if (std::exchange(client.wantOptions, false)) { optionsReturn = Screen::Battle; options.open(false); screen = Screen::Options; }
         if (std::exchange(client.wantSaves, false)) { optionsReturn = Screen::Battle; options.open(true); screen = Screen::Options; }
         break;
       case Screen::HeroCreator:
         creator.input(in);
         creator.frame(dt, fw, fh);
+        if (std::exchange(creator.wantHome, false)) { menu(); break; }
         if (std::exchange(creator.wantOptions, false)) { optionsReturn = Screen::HeroCreator; options.open(false); screen = Screen::Options; break; }
         if (std::exchange(creator.wantSaves, false)) { optionsReturn = Screen::HeroCreator; options.open(true); screen = Screen::Options; break; }
         if (std::exchange(creator.wantSpeedTest, false)) { client.story.on = false; screen = Screen::SpeedTest; win->setVsync(false); speed.start(benchScale); last = timeSeconds(); break; }
@@ -446,6 +468,9 @@ int main(int argc, char** argv) {
       case Screen::Lair:
         lair.input(in);
         lair.frame(dt, fw, fh);
+        if (std::exchange(lair.wantHome, false)) { menu(); break; }
+        if (std::exchange(lair.wantOptions, false)) { optionsReturn = Screen::Lair; options.open(false); screen = Screen::Options; break; }
+        if (std::exchange(lair.wantSaves, false)) { optionsReturn = Screen::Lair; options.open(true); screen = Screen::Options; break; }
         if (std::exchange(lair.wantHeroes, false)) { screen = Screen::HeroCreator; creator.open("heroes"); }
         if (std::exchange(lair.wantBattle, false)) {
           if (!creator.enlistTeam(error)) creator.battleTeam.clear();   // the usual four then
@@ -521,7 +546,7 @@ int main(int argc, char** argv) {
       writeText(trainedFile(), "[tutorial save]\ndone = " + done + "\n");
     }
     if (std::exchange(client.recordChanged, false) && !scripted) writeText(careerFile(), saveTeam(client.record));
-    if (std::exchange(client.wantFullscreen, false) || std::exchange(creator.wantFullscreen, false) || std::exchange(lair.wantFullscreen, false) || std::exchange(warMap.wantFullscreen, false) || std::exchange(options.wantFullscreen, false)) win->toggleFullscreen();
+    if (std::exchange(home.wantFullscreen, false) || std::exchange(client.wantFullscreen, false) || std::exchange(creator.wantFullscreen, false) || std::exchange(lair.wantFullscreen, false) || std::exchange(warMap.wantFullscreen, false) || std::exchange(options.wantFullscreen, false)) win->toggleFullscreen();
     for (auto& s : shots) if (s.first == f) { std::vector<uint8_t> px; renderer->readPixels(fw, fh, px); if (!writePng(s.second, fw, fh, px.data())) std::fprintf(stderr, "could not write %s\n", s.second.c_str()); }
     if (raw && f % rawEvery == 0) { std::vector<uint8_t> px; renderer->readPixels(fw, fh, px); std::fwrite(px.data(), 1, px.size(), raw); }
     const float cpuMs = float(timeSeconds() - now) * 1000, frameMs = f ? float(now - began) * 1000 : 0;

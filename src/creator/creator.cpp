@@ -236,6 +236,12 @@ void Creator::frame(float dt, int fbW, int fbH) {
   // Tabs.
   ui_.rect({0, 0, W, 17}, ink::Back);
   float x = 4;
+  {
+    const Rect homeBtn{x, 2, 34, 13};
+    if (ui_.hover(homeBtn)) ui_.tip("Back to Play / Main Menu (Campaign, Story, Tutorials, Quick Battle)");
+    if (ui_.button(homeBtn, "Play")) wantHome = true;
+    x += 38;
+  }
   for (int i = 0; i < kPages; i++) {
     const float w = float(std::string(kPageNames[i]).size()) * 6 + 7;
     if (ui_.button({x, 2, w, 13}, kPageNames[i], page_ == i)) { page_ = Page(i); colorKey_.clear(); listKey_.clear(); sideScroll_ = 0; }

@@ -155,90 +155,10 @@ void Creator::heroesPage(Rows& rows) {
     if (ui_.button({r.x, r.y + 1, w, 14}, "New hero")) { edit(newHero(book())); saved_.clear(); open("origin"); }
     if (ui_.button({r.x + w + 4, r.y + 1, w, 14}, "Surprise me")) { edit(randomHero(book(), ++dice_, hero_.build.budget, hero_.build.villain)); saved_.clear(); }
   }});
-  // On top until it is done. After that it makes room for the heroes.
-  const bool learned = client_.trained.count("basics") && client_.trained.count("powers") && client_.trained.count("campaign");
-  if (!learned) learnRows(rows);
-  heading(rows, "Campaign");
-  rows.push_back({18, [this](Rect r) {
-    const Rect b{r.x, r.y + 1, r.w, 15};
-    if (ui_.hover(b)) ui_.tip("Six sides fight over a city, a coast or the whole world, one night at a time. You plan on the map, and fight the battles your heroes are in. Starts with the heroes ticked below.");
-    std::string error;
-    remember();
-    if (ui_.button(b, campaignNight ? "Continue: night " + std::to_string(campaignNight) : "New campaign", true)) { travelTeam_ = false; if (enlistTeam(error)) wantCampaign = true; else say(error, true); }
+  rows.push_back({14, [this](Rect r) {
+    const int n = int(roster_.team.size());
+    ui_.textIn(r, "Active squad: " + std::to_string(n) + " of 4 (tick boxes below)", n ? ink::Good : ink::Dim);
   }});
-  const auto& chapters = client_.unitDefs().story;
-  const int at = client_.saved.chapter;
-  heading(rows, at >= 0 ? "Story: " + client_.unitDefs().storyName : "Story");
-  if (at >= 0 && at < int(chapters.size())) rows.push_back({18, [this, at](Rect r) {
-    const Rect b{r.x, r.y + 1, r.w, 15};
-    if (ui_.hover(b)) ui_.tip("Goes on from the start of this issue, with the heroes ticked below.");
-    if (ui_.button(b, "Continue: #" + std::to_string(at + 1) + " " + client_.unitDefs().story[size_t(at)].title)) startStory(true);
-  }});
-  rows.push_back({18, [this, at](Rect r) {
-    const float w = (r.w - 4) / 2;
-    const Rect b{r.x, r.y + 1, w, 15}, s{r.x + w + 4, r.y + 1, w, 15};
-    if (ui_.hover(b)) ui_.tip("A comic in eight issues: a street gang, whoever runs it, and whoever runs them. New villains and a new plot every time. Saves at every issue.");
-    if (ui_.button(b, startOver_ ? "Sure? Replace" : "New story")) { if (at > 0 && !startOver_) startOver_ = true; else startStory(false); }
-    if (ui_.hover(s)) ui_.tip("Manage multiple save slots: save, load, copy, rename, or delete.");
-    if (ui_.button(s, "Manage saves")) wantSaves = true;
-  }});
-  // Every battle the game has, so that nobody needs to know a key for it.
-  heading(rows, "Battle");
-  struct Place { const char* name; bool bay; Biome biome; const char* tip; };
-  static constexpr Place places[] = {
-      {"City", false, Biome::City, "A bank job downtown."}, {"Bay", true, Biome::City, "Gunboats, a submarine, and what they woke up."},
-      {"Forest", false, Biome::Forest, "A camp in the woods."}, {"Desert", false, Biome::Desert, "A camp among the dunes."},
-      {"Peaks", false, Biome::Mountains, "A camp high in the snow."}, {"Coast", false, Biome::Coast, "A camp by the sea."}};
-  for (size_t i = 0; i < std::size(places); i += 3) rows.push_back({17, [this, i](Rect r) {
-    const float w = (r.w - 8) / 3;
-    for (size_t k = i; k < i + 3; k++) {
-      const Place& p = places[k];
-      const Rect b{r.x + float(k - i) * (w + 4), r.y + 1, w, 14};
-      if (ui_.hover(b)) ui_.tip(p.tip);
-      if (ui_.button(b, p.name, client_.harbour == p.bay && client_.map.biome == p.biome)) { client_.harbour = p.bay; client_.map.biome = p.biome; }
-    }
-  }});
-  rows.push_back({17, [this](Rect r) {     // always there, so that the buttons below stay put
-    const bool wild = client_.map.biome != Biome::City;
-    if (ui_.button({r.x, r.y + 1, r.w, 14}, "City street along the edge", wild && client_.map.cityEdge, wild)) client_.map.cityEdge = !client_.map.cityEdge;
-  }});
-  // Whose place it is: people's, or one of the habitats, at home there or only holding it.
-  rows.push_back({17, [this](Rect r) {
-    const Habitats& all = client_.unitDefs().habitats;
-    const auto now = all.find(client_.map.habitat);
-    const bool other = now != all.end(), can = !client_.harbour;
-    const float w = (r.w - 4) * .5f;
-    const Rect who{r.x, r.y + 1, w, 14}, how{r.x + w + 4, r.y + 1, w, 14};
-    if (ui_.hover(who)) ui_.tip(!can ? "The bay battle is always in the human city." : other ? "Home of " + now->second.people + ". " + now->second.text : "Who lives there. Press for the next.");
-    if (ui_.button(who, other ? now->second.name : std::string("Human"), other && can, can)) { const auto next = other ? std::next(now) : all.begin(); client_.map.habitat = next == all.end() ? "" : next->first; }
-    if (ui_.hover(how)) ui_.tip("Built by them, or a human place that they have taken over.");
-    if (ui_.button(how, client_.map.home ? "Built by them" : "Taken over", false, other && can)) client_.map.home = !client_.map.home;
-  }});
-  rows.push_back({17, [this](Rect r) {
-    const float w = (r.w - 4) / 2;
-    const Rect story{r.x, r.y + 1, w, 14}, custom{r.x + w + 4, r.y + 1, w, 14};
-    if (ui_.hover(story)) ui_.tip("The default staged mission (bank job, bay fleet, or wilds ambush).");
-    if (ui_.hover(custom)) ui_.tip("Sandbox test mode: generate any map type and pick your own enemy spawns on the right.");
-    if (ui_.button(story, "Staged", !client_.customBattle)) client_.customBattle = false;
-    if (ui_.button(custom, "Custom test", client_.customBattle)) { client_.customBattle = true; sideScroll_ = 0; }
-  }});
-  if (client_.customBattle) rows.push_back({16, [this](Rect r) {
-    const float nw = 34;
-    const Rect step{r.x, r.y + 1, r.w - nw - 3, 13}, rnd{r.x + r.w - nw, r.y + 1, nw, 13};
-    const int hit = ui_.stepper(step, "Map seed", std::to_string(client_.customSeed), client_.customSeed > 1, client_.customSeed < 9999);
-    if (hit) client_.customSeed = uint32_t(int(client_.customSeed) + hit);
-    if (ui_.hover(rnd)) ui_.tip("Pick a random map seed.");
-    if (ui_.button(rnd, "New")) client_.customSeed = uint32_t((++dice_ * 2654435761u) % 9998u + 1u);
-  }});
-  rows.push_back({17, [this](Rect r) {
-    const float w = (r.w - 4) / 2;
-    const Rect mine{r.x, r.y + 1, w, 14}, show{r.x + w + 4, r.y + 1, w, 14};
-    if (ui_.hover(mine)) ui_.tip("The heroes ticked below.");
-    if (ui_.hover(show)) ui_.tip("Six ready heroes, each with a different way of crossing the map: swinging, free running, ice, jets and leaps.");
-    if (ui_.button(mine, "My team", !travelTeam_)) travelTeam_ = false;
-    if (ui_.button(show, "Movement six", travelTeam_)) travelTeam_ = true;
-  }});
-  if (client_.hasBattle() && !client_.game().inSkirmish()) rows.push_back({18, [this](Rect r) { if (ui_.button({r.x, r.y + 1, r.w, 14}, "Back to the fight")) wantReturn = true; }});
   auto list = [&](bool starter) {
     for (auto& e : roster_.entries()) if (e.starter == starter) {
       const std::string id = e.id;
@@ -275,7 +195,6 @@ void Creator::heroesPage(Rows& rows) {
   list(false);
   heading(rows, "Ready-made");
   list(true);
-  if (learned) learnRows(rows);
 }
 
 void Creator::originPage(Rows& rows) {
@@ -709,7 +628,6 @@ void Creator::statsPage(Rows& rows) {
 void Creator::sidePanel(Rect r) {
   if (!colorKey_.empty()) colorDetail(r);
   else if (!listKey_.empty()) listDetail(r);
-  else if (page_ == Heroes && client_.customBattle) customDetail(r);
   else if (page_ == Heroes) rosterDetail(r);
   else if (page_ == TeamPage) careerDetail(r);
   else if (page_ == Powers) powerDetail(r);
