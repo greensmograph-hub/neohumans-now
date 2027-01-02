@@ -2,6 +2,10 @@
 
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 
+## 0.5.1 (not handed out yet)
+
+- The seven new vehicles have rounder wheels, sloping windscreens, shaped armor and more detailed cockpits and engines (from Codex)
+
 ## 0.5.0 (2027-01-02)
 
 Vehicles and mecha (from Claude):

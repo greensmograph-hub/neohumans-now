@@ -68,6 +68,7 @@ static const Material kTable[mat::Count] = {
     {"yellow", rgb(0xe6b422), P::Plain, 20, mat::Char},
     {"red", rgb(0xb8281f), P::Plain, 20, mat::Char},
     {"cyan_glow", rgb(0x60e0ff), P::Glow, 20, mat::Char},
+    {"canopy_glass", rgb(0x29475d), P::Canopy, 4, mat::Char},
 };
 const Material& material(uint8_t id) { return kTable[id < mat::Count ? id : 0]; }
 float voxelKg(uint8_t id) {
@@ -78,7 +79,7 @@ float voxelKg(uint8_t id) {
     case P::Planks: case P::Shingles: return 5;
     case P::Metal: return 28;
     case P::Foliage: return 1;
-    case P::Glass: case P::Glow: return 5;
+    case P::Glass: case P::Canopy: case P::Glow: return 5;
     case P::Plain: return 8;
   }
   return 8;
