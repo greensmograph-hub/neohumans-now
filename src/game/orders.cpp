@@ -82,8 +82,34 @@ bool Game::engage(Unit& u, UnitId id) {
   return true;
 }
 
+void Game::fireOnTheMove(Unit& u) {
+  if (u.crouched || u.pending || u.dazed > 0 || (u.team != Team::Heroes && u.alert != Alert::Fighting)) return;
+  if (u.move == Move::Thrown || u.move == Move::Leap || u.move == Move::Dash || (u.move == Move::Travel && u.trip.phase == Trip::Gone)) return;
+  const PowerDef* p = basicPower(u);
+  if (!p || p->shape == PowerShape::Strike || p->range < 6.f || !rules->canUse(u.combat, *p)) return;
+  auto valid = [&](const Unit* t) {
+    if (!t || t->down || !hostile(u.team, t->team)) return false;
+    const float d = length(t->pos - u.pos);
+    if (d < p->minRange || d > reach(u, *p, t)) return false;
+    return p->indirect || world.lineOfSight(u.chest(), t->chest());
+  };
+  Unit* t = unit(u.target);
+  if (!valid(t)) {
+    const UnitId id = nearestEnemy(u, p->range + u.radius(), !p->indirect);
+    t = unit(id);
+    if (!valid(t)) return;
+  }
+  u.target = t->id;
+  tryPower(u, *p, t->chest(), t->id);
+}
+
 void Game::runOrders(Unit& u) {
   if (u.move == Move::Thrown || u.move == Move::Leap || u.move == Move::Dash || u.dazed > 0 || vitals(u).stunned) { if (u.move == Move::Air) u.pathGoal = u.pos; return; }
+  while (!u.orders.empty() && u.orders.front().type == Order::Attack) {
+    const Unit* t = unit(u.orders.front().target);
+    if (t && !t->down && hostile(u.team, t->team)) break;
+    finishOrder(u);
+  }
   if (u.orders.empty()) {
     if (u.move == Move::Water && !u.def->aquatic && u.team != Team::Heroes) {  // make for the bank
       Vec3 shore = world.nav.nearestWalkable(u.pos, .3f, 30);
@@ -98,8 +124,14 @@ void Game::runOrders(Unit& u) {
   }
   Order& o = u.orders.front();
   switch (o.type) {
-    case Order::Move: if (steerTo(u, o.pos, .35f)) { finishOrder(u); u.home = u.pos; } break;
-    case Order::Patrol: if (steerTo(u, o.pos, .6f)) finishOrder(u); break;
+    case Order::Move:
+      fireOnTheMove(u);
+      if (steerTo(u, o.pos, .35f)) { finishOrder(u); u.home = u.pos; }
+      break;
+    case Order::Patrol:
+      fireOnTheMove(u);
+      if (steerTo(u, o.pos, .6f)) finishOrder(u);
+      break;
     case Order::AttackMove: {
       UnitId t = u.target;
       if (Unit* x = unit(t); !x || x->down) t = u.target = nearestEnemy(u, u.def->sight * .7f, true);
@@ -132,6 +164,7 @@ void Game::runOrders(Unit& u) {
     case Order::Grab: if (grabOrder(u, o)) finishOrder(u); break;
     case Order::Throw: if (throwOrder(u, o)) finishOrder(u); break;
     case Order::TravelTo:   // in style even when it is near
+      fireOnTheMove(u);
       if ((u.move == Move::Ground || u.move == Move::Water) && distXZ(u.pos, o.pos) > 4 && startTrip(u, o.pos, .6f, true)) break;
       if (steerTo(u, o.pos, .6f)) finishOrder(u);
       break;

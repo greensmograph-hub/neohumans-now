@@ -337,6 +337,7 @@ class Game {
   void runOrders(Unit& u);
   void finishOrder(Unit& u) { if (!u.orders.empty()) u.orders.pop_front(); u.path.clear(); }
   bool engage(Unit& u, UnitId target);           // closes in and uses the basic attack
+  void fireOnTheMove(Unit& u);                   // ranged units shoot while moving along queued paths
   bool tryPower(Unit& u, const PowerDef& p, Vec3 at, UnitId target);
   float reach(const Unit& u, const PowerDef& p, const Unit* target) const;
   UnitId nearestEnemy(const Unit& u, float range, bool needSight) const;

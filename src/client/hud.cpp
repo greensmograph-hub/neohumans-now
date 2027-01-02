@@ -373,7 +373,7 @@ void Client::drawHud() {
     const std::string camera = arrows ? "Arrows" : k(Action::CamUp) + " " + k(Action::CamLeft) + " " + k(Action::CamDown) + " " + k(Action::CamRight);
     const std::string lines[][2] = {
         {select + " click, drag", "Select. Double click for everyone"}, {order + " click", "Move or attack"}, {order + " click twice", "Cross town in style"},
-        {powers, "Use a power at the mouse"}, {k(Action::NextHero), "Switch whose powers you use"}, {"1 2 3 4", "Pick a hero. Twice to jump there"}, {k(Action::ForceFire) + ", then click", "Smash a wall, car or street"},
+        {powers, "Use a power at the mouse"}, {k(Action::NextHero), "Switch whose powers you use"}, {"1 2 3 4  " + k(Action::SelectAll), "Pick a hero (twice jumps). " + k(Action::SelectAll) + " all"}, {k(Action::ForceFire) + ", then click", "Smash a wall, car or street"},
         {k(Action::AttackMove) + ", then click", "Attack-move"}, {k(Action::GrabThrow), "Pick up at the mouse, then throw"}, {k(Action::PutDown), "Put it down. " + k(Action::Hold) + " hides behind it"}, {k(Action::Pause), "Pause, and keep giving orders"}, {"Shift", "Queue orders"},
         {k(Action::CrouchLand), "Sneak, land or dive"}, {k(Action::SightCones), "Show where enemies are looking"}, {k(Action::Stop) + "  " + k(Action::Hold), "Stop, hold position"},
         {"Scroll, " + k(Action::ToggleMap), "Zoom, from street to whole city"}, {camera + (controls.edgeScroll ? ", edges" : ""), "Move the camera. " + k(Action::RotateLeft) + " " + k(Action::RotateRight) + " turn it"},
