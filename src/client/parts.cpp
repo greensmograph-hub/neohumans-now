@@ -821,6 +821,16 @@ Fit Parts::fit(const BodyMesh& m) const {
   f.backAt = backDepth(m);
   f.back = std::clamp(length(m.joints[ArmL] - m.joints[ArmR]) / .34f, .8f, 1.5f);
   f.hand = std::clamp(m.height / 1.7f, .8f, 1.3f);
+  // Find the palm centre in neutral hand space so held weapons sit inside the grip rather than outside the wrist.
+  Vec3 palm{};
+  int palmN = 0;
+  for (const auto& v : m.vertices) {
+    if (v.bone0 == HandR && v.weight0 >= 128) {
+      palm += rotate(m.align[HandR], Vec3{v.x, v.y, v.z} - m.joints[HandR]);
+      palmN++;
+    }
+  }
+  f.handAt = palmN ? palm * (1.f / float(palmN)) : Vec3{0, -.08f * f.hand, 0};
   return f;
 }
 
@@ -869,7 +879,7 @@ void Parts::add(Renderer& r, const std::string& slot, const std::string& name, b
         if (p.flap > 0) for (bool right : {false, true}) { q.model = model(right); q.at.x = right ? -.05f : .05f; q.flap = right ? p.flap : -p.flap; out.push_back(q); }
         else { q.model = model(false); out.push_back(q); }
         break;
-      case InHand: q.bone = HandR; q.model = model(false); q.at = {0, -.06f * f.hand, 0}; q.scale = Vec3{1, 1, 1} * f.hand; out.push_back(q); break;
+      case InHand: q.bone = HandR; q.model = model(false); q.at = f.handAt; q.scale = Vec3{1, 1, 1} * f.hand; out.push_back(q); break;
       case OffHand: q.bone = ForearmL; q.model = model(false); q.at = {.02f, -.18f * f.hand, .02f}; q.scale = Vec3{1, 1, 1} * f.hand; out.push_back(q); break;
       case OnTail: break;
     }
