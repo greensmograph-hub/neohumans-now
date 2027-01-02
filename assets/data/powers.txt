@@ -462,3 +462,169 @@ windup = 0.5
 color = #b0ffe0
 fx = lightning
 shout = BZZZAP!
+
+# ---- Machines ----
+[power mounted_gun]
+name = Mounted Gun
+shape = bolt
+range = 34
+radius = 0.2
+count = 2
+spread = 0.035
+force = 12
+speed = 110
+windup = 0.02
+color = #ffe080
+fx = bullet
+
+[power tank_shell]
+heavy = true
+name = Main Gun
+shape = bolt
+range = 48
+radius = 3.2
+spread = 0.015
+force = 110
+speed = 75
+windup = 0.3
+color = #ffb050
+fx = rocket
+shout = BA-DOOM!
+
+[power chopper_gun]
+name = Chin Gun
+shape = bolt
+range = 32
+radius = 0.2
+count = 2
+spread = 0.045
+force = 12
+speed = 110
+windup = 0.02
+color = #ffe080
+fx = bullet
+
+[power frame_fist]
+heavy = true
+name = Girder Fist
+shape = strike
+range = 2.2
+radius = 2
+force = 80
+windup = 0.2
+color = #ffd060
+fx = haymaker
+shout = KLANG!
+
+[power ram]
+heavy = true
+name = Ram
+hint = Foot down, straight through whoever is in front
+shape = dash
+range = 26
+radius = 1.8
+force = 62
+speed = 42
+windup = 0.05
+color = #ffb060
+fx = dive_strike
+shout = KRUNCH!
+
+[power pod_rockets]
+heavy = true
+name = Rocket Pods
+hint = Four rockets on one target
+shape = bolt
+range = 42
+radius = 2.4
+count = 4
+spread = 0.08
+force = 60
+speed = 36
+windup = 0.25
+burst_gap = 0.1
+color = #ff9040
+fx = rocket
+
+[power smoke_screen]
+name = Smoke
+hint = Harder to hit for a while
+shape = ward
+range = 2
+radius = 8
+color = #c8ccd0
+fx = cyclone
+
+[power stand_clear]
+heavy = true
+name = Stand Clear
+hint = Both feet down. Everybody near goes up
+shape = burst
+range = 7
+radius = 7
+force = 60
+windup = 0.25
+color = #ffd080
+fx = piston_slam
+shout = STAND CLEAR!
+
+[power patch_up]
+name = Patch-up Kit
+hint = Heals people and repairs machines nearby
+shape = ward
+range = 2
+radius = 12
+color = #80ff90
+fx = galvanise
+
+# ---- Machine people ----
+[power chest_beam]
+heavy = true
+name = Core Beam
+hint = The whole reactor in one line, through walls and everyone behind them
+shape = beam
+range = 46
+radius = 1.3
+force = 100
+windup = 0.3
+color = #90f0ff
+fx = chest_beam
+shout = VRAAAM!
+
+[power rocket_fist]
+heavy = true
+name = Rocket Fist
+hint = Punches somebody on the other side of the street
+shape = bolt
+range = 34
+radius = 1.6
+force = 70
+speed = 44
+windup = 0.15
+color = #ffb060
+fx = rocket_fist
+shout = KTANG!
+
+[power rail_shot]
+heavy = true
+name = Rail Shot
+hint = One slug, straight through armor and walls
+shape = beam
+range = 80
+radius = 0.5
+force = 115
+windup = 0.4
+color = #a0d8ff
+fx = rail_shot
+shout = KRAKK!
+
+[power magnet_pull]
+name = Magnet Grip
+hint = Drags them together, and every shot after finds them
+shape = burst
+range = 34
+radius = 7
+force = 12
+windup = 0.2
+color = #b080ff
+fx = magnet_pull

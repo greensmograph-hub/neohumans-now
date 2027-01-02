@@ -10,6 +10,9 @@
 
 namespace neo {
 
+// How a machine gets along the ground. Legs is everybody else, walking machines included.
+enum class Drive : uint8_t { Legs, Wheels, Tracks };
+
 struct UnitDef {
   std::string id, name, role;
   std::string body = "average_m";   // a MakeHuman body, or a voxel rig: mecha, kaiju
@@ -31,6 +34,16 @@ struct UnitDef {
   float dive = 4;                           // how far under it can go, in metres; 0 for never
   float length = 0, beam = 0;               // for long bodies; 0 means as wide as the height suggests
   int spine = 0;                            // joints of a serpent's trailing body
+  // Machines. See game/machines.cpp.
+  int seats = 0;                            // above 0 it does nothing until somebody gets in
+  std::vector<std::string> crew;            // who is in it when the other side brings it
+  Drive drive = Drive::Legs;
+  float turnCircle = 5;                     // metres, for wheels
+  float grip = 42;                          // how fast a sideways slide is caught, metres a second each second
+  float crush = 0;                          // walls weaker than this give way to it at any speed
+  bool open = false;                        // whoever is in it can be seen, and may be taller than it
+  Vec3 seat;                                // where the driver sits, from the ground under the middle
+  int parked = -1;                          // the PropType that turns into this when somebody gets in
   // Senses.
   float sight = 26, sightAngle = 1.9f;      // radians, full width of the cone when calm
   // Who they are to the combat rules: a unit in combat/data or assets/data/battle.def.

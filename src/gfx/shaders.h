@@ -371,8 +371,10 @@ void main() {
     if (marks > 0) {                         // face paint and markings
       bool on = marks == 1 ? abs(vAlong - .40) < .035 && x > .012 : marks == 2 ? vPaint.x > 0. : marks == 3 ? x > .009 && x < .028 && vAlong < .78 && fract(vAlong * 7.) < .6 :
                 marks == 4 ? x < .006 && vAlong > .55 : marks == 5 ? eye < .0125 || (abs(x - .0174) < .004 && vAlong > .25 && vAlong < .5) : marks == 6 ? abs(vPaint.x - .016 - (vAlong - .5) * .06) < .0022 && vAlong > .25 && vAlong < .78 :
-                marks == 7 ? fract(vAlong * 5.5 - x * 9.) < .35 && x > .02 : noise(vec2(vPaint.x * 120., vAlong * 15.)) > .62;
-      if (on && front) c = marks == 6 ? mix(c, vec3(.75, .38, .34), .7) : e3.rgb;
+                marks == 7 ? fract(vAlong * 5.5 - x * 9.) < .35 && x > .02 :
+                marks == 9 ? abs(x - .0174 - (vAlong - .51) * .02) < .0016 && (vAlong < .44 || vAlong > .60) || abs(vAlong - .30) < .012 && x > .018 || abs(vAlong - .72) < .010 : marks == 10 ? vPaint.x > .004 + abs(vAlong - .5) * .02 && vAlong > .28 && vAlong < .92 : noise(vec2(vPaint.x * 120., vAlong * 15.)) > .62;
+      if (on && front && marks == 10) finish = 3;
+      if (on && front) c = marks == 9 ? c * .35 : marks == 6 ? mix(c, vec3(.75, .38, .34), .7) : e3.rgb;
     }
     // Masks. The eyes of the lower-detail body are painted here; close up they are real geometry.
     bool on = false, closed = false;

@@ -1677,3 +1677,86 @@ like = atomic_exhale
 palette = brine
 [look tail_quake]
 like = seismic_stomp
+
+# ---- machine people ----
+[effect chest_beam_hit]
+layers = flare, flash*1.4, energy_core, energy_sparks*2, embers, ground_arcs
+light = 3.6, 2.8
+shake = 0.45
+flash = 0.14
+[look chest_beam]
+like = tech
+beam = laser
+hit = chest_beam_hit
+[effect rocket_fist_hit]
+layers = flash, hit_star*1.5, chips*1.5, weld_sparks*2, smoke*0.5
+light = 2.8, 1.8
+shake = 0.4
+[look rocket_fist]
+like = tech
+palette = fire
+bolt = rocket
+cast = muzzle_rocket
+hit = rocket_fist_hit
+[effect plasma_lance_hit]
+layers = weld_sparks*3, flash*0.6, embers, hot_ground*0.5
+light = 2.8, 1.6
+[look plasma_lance]
+like = tech
+palette = heat_metal
+beam = laser
+aura = status_burning
+hit = plasma_lance_hit
+[effect rail_shot_hit]
+layers = flare, hit_star*1.3, chips*2, energy_sparks*2, hoops_out
+light = 3.2, 2.2
+shake = 0.35
+[look rail_shot]
+like = tech
+palette = storm
+beam = helix
+bolt = laser
+hit = rail_shot_hit
+[effect magnet_pull_area]
+layers = implode*1.4, hoops_out@0.15, energy_sparks, ground_arcs, chips*0.8
+light = 2.8, 2
+ring = 1.2, 0.4
+shake = 0.3
+[look magnet_pull]
+like = tech
+palette = gravity
+aura = status_magnetised
+area = magnet_pull_area
+[effect short_circuit_hit]
+layers = flash*0.6, energy_sparks*2, ground_arcs, weld_sparks
+arcs = 4
+light = 2.8, 1.5
+[look short_circuit]
+like = tech
+palette = storm
+aura = status_shorted
+hit = short_circuit_hit
+[effect nanite_cloud_area]
+layers = mist*2, motes*3, energy_sparks*0.6, hex_flash
+light = 2, 1.4
+[look nanite_cloud]
+like = tech
+palette = acid
+aura = status_nanite_swarm
+area = nanite_cloud_area
+[effect hard_light_shield_cast]
+layers = hex_flash, energy_shell, glass_glint*4
+light = 2.6, 1.8
+[look hard_light_shield]
+like = tech
+aura = status_hard_light
+cast = hard_light_shield_cast
+[effect limiter_off_cast]
+layers = flash, energy_core, energy_sparks*2, embers, ripple_ground
+light = 3, 2
+shake = 0.2
+[look limiter_off]
+like = tech
+palette = heat_metal
+aura = status_overdriven
+cast = limiter_off_cast

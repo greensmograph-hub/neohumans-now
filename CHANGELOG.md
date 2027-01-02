@@ -2,7 +2,32 @@
 
 The newest version comes first. The game and the Windows download take their number from the first heading below.
 
-## 0.4.1 (not handed out yet)
+## 0.5.0 (2027-01-02)
+
+Vehicles and mecha (from Claude):
+
+- Get into things. Press N next to a car, or right-click an empty machine, and the hero drives it; N again gets out.
+  Every parked car, van and pickup in the city can be taken
+- New machines: a police cruiser, a motorcycle, the Long Bonnet with its guns and smoke, a gun truck, a bullion van, a
+  tank, a helicopter, the Strider war walker and Sunday, the fire brigade's rescue mecha
+- Cars turn, skid and crash like cars. They run people over, shove parked cars aside and go through weak walls
+- Hijack: send a hero at a machine with an enemy inside and they jump on and pull the crew out. Strong heroes are quicker
+- Strong heroes can pick up a whole machine with T and throw it, crew and all
+- Wrecked machines burn and can blow up. Whoever was inside is thrown clear
+- Enemies use them too: the Syndicate comes in gun trucks and walkers, and its people will take a machine left empty
+
+Machine people (from Claude):
+
+- In the hero creator: cyborgs, androids, battlesuits and mecha up to ten meters tall. There are 15 new traits, 7 new
+  pieces of gear, 9 machine powers, 3 outfits, 10 costume parts and 2 kinds of face markings
+- New ready-made heroes: Last Call (battlesuit), Spare Parts (cyborg), Ampersand (android) and Tall Order (mecha)
+- New tech effects that work with the elements: magnets pull in bullets, lightning shorts out anything magnetised, cold
+  cracks hot metal, and fire or lightning finishes a nanite swarm
+- New villains: Foreclosure in a flying battlesuit, Overtime, a 6.5 meter mecha, and the Syndicate's Clockwork Men
+- The story has a new chapter with both of them, and the Paymaster now makes a run for it in an armored van. A story
+  saved at Old Brine picks up one chapter earlier
+
+## 0.4.1 (2027-01-02)
 
 - Launched/ragdolling enemies can now be juggled in mid-air: hitting an airborne thrown enemy pops them back up with
   more generous melee vertical reach and projectile hitboxes (from Antigravity)

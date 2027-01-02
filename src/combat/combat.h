@@ -149,6 +149,12 @@ class CombatRules {
   // One contact with something swung (or thrown, at speed).
   virtual void lumpHits(CombatId source, CombatId target, const Lump& l, Vec3 from, float speed, bool thrown, float strength, bool surprise) = 0;
   virtual void lumpLands(CombatId source, const Lump& l, Vec3 at) = 0;  // once, where it breaks: burning petrol and so on
+  // Machines: units with seats. The first aboard drives, and lends the machine their skill and nerve;
+  // an empty one does nothing. Who is where, and how they got there, is game/machines.cpp.
+  virtual bool board(CombatId who, CombatId machine) = 0;
+  virtual void leave(CombatId who) = 0;
+  virtual int wrest(CombatId who, CombatId machine) = 0;                // one heave at the hatch; above 0 the thief is winning
+  virtual void setTeam(CombatId id, int team) = 0;
   // Ways of getting about: [travel] in the rules' data. Once per journey; a TravelCut event means a
   // blow, a hold, exhaustion or an empty tank ended it.
   virtual bool startTravel(CombatId id, const std::string& travel) = 0;

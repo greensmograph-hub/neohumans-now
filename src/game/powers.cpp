@@ -138,6 +138,7 @@ void Game::releasePower(Unit& u) {
     case PowerShape::Dash: {
       const float d = distXZ(u.pos, at);
       Vec3 flat = normalize(Vec3{at.x - u.pos.x, 0, at.z - u.pos.z});
+      if (u.drives()) flat = yawDir(u.yaw + std::clamp(wrapAngle(dirYaw(flat) - u.yaw), -.6f, .6f));   // it has to point that way first
       u.leapTo = u.pos + flat * std::min(std::max(d + 2.5f, 6.f), p.range + 2);   // carry on past the target
       u.leapTo.y = u.def->flies ? std::max(at.y - .6f, world.groundHeight(u.leapTo.x, u.leapTo.z) + .3f) : u.pos.y;
       u.moving = &p;
@@ -250,8 +251,9 @@ void Game::applyCombatEvents() {
           if (t->team == Team::Heroes && t->def->hero && !t->minion) { t->scars = rules->injuries(t->combat); mourn(*t); }
           else if (hostile(Team::Heroes, t->team)) {
             shareExperience(*t);
-            if (const Unit* by = unit(t->lastHitBy); by && by->team == Team::Heroes) say(*by, "kill", t->def->boss ? 1.f : .12f);
+            if (const Unit* by = driver(unit(t->lastHitBy)); by && by->team == Team::Heroes) say(*by, "kill", t->def->boss ? 1.f : .12f);
           }
+          if (t->machine()) { wreck(*t); break; }
           if (!e.text.empty()) { emit({Fx::Note, over, {}, 1, rgb(0xffe080), e.text, t->id}); break; }
           if (t->def->boss) explode(t->chest(), t->height * .8f, 70, {nullptr, -1, Team::Civilians, true, 30});
           else if (t->move != Move::Thrown) launch(*t, Vec3{t->vel.x * .5f, 5, t->vel.z * .5f} + yawDir(t->yaw) * -3.f);

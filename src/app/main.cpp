@@ -50,9 +50,11 @@ static const char* kUsage =
     "  --skip S          play the first S seconds without drawing them\n"
     "  --frames N        quit after N frames\n"
     "  --shot F:PATH     save frame F as a PNG (repeatable)\n"
+    "  --press F:KEY     press a key on frame F (repeatable), such as 90:N\n"
     "  --raw N:PATH      write every Nth frame as raw rgb24 video\n"
     "  --undercut         cut the legs off the tallest building first\n"
     "  --lift            heroes, a mecha and a kaiju hold something up, to look at\n"
+    "  --machines        every vehicle and mecha in a row, some with somebody in\n"
     "  --zoom Z --focus X,Z --yaw DEG --no-hud\n"
     "  --hero ID         the saved hero to show in the creator, or to fight with\n"
     "  --random N        a random hero instead, always the same for one N\n"
@@ -88,7 +90,7 @@ int main(int argc, char** argv) {
   uint32_t seed = 7;
   MapSpec map;
   int w = 1280, h = 720, frames = 0;
-  bool lift = false, harbour = false, demo = false, perf = false, hud = true, undercut = false, mute = false;
+  bool lift = false, motors = false, harbour = false, demo = false, perf = false, hud = true, undercut = false, mute = false;
   float skip = 0, zoom = 0, fx = -1, fz = -1, yaw = 1e9f;
   int tour = -1;
   std::vector<std::string> team;
@@ -106,6 +108,7 @@ int main(int argc, char** argv) {
   struct Drag { int frame; float x, y, toX, toY; };
   std::vector<Drag> drags;
   std::vector<Click> clicks;
+  std::vector<std::pair<int, Key>> presses;
   std::vector<std::pair<std::string, int>> foes;
   std::vector<std::string> play;
   DataBlock dress;
@@ -128,6 +131,7 @@ int main(int argc, char** argv) {
     else if (a == "--quality") { quality = next(); if (quality != "auto" && qualityNamed(quality) < 0) { std::fprintf(stderr, "no such quality: %s\n", quality.c_str()); return 2; } }
     else if (a == "--mute") mute = true;
     else if (a == "--lift") lift = true;
+    else if (a == "--machines") motors = true;
     else if (a == "--battle") battle = true;
     else if (a == "--creator") { creating = true; page = next(); }
     else if (a == "--lair") { lurking = true; page = next(); }
@@ -167,6 +171,7 @@ int main(int argc, char** argv) {
     }
     else if (a == "--look") { const std::string s = next(); const size_t c = s.find('='); if (c != std::string::npos) setValue(dress, s.substr(0, c), s.substr(c + 1)); }
     else if (a == "--click") { Click c{}; if (std::sscanf(next(), "%d:%f,%f", &c.frame, &c.x, &c.y) == 3) clicks.push_back(c); }
+    else if (a == "--press") { const std::string k = next(); const size_t c = k.find(':'); if (c != std::string::npos) presses.push_back({std::atoi(k.c_str()), keyFromName(k.substr(c + 1))}); }
     else if (a == "--drag") { Drag c{}; if (std::sscanf(next(), "%d:%f,%f:%f,%f", &c.frame, &c.x, &c.y, &c.toX, &c.toY) == 5) drags.push_back(c); }
     else if (a == "--no-hud") hud = false;
     else if (a == "--undercut") undercut = true;
@@ -282,7 +287,7 @@ int main(int argc, char** argv) {
   if (mute) client.setMuted(true);
   if (!scripted) client.startAudio();
   if (scripted || demo) client.showHelp = false;
-  if (screen == Screen::Battle) { if (undercut) client.undercutTallest(); if (lift) client.stageLifting(); client.skip(skip); }
+  if (screen == Screen::Battle) { if (undercut) client.undercutTallest(); if (lift) client.stageLifting(); if (motors) client.stageMachines(); client.skip(skip); }
   if (zoom > 0) client.setZoom(zoom);
   if (fx >= 0) client.focusOn({fx, screen == Screen::Battle ? client.focusHeight(fx, fz) : kCityLevel, fz});
   if (yaw < 1e8f) { client.setYaw(yaw); creator.turn(yaw); lair.turn(yaw); }
@@ -305,6 +310,7 @@ int main(int argc, char** argv) {
       if (c.frame == f) pushMouse(in, InputEvent::MouseDown, MouseButton::Left, c.x, c.y);
       if (c.frame + 1 == f) pushMouse(in, InputEvent::MouseUp, MouseButton::Left, c.x, c.y);
     }
+    for (auto& [frame, key] : presses) if (frame == f) { InputEvent e{}; e.type = InputEvent::KeyDown; e.key = key; in.events.push_back(e); }
     for (auto& c : drags) if (f >= c.frame && f <= c.frame + 4) {
       const float t = float(f - c.frame) / 4;
       pushMouse(in, f == c.frame ? InputEvent::MouseDown : f == c.frame + 4 ? InputEvent::MouseUp : InputEvent::MouseMove, MouseButton::Left, lerp(c.x, c.toX, t), lerp(c.y, c.toY, t));

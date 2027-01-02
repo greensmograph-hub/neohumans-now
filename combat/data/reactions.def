@@ -149,3 +149,57 @@ field = gravity_well
 element = cosmic
 effect = damage 26 cosmic an
 effect = structure 60 radius=7
+
+# machine people: magnets, shorts, heat and nanites
+[reaction rail_line]
+text = The magnet pulls it in
+status = magnetised
+element = pierce
+mult = 1.35
+consume = no
+# Before the two that cause a short, so that one blow does not do both.
+[reaction cascade]
+text = Cascade failure
+status = shorted
+element = shock
+mult = 1.4
+effect = status stunned for=2 only=machine
+effect = damage 8 shock an radius=4
+[reaction polarity]
+text = Polarity flips
+status = magnetised
+element = shock
+mult = 1.3
+effect = knock 20
+effect = status shorted only=machine
+[reaction thermal_crack]
+text = Hot metal cracks
+status = overheated
+element = cold
+mult = 1.5
+effect = status exposed for=6
+[reaction meltdown]
+text = Meltdown
+status = overheated
+element = fire
+mult = 1.3
+effect = status burning for=5
+effect = damage 10 fire ap radius=3
+[reaction swarm_burn]
+text = The swarm burns
+status = nanite_swarm
+element = fire
+mult = 1.4
+[reaction swarm_fry]
+text = The swarm goes live
+status = nanite_swarm
+element = shock
+mult = 1.2
+effect = status shorted for=3
+[reaction water_in_the_works]
+text = Water in the works
+status = soaked
+element = blunt
+mult = 1.15
+consume = no
+effect = status shorted for=2 chance=20 only=machine

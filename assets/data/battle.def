@@ -357,6 +357,47 @@ weapons = brine_claws
 !powers =
 powers = brine_breath, tail_quake
 
+[unit clockwork_man : syndicate_gunner]
+name = Clockwork Man
+flags = machine, fearless
+hp = 70
+might = 14
+armor = 9
+head_armor = 7
+aim = 11
+traits = android
+!weapons =
+weapons = laser_rifle
+[unit foreclosure : syndicate_enforcer]
+name = Foreclosure
+flags = villain, flyer, thruster, fearless
+hp = 1000
+might = 22
+fight = 15
+evade = 9
+armor = 12
+head_armor = 11
+aim = 15
+recover = 8
+strain = 0
+machine = 4
+fly_speed = 300
+size = 4
+traits = targeting_core, unshielded_wiring, overdrive_governor
+!weapons =
+weapons = palm_repulsor
+powers = chest_beam, magnet_pull, rocket_fist
+value = 150
+[unit overtime : scrapjack]
+name = Overtime
+hp = 1500
+might = 38
+fight = 15
+evade = 9
+machine = 4
+traits = volatile, reactive_plating
+powers = rail_shot, rocket_fist, limiter_off
+value = 200
 [unit paymaster : syndicate_enforcer]
 name = The Paymaster
 hp = 700
@@ -724,3 +765,210 @@ weapons = pistol
 [unit crew_loader : loader_bot]
 name = Loader
 hp = 150
+
+# ---------------------------------------------------------------- machines
+# They stand empty until somebody gets in (src/game/machines.cpp). crew is the number of seats.
+[weapon mounted_gun]
+name = Mounted Gun
+damage = 11
+element = pierce
+range = 60
+aim = 3
+rate = 0.24
+hands = 0
+strain = 0
+[weapon tank_shell]
+name = Main Gun
+damage = 58
+element = pierce
+armour = half
+range = 70
+blast = 3
+aim = 5
+rate = 2.6
+knock = 26
+hands = 0
+strain = 0
+[weapon chopper_gun : mounted_gun]
+name = Chin Gun
+damage = 12
+[weapon frame_fist]
+name = Girder Fist
+damage = 8
+fight = 4
+rate = 0.8
+hands = 0
+reach = 2.4
+knock = 24
+strain = 0
+[power ram]
+name = Ram
+delivery = charge
+range = 26
+exertion = 14
+cooldown = 5
+effect = damage 32 blunt
+effect = knock 26
+effect = status staggered
+[power pod_rockets]
+name = Rocket Pods
+delivery = bolt
+count = 4
+range = 42
+radius = 2.4
+exertion = 14
+cooldown = 6
+effect = damage 24 blunt ap
+effect = knock 16
+[power smoke_screen]
+name = Smoke
+delivery = nova
+target = ally
+radius = 8
+exertion = 10
+cooldown = 14
+effect = status blurred for=6
+[power stand_clear]
+name = Stand Clear
+delivery = nova
+radius = 7
+exertion = 18
+cooldown = 8
+effect = damage 30 blunt
+effect = launch 22
+effect = status staggered
+[power patch_up]
+name = Patch-up Kit
+delivery = nova
+target = ally
+radius = 12
+exertion = 22
+cooldown = 14
+effect = heal 40
+effect = repair 60
+[unit road_machine : base_vehicle]
+name = Machine
+fight = 11
+evade = 7
+recover = 8
+value = 12
+[unit city_car : road_machine]
+name = Car
+hp = 150
+height = 1.45
+radius = 1
+[unit city_van : road_machine]
+name = Van
+hp = 190
+crew = 6
+height = 2.1
+[unit city_pickup : road_machine]
+name = Pickup
+hp = 170
+crew = 3
+height = 1.8
+[unit patrol_car : road_machine]
+name = Police Cruiser
+hp = 200
+armor = 9
+height = 1.55
+[unit street_bike : road_machine]
+name = Motorcycle
+hp = 70
+armor = 4
+evade = 13
+crew = 2
+size = 4
+height = 1.2
+radius = 0.5
+[unit long_bonnet : road_machine]
+name = The Long Bonnet
+lore = Nobody agrees who built it. Every hero team that owned it has left one modification and one apology note.
+hp = 380
+armor = 15
+head_armor = 14
+aim = 14
+crew = 4
+height = 1.5
+radius = 1
+traits = danger_sense
+weapons = mounted_gun
+[unit syndicate_truck : road_machine]
+name = Syndicate Gun Truck
+hp = 230
+armor = 9
+crew = 4
+size = 6
+height = 2.4
+radius = 1.1
+weapons = mounted_gun
+value = 40
+[unit bullion_van : road_machine]
+name = Bullion Van
+hp = 620
+armor = 18
+head_armor = 18
+crew = 4
+size = 6
+height = 2.6
+radius = 1.2
+value = 90
+[unit siege_tank : road_machine]
+name = Siege Tank
+body = tank
+hp = 620
+might = 40
+armor = 22
+head_armor = 20
+crew = 3
+size = 7
+height = 2.5
+radius = 1.7
+weapons = tank_shell
+traits = volatile
+value = 140
+[unit gunship_copter : road_machine]
+name = Gunship
+body = aircraft
+flags = flyer
+hp = 260
+armor = 9
+evade = 10
+crew = 3
+size = 6
+height = 3.5
+radius = 1.3
+flares = 4
+weapons = chopper_gun
+powers = pod_rockets
+traits = volatile
+value = 110
+[unit battle_frame : base_mecha]
+name = Frame
+hp = 620
+armor = 14
+head_armor = 12
+fight = 13
+recover = 8
+strain = 1
+crew = 1
+size = 6
+height = 5
+radius = 1.3
+!weapons =
+!powers =
+[unit strike_frame : battle_frame]
+name = Syndicate Strider
+hp = 480
+weapons = frame_fist
+powers = pod_rockets
+value = 130
+[unit sunday_frame : battle_frame]
+name = Rescue Frame "Sunday"
+lore = Fire brigade issue. It was built to hold up buildings, which turns out to be most of what fighting monsters is.
+hp = 760
+height = 5.4
+weapons = frame_fist
+powers = ram, stand_clear, patch_up
+traits = inspiring
+value = 130

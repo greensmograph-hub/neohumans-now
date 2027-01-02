@@ -210,6 +210,9 @@ public:
     bool setDiving(UnitId, bool);  // go under, if it can breathe there
     bool board(UnitId who, UnitId vehicle);
     void leaveVehicle(UnitId who);
+    // One heave at the hatch. Above 0 the pilot is losing; the caller decides how many it takes.
+    int wrest(UnitId who, UnitId vehicle);
+    void setTeam(UnitId, int team);  // for good: an empty machine belongs to nobody
     bool hurlObject(UnitId who, UnitId target, Vec3 pos, float massTonnes);  // some rock
     bool hurl(UnitId who, const Prop&, UnitId target, Vec3 pos);
 

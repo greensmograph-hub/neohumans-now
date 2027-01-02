@@ -11,6 +11,7 @@ bool Looks::load(Renderer& r, const std::string& assets, std::string& error) {
   buildMecha(r);
   buildKaiju(r);
   buildSea(r);
+  buildMachines(r);
   return true;
 }
 

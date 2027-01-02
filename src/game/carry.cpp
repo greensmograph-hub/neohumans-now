@@ -13,6 +13,17 @@ constexpr float kTear = 1.3f;   // pulling something out of the ground takes thi
 
 float kilos(const Prop& p) { return propDef(p.type).mass * p.scale * p.scale * p.scale; }
 Lump lumpOf(const Prop& p) { const PropDef& d = propDef(p.type); return {kilos(p) / 1000, std::max(d.box.y, d.box.z) * p.scale, d.material}; }
+Lump lumpOf(const Unit& m) { return {m.scale.mass / 1000, std::max(m.def->length, m.height), "vehicle"}; }
+// What it does to whoever it lands on.
+void armHurl(Object& o, const CombatRules& rules, float speed) {
+  const float longest = std::max({o.box.x, o.box.y, o.box.z}), kg = o.lump.tonnes * 1000;
+  if (const PowerDef* p = rules.power("throw_object")) o.hurl = *p;
+  o.radius = std::clamp(o.chunk ? std::cbrt(o.box.x * o.box.y * o.box.z) * .45f : std::min(longest, 3.f) * .35f, .3f, 6.f);
+  o.hurl.speed = speed;
+  o.hurl.cooldown = .4f;
+  o.hurl.radius = std::clamp(longest * .45f, 1.f, 7.f);
+  o.hurl.force = std::min(28 * std::cbrt(kg / 85) * speed / 30, 150.f);
+}
 bool rooted(const Prop& p) { return propDef(p.type).rooted && p.lean == 0; }
 float armReach(const Unit& u) { return u.radius() + u.height * .45f; }
 float liftTime(const Unit& u) { return .2f * std::sqrt(std::max(u.scale.ratio, .6f)); }
@@ -71,6 +82,11 @@ int Game::nearestLiftable(const Unit& u, float range, float minTonnes) const {
   return best;
 }
 
+bool Game::canLift(const Unit& u, const Unit& m) const {
+  if (!m.active || m.down || !m.machine() || &m == &u || m.gripped >= 0 || m.move != Move::Ground || length(m.vel) > 9) return false;
+  return rules->grip(u.combat, lumpOf(m)).can;
+}
+
 // ------------------------------------------------------------------ picking up
 
 // Puts it in their hands and works out what it is good for.
@@ -83,20 +99,15 @@ Object& Game::take(Unit& u, std::unique_ptr<Object> given) {
   o.id = nextObject_++;
   o.holder = o.owner = u.id;
   o.team = u.team;
-  o.radius = std::clamp(o.chunk ? std::cbrt(o.box.x * o.box.y * o.box.z) * .45f : std::min(longest, 3.f) * .35f, .3f, 6.f);
+  armHurl(o, *rules, g.throwSpeed);
   o.club = o.box.y > 1.65f * std::max(wide, .3f) && !o.chunk;
   if (const PowerDef* p = rules->power("swing_object")) o.swing = *p;
-  if (const PowerDef* p = rules->power("throw_object")) o.hurl = *p;
   const float slow = std::sqrt(std::sqrt(std::max(u.scale.ratio, 1.f)));
   o.swing.range = std::max(o.club ? longest * .8f : longest * .55f, 1.2f);
   o.swing.radius = std::clamp(longest * .3f, .6f, 6.f);
   o.swing.force = std::min(22 * std::cbrt(kg / 85), 150.f);
   o.swing.windup = (.1f + .12f * g.load) * slow;
   o.swing.cooldown = (fists ? std::max(fists->cooldown, .42f) : .5f) + .45f * g.load * slow;   // no faster than their own fists
-  o.hurl.speed = g.throwSpeed;
-  o.hurl.cooldown = .4f;
-  o.hurl.radius = std::clamp(longest * .45f, 1.f, 7.f);
-  o.hurl.force = std::min(28 * std::cbrt(kg / 85) * g.throwSpeed / 30, 150.f);
   o.hurl.range = throwRange(o);
   u.holding = o.id;
   u.pending = nullptr;
@@ -131,6 +142,71 @@ bool Game::grabProp(Unit& u, size_t i) {
   o->fromYaw = p.yaw; o->fromLean = p.lean;
   take(u, std::move(o));
   return true;
+}
+
+// A whole machine. Friends get out first; an enemy crew comes along for the ride.
+bool Game::grabMachine(Unit& u, Unit& m) {
+  if (held(u) || !canLift(u, m)) return false;
+  if (!hostile(u.team, m.team)) everyoneOut(m);
+  auto o = std::make_unique<Object>();
+  o->machine = m.id;
+  o->lump = lumpOf(m);
+  o->box = {m.radius() * 2, m.height, std::max(m.def->length, m.radius() * 2)};
+  o->hp = 1e9f;   // the rules keep count of its health
+  o->from = o->pos = m.pos;
+  o->fromYaw = m.yaw;
+  o->tint = m.tint;
+  m.orders.clear(); m.path.clear();
+  m.pending = nullptr;
+  m.vel = {};
+  m.lastHitBy = u.id;
+  Object& taken = take(u, std::move(o));
+  m.gripped = taken.id;
+  return true;
+}
+
+void Game::dropMachine(Unit& m) {
+  for (auto& o : objects) if (o->id == m.gripped && !o->dead) {
+    o->dead = true;
+    if (o->holder < 0) break;
+    Unit& h = units[size_t(o->holder)];
+    h.holding = -1;
+    rules->drop(h.combat);
+    if (h.pending == &o->swing || h.pending == &o->hurl) h.pending = nullptr;
+    m.pos = h.pos + yawDir(h.yaw) * (h.radius() + m.radius());
+  }
+  m.gripped = -1;
+  m.pos.x = std::clamp(m.pos.x, 3.f, kWorldSize - 3); m.pos.z = std::clamp(m.pos.z, 3.f, kWorldSize - 3);
+  m.pos.y = world.floorHeight(m.pos.x, m.pos.y + .5f, m.pos.z);
+  m.prevPos = m.pos;
+  m.pathGoal = m.pos;
+  m.vel = {};
+  m.pitch = m.bank = 0;
+  setMove(m, Move::Ground);
+}
+
+// Something heavy has driven into a parked car.
+void Game::knockProp(const Unit& by, size_t i, Vec3 v, bool hard) {
+  const Prop p = world.props[i];
+  const PropDef& d = propDef(p.type);
+  world.killProp(i);
+  auto o = std::make_unique<Object>();
+  o->id = nextObject_++;
+  o->type = p.type; o->scale = p.scale; o->tint = p.tint;
+  o->lump = lumpOf(p);
+  o->box = d.box * p.scale;
+  o->hp = p.hp - length(v) * .6f;
+  o->owner = by.id; o->team = by.team;
+  armHurl(*o, *rules, length(v));
+  o->gentle = !hard;
+  o->pos = o->prevPos = o->from = p.pos + Vec3{0, .5f, 0};
+  o->yaw = o->fromYaw = p.yaw;
+  o->vel = v + Vec3{0, hard ? std::min(3 + length(v) * .2f, 9.f) : 1.5f, 0};
+  if (hard) o->spin = rng.range(2.f, 5.f);
+  emit({Fx::Impact, p.pos + Vec3{0, .8f, 0}, {}, hard ? 2.2f : 1.2f, rgb(0xd0c8b8)});
+  if (hard) shout(p.pos + Vec3{0, 2, 0}, "KRUNCH!", rgb(0xffd060), 1.2f);
+  noise(p.pos, 24, by.id);
+  objects.push_back(std::move(o));
 }
 
 bool Game::grabWall(Unit& u, Vec3 at) {
@@ -216,6 +292,16 @@ bool Game::grabStreet(Unit& u) {
 bool Game::grabOrder(Unit& u, Order& o) {
   auto no = [&](const char* why) { emit({Fx::Note, u.chest() + Vec3{0, u.height * .5f, 0}, {}, 1, rgb(0xffb080), why, u.id}); return true; };
   if (held(u)) return true;
+  if (o.target >= 0) {
+    Unit* m = unit(o.target);
+    if (!m || m->down || m->gripped >= 0) return true;
+    if (length(m->vel) <= 9 && !canLift(u, *m)) return no("Too heavy!");
+    const Vec3 near = m->def->length > 0 ? m->nearest(u.pos) : m->pos;
+    const float r = armReach(u) + m->radius() + .5f;
+    if (distXZ(u.pos, near) <= r && canLift(u, *m)) { grabMachine(u, *m); return true; }
+    steerTo(u, near, r * .85f);
+    return false;
+  }
   if (o.prop >= 0) {
     const Prop& p = world.props[size_t(o.prop)];
     if (!p.alive) return true;
@@ -315,6 +401,7 @@ void Game::swing(Unit& u, const PowerDef& p, Unit* t, Vec3 at) {
 
 // Things in the hands or in the way break in the end. Petrol does not wait that long.
 void Game::wear(Object& o, float amount, UnitId by) {
+  if (const Unit* m = unit(o.machine); m && !o.dead) { const Unit* src = unit(by); rules->worldDamage(m->combat, src ? src->combat : -1, amount * .5f); return; }
   if (o.dead || (o.hp -= amount) > 0) return;
   o.dead = true;
   Vec3 at = o.pos;
@@ -363,6 +450,14 @@ void Game::tickObjects() {
     }
     flyObject(o);
   }
+  for (size_t i = 0; i < objects.size(); i++) {   // a machine goes where whoever has it takes it
+    Object& o = *objects[i];
+    Unit* m = unit(o.machine);
+    if (!m || m->gripped != o.id) continue;
+    if (o.dead) { dropMachine(*m); continue; }
+    if (const Unit* h = unit(o.holder)) { m->pos = h->pos + Vec3{0, h->height, 0}; m->yaw = h->yaw; m->vel = h->vel; }
+    else { m->pos = o.pos - Vec3{0, std::min(o.radius * .6f, 1.5f), 0}; m->yaw = o.yaw; m->vel = o.vel; }
+  }
   objects.erase(std::remove_if(objects.begin(), objects.end(), [](auto& o) { return o->dead; }), objects.end());
 }
 
@@ -380,7 +475,7 @@ void Game::flyObject(Object& o) {
     const Vec3 next = o.pos + o.vel * (kTick / float(steps)), dir = normalize(o.vel);
     const float speed = length(o.vel);
     if (!o.gentle) for (auto& u : units) {
-      if (!u.active || u.down || u.id == o.owner || !hostile(o.team, u.team) || std::find(o.hit.begin(), o.hit.end(), u.id) != o.hit.end()) continue;
+      if (!u.active || u.down || u.id == o.owner || u.id == o.machine || !hostile(o.team, u.team) || std::find(o.hit.begin(), o.hit.end(), u.id) != o.hit.end()) continue;
       const float y = std::clamp(next.y, u.pos.y, u.pos.y + u.height);
       if (length(next - Vec3{u.pos.x, y, u.pos.z}) > u.radius() + o.radius) continue;
       if (kg < u.scale.mass * 5) { o.pos = next; land(o); return; }
@@ -420,8 +515,18 @@ void Game::land(Object& o) {
     shout(o.pos + Vec3{0, 2, 0}, p.shout, p.color, std::min(1.1f + .1f * o.lump.metres, 2.2f));
     explode(o.pos, p.radius, p.force, {&p, o.owner, o.team, false, 0, o.power ? heavy : .45f, &o});
     if (o.power && src) rules->landed(src->combat, *o.power, o.pos);
-    if (d.blastRadius > 0 && !o.chunk) o.hp = 0;
+    if (d.blastRadius > 0 && !o.chunk && o.machine < 0) o.hp = 0;
     o.hp -= speed * 1.5f;
+  }
+  if (Unit* m = unit(o.machine)) {   // it may get up again, and so may they
+    m->pos = o.pos;
+    dropMachine(*m);
+    o.dead = true;
+    m->yaw = m->prevYaw = o.yaw;
+    m->dazed = o.gentle ? .2f : .8f;
+    m->hitFlash = 1; m->sinceHit = 0;
+    rules->worldDamage(m->combat, src ? src->combat : -1, o.gentle ? 2 : std::min(speed * 2.2f, 90.f));
+    return;
   }
   const Vec3 at = o.pos;
   if (o.chunk) {
@@ -513,6 +618,7 @@ bool Game::useSurroundings(Unit& u, Unit& t) {
   const PowerDef* fists = basicPower(u);
   if (time < u.nextGrab || !fists || fists->shape != PowerShape::Strike || u.move != Move::Ground || d < 6 + u.radius() || d > 60) return false;
   u.nextGrab = time + rng.range(1.f, 2.5f);
+  for (auto& m : units) if (m.machine() && (m.empty() || hostile(u.team, m.team)) && distXZ(m.pos, u.pos) < armReach(u) + m.radius() + 1.5f && canLift(u, m)) return grabMachine(u, m);
   if (const int i = nearestLiftable(u, armReach(u) + 1.5f); i >= 0) return grabProp(u, size_t(i));
   // No car handy. Anyone who breaks walls by walking can have a piece of one.
   if (u.scale.treadForce <= 0) return false;

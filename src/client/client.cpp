@@ -207,6 +207,7 @@ void Client::step(float dt) {
   int n = 0;
   while (accumulator_ >= kTick && n < 4) { if (tour_) tourThink(); else if (demo_) demoThink(); game_->tick(); accumulator_ -= kTick; n++; }
   if (n == 4) accumulator_ = 0;  // too slow to keep up: run slower rather than spiral
+  followSeats();
   selected_.erase(std::remove_if(selected_.begin(), selected_.end(), [&](UnitId id) { const Unit* u = game_->unit(id); return !u || u->down; }), selected_.end());
   if (active_ >= int(selected_.size())) active_ = 0;
 }
@@ -243,6 +244,29 @@ void Client::stageLifting() {
     o.type = Order::Grab; o.pos = {mid.x, g.world.voxels.topBelow(mid.x, 60, mid.z), mid.z};
     give({id}, o);
     break;
+  }
+}
+
+// One of each machine along the street, for looking at. Heroes get into every other one.
+void Client::stageMachines() {
+  newBattle(game_->world.seed);
+  Game& g = *game_;
+  for (auto& u : g.units) u.active = false;
+  selected_.clear();
+  float z = 104;
+  int n = 0;
+  for (const char* id : {"sedan", "motorcycle", "long_bonnet", "police_cruiser", "van", "pickup", "gun_truck", "bullion_van", "tank", "helicopter", "strider", "sunday"}) {
+    const UnitDef* d = g.defs.find(id);
+    if (!d) continue;
+    const bool right = n % 2;
+    const Vec3 at{right ? 82.f : 73.f, kCityLevel + .5f, z};
+    const UnitId m = g.spawn(id, Team::Civilians, at, right ? .5f : -.4f);
+    if (right) z += std::max(7.f, d->length + 3);
+    if (++n % 2) continue;
+    const UnitId who = g.spawn(n % 4 ? "quickstep" : "madame_static", Team::Heroes, at + Vec3{2.5f, 0, 0}, 0);
+    Order o;
+    o.type = Order::Board; o.target = m; o.pos = at;
+    give({who}, o);
   }
 }
 
@@ -357,7 +381,7 @@ void Client::takeFx() {
       case Fx::Footfall: {
         fx_.play("footfall", f.pos, f.size * .5f);
         const Unit* u = game_->unit(f.unit);
-        const bool mech = u && u->def->body == "mecha";
+        const bool mech = u && (u->def->body == "mecha" || u->machine() || u->def->look.flag("mechanical"));
         const char* stepSfx = !mech ? "footfall" : (f.size > 3.5f ? "heavy_mech_step" : "mech_step");
         audio_.play(stepSfx, f.pos, std::clamp(0.35f + f.size * 0.1f, 0.3f, 1.4f), std::clamp(1.25f - f.size * 0.06f, 0.45f, 1.2f), spatialFor(f.pos));
         shake_ = std::max(shake_, std::min(.04f * f.size, .55f) * near);
@@ -391,7 +415,7 @@ void Client::takeFx() {
         break;
       case Fx::Down:
         fx_.play("down", f.pos, f.size);
-        if (const Unit* u = game_->unit(f.unit); u && u->team == Team::Heroes) { message(f.text + " IS DOWN"); audio_.playUi("down", 1.0f); }
+        if (const Unit* u = game_->unit(f.unit); u && u->team == Team::Heroes) { message(f.text + (u->machine() ? " IS WRECKED" : " IS DOWN")); audio_.playUi("down", 1.0f); }
         else if (const Unit* u2 = game_->unit(f.unit); u2 && u2->team == Team::Monsters) audio_.play("beast_down", f.pos, 1.15f, 0.9f, spatialFor(f.pos));
         else audio_.play("thud", f.pos, 0.85f, 0.8f, spatialFor(f.pos));
         break;
@@ -576,7 +600,7 @@ void Client::drawGroundMarks(float alpha) {
 
 void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
   const Object* inHand = game_->held(u);
-  if (travelHidden(u)) { v.fresh = true; return; }
+  if (travelHidden(u) || u.gripped >= 0) { v.fresh = true; return; }   // gripped: drawn with whoever has it, or as it flies
   const Vitals vit = game_->vitals(u);
   Color glow = rgb(0, 0);
   if (vit.stunned) glow = withAlpha(rgb(0x90c8ff), .5f);
@@ -596,10 +620,12 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
   if (creature) { drawCreature(u, v, *creature, {glow, sil, flash, edge}, alpha, dt); streak = creature->recipe.paint.base; if (inHand) { const Vec3 bite = v.beast.mouth() + (inHand->club ? Vec3{} : yawDir(u.yaw) * (inHand->box.z * .4f) - Vec3{0, inHand->box.y * .5f, 0});   // in its jaws
       drawObject(*inHand, heldTransform(u, *inHand, bite, bite, u.prevYaw + wrapAngle(u.yaw - u.prevYaw) * alpha)); } }
   else {
-    const Look& l = looks_.forUnit(*r_, *u.def);
+    Look painted;
+    if (u.machine() && (u.down || u.tint.a)) painted = paintOf(u);
+    const Look& l = painted.rig ? painted : looks_.forUnit(*r_, *u.def);
     const Rig& g = *l.rig;
     const Pose want = targetPose(u, game_->time, inHand);
-    if (v.fresh) v.pose = want; else blendPose(v.pose, want, dt, u.scale.ratio);
+    if (v.fresh || u.drives() || (u.machine() && u.def->flies)) v.pose = want; else blendPose(v.pose, want, dt, u.scale.ratio);
     const Mat4 root = rootTransform(u, alpha, g.baseHeight);
     Mat4 bones[kBones];
     poseToMatrices(v.pose, g.joints, g.body >= 0 ? g.align : nullptr, root, bones);
@@ -609,6 +635,7 @@ void Client::drawUnit(const Unit& u, UnitView& v, float alpha, float dt) {
     light.tailSwing = u.act == Act::Slam ? std::sin(u.actTime * 9) * .3f : 0;
     light.handsFull = inHand != nullptr;
     drawFigure(*r_, l, bones, light, time_, float(u.id));
+    if (u.machine()) drawRiders(u, l, bones, flash);
     if (inHand) drawObject(*inHand, heldTransform(u, *inHand, transform(bones[HandL], g.joints[HandL]), transform(bones[HandR], g.joints[HandR]), u.prevYaw + wrapAngle(u.yaw - u.prevYaw) * alpha));
     if (l.cape) {
       CapeMotion m;
@@ -652,6 +679,7 @@ void Client::drawConditions(float dt) {
 static Color propTrim(PropType t, Color tint) { return t == PropType::Rock || t == PropType::Boulder ? mix(tint, rgb(0x1c1814), .24f) : rgb(0xd0ccc0); }
 
 void Client::drawObject(const Object& o, const Mat4& at) {
+  if (o.machine >= 0) { drawCarried(game_->units[size_t(o.machine)], at); return; }
   ModelInstance m;
   if (o.chunk) {
     auto it = chunkModels_.find(o.id);
