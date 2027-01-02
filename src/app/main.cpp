@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <cstdlib>
 #include <cstring>
+#include <random>
 #include <sstream>
 #include <utility>
 #include "app/benchmark.h"
@@ -228,7 +229,12 @@ int main(int argc, char** argv) {
   const bool scripted = frames > 0;
   auto startBattle = [&](const std::vector<std::string>& heroes) {
     const double t0 = timeSeconds();
-    client.newBattle(client.story.on ? client.story.seed : (client.customBattle || client.battleMode == BattleMode::Sandbox) ? client.customSeed : seed, heroes);
+    const bool useCustomSeed = client.customBattle || client.battleMode == BattleMode::Sandbox;
+    const uint32_t runSeed = client.story.on ? client.story.seed
+        : useCustomSeed ? client.customSeed
+        : scripted ? seed
+        : (seed = Client::nextStory(seed ^ uint32_t(std::random_device{}())));
+    client.newBattle(runSeed, heroes);
     for (auto& [id, n] : foes) client.unleash(id, n);
     std::printf("Map ready in %.2f s\n", timeSeconds() - t0);
   };

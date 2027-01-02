@@ -365,7 +365,7 @@ void Home::drawSplash(float W, float H) {
     view_ = View::BattleRoom;
     leftScroll_ = rightScroll_ = 0;
   }
-  if (mainBtn("Registry", false, "Create, customize, and manage all Heroes and Creatures.")) {
+  if (mainBtn("Roster", false, "Create, customize, and manage all Heroes and Creatures.")) {
     view_ = View::Registry;
     leftScroll_ = 0;
   }
@@ -968,7 +968,7 @@ void Home::frame(float dt, int fbW, int fbH) {
     ui_.column({left.x + 6, left.y + 5, left.w - 10, left.h - 10}, leftScroll_, rows);
     dragZone = {left.x + left.w, kTop, W - left.x - left.w, left.h};
   } else if (view_ == View::Registry) {
-    drawSubHeader(W, "REGISTRY");
+    drawSubHeader(W, "ROSTER");
     const Rect left{4, kTop, kMenuW, H - kTop - kBottom - 2};
     ui_.panel(left);
     Rows rows;

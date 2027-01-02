@@ -15,10 +15,10 @@ Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes a
   custom spawns/free roam), selectable **Enemy Force** themes (`Mixed`, `Syndicate`, `Mecha`, `Bosses`, `Creatures`),
   and collapsible **Advanced Escalation** parameters (`Start wave`, `Wave size`, `Boss cadence`, `Boss tier wave`,
   `Kaiju / Apex wave`, and `Squad Scale`) (from Antigravity)
-- Reorganized the main menu into a clean, traditional **Splash Screen** (`Campaign`, `Battle Room`, `Registry`,
+- Reorganized the main menu into a clean, traditional **Splash Screen** (`Campaign`, `Battle Room`, `Roster`,
   `Options`, `Quit`) with your 3D squad framed openly on the right, separated **Campaign** (`Continue Campaign`,
   `New Campaign` launching straight into the setup wizard, `Load Save`, `Organize Team`, and `Back`, removing the old
-  Story mission buttons), **Battle Room**, and **Registry** (parent menu for Hero Studio and Creature Lair) into their
+  Story mission buttons), **Battle Room**, and **Roster** (parent menu for Hero Studio and Creature Lair) into their
   own sub-menus with `< Back` / `Esc` navigation, scoped **Organize Team** to Campaign and Battle Room, and removed
   redundant `Heroes` / `Team` / `Creatures` buttons from the top-right bars (from Antigravity)
 
