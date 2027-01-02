@@ -6,7 +6,8 @@ The newest version comes first. The game and the Windows download take their num
 
 The campaign, The Long Night (from Claude):
 
-- Take the city of Saltgate, one night at a time. Press Take the city on the Heroes page. Hold seven landmarks to win
+- Take the city of Saltgate, one night at a time. Press Take the city on the Heroes page. Hold seven landmarks, with
+  their people behind you, to win
 - A city map in the same pixel look, with 19 districts, each with its own story and its own ground to fight on
 - Five rival factions, each playing differently: the Clockwork Syndicate, Strake Industrial, the Choir, the Long Wake and
   the Thicket. They take districts, fight each other and come for yours
@@ -18,7 +19,7 @@ The campaign, The Long Night (from Claude):
 - Levels, perks, injuries and friendships are shared with all your other battles
 - New squads to meet and to lead, from sleepwalkers to loader crews
 
-## 0.6.1 (2027-01-02)
+## 0.6.2 (2027-01-02)
 
 - Dress heroes for the street with eight new outfits, three muted palettes, eight masks and hats, a canvas pack and nine
   props you can put in either hand, from a taped bat to a flashlight (from Codex)
@@ -27,11 +28,17 @@ The campaign, The Long Night (from Claude):
 - Added a live Difficulty tab in Options (F10) with four presets (Easy, Standard, Heroic, Brutal) and eight global
   tuners (hero damage, hero toughness, enemy damage, enemy toughness, knockback force, destruction force, downed timer,
   and XP gain) that apply immediately mid-battle and save automatically (from Antigravity)
-- Downed heroes now show a 30-second countdown timer (over their body and on their hero card) with a pulsing red body
-  filter, expanding ground beacon ring, minimap cross, and a heroic red-and-gold medkit badge before being knocked out
+- Downed heroes are easier to spot: a pulsing red glow, a ring spreading on the ground, a red and gold medkit badge and
+  a cross on the minimap (from Antigravity)
+- Enlarged downed civilian medkit icons and minimap crosses for clearer visibility during fights (from Antigravity)
+- The Speed test always runs at Standard difficulty, so its results stay comparable, and then puts your own settings
+  back (from Claude)
+
+## 0.6.1 (2027-01-02)
+
+- Downed heroes now show a 30-second countdown timer (over their body and on their hero card) before being knocked out
   for good: healing/repair powers revive them immediately, or any nearby ally (2× faster with a field medic) can stand
   beside them for 2.5 seconds to bring them back up (from Antigravity)
-- Enlarged downed civilian medkit icons and minimap crosses for clearer visibility during fights (from Antigravity)
 - The seven new vehicles have rounder wheels, sloping windscreens, shaped armor and more detailed cockpits and engines
   (from Codex)
 
