@@ -9,6 +9,7 @@ The newest version comes first. The game and the Windows download take their num
   beside them for 2.5 seconds to bring them back up (from Antigravity)
 - Fixed held weapons floating beside the wrist: weapons in the character's hand now anchor to the actual palm center of
   each body shape (from Antigravity)
+- The seven new vehicles have rounder wheels, sloping windscreens, shaped armor and more detailed cockpits and engines (from Codex)
 
 ## 0.5.0 (2027-01-02)
 
