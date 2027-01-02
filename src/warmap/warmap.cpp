@@ -227,7 +227,8 @@ void WarMap::topBar() {
   ui_.rect({0, 0, W, 17}, ink::Back);
   float right = W - 4;
   auto press = [&](const char* name, float w, bool on, bool enabled, const std::string& tip) { const Rect b{right - w, 2, w, 13}; right -= w + 2; if (ui_.hover(b)) ui_.tip(tip); return ui_.button(b, name, on, enabled); };
-  if (press("Menu", 32, false, true, "F2. Heroes, other battles, the story. The campaign is saved.")) wantHeroes = true;
+  if (press("Menu", 32, false, true, "F2. Play / Main Menu. The campaign is saved.")) wantHeroes = true;
+  if (press("Opts", 30, false, true, "Options, difficulty, formations, and multi-slot Save Manager (F10).")) wantOptions = true;
   if (!c_.started()) { ui_.text(6, 5, c_.rules.name, ink::Gold); return; }
   const auto toggle = [&](Sheet s) { sheet_ = sheet_ == s ? Sheet::None : s; scroll_ = 0; operation_.clear(); };
   const bool can = c_.s.phase == Phase::Orders && c_.s.happening.empty();
