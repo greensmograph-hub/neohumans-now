@@ -511,8 +511,14 @@ void Client::drawHud() {
     r_->text(bx, byy, k, banner_, withAlpha(rgb(0xffe070), in * out), 2);
   }
   if (g.outcome != Outcome::Playing && bannerAge_ > 2.6f) {
-    const std::string s = g.inTraining() ? part_ == "basics" ? "YOU CAN FIGHT" : "READY FOR ANYTHING" : g.rebuilding() && g.outcome == Outcome::Won ? "A GOOD NIGHT'S WORK" : g.outcome == Outcome::Won ? "VICTORY" : g.inSkirmish() ? "DRIVEN BACK" : g.world.map.biome == Biome::City ? "THE CITY FALLS" : "LOST IN THE WILD";
-    const std::string why = g.inTraining() ? part_ == "basics" ? "Next: powers, cars and falling buildings." : "Next: the campaign, where you take the whole city." : g.inSkirmish() ? g.objective : !story ? "" : g.outcome == Outcome::Lost ? g.defeat : g.defs.storyName + ", in " + std::to_string(int(g.storyTime) / 60) + " min " + std::to_string(int(g.storyTime) % 60) + " s";
+    const std::string s = g.inTraining() ? part_ == "basics" ? "YOU CAN FIGHT" : "READY FOR ANYTHING"
+        : g.rebuilding() && g.outcome == Outcome::Won ? "A GOOD NIGHT'S WORK"
+        : g.inBattleRoom() ? (g.outcome == Outcome::Won ? "RACE COMPLETE" : g.battleRoomMode() == BattleMode::IronMan ? "IRON MAN OVER" : g.battleRoomMode() == BattleMode::Race ? "RACE FAILED" : "RUN OVER")
+        : g.outcome == Outcome::Won ? "VICTORY" : g.inSkirmish() ? "DRIVEN BACK" : g.world.map.biome == Biome::City ? "THE CITY FALLS" : "LOST IN THE WILD";
+    const std::string why = g.inTraining() ? part_ == "basics" ? "Next: powers, cars and falling buildings." : "Next: the campaign, where you take the whole city."
+        : g.inSkirmish() ? g.objective
+        : g.inBattleRoom() ? g.defeat
+        : !story ? "" : g.outcome == Outcome::Lost ? g.defeat : g.defs.storyName + ", in " + std::to_string(int(g.storyTime) / 60) + " min " + std::to_string(int(g.storyTime) % 60) + " s";
     const float k = std::round(u * 5), w = std::max({(g.headline.empty() ? 270.f : 340.f) * u, Renderer::textWidth(why, u) + 24 * u, reportWidth() + 24 * u}), px = (W - w) / 2, py = std::max(H * .28f, g.headline.empty() ? 0.f : 54 * u + drawFrontPage(0, 0, w, false));
     const bool news = counts_ && !g.report.empty();
     panel(px, py, w, 74 * u + (news ? float(std::min<size_t>(g.report.size(), 8)) * 11 * u + 6 * u : 0), true);

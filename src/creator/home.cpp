@@ -54,7 +54,7 @@ void Home::drawStage(float dt, int fbW, int fbH) {
   cam_.pixelsPerMetre = freeH / (span * H) * zoom_;
   // Shift the 3D squad cleanly into the open space to the right of the active menu panel.
   const float leftUsed = view_ == View::Splash ? (kSplashW + 18.f) : (kMenuW + 8.f);
-  const float rightUsed = (view_ == View::QuickBattle && client_.customBattle) ? (kSandboxW + 8.f) : 0.f;
+  const float rightUsed = (view_ == View::BattleRoom && client_.battleMode == BattleMode::Sandbox) ? (kSandboxW + 8.f) : 0.f;
   const float aside = (rightUsed - leftUsed) * .5f * s / px / cam_.pixelsPerMetre;
   cam_.focus = Vec3{aside, kStageY + H * .48f, 0};
   r_.setFlash({});
@@ -192,8 +192,8 @@ void Home::drawSplash(float W, float H) {
     view_ = View::Campaign;
     leftScroll_ = 0;
   }
-  if (mainBtn("Quick Battle", false, "Jump into a Staged battle or Custom Sandbox with any biome, habitat, and enemies.")) {
-    view_ = View::QuickBattle;
+  if (mainBtn("Battle Room", false, "Rumble Room: Skirmish, Action waves, Iron Man survival, Race time trials, and Sandbox.")) {
+    view_ = View::BattleRoom;
     leftScroll_ = rightScroll_ = 0;
   }
   if (mainBtn("Registry", false, "Create, customize, and manage all Heroes and Creatures.")) {
@@ -307,7 +307,7 @@ void Home::registryRows(Rows& rows) {
   }});
 }
 
-void Home::quickBattleRows(Rows& rows) {
+void Home::battleRoomRows(Rows& rows) {
   auto heading = [&](const std::string& s) {
     rows.push_back({16, [this, s](Rect r) {
       ui_.text(r.x, r.y + 5, s, ink::Gold);
@@ -316,12 +316,71 @@ void Home::quickBattleRows(Rows& rows) {
     }});
   };
 
+  heading("Battle Mode");
+  struct ModeOpt { BattleMode mode; const char* name; const char* desc; };
+  static constexpr ModeOpt modes[] = {
+      {BattleMode::Skirmish, "Skirmish", "Staged scenario on the selected map (bank job, bay fleet, or wilds ambush)."},
+      {BattleMode::Action,   "Action",   "Escalating enemy waves. Full HP & Energy restore after every cleared wave."},
+      {BattleMode::IronMan,  "Iron Man", "Hardcore escalating waves. NO HP or Energy recovery between waves."},
+      {BattleMode::Race,     "Race",     "Time trial: capture 5 guarded checkpoints across the map for Gold/Silver/Bronze."},
+      {BattleMode::Sandbox,  "Sandbox",  "Custom battle & free roam: pick exact enemy spawns & map seed on the right."},
+  };
+  // Row 1: Skirmish, Action, Iron Man
+  rows.push_back({17, [this](Rect r) {
+    const float w = (r.w - 8) / 3;
+    for (int i = 0; i < 3; i++) {
+      const Rect b{r.x + float(i) * (w + 4), r.y + 1, w, 14};
+      if (ui_.hover(b)) ui_.tip(modes[i].desc);
+      if (ui_.button(b, modes[i].name, client_.battleMode == modes[i].mode)) {
+        client_.battleMode = modes[i].mode;
+        client_.customBattle = (client_.battleMode == BattleMode::Sandbox);
+      }
+    }
+  }});
+  // Row 2: Race, Sandbox
+  rows.push_back({17, [this](Rect r) {
+    const float w = (r.w - 4) / 2;
+    for (int i = 3; i < 5; i++) {
+      const Rect b{r.x + float(i - 3) * (w + 4), r.y + 1, w, 14};
+      if (ui_.hover(b)) ui_.tip(modes[i].desc);
+      if (ui_.button(b, modes[i].name, client_.battleMode == modes[i].mode)) {
+        client_.battleMode = modes[i].mode;
+        client_.customBattle = (client_.battleMode == BattleMode::Sandbox);
+      }
+    }
+  }});
+  // Brief 1-line rules hint for the active mode.
+  const char* activeDesc = modes[0].desc;
+  for (const auto& m : modes) if (m.mode == client_.battleMode) activeDesc = m.desc;
+  rows.push_back({24, [this, activeDesc](Rect r) {
+    ui_.paragraph(r, activeDesc, ink::Dim);
+  }});
+
+  if (client_.battleMode == BattleMode::Action || client_.battleMode == BattleMode::IronMan || client_.battleMode == BattleMode::Race) {
+    heading("Enemy Force");
+    static constexpr const char* themes[] = {"Mixed", "Syndicate", "Mecha", "Bosses", "Creatures"};
+    rows.push_back({17, [this](Rect r) {
+      const float w = (r.w - 8) / 3;
+      for (int i = 0; i < 3; i++) {
+        const Rect b{r.x + float(i) * (w + 4), r.y + 1, w, 14};
+        if (ui_.button(b, themes[i], client_.battleTheme == i)) client_.battleTheme = i;
+      }
+    }});
+    rows.push_back({17, [this](Rect r) {
+      const float w = (r.w - 4) / 2;
+      for (int i = 3; i < 5; i++) {
+        const Rect b{r.x + float(i - 3) * (w + 4), r.y + 1, w, 14};
+        if (ui_.button(b, themes[i], client_.battleTheme == i)) client_.battleTheme = i;
+      }
+    }});
+  }
+
   heading("Map & Environment");
   struct Place { const char* name; bool bay; Biome biome; const char* tip; };
   static constexpr Place places[] = {
-      {"City", false, Biome::City, "A bank job downtown."}, {"Bay", true, Biome::City, "Gunboats, a submarine, and what they woke up."},
-      {"Forest", false, Biome::Forest, "A camp in the woods."}, {"Desert", false, Biome::Desert, "A camp among the dunes."},
-      {"Peaks", false, Biome::Mountains, "A camp high in the snow."}, {"Coast", false, Biome::Coast, "A camp by the sea."}};
+      {"City", false, Biome::City, "Downtown city blocks."}, {"Bay", true, Biome::City, "Harbour, gunboats, and bay waters."},
+      {"Forest", false, Biome::Forest, "Wooded hills and clearings."}, {"Desert", false, Biome::Desert, "Open dunes and mesas."},
+      {"Peaks", false, Biome::Mountains, "High mountain snow."}, {"Coast", false, Biome::Coast, "Rocky shore by the sea."}};
   for (size_t i = 0; i < std::size(places); i += 3) rows.push_back({17, [this, i](Rect r) {
     const float w = (r.w - 8) / 3;
     for (size_t k = i; k < i + 3; k++) {
@@ -336,7 +395,7 @@ void Home::quickBattleRows(Rows& rows) {
     if (ui_.button({r.x, r.y + 1, r.w, 14}, "City street along the edge", wild && client_.map.cityEdge, wild)) client_.map.cityEdge = !client_.map.cityEdge;
   }});
 
-  heading("Match Setup");
+  heading("Setting & Team");
   auto pairRow = [&](const char* label, const char* tip, auto draw) {
     rows.push_back({17, [this, label, tip, draw](Rect r) {
       if (tip && ui_.hover({r.x, r.y, 44, r.h})) ui_.tip(tip);
@@ -353,12 +412,6 @@ void Home::quickBattleRows(Rows& rows) {
     if (ui_.button(a, other ? now->second.name : std::string("Human"), other && can, can)) { const auto next = other ? std::next(now) : all.begin(); client_.map.habitat = next == all.end() ? "" : next->first; }
     if (ui_.hover(b)) ui_.tip("Built by them, or a human place they have taken over.");
     if (ui_.button(b, client_.map.home ? "Built" : "Taken over", false, other && can)) client_.map.home = !client_.map.home;
-  });
-  pairRow("Fight", "Default staged mission, or Custom Test sandbox.", [this](Rect a, Rect b) {
-    if (ui_.hover(a)) ui_.tip("The default staged mission (bank job, bay fleet, or wilds ambush).");
-    if (ui_.hover(b)) ui_.tip("Sandbox test mode: opens the enemy spawn & seed panel on the right.");
-    if (ui_.button(a, "Staged", !client_.customBattle)) client_.customBattle = false;
-    if (ui_.button(b, "Custom Test", client_.customBattle)) client_.customBattle = true;
   });
   pairRow("Team", "Your own heroes, or six ready-made movers.", [this](Rect a, Rect b) {
     if (ui_.hover(a)) ui_.tip("Fight with the heroes ticked in your Hero Studio roster.");
@@ -382,7 +435,7 @@ void Home::quickBattleRows(Rows& rows) {
   rows.push_back({17, [this](Rect r) {
     const float w = (r.w - 4) / 2;
     const Rect a{r.x, r.y + 1, w, 14}, b{r.x + w + 4, r.y + 1, w, 14};
-    if (ui_.hover(a)) ui_.tip("Organize your quick battle team and inspect careers.");
+    if (ui_.hover(a)) ui_.tip("Organize your Battle Room squad and inspect careers.");
     if (ui_.button(a, "Organize Team")) wantTeam = true;
     if (ui_.hover(b)) ui_.tip("Pick or edit heroes in Hero Studio.");
     if (ui_.button(b, "Edit Squad")) wantHeroes = true;
@@ -486,26 +539,32 @@ void Home::frame(float dt, int fbW, int fbH) {
     ui_.column({left.x + 6, left.y + 5, left.w - 10, left.h - 10}, leftScroll_, rows);
     dragZone = {left.x + left.w, kTop, W - left.x - left.w, left.h};
   } else {
-    drawSubHeader(W, "QUICK BATTLE");
+    drawSubHeader(W, "BATTLE ROOM");
     const Rect left{4, kTop, kMenuW, H - kTop - kBottom - 2};
     ui_.panel(left);
     const float ctaH = 26;
     Rows rows;
-    quickBattleRows(rows);
+    battleRoomRows(rows);
     ui_.column({left.x + 6, left.y + 5, left.w - 10, left.h - ctaH - 12}, leftScroll_, rows);
     const Rect go{left.x + 6, left.y + left.h - ctaH - 4, left.w - 12, ctaH};
-    if (ui_.hover(go)) ui_.tip(client_.customBattle ? "Launch your custom sandbox battle with the map and spawns on the right." : "Launch a quick battle with the selected map and squad.");
-    if (ui_.button(go, client_.customBattle ? "START CUSTOM BATTLE" : "START BATTLE", true)) {
+    const char* cta = client_.battleMode == BattleMode::Action ? "START ACTION"
+        : client_.battleMode == BattleMode::IronMan ? "START IRON MAN"
+        : client_.battleMode == BattleMode::Race ? "START RACE"
+        : client_.battleMode == BattleMode::Sandbox ? "START SANDBOX"
+        : "START SKIRMISH";
+    if (ui_.hover(go)) ui_.tip("Enter the Battle Room with the selected mode, map, and squad.");
+    if (ui_.button(go, cta, true)) {
       std::string err;
       creator_.setTravelTeam(travelTeam_);
       if (creator_.enlistTeam(err)) {
         client_.story.on = false;
+        client_.customBattle = (client_.battleMode == BattleMode::Sandbox);
         wantBattle = true;
       } else {
         say(err, true);
       }
     }
-    if (client_.customBattle) {
+    if (client_.battleMode == BattleMode::Sandbox) {
       const Rect right{W - kSandboxW - 4, kTop, kSandboxW, H - kTop - kBottom - 2};
       ui_.panel(right);
       Rows srows;

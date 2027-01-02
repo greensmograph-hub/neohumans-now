@@ -54,7 +54,15 @@ void Client::newBattle(uint32_t seed, const std::vector<std::string>& heroes) {
   if (!part_.empty()) game_->startTraining(part_);
   else if (skirmish) game_->startSkirmish(*skirmish);
   else if (story.on) game_->startStory(heroes_, story.chapter, story.time, story.clean);
-  else if (customBattle) game_->startCustom(heroes_, customSpawns, harbour);
+  else if (battleMode == BattleMode::Action || battleMode == BattleMode::IronMan || battleMode == BattleMode::Race) {
+    BattleRoomConfig cfg;
+    cfg.mode = battleMode;
+    cfg.theme = battleTheme;
+    cfg.harbour = harbour;
+    cfg.customSpawns = customSpawns;
+    game_->startBattleRoom(heroes_, cfg);
+  }
+  else if (battleMode == BattleMode::Sandbox || customBattle) game_->startCustom(heroes_, customSpawns, harbour);
   else if (harbour) game_->startHarbour(heroes_);
   else if (!game_->world.peopled()) game_->startWilds(heroes_);
   else game_->startMission(heroes_);

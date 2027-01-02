@@ -5,13 +5,17 @@ Every version up to 0.9.x is **alpha**. **Beta** starts at 0.10.0, which comes a
 
 ## 0.9.13 (not handed out yet)
 
-- Reorganized the main menu into a clean, traditional **Splash Screen** (`Campaign`, `Quick Battle`, `Registry`,
+- Overhauled **Quick Battle** into the Rumble Room-style **Battle Room** with 5 playable modes (**Skirmish**,
+  **Action** escalating wave survival with full HP & Energy restore between waves, **Iron Man** hardcore wave survival
+  with no recovery between waves, **Race** 5-checkpoint time trial with Gold/Silver/Bronze medals, and **Sandbox**
+  custom spawns/free roam) plus selectable **Enemy Force** themes (`Mixed`, `Syndicate`, `Mecha`, `Bosses`,
+  `Creatures`) (from Antigravity)
+- Reorganized the main menu into a clean, traditional **Splash Screen** (`Campaign`, `Battle Room`, `Registry`,
   `Options`, `Quit`) with your 3D squad framed openly on the right, separated **Campaign** (`Continue Campaign`,
   `New Campaign` launching straight into the setup wizard, `Load Save`, `Organize Team`, and `Back`, removing the old
-  Story mission buttons), **Quick Battle** (with an on-demand Custom Sandbox panel), and **Registry** (parent menu for
-  Hero Studio and Creature Lair) into their own sub-menus with `< Back` / `Esc` navigation, scoped **Organize Team** to
-  Campaign and Quick Battle, and removed redundant `Heroes` / `Team` / `Creatures` buttons from the top-right bars
-  (from Antigravity)
+  Story mission buttons), **Battle Room**, and **Registry** (parent menu for Hero Studio and Creature Lair) into their
+  own sub-menus with `< Back` / `Esc` navigation, scoped **Organize Team** to Campaign and Battle Room, and removed
+  redundant `Heroes` / `Team` / `Creatures` buttons from the top-right bars (from Antigravity)
 
 ## 0.9.12 (2027-01-02)
 
