@@ -242,9 +242,6 @@ void Creator::frame(float dt, int fbW, int fbH) {
     x += w + 2;
   }
   if (ui_.button({W - 65, 2, 61, 13}, "Creatures")) wantLair = true;
-  const Rect test{W - 104, 2, 37, 13};
-  if (ui_.hover(test)) ui_.tip("Speed test: how well the game runs on this computer.");
-  if (ui_.button(test, "Speed")) wantSpeedTest = true;
 
   const Rect left{4, kTop, kLeft - 4, H - kTop - kBottom - 2}, right{W - kRight, kTop, kRight - 4, H - kTop - kBottom - 2};
   ui_.panel(left);
@@ -311,9 +308,9 @@ void Creator::bottomBar(Rect r) {
     hero_ = std::move(h);
     picked_ = -1; fresh_ = true;
   }
-  if (press("Save", 36, now_ != saved_, true, "Ctrl+S")) save();
-  if (press("Saves", 42, false, true, "Save, load, rename, copy, or delete campaign & team saves")) wantSaves = true;
-  if (press("Options", 52, false, true, "Display, audio, mouse, difficulty, and save settings (F10)")) wantOptions = true;
+  if (press("Save Hero", 56, now_ != saved_, true, "Ctrl+S: save this hero to your roster")) save();
+  if (press("Saves", 38, false, true, "Save, load, rename, copy, or delete campaign & team saves")) wantSaves = true;
+  if (press("Options", 48, false, true, "Display, audio, mouse, difficulty, and save settings (F10)")) wantOptions = true;
   const Rect go{r.x + r.w - 88, r.y + 4, 82, 27};
   // Down here because the tabs fill the top row.
   ui_.textIn({go.x - 48, r.y + 20, 42, 11}, "v" NEO_VERSION, ink::Dim, 1);

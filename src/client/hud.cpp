@@ -295,9 +295,12 @@ void Client::drawHud() {
   const float cw = 86 * u, ch = 42 * u, gap = 4 * u, total = float(team.size() + helpers) * (cw + gap) - gap;
   float x = (W - total) / 2;
   const float y = H - ch - 6 * u;
+  const bool hasSquads = !g.squads.empty() && g.outcome == Outcome::Playing;
+  const float squadBottom = team.empty() ? H - 6 * u : y - (anyTopBar ? 17.f : 4.f) * u;
+  const float squadTop = squadBottom - 27 * u;
 
-  // Global team formation presets + Rescue toggle bar, centered above the team cards.
-  if (!team.empty() && g.outcome == Outcome::Playing) {
+  // Global team formation presets + Rescue toggle bar, stacked cleanly above heroes and/or squads.
+  if ((!team.empty() || hasSquads) && g.outcome == Outcome::Playing) {
     struct FormBtn { const char* name; const char* tip; Formation f; bool rescue; };
     static constexpr FormBtn kBtns[] = {
         {"Free", "Free movement: default team behavior", Formation::Free, false},
@@ -314,7 +317,7 @@ void Client::drawHud() {
       sumW += widths[i] + (i < 4 ? bgap : 0);
     }
     float bx = (W - sumW) / 2;
-    const float by = y - (anyTopBar ? 28.f : 16.f) * u;
+    const float by = hasSquads ? (squadTop - bh - 3 * u) : (y - (anyTopBar ? 28.f : 16.f) * u);
     const char* tip = nullptr;
     for (int i = 0; i < 5; i++) {
       if (i == 4) bx += sep;
@@ -407,7 +410,7 @@ void Client::drawHud() {
     x += cw + gap;
   }
   if (helpers) drawMinionCard(x, y, cw, ch);
-  if (!g.squads.empty() && g.outcome == Outcome::Playing) drawSquads(team.empty() ? H - 6 * u : y - (anyTopBar ? 34 : 20) * u);
+  if (hasSquads) drawSquads(squadBottom);
   pointAt("cards", (W - total) / 2, y, total, ch);
   drawChapterNews();
 
@@ -455,10 +458,29 @@ void Client::drawHud() {
 
   const float ms = 104 * u;
   drawMinimap(W - ms - 9 * u, H - ms - 9 * u, ms);
-  { const std::string t = keyOf(Action::Help) + " help  " + keyOf(Action::Options) + " options  " + keyOf(Action::Pause) + " pause"; label(W - 6 * u - Renderer::textWidth(t, std::max(1.f, std::round(u * .75f))), H - ms - 23 * u, t, kInk, .75f); }
+  // Clickable Menu / Options / Help buttons directly over the minimap.
+  {
+    const float my = H - ms - 27 * u, mh = 13 * u, mgap = 2 * u, mw = (ms - 2 * mgap) / 3.f;
+    const float mx0 = W - ms - 9 * u;
+    const float ks = std::max(1.f, std::round(u * .75f));
+    struct HudBtn { const char* name; bool on; std::function<void()> act; };
+    HudBtn hbtns[3] = {
+        {"Menu", pauseMenu_, [this] { if (pauseMenu_) closePauseMenu(); else openPauseMenu(); }},
+        {"Options", false, [this] { wantOptions = true; audio_.playUi("ui_select"); }},
+        {"Help", showHelp, [this] { showHelp = !showHelp; audio_.playUi("ui_select"); }},
+    };
+    for (int i = 0; i < 3; i++) {
+      const float bx = mx0 + float(i) * (mw + mgap);
+      const bool hot = mx_ >= bx && mx_ < bx + mw && my_ >= my && my_ < my + mh;
+      panel(bx, my, mw, mh, hbtns[i].on || hot);
+      label(bx + (mw - Renderer::textWidth(hbtns[i].name, ks)) / 2, my + 3.5f * u, hbtns[i].name, hbtns[i].on || hot ? kAmber : kInk, .75f);
+      auto act = hbtns[i].act;
+      buttons_.push_back({bx, my, mw, mh, [act](bool) { act(); }});
+    }
+  }
   // The game speed, over the map: press - or +, or the comma and full stop keys.
   {
-    const float bw = 15 * u, bh = 13 * u, y = H - ms - 39 * u, minus = W - ms - 9 * u, plus = W - 9 * u - bw;
+    const float bw = 15 * u, bh = 13 * u, y = H - ms - 43 * u, minus = W - ms - 9 * u, plus = W - 9 * u - bw;
     for (int side = 0; side < 2; side++) {
       const float x = side ? plus : minus;
       panel(x, y, bw, bh);
@@ -521,6 +543,7 @@ void Client::drawHud() {
   }
 
   if (perkFor_ >= 0) drawPerkChoice();
+  if (pauseMenu_) drawPauseMenu();
 
   if (showPerf) {
     const RenderStats& s = r_->stats();
@@ -529,6 +552,51 @@ void Client::drawHud() {
     panel(6 * u, 6 * u, 236 * u, 58 * u);
     label(11 * u, 11 * u, buf, kInk);
   }
+}
+
+void Client::drawPauseMenu() {
+  const float u = ui_, W = float(w_), H = float(h_);
+  const bool inSkirmish = game_ && game_->inSkirmish();
+  const int rows = 5;
+  const float bw = 156 * u, bh = 19 * u, gap = 5 * u;
+  const float pw = bw + 28 * u, ph = 34 * u + float(rows) * (bh + gap) + 12 * u;
+  const float px = (W - pw) / 2, py = (H - ph) / 2;
+
+  buttons_.clear();
+  buttons_.push_back({0, 0, W, H, [this](bool) { closePauseMenu(); }});
+  r_->rect(0, 0, W, H, rgb(0x060a0e, 165));
+  panel(px, py, pw, ph, true);
+  buttons_.push_back({px, py, pw, ph, nullptr});
+
+  const std::string title = "GAME PAUSED";
+  label(px + (pw - Renderer::textWidth(title, std::max(1.f, std::round(u * 1.25f)))) / 2, py + 10 * u, title, kAmber, 1.25f);
+
+  struct MenuItem { std::string text; bool accent; std::function<void()> act; };
+  MenuItem items[5] = {
+      {"Resume Battle", true, [this] { closePauseMenu(); }},
+      {"Save / Load Game", false, [this] { closePauseMenu(); wantSaves = true; }},
+      {"Options", false, [this] { closePauseMenu(); wantOptions = true; }},
+      {"Controls & Help", false, [this] { closePauseMenu(); showHelp = true; }},
+      {inSkirmish ? "Return to Campaign Map" : "Main Menu / Heroes", false, [this, inSkirmish] {
+        closePauseMenu();
+        if (inSkirmish) wantMap = true;
+        else wantHeroes = true;
+      }},
+  };
+  float y = py + 32 * u;
+  for (int i = 0; i < rows; i++) {
+    const float bx = px + 14 * u;
+    const bool hot = mx_ >= bx && mx_ < bx + bw && my_ >= y && my_ < y + bh;
+    r_->rect(bx, y, bw, bh, hot ? rgb(0x4a3c18) : items[i].accent ? rgb(0x283430) : rgb(0x1a2228));
+    r_->rect(bx, y, bw, u, hot || items[i].accent ? kAmber : kEdge);
+    label(bx + (bw - Renderer::textWidth(items[i].text, u)) / 2, y + 5.5f * u, items[i].text, hot || items[i].accent ? kAmber : kInk);
+    auto act = items[i].act;
+    buttons_.push_back({bx, y, bw, bh, [act](bool) { act(); }});
+    y += bh + gap;
+  }
+  const std::string hint = "Esc to resume";
+  const float ks = std::max(1.f, std::round(u * .75f));
+  label(px + (pw - Renderer::textWidth(hint, ks)) / 2, py + ph - 12 * u, hint, kDim, .75f);
 }
 
 }  // namespace neo
