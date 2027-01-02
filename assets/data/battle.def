@@ -1062,3 +1062,121 @@ recover = 8
 strain = 0
 !powers =
 powers = thorn_volley, strangle_vine, rapid_healing, dream_pollen
+
+# ---------------------------------------------------------------- made-up villains (saga.txt)
+# What they can take and how hard they hit. Their powers are picked from the lists in saga.txt.
+[unit saga_bruiser : syndicate_enforcer]
+name = Captain
+flags = villain, fearless
+hp = 620
+might = 20
+fight = 14
+armor = 5
+recover = 6
+strain = 0
+[unit saga_shooter : syndicate_gunner]
+name = Captain
+flags = villain, fearless
+hp = 520
+aim = 14
+evade = 12
+armor = 6
+head_armor = 4
+recover = 6
+strain = 0
+[unit saga_blade : base_headliner]
+name = Captain
+flags = villain, fearless
+hp = 520
+fight = 15
+evade = 15
+speed = 130
+recover = 6
+strain = 0
+[unit saga_lieutenant : base_headliner]
+name = Lieutenant
+flags = villain, fearless
+hp = 1000
+armor = 6
+head_armor = 5
+recover = 8
+strain = 0
+stand_off = 14
+[unit saga_storm : saga_lieutenant]
+storm = 6
+[unit saga_frost : saga_lieutenant]
+tide = 6
+traits = frozen_heart
+[unit saga_fire : saga_lieutenant]
+blaze = 6
+traits = burning_body
+[unit saga_stone : saga_lieutenant]
+stone = 5
+hp = 1250
+might = 24
+evade = 7
+armor = 9
+speed = 58
+size = 4
+height = 2.7
+radius = 0.8
+stand_off = 0
+[unit saga_mind : saga_lieutenant]
+psyche = 6
+will = 20
+hp = 880
+stand_off = 20
+[unit saga_void : saga_lieutenant]
+cosmos = 5
+mirage = 4
+hp = 900
+evade = 15
+[unit saga_mastermind : base_headliner]
+name = Mastermind
+flags = villain, fearless
+hp = 1900
+might = 22
+fight = 17
+armor = 10
+head_armor = 9
+will = 20
+resolve = 22
+aim = 16
+recover = 8
+strain = 0
+stand_off = 12
+value = 220
+[unit saga_tyrant : saga_mastermind]
+machine = 6
+storm = 5
+armor = 14
+head_armor = 13
+[unit saga_marshal : saga_mastermind]
+machine = 4
+cosmos = 4
+aim = 18
+traits = tactician, sharpshooter
+[unit saga_oracle : saga_mastermind]
+psyche = 7
+cosmos = 4
+hp = 1700
+stand_off = 20
+traits = iron_will, focused_mind
+[unit saga_ancient : saga_mastermind]
+blood = 6
+grave = 5
+fight = 19
+stand_off = 6
+traits = terrifying
+[unit saga_conqueror : saga_mastermind]
+name = Conqueror
+cosmos = 7
+hp = 5600
+might = 36
+armor = 15
+head_armor = 15
+size = 8
+height = 11
+radius = 2.2
+value = 800
+

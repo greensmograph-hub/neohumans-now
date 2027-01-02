@@ -36,7 +36,7 @@ void WarMap::refresh() {
     if (!unitOf(h)) for (const char* other : {"skylance", "big_monday", "quickstep", "madame_static", "guywire", "eight_rail", "slipface", "second_stage"})
       if (client_.unitDefs().find(other) && std::none_of(c_.s.heroes.begin(), c_.s.heroes.end(), [&](auto& o) { return o.unit == other; })) { h.unit = other; changed = true; break; }
     h.level = levelOf(client_.record.of(h.unit));
-    if (const UnitDef* d = unitOf(h)) h.quick = d->flies || d->speed >= 14;
+    if (const UnitDef* d = unitOf(h)) { h.quick = d->flies || d->speed >= 14; h.name = d->name; }
   }
   ticked_.resize(c_.s.heroes.size(), true);
   for (auto& u : c_.s.rested) if (auto it = client_.record.careers.find(u); it != client_.record.careers.end()) {   // a night off heals
@@ -64,7 +64,11 @@ void WarMap::start(const std::vector<std::string>& units, uint32_t seed, int riv
   std::vector<HeroState> four;
   for (auto& id : units) { HeroState h; h.unit = id; four.push_back(h); }
   show(pick_);
+  for (auto& h : four) if (const UnitDef* d = unitOf(h)) h.name = d->name;
   c_.begin(seed, rivals, daring, four, moreSparks);
+  std::vector<std::string> wrong;
+  enlist(client_.unitDefs(), c_.rules, wrong);
+  for (auto& w : wrong) std::fprintf(stderr, "%s\n", w.c_str());
   if (!client_.trained.count("campaign") && !guiding_) { guiding_ = true; openPage(0); }   // the first one ever comes with the guide
   refresh();
   select(c_.rules.factions[kPlayer].home);
@@ -80,14 +84,16 @@ std::string WarMap::title() const {
 }
 
 bool WarMap::load(const std::vector<DataBlock>& data) {
-  CampaignState s;
+  Campaign c(scales_[0]);
   std::string id = scales_[0].id;   // before there were scales there was only the city
   for (auto& b : data) if (b.type == "night") id = b.str("campaign", id);
   size_t i = 0;
   while (i < scales_.size() && scales_[i].id != id) i++;
-  if (i == scales_.size() || !loadCampaign(scales_[i], data, s)) return false;
+  if (i == scales_.size() || !loadCampaign(scales_[i], data, c)) return false;
+  std::vector<std::string> wrong;
+  if (!enlist(client_.unitDefs(), c.rules, wrong)) return false;
   show(i);
-  c_.s = std::move(s);
+  c_ = std::move(c);
   district_ = c_.s.heroes.empty() ? 0 : c_.s.heroes[0].at;
   return true;
 }

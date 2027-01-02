@@ -3,13 +3,17 @@
 [campaign region]
 order = 2
 scale = Region
-blurb = Nineteen towns, rivals with a head start, and two threats, each bigger than the last one. For a team that knows its way around.
+blurb = Nineteen towns, gangs with a head start, and a mastermind with an army. For a team that knows its way around.
 name = THE LONG COAST
 city = The Long Coast
 place = town
 area = the coast
 look = region
-landmarks = 8
+landmarks = 7
+takeover = 9
+chains = 1
+clues = 12
+patience = 12
 grade = 2
 ahead = 3
 guards = 1
@@ -17,35 +21,9 @@ riches = 1.1
 heroes = 10
 funds = 20
 sparks = 4
-text = Saltgate held, and the whole coast saw it on the news. So did everybody who had been waiting to see whether it could be taken. They have stopped thinking about one city.
+text = Saltgate has had a good year, and the whole coast saw it on the news. So did somebody who had been waiting for a team worth beating. In nineteen towns, on the same night, the gangs stopped fighting each other.
 
 # ------------------------------------------------------------------ what wakes up
-[threat iron_commuter]
-name = The Iron Commuter
-unit = iron_commuter_late
-land = interchange
-from = 5
-strength = 140
-reward = 14
-grade = 1
-height = 14
-glow = #e07830
-omen = Every train on the coast is running eleven minutes early, and nobody is driving the last one.
-arrival = It is on a schedule, and the schedule goes through people.
-[threat ashmother]
-name = Ashmother
-unit = beast:ashmother
-land = sunset_pier
-from = 10
-strength = 160
-reward = 18
-grade = 2
-grows = 4
-height = 17
-glow = #ff6020
-omen = It is snowing on the coast, and the snow is warm. Something is nesting over the sea.
-arrival = She is looking for something that fell in the bay. She will look under everything.
-
 # ------------------------------------------------------------------ more to fight with
 [troop armored_column]
 name = Armored Column

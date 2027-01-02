@@ -70,5 +70,7 @@ struct Defs {
 // travel.txt first: units name the styles in it.
 Defs loadDefs(const std::vector<DataBlock>& data, std::vector<std::string>& errors);
 Defs loadDefs(const std::string& folder, std::vector<std::string>& errors);
+// One more unit, from a [unit] block: those the story writer makes up come in this way.
+void addUnit(Defs& d, const DataBlock& b, std::vector<std::string>& errors);
 
 }  // namespace neo
